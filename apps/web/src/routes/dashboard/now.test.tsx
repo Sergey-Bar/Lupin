@@ -7,7 +7,7 @@ import { Route } from './now.js';
 /**
  * The landing route. `/` redirects here (AGENTS.md, "Landing page"), so this file is the
  * first thing a person opens. What it owns is where it is mounted and that it builds the
- * three sources `Now` ranks from — runs, the portfolio and the deliveries — from the real
+ * three sources `Now` ranks from â€” runs, the portfolio and the deliveries â€” from the real
  * clients. The screen itself is tested in `components/Now.test.tsx`.
  */
 const RENDER_TIMEOUT_MS = 15_000;
@@ -52,11 +52,11 @@ describe('the Now route', () => {
       localStorage.clear();
       const fresh = {
         steps: [
-          { id: 'workspace', title: 'W', who: 'admin', href: '/', state: 'done' },
+          { id: 'runner', title: 'W', who: 'operator', href: '/', state: 'done' },
           { id: 'repository', title: 'R', who: 'operator', href: '/', state: 'todo' },
         ],
         done: 1,
-        total: 6,
+        total: 4,
         dismissed: false,
       };
       vi.stubGlobal(
@@ -110,7 +110,7 @@ describe('the Now route', () => {
     RENDER_TIMEOUT_MS * 2,
   );
   it(
-    'asks about the project the address names, and follows the sidebar’s scope',
+    'asks about the project the address names, and follows the sidebarâ€™s scope',
     async () => {
       localStorage.clear();
       // The full column: on the icon rail the scope is a button that opens it.

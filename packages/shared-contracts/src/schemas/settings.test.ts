@@ -117,7 +117,7 @@ describe('settings registry', () => {
 
   it('names a fix for every error code', () => {
     for (const fix of Object.values(SETTINGS_ERROR_FIXES)) expect(fix.length).toBeGreaterThan(10);
-    expect(ONBOARDING_STEPS).toHaveLength(6);
+    expect(ONBOARDING_STEPS).toEqual(['repository', 'runner', 'project', 'done']);
   });
 });
 

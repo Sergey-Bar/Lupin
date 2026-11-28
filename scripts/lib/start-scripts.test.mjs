@@ -360,6 +360,52 @@ for (const [kind, shell] of /** @type {const} */ ([
     },
   );
 
+  test(`${label}: --with-runner mounts the folder and records the path map`, { skip }, async () => {
+    const where = install();
+    const repo = path.join(where.dir, 'shop');
+    mkdirSync(repo);
+    writeFileSync(path.join(repo, 'package.json'), '{"name":"shop"}');
+    const server = await readyServer();
+    try {
+      const result = await run(kind, where, ['--with-runner', '--repo', repo], {
+        LUPIN_PORT: String(server.port),
+      });
+      assert.equal(result.status, 0, result.output);
+      const env = readEnv(path.join(where.dir, '.env'));
+      assert.ok(
+        (env.get('LUPIN_REPO_PATH') ?? '').endsWith('shop'),
+        'LUPIN_REPO_PATH was not written',
+      );
+      assert.equal(env.get('RUNNER_REPO_ROOT'), '/repos');
+      const map = JSON.parse(env.get('RUNNER_REPO_MAP') ?? '{}');
+      assert.ok(
+        Object.values(map).some((value) => value === '/repos/shop'),
+        `RUNNER_REPO_MAP does not point at /repos/shop: ${env.get('RUNNER_REPO_MAP')}`,
+      );
+      assert.match(result.output, /Local runner:/u);
+      assert.ok(composeCall(calls(where.log), 'up'), 'no compose up');
+    } finally {
+      await server.close();
+      where.cleanup();
+    }
+  });
+
+  test(`${label}: --with-runner refuses a folder that is not there`, { skip }, async () => {
+    const where = install();
+    try {
+      const result = await run(
+        kind,
+        where,
+        ['--with-runner', '--repo', path.join(where.dir, 'missing')],
+        {},
+      );
+      assert.notEqual(result.status, 0);
+      assert.match(result.output, /does not exist/u);
+    } finally {
+      where.cleanup();
+    }
+  });
+
   test(`${label}: a second run keeps the existing .env`, { skip }, async () => {
     const where = install();
     const server = await readyServer();

@@ -234,6 +234,20 @@ describe('a command is read out of a job spec, and validated before it spawns', 
     ).toBe('artifact');
   });
 
+  it('translates a registered repository through RUNNER_REPO_MAP, and passes an unmapped one through', () => {
+    const mapped = readGenericCommand(
+      { command: { argv: ['pnpm', 'test'], repository: 'C:\\Work\\shop' } },
+      { 'C:\\Work\\shop': '/repos/shop' },
+    );
+    expect(mapped?.repository).toBe('/repos/shop');
+    expect(
+      readGenericCommand(
+        { command: { argv: ['pnpm', 'test'], repository: '/srv/repos/other' } },
+        { 'C:\\Work\\shop': '/repos/shop' },
+      )?.repository,
+    ).toBe('/srv/repos/other');
+  });
+
   it('returns nothing for a spec with no command, which is the Playwright case', () => {
     expect(readGenericCommand({ playwrightProject: 'chromium' })).toBeUndefined();
     expect(readGenericCommand({})).toBeUndefined();

@@ -83,6 +83,14 @@ const RELEASE_SETTINGS = [
   ],
   ['LUPIN_BIND', 'Default 127.0.0.1. 0.0.0.0 exposes an install with no login to your network.'],
   ['LUPIN_PORT', 'Default 8080. The one port the stack publishes.'],
+  [
+    'LUPIN_REPO_PATH',
+    'The folder `start --with-runner` mounts at /repos. Unset for no repository mount.',
+  ],
+  [
+    'RUNNER_REPO_MAP',
+    'JSON mapping a registered repository path to its path in the runner, written by --with-runner.',
+  ],
 ];
 
 /**

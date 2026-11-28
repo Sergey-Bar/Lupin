@@ -5,20 +5,19 @@ import { useResource } from '../hooks/useResource.js';
 import type { HealthClient, WhoAmI } from '../lib/health-client.js';
 import type { NotificationsClient } from '../lib/notifications-client.js';
 import type { QaClient } from '../lib/qa-client.js';
-import { canAdminister, canAdministerInstallation, canOperate } from '../lib/roles.js';
+import { canAdminister, canOperate } from '../lib/roles.js';
 import { explain, type SettingsClient } from '../lib/settings-client.js';
 import { AccessGate } from './Access.js';
 import { UserText } from './Bidi.js';
 import { ConnectRepository } from './ConnectRepository.js';
 import { Panel } from './kit.js';
-import { SettingsForm } from './SettingsForm.js';
 import { useToast } from './Toasts.js';
 import { SETUP_LATER_KEY, putOffSetup as putOff } from '../lib/first-run.js';
 
 export { SETUP_LATER_KEY };
 
 /**
- * First-run setup: six steps from an empty install to a first run, without a terminal.
+ * First-run setup: four steps from an empty install to a first run, without a terminal.
  *
  * - **Progress is the server's**, derived from what exists (`GET /api/v1/onboarding`), so a
  *   reload, a second tab or a step done elsewhere is reflected, and the wizard resumes at the
@@ -36,45 +35,30 @@ export interface SetupClients {
 }
 
 const STEP_COPY: Record<OnboardingStepId, { title: string; why: string }> = {
-  workspace: {
-    title: 'Welcome',
-    why: 'Lupin reads your repositories and test results and tells you whether quality is getting better or worse. Setup takes a few minutes.',
-  },
   repository: {
     title: 'Connect a repository',
     why: 'Lupin scans it for test commands, coverage and reports. Nothing is changed in your code.',
   },
-  ai: {
-    title: 'Connect an AI provider',
-    why: 'Optional. Powers chat, test proposals and evals. You can use a local Ollama server so nothing leaves your network.',
+  runner: {
+    title: 'Check the runner',
+    why: 'The runner is the process that executes the commands on this machine. It is registered, so check its health and open it.',
   },
-  notifications: {
-    title: 'Choose where reports go',
-    why: 'A daily or weekly quality report. The Lupin inbox needs no account, so it is a good place to start.',
+  project: {
+    title: 'Open a project',
+    why: 'One project is all it takes to see a result. This step completes when the first run lands.',
   },
-  teammates: {
-    title: 'Invite your teammates',
-    why: 'Give people their own sign-in and the role they need: viewer, operator or admin.',
-  },
-  'first-run': {
-    title: 'Run your first check',
-    why: 'Run one of the commands Lupin found, and watch the result arrive.',
+  done: {
+    title: 'Done',
+    why: 'The repository, the runner and a first result are in place. Everything else is optional and lives in Settings.',
   },
 };
 
 /**
- * The order a first-time reader meets the steps: a repository, then its first run, so a real
- * result arrives before anything optional is asked. The server's list is the progress, this
- * is only the order it is walked in.
+ * The order a first-time reader meets the steps. The server's list is the progress; this is
+ * only the order it is walked in. Four steps, because a local install should show a result
+ * before it asks for anything that leaves the machine.
  */
-const STEP_ORDER: readonly OnboardingStepId[] = [
-  'workspace',
-  'repository',
-  'first-run',
-  'ai',
-  'notifications',
-  'teammates',
-];
+const STEP_ORDER: readonly OnboardingStepId[] = ['repository', 'runner', 'project', 'done'];
 
 function inOrder(steps: Onboarding['steps']): Onboarding['steps'] {
   const rank = (id: OnboardingStepId) => STEP_ORDER.indexOf(id);
@@ -95,7 +79,7 @@ function Stepper({
   onSelect: (index: number) => void;
 }): React.ReactElement {
   return (
-    <ol aria-label="Setup steps" className="grid grid-cols-6 gap-1.5">
+    <ol aria-label="Setup steps" className="grid grid-cols-4 gap-1.5">
       {steps.map((step, index) => {
         const done = step.state === 'done';
         const here = index === current;
@@ -136,12 +120,12 @@ function Stepper({
  * where a run is confirmed with its exact command on screen, and a second way to start one
  * would be a second place that decision is made. The step completes when the first run lands.
  */
-function FirstRun({ qa, who }: { qa: QaClient; who: WhoAmI }): React.ReactElement {
+function ProjectStep({ qa, who }: { qa: QaClient; who: WhoAmI }): React.ReactElement {
   const projects = useResource(() => qa.listProjects(), [qa]);
   if (projects.status === 'loading') {
     return (
       <p role="status" className="text-sm text-fg-muted">
-        Reading projects…
+        Reading projects...
       </p>
     );
   }
@@ -154,7 +138,7 @@ function FirstRun({ qa, who }: { qa: QaClient; who: WhoAmI }): React.ReactElemen
   }
   const project = projects.value[0];
   if (project === undefined) {
-    return <p className="text-sm text-fg-muted">Connect a repository first: go back to step 2.</p>;
+    return <p className="text-sm text-fg-muted">Connect a repository first: go back one step.</p>;
   }
   if (!canOperate(who)) {
     return (
@@ -190,91 +174,41 @@ function StepBody({
   who: WhoAmI;
   onProgress: () => void;
 }): React.ReactElement {
-  const toast = useToast();
   switch (step) {
-    case 'workspace':
-      return (
-        <ul className="grid gap-2 text-sm text-fg">
-          <li>1. Connect the repository you want analysed.</li>
-          <li>2. Optionally connect an AI provider and a place for reports.</li>
-          <li>3. Invite your team, and run your first check.</li>
-        </ul>
-      );
     case 'repository':
       return canOperate(who) ? (
         <ConnectRepository client={clients.settings} onConnected={onProgress} />
       ) : (
         <p className="text-sm text-fg-muted">Ask an operator or admin to connect a repository.</p>
       );
-    case 'ai':
+    case 'runner':
       return (
-        <SettingsForm
-          client={clients.settings}
-          group="ai"
-          title="AI provider"
-          canEdit={canAdministerInstallation(who)}
-          testKey="ai.gatewayUrl"
-          onSaved={onProgress}
-        />
-      );
-    case 'notifications':
-      return canAdminister(who) ? (
         <div className="grid gap-3">
+          <p className="text-sm text-fg">
+            The runner is registered with this install and executes commands on this machine. Check
+            that it is healthy, then open it to see the repository's commands.
+          </p>
           <div>
-            <Button
-              type="button"
-              className="min-h-10"
-              onClick={() =>
-                void clients.notifications
-                  .createChannel({ kind: 'inbox', name: 'Lupin inbox', settings: {} })
-                  .then(() => {
-                    toast({ tone: 'success', title: 'Lupin inbox added' });
-                    onProgress();
-                  })
-                  .catch((error: unknown) =>
-                    toast({
-                      tone: 'danger',
-                      title: 'Could not add the inbox',
-                      description: explain(error, 'The request failed.'),
-                    }),
-                  )
-              }
-            >
-              Use the Lupin inbox
-            </Button>
+            <ButtonLink href="/dashboard/runner">Open the runner</ButtonLink>
           </div>
           <p className="text-sm text-fg-muted">
-            Prefer Slack, Teams, Telegram, WhatsApp, Signal or email?{' '}
-            <a
-              className="text-primary underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-border-focus"
-              href="/dashboard/settings/reports"
-            >
-              Set it up in Reports
-            </a>
-            .
+            Started without a runner? Stop Lupin and run{' '}
+            <code className="font-mono text-xs">./start.sh --with-runner --repo PATH</code>, then
+            reload this page.
           </p>
         </div>
-      ) : (
-        <p className="text-sm text-fg-muted">Ask an admin to choose where reports go.</p>
       );
-    case 'teammates':
+    case 'project':
+      return <ProjectStep qa={clients.qa} who={who} />;
+    case 'done':
       return (
         <p className="text-sm text-fg">
-          <a
-            className="text-primary underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-border-focus"
-            href="/dashboard/settings/members"
-          >
-            Open Members
-          </a>{' '}
-          to invite people by email and choose their role. This step completes when the first person
-          joins.
+          Setup is complete. Home shows the release verdict and what needs you; optional services
+          live in Settings.
         </p>
       );
-    case 'first-run':
-      return <FirstRun qa={clients.qa} who={who} />;
   }
 }
-
 function Finished({
   steps,
   done,
@@ -291,7 +225,7 @@ function Finished({
     <Panel title="Setup">
       <div className="grid gap-4" data-testid="setup-finished">
         <h2 ref={heading} tabIndex={-1} className="text-xl font-semibold text-fg outline-none">
-          {left.length === 0 ? 'You’re set up' : 'You’re ready to go'}
+          {left.length === 0 ? "You're set up" : "You're ready to go"}
         </h2>
         <p className="text-sm text-fg-muted">
           {done} of {total} steps done.{' '}
@@ -353,7 +287,7 @@ function Wizard({ clients, who }: { clients: SetupClients; who: WhoAmI }): React
   if (onboarding.status === 'loading' || current === null) {
     return (
       <p role="status" className="text-sm text-fg-muted">
-        Reading your setup…
+        Reading your setup...
       </p>
     );
   }
@@ -452,7 +386,7 @@ function Wizard({ clients, who }: { clients: SetupClients; who: WhoAmI }): React
             </Button>
           ) : null}
           <span className="flex-1" />
-          {step.state === 'done' || step.id === 'workspace' ? (
+          {step.state === 'done' || step.id === 'done' ? (
             <Button type="button" className="min-h-10" onClick={() => go(current + 1)}>
               Continue
             </Button>

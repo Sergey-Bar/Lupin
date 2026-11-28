@@ -19,6 +19,38 @@ function csv(value: string): string[] {
   ];
 }
 
+/**
+ * `RUNNER_REPO_MAP`: where a repository the API knows by its host path lives on this runner.
+ *
+ * A local runner is started on the same machine as the repository, but the API stores the
+ * path the operator registered (`C:\Work\shop`, `/home/alex/src/shop`) while a runner that
+ * executes in a container or a different mount sees a different path. The map is the one
+ * place that translation is stated; the runner never guesses one from a basename.
+ */
+function repoMap(value: string | undefined): Record<string, string> {
+  if (value === undefined || value.trim() === '') return {};
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(value);
+  } catch {
+    throw new Error(
+      'RUNNER_REPO_MAP must be a JSON object mapping registered paths to paths here.',
+    );
+  }
+  if (typeof parsed !== 'object' || parsed === null || Array.isArray(parsed)) {
+    throw new Error(
+      'RUNNER_REPO_MAP must be a JSON object mapping registered paths to paths here.',
+    );
+  }
+  const entries = Object.entries(parsed);
+  for (const [from, to] of entries) {
+    if (typeof to !== 'string' || to.trim() === '') {
+      throw new Error(`RUNNER_REPO_MAP maps ${from} to something that is not a path.`);
+    }
+  }
+  return Object.fromEntries(entries) as Record<string, string>;
+}
+
 function origins(value: string): string[] {
   return [
     ...new Set(
@@ -79,6 +111,11 @@ const RunnerConfigSchema = z
      * install works with no extra configuration.
      */
     repoRoot: z.string().min(1).default(defaultProjectRoot),
+    /**
+     * Registered repository paths translated to paths on this runner. See `repoMap`.
+     * Applied before `repoRoot` containment, so the translated path must still be inside it.
+     */
+    repoMap: z.record(z.string(), z.string().min(1)).default({}),
     playwrightProjectRoot: z.string().min(1).default(defaultProjectRoot),
     /**
      * Where Bruno collections live on this host. A job's `apiCollection` is resolved against it
@@ -183,6 +220,7 @@ export function parseRunnerConfig(input: Record<string, string | undefined>): Ru
     healthPort: input['RUNNER_HEALTH_PORT'],
     workspaceRoot: input['RUNNER_WORKSPACE_ROOT'],
     repoRoot: input['RUNNER_REPO_ROOT'],
+    repoMap: repoMap(input['RUNNER_REPO_MAP']),
     playwrightProjectRoot: input['RUNNER_PLAYWRIGHT_PROJECT_ROOT'],
     apiCollectionRoot: input['RUNNER_API_COLLECTION_ROOT'],
     allowedPlaywrightProjects: input['RUNNER_PLAYWRIGHT_PROJECTS'],

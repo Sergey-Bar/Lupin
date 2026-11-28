@@ -198,16 +198,16 @@ describe('SideNav, app mode', () => {
   it('offers "Finish setup" with how far it got, until setup is done or dismissed', async () => {
     const left = {
       steps: [],
-      done: 2,
-      total: 6,
+      done: 1,
+      total: 4,
       dismissed: false,
     };
     const { unmount } = renderAt('/dashboard/now', makeApi(), async () => left);
-    const chip = await screen.findByRole('link', { name: 'Finish setup, 2 of 6 done' });
+    const chip = await screen.findByRole('link', { name: 'Finish setup, 1 of 4 done' });
     expect(chip).toHaveAttribute('href', '/dashboard/setup');
-    expect(chip).toHaveTextContent('Finish setup · 2 of 6');
+    expect(chip).toHaveTextContent('Finish setup · 1 of 4');
     unmount();
-    renderAt('/dashboard/now', makeApi(), async () => ({ ...left, done: 6 }));
+    renderAt('/dashboard/now', makeApi(), async () => ({ ...left, done: 4 }));
     await screen.findByRole('navigation', { name: 'Sidebar' });
     await waitFor(() => expect(screen.queryByRole('link', { name: /Finish setup/u })).toBeNull());
   });

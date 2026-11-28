@@ -72,15 +72,15 @@ describe('Settings · Appearance', () => {
 
   it('carries the setup line while setup is unfinished, so Home does not have to', async () => {
     const onboarding = {
-      done: 3,
-      total: 6,
+      done: 1,
+      total: 4,
       dismissed: false,
       steps: [
         {
-          id: 'ai',
-          title: 'Connect an AI provider',
-          who: 'admin',
-          href: '/dashboard/settings/ai',
+          id: 'runner',
+          title: 'Check the runner',
+          who: 'operator',
+          href: '/dashboard/runner',
           state: 'todo',
         },
       ],
@@ -98,7 +98,7 @@ describe('Settings · Appearance', () => {
         </PreferencesProvider>
       </ThemeProvider>,
     );
-    expect(await screen.findByTestId('setup-checklist-progress')).toHaveTextContent('Setup 3 of 6');
+    expect(await screen.findByTestId('setup-checklist-progress')).toHaveTextContent('Setup 1 of 4');
     expect(screen.getByRole('link', { name: 'Continue setup' })).toHaveAttribute(
       'href',
       '/dashboard/setup',

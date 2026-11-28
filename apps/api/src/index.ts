@@ -1307,7 +1307,7 @@ function buildWorkspace(workspaceId: string) {
         createProjectsRoutes({
           ...registry,
           defaultWorkspace,
-          onboarding: { aiConfigured: async () => (await liveAi.provider()) !== null },
+
           vaultSecret: runtimeConfig.vaultSecret,
           // The built-in eval runner uses the raw gateway: its runs are eval runs, not chat.
           agents: {

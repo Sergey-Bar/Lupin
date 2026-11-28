@@ -172,8 +172,6 @@ export interface ProjectsRouteOptions extends ProjectRegistryServiceOptions {
    * workspace by fallback: then every workspace would count as the default.
    */
   defaultWorkspace: string;
-  /** The setup checklist's one fact that is not in this workspace's tables. */
-  onboarding?: { aiConfigured: () => Promise<boolean> };
   /**
    * The built-in eval runner's model access: the configured gateway (`null` when no provider
    * is configured, and runs are refused `NOT_CONFIGURED`) and its provider name.
@@ -369,7 +367,6 @@ export function createProjectsRoutes(options: ProjectsRouteOptions): Hono {
       db: options.db,
       workspaceId: options.workspaceId,
       access,
-      aiConfigured: options.onboarding?.aiConfigured ?? (async () => false),
     }),
   );
   // Settings → Projects: rename, re-branch, replace the token, delete.

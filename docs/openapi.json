@@ -23148,17 +23148,7 @@
             "items": {
               "type": "object",
               "properties": {
-                "id": {
-                  "type": "string",
-                  "enum": [
-                    "workspace",
-                    "repository",
-                    "ai",
-                    "notifications",
-                    "teammates",
-                    "first-run"
-                  ]
-                },
+                "id": { "type": "string", "enum": ["repository", "runner", "project", "done"] },
                 "state": { "type": "string", "enum": ["done", "todo", "skipped"] },
                 "who": { "type": "string", "enum": ["viewer", "operator", "admin"] },
                 "title": { "type": "string" },
@@ -23178,10 +23168,7 @@
       "OnboardingStepSchema": {
         "type": "object",
         "properties": {
-          "id": {
-            "type": "string",
-            "enum": ["workspace", "repository", "ai", "notifications", "teammates", "first-run"]
-          },
+          "id": { "type": "string", "enum": ["repository", "runner", "project", "done"] },
           "state": { "type": "string", "enum": ["done", "todo", "skipped"] },
           "who": { "type": "string", "enum": ["viewer", "operator", "admin"] },
           "title": { "type": "string" },

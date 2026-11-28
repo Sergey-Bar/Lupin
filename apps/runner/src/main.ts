@@ -205,6 +205,7 @@ async function runRunner(env: Record<string, string | undefined>): Promise<void>
     slots: Math.min(config.slots, config.maxConcurrentJobs),
     pollIntervalMs: config.pollIntervalMs,
     heartbeatIntervalMs: config.heartbeatIntervalMs,
+    repoMap: config.repoMap,
     redactions: [
       ...config.redactions,
       config.registrationSecret,
