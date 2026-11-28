@@ -1,5 +1,6 @@
 // Re-exports all schema modules
 export * from './dashboard.js';
+export * from './campaigns.js';
 export * from './lupin.js';
 export * from './vault.js';
 export * from './identity.js';

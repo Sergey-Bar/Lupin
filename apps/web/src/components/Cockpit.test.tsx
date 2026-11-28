@@ -774,7 +774,9 @@ describe('the hero verdict', () => {
       />,
     );
     const hero = await screen.findByRole('region', { name: 'Not measured' });
-    expect(hero).toHaveTextContent('Lupin could not read the release gates (not found).');
+    expect(hero).toHaveTextContent(
+      'No release data is available yet. Connect a repository and send its first run.',
+    );
   });
 
   it('draws no hero when the page has no readiness to read', async () => {
@@ -782,4 +784,21 @@ describe('the hero verdict', () => {
     await screen.findByTestId('now-page');
     expect(screen.queryByRole('region', { name: /No-go|Ready|Caution/u })).toBeNull();
   });
+});
+
+it('lets an unread Home verdict recover without reloading the page', async () => {
+  const user = userEvent.setup();
+  const readiness = vi
+    .fn()
+    .mockRejectedValueOnce(new Error('Connection lost'))
+    .mockResolvedValue({ verdict: 'go', reasons: [{ level: 'go', message: 'All checks pass' }] });
+  render(<CockpitPage sources={{ ...sources(), readiness }} navigate={vi.fn()} now={() => NOW} />);
+  const hero = await screen.findByRole('region', { name: 'Not measured' });
+  expect(within(hero).queryByRole('list', { name: 'In numbers' })).toBeNull();
+  await user.click(within(hero).getByRole('button', { name: 'Try again' }));
+  const ready = await screen.findByRole('region', { name: 'Ready' });
+  expect(within(ready).getByRole('list', { name: 'In numbers' })).toHaveTextContent(
+    '1Passing gates',
+  );
+  expect(readiness).toHaveBeenCalledTimes(2);
 });

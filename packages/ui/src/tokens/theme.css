@@ -589,11 +589,17 @@
    * The shell's light, Apple-style: one neutral highlight from the top, no hue. The blue and
    * cyan glows of v3 read as generated; a room lit from above reads as a material.
    */
-  --lupin-gradient-shell: radial-gradient(
-    90% 55% at 50% 0%,
-    color-mix(in oklab, var(--lupin-fg) 5%, transparent),
-    transparent 70%
-  );
+  --lupin-gradient-shell:
+    radial-gradient(
+      ellipse at 8% 0%,
+      color-mix(in oklab, var(--lupin-accent) 38%, transparent),
+      transparent 58%
+    ),
+    radial-gradient(
+      ellipse at 100% 85%,
+      color-mix(in oklab, var(--lupin-info) 26%, transparent),
+      transparent 60%
+    );
   /* The one primary fill per screen: one solid colour, kept as a gradient token so the
      utility and its callers stay one recipe. */
   --lupin-gradient-primary: linear-gradient(var(--lupin-primary), var(--lupin-primary));

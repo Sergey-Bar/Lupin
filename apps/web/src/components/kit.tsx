@@ -1,3 +1,4 @@
+import { useSegmentWheel } from '../hooks/useSegmentWheel.js';
 import React from 'react';
 import {
   ArrowDown,
@@ -39,7 +40,13 @@ export function PageFrame({
   // Fitted to the viewport at every width. Wide screens lay their panels out side by side;
   // narrow ones show the same panels as tabs (`Responsive`), so no width needs a scroll.
   return (
-    <div className={cn('flex h-full min-h-0 flex-col gap-3 sm:gap-4', className)} {...props}>
+    <div
+      className={cn(
+        'flex h-full min-h-0 flex-col gap-3 animate-reveal [animation-fill-mode:backwards] sm:gap-4',
+        className,
+      )}
+      {...props}
+    >
       {children}
     </div>
   );
@@ -195,7 +202,7 @@ export function Panel({
     <section
       aria-labelledby={id}
       className={cn(
-        'flex min-h-0 min-w-0 flex-col rounded-lg border border-border bg-surface p-4 sm:p-5',
+        'flex min-h-0 min-w-0 flex-col rounded-2xl border border-border surface-translucent shadow-elevation-1 p-4 sm:p-5',
         className,
       )}
       {...props}
@@ -474,6 +481,7 @@ export function Segmented<T extends string>({
   onChange: (value: T) => void;
 }): React.ReactElement {
   const rowRef = useSlidingIndicator<HTMLDivElement>(value);
+  useSegmentWheel(rowRef, options, value, onChange);
   return (
     <div
       ref={rowRef}

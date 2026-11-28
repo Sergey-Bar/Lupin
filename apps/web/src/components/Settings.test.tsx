@@ -109,7 +109,7 @@ describe('Settings · Appearance', () => {
     renderAppearance();
     expect(
       screen.getAllByRole('heading', { level: 2 }).map((heading) => heading.textContent),
-    ).toEqual(['Theme', 'Palette', 'Density', 'Motion']);
+    ).toEqual(['Make Lupin yours', 'Theme', 'Palette', 'Density', 'Motion']);
     expect(screen.queryByRole('group', { name: 'Your role' })).toBeNull();
     expect(screen.queryByRole('group', { name: 'Focus mode' })).toBeNull();
   });

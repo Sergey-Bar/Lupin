@@ -1,5 +1,7 @@
+import { FolderBrowser } from './FolderBrowser.js';
+import { writeScope } from '../lib/scope.js';
 import React from 'react';
-import { Button, CircleCheck, Input } from '@lupin/ui';
+import { Button, CircleCheck, Input, FolderOpen } from '@lupin/ui';
 import {
   explain,
   nameFromSource,
@@ -104,6 +106,7 @@ export function ConnectRepository({
   submitLabel?: string;
 }): React.ReactElement {
   const id = React.useId();
+  const [browsing, setBrowsing] = React.useState(false);
   const [source, setSource] = React.useState<Source>('folder');
   const [location, setLocation] = React.useState('');
   const [name, setName] = React.useState('');
@@ -130,6 +133,7 @@ export function ConnectRepository({
         registration(source, effectiveName, location, branch, token),
       );
       setConnected(project);
+      writeScope(project.project.id);
       setToken('');
       onConnected(project);
     } catch (failure) {
@@ -160,16 +164,36 @@ export function ConnectRepository({
         }}
       />
       {source === 'folder' ? (
-        <Input
-          id={`${id}-path`}
-          label="Folder path"
-          placeholder="/home/you/code/shop"
-          helperText="The full path on the machine the runner uses. Lupin reads it; it never changes your files."
-          value={location}
-          autoComplete="off"
-          spellCheck={false}
-          onChange={(event) => setLocation(event.target.value)}
-        />
+        <>
+          <Input
+            id={`${id}-path`}
+            label="Folder path"
+            placeholder="/home/you/code/shop"
+            helperText="The full path on the machine the runner uses. Lupin reads it; it never changes your files."
+            value={location}
+            autoComplete="off"
+            spellCheck={false}
+            onChange={(event) => setLocation(event.target.value)}
+          />
+          <div>
+            <Button type="button" variant="outline" onClick={() => setBrowsing(true)}>
+              <FolderOpen size={16} aria-hidden="true" className="me-2" />
+              Browse…
+            </Button>
+          </div>
+          {browsing ? (
+            <FolderBrowser
+              client={client}
+              initialPath={location}
+              onClose={() => setBrowsing(false)}
+              onSelect={(folder) => {
+                setLocation(folder);
+                setError(null);
+                setBrowsing(false);
+              }}
+            />
+          ) : null}
+        </>
       ) : (
         <>
           <Input

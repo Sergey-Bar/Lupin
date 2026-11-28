@@ -42,7 +42,7 @@ export function ProjectGate({
   if (registry.status === 'loading') {
     return (
       <PageFrame data-testid="project-gate-loading">
-        <PageHeader title={title} />
+        <PageHeader visibleTitle title={title} />
         <Quiet>Reading the registry…</Quiet>
       </PageFrame>
     );
@@ -53,7 +53,7 @@ export function ProjectGate({
     if (isNothingYet(registry.message)) return <Onboarding title={title} />;
     return (
       <PageFrame>
-        <PageHeader title={title} />
+        <PageHeader visibleTitle title={title} />
         <EmptyState
           headingLevel={2}
           data-testid="project-gate-error"
@@ -77,11 +77,21 @@ export function ProjectGate({
     );
   }
   const projects = registry.value;
-  const subject =
-    projectId === undefined
-      ? (projects.find((project) => project.id === chosen) ?? projects[0])
-      : projects.find((project) => project.id === projectId);
-  if (subject === undefined) return <Onboarding title={title} />;
+  const subject = findProject(projects, projectId, chosen);
+  if (subject === undefined) {
+    if (projects.length === 0 && projectId === undefined) return <Onboarding title={title} />;
+    return (
+      <PageFrame>
+        <PageHeader visibleTitle title={title} />
+        <EmptyState
+          headingLevel={2}
+          title="Project not found"
+          description="This project is unavailable. Choose an existing project."
+          action={<ButtonLink href="/dashboard">Choose a project</ButtonLink>}
+        />
+      </PageFrame>
+    );
+  }
   const switcher =
     projectId === undefined && projects.length > 1 ? (
       <label className="flex items-center gap-2 text-sm text-fg-muted">
@@ -99,7 +109,17 @@ export function ProjectGate({
         />
       </label>
     ) : null;
-  return <>{children(subject, switcher)}</>;
+  return <React.Fragment key={subject.id}>{children(subject, switcher)}</React.Fragment>;
+}
+
+function findProject(
+  projects: RegisteredProject[],
+  projectId: string | undefined,
+  chosen: string | null,
+): RegisteredProject | undefined {
+  return projectId === undefined
+    ? (projects.find((project) => project.id === chosen) ?? projects[0])
+    : projects.find((project) => project.id === projectId);
 }
 
 /**
@@ -135,7 +155,7 @@ function Onboarding({ title }: { title: string }): React.ReactElement {
   const canConnect = role === 'operator' || role === 'admin';
   return (
     <PageFrame data-testid="onboarding">
-      <PageHeader title={title} subtitle="No project is connected yet." />
+      <PageHeader visibleTitle title={title} subtitle="No project is connected yet." />
       <div className="flex flex-1 items-center justify-center rounded-lg bg-ambient">
         <div className="grid max-w-measure gap-4 rounded-lg border border-border bg-surface-raised p-8">
           <h2 className="text-xl font-semibold">Connect your first repository</h2>

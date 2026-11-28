@@ -71,6 +71,7 @@ import {
 } from '../services/ai-code-service.js';
 import { createAiCodeRoutes } from './ai-code.js';
 import { createCockpitRoutes } from './cockpit.js';
+import { createReportRoutes } from './report.js';
 import { createScorecardRoutes } from './scorecards.js';
 import { createMcpRoutes } from './mcp.js';
 import { uploaderGuard } from '../http/uploader.js';
@@ -88,6 +89,7 @@ import {
 } from './project-quarantine.js';
 import { createTriageLabelRoutes } from './triage-labels.js';
 import { createRetentionRoutes } from './retention.js';
+import { createCampaignRoutes } from './campaigns.js';
 import type { IssueAdapters } from '../services/issue-tracker-service.js';
 import { createRepoHealthRoutes, type RepoHealthRouteOptions } from './repo-health.js';
 
@@ -1058,6 +1060,30 @@ export function createProjectsRoutes(options: ProjectsRouteOptions): Hono {
     const score_ = await qaScore(options, projectId, new Date().toISOString());
     return context.json(answer(parsed.data, score_));
   });
+
+  // The Quality & Health report, in three formats over one model.
+  app.route(
+    '/',
+    createReportRoutes({
+      db: options.db,
+      workspaceId: options.workspaceId,
+      viewFor: options.viewFor,
+      access,
+    }),
+  );
+
+  // "Run everything": the campaign group reads the same registry and starts each child
+  // through the same injected `startRun`, so it cannot become a second way to run a command.
+  app.route(
+    '/',
+    createCampaignRoutes({
+      db: options.db,
+      workspaceId: options.workspaceId,
+      viewFor: options.viewFor,
+      access,
+      startRun: options.startRun,
+    }),
+  );
 
   return app;
 }

@@ -150,6 +150,7 @@ describe('the setup wizard', () => {
     await user.type(await screen.findByLabelText('Folder path'), '/src/shop');
     await user.click(screen.getByRole('button', { name: 'Connect repository' }));
     expect(await screen.findByText('Found 1 command Lupin can run: npm test.')).toBeInTheDocument();
+    expect(localStorage.getItem('lupin-project')).toBe('p1');
     await user.click(await screen.findByRole('button', { name: 'Continue' }));
     const heading = await screen.findByRole('heading', {
       level: 2,

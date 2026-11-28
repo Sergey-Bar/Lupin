@@ -2,10 +2,31 @@
 
 > Historical release claims are not current product truth. Current capability status is `docs/migration/capability-register.md`.
 
-## Unreleased - Lupin 7
+## 7.0.0 - 2026-11-28 - local, whole and portable
 
 ### Added
 
+- **Local is a mode, not a hope.** `LUPIN_PROFILE=solo` (the default) now means what it says:
+  `localOnly` is derived once in `@lupin/config`, the startup policy refuses a configured
+  outbound integration by naming its variable (OIDC, GitHub, Slack, the AI gateway) and the
+  profile that would allow it, `/api/v1/features` reports every connector domain `disabled`,
+  and the web hides the pages that would ask somebody else's service while keeping their
+  addresses. A composition test boots the API with a global `fetch` spy and serves the main
+  routes without one call.
+- **Run everything, answered once.** `POST /api/v1/projects/:id/campaigns` takes a preset
+  (`tests` or `everything`), orders the repository's own scanned commands by the published
+  suite order, starts them through the same run path the Launch page uses, and records one
+  campaign with one derived verdict. A failed child fails the campaign; a child with no run
+  makes it `unknown`, never `passed` (CAMPAIGN-1..3, with a property suite). The Launch page
+  confirms the exact argv tokens before starting, and the campaign page lists failed suites
+  first and retries only those.
+- **One Quality & Health report, three formats.** `buildQualityReport` turns the cockpit,
+  pulse, health, tests, newest campaign, findings and supply chain into one long-format model
+  with a source, unit, window and observation time on every figure; HTML, CSV and JSON are
+  renderings of that model, never copies of it. A missing input is `measured: false` and a
+  blank cell, never a zero; CSV neutralises formula-leading cells; the HTML page carries a CSP
+  that fetches and runs nothing. Export is a menu on Home and Health and three routes per
+  scope.
 - **The scorecard (plan task 1).** `pnpm scorecard` scores infra, integrations, backend,
   frontend, UX and setup out of ten from `docs/quality/scorecard.json`. The rubric holds
   criteria only; every verdict is derived from the baseline, ledger, register or budget that

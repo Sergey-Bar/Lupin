@@ -105,7 +105,7 @@ describe('CommandPalette as a combobox', () => {
     expect(actions[1]?.onSelect).toHaveBeenCalledTimes(1);
   });
 
-  it('keeps DOM focus in the input, so Tab cannot escape the overlay', async () => {
+  it('cycles focus between search and close without escaping the overlay', async () => {
     const user = userEvent.setup();
     render(
       <>
@@ -125,7 +125,11 @@ describe('CommandPalette as a combobox', () => {
     // The panel is a full-screen overlay; letting Tab reach the page behind it
     // strands the user in content they cannot see.
     expect(screen.getByTestId('page-control')).not.toHaveFocus();
+    expect(screen.getByRole('button', { name: 'Close search' })).toHaveFocus();
+    await user.tab();
     expect(input).toHaveFocus();
+    await user.tab({ shift: true });
+    expect(screen.getByRole('button', { name: 'Close search' })).toHaveFocus();
   });
 
   it('dismisses on Escape and returns focus to where the user was', async () => {
@@ -185,7 +189,7 @@ test('answers a question by its words, best match first, using each action’s k
     'is the release ready',
   );
   const options = screen.getAllByRole('option');
-  expect(options.map((option) => option.textContent)).toEqual(['Can we ship?']);
+  expect(options.map((option) => option.getAttribute('aria-label'))).toEqual(['Can we ship?']);
 });
 
 test('offers to ask the typed question, last, and hands the words to onAsk', () => {
@@ -204,4 +208,46 @@ test('offers to ask the typed question, last, and hands the words to onAsk', () 
   expect(options.at(-1)).toHaveTextContent('Ask Lupin: “why did checkout fail”');
   fireEvent.keyDown(input, { key: 'Enter' });
   expect(onAsk).toHaveBeenCalledWith('why did checkout fail');
+});
+
+test('closes from its visible close control and outside the floating panel', () => {
+  render(<CommandPalette actions={actions} />);
+  fireEvent.keyDown(document, { key: 'k', ctrlKey: true });
+  fireEvent.click(screen.getByRole('button', { name: 'Close search' }));
+  expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  fireEvent.keyDown(document, { key: 'k', ctrlKey: true });
+  fireEvent.click(screen.getByRole('button', { name: 'Dismiss search' }));
+  expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+});
+
+it('keeps the composer visible when results close and reopens on focus', async () => {
+  const user = userEvent.setup();
+  render(<CommandPalette actions={actions} persistent />);
+  const input = screen.getByRole('combobox');
+  expect(input).toHaveAttribute('aria-expanded', 'false');
+  await user.click(input);
+  expect(screen.getByRole('listbox')).toBeInTheDocument();
+  await user.type(input, 'test');
+  await user.click(screen.getByRole('button', { name: 'Close search' }));
+  expect(screen.queryByRole('listbox')).not.toBeInTheDocument();
+  expect(input).toBeInTheDocument();
+  await user.click(input);
+  expect(input).toHaveAttribute('aria-expanded', 'true');
+  await user.keyboard('{Escape}');
+  expect(input).toHaveAttribute('aria-expanded', 'false');
+});
+
+it('explains the selected action before Enter and distinguishes AI from navigation', () => {
+  render(
+    <CommandPalette
+      open
+      actions={[{ id: 'runs', label: 'Runs', kind: 'navigation', onSelect: vi.fn() }]}
+      onAsk={vi.fn()}
+    />,
+  );
+  expect(screen.getByText('Page')).toBeInTheDocument();
+  expect(screen.getByText('Enter: open page · Runs')).toBeInTheDocument();
+  fireEvent.change(screen.getByRole('combobox'), { target: { value: 'why is checkout broken' } });
+  expect(screen.getByText('AI')).toBeInTheDocument();
+  expect(screen.getByText(/Enter: ask AI/)).toBeInTheDocument();
 });

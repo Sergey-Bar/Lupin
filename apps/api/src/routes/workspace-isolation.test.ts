@@ -448,6 +448,14 @@ const WORKSPACE_SCOPED_FAMILIES: ReadonlyArray<{
       'routes/projects.ts',
     ],
   },
+  {
+    // A campaign is one workspace's request over one of its projects. Every read and
+    // write carries `workspaceId`; `routes/campaigns.test.ts` registers in `ws-1` and
+    // reads the same campaign through a second workspace, which answers 404. The
+    // report route reads through the cockpit, whose queries are scoped the same way.
+    family: 'campaigns and report',
+    files: ['routes/campaigns.ts', 'routes/report.ts'],
+  },
 ];
 
 describe('the composed API refuses unauthenticated access everywhere it should', () => {

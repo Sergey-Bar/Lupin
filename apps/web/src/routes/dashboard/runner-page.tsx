@@ -1,5 +1,6 @@
 import React from 'react';
-import { Link } from '@tanstack/react-router';
+import { useNavigate } from '@tanstack/react-router';
+import type { CampaignPreset } from '@lupin/shared-contracts';
 import {
   Badge,
   Button,
@@ -11,7 +12,6 @@ import {
   DialogTitle,
   Play,
   RefreshCw,
-  RotateCcw,
   Search,
   Select,
   Input,
@@ -31,11 +31,14 @@ import {
 import { KindIcon, Responsive } from '../../components/responsive.js';
 import { ProjectGate } from '../../components/ProjectGate.js';
 import { useResource } from '../../hooks/useResource.js';
-import { isRunActive, useRuns } from '../../hooks/useRuns.js';
+import { useRuns } from '../../hooks/useRuns.js';
+import { Activity } from '../../components/RunnerActivity.js';
+import { ConfirmCampaign } from '../../components/ConfirmCampaign.js';
+export { toolForRun } from '../../components/RunnerActivity.js';
 import type { ApiClient, Run } from '../../lib/api.js';
 import type { QaClient } from '../../lib/qa-client.js';
 import type { RegisteredProject, RepoScan, RepoTool } from '../../lib/qa.js';
-import { runDetailPath } from '../../route-manifest.js';
+import { campaignPath, runDetailPath } from '../../route-manifest.js';
 
 /**
  * The runner: every command the repository declares, runnable from here.
@@ -80,7 +83,7 @@ export function RunnerPage({ qa, api }: { qa: QaClient; api: ApiClient }): React
   return (
     <ProjectGate qa={qa} title="Launch">
       {(project, switcher) => (
-        <RunnerBody qa={qa} api={api} project={project} switcher={switcher} />
+        <RunnerBody key={project.id} qa={qa} api={api} project={project} switcher={switcher} />
       )}
     </ProjectGate>
   );
@@ -102,8 +105,10 @@ function RunnerBody({
     () => qa.getScan(project.id, generation > 0),
     [qa, project.id, generation],
   );
-  const { runs, refresh } = useRuns(api);
+  const { runs, refresh, isLoading: runsLoading, error: runsError } = useRuns(api);
   const [selected, setSelected] = React.useState<RepoTool | null>(null);
+  const [campaignPreset, setCampaignPreset] = React.useState<CampaignPreset | null>(null);
+  const navigate = useNavigate();
 
   const runnable = scan.status === 'ready' ? scan.value.tools.filter((tool) => tool.runnable) : [];
   return (
@@ -118,6 +123,14 @@ function RunnerBody({
         actions={
           <>
             {switcher}
+            <Button
+              data-testid="run-everything"
+              onClick={() => setCampaignPreset('tests')}
+              disabled={scan.status !== 'ready' || runnable.length === 0}
+              className="min-h-11"
+            >
+              Run everything
+            </Button>
             <Button
               variant="outline"
               data-testid="runner-rescan"
@@ -135,7 +148,13 @@ function RunnerBody({
         runner’s user, after you confirm it.
       </p>
       {scan.status === 'ready' ? (
-        <RunnerGrid tools={scan.value.tools} runs={runs} onRun={setSelected} />
+        <RunnerGrid
+          tools={scan.value.tools}
+          runs={runs}
+          runsLoading={runsLoading}
+          runsError={runsError}
+          onRun={setSelected}
+        />
       ) : scan.status === 'error' ? (
         <Quiet role="alert" data-testid="runner-error">
           The repository could not be scanned: {scan.message}
@@ -149,6 +168,18 @@ function RunnerBody({
         tool={selected}
         onClose={() => setSelected(null)}
         onStarted={() => void refresh()}
+      />
+      <ConfirmCampaign
+        qa={qa}
+        project={project}
+        preset={campaignPreset}
+        onClose={() => setCampaignPreset(null)}
+        onStarted={(campaignId) => {
+          void navigate({
+            to: campaignPath(campaignId),
+            search: { project: project.id },
+          });
+        }}
       />
     </PageFrame>
   );
@@ -187,19 +218,17 @@ export function usePins(): [Set<string>, (id: string) => void] {
   return [pins, toggle];
 }
 
-/** The tool a finished run executed, read from the id the server stored on the job. */
-export function toolForRun(run: Run, tools: readonly RepoTool[]): RepoTool | undefined {
-  const id = (run.configuration as { commandId?: unknown } | undefined)?.commandId;
-  return typeof id === 'string' ? tools.find((tool) => tool.id === id && tool.runnable) : undefined;
-}
-
 function RunnerGrid({
   tools,
   runs,
+  runsLoading,
+  runsError,
   onRun,
 }: {
   tools: RepoTool[];
   runs: Run[];
+  runsLoading: boolean;
+  runsError: Error | null;
   onRun: (tool: RepoTool) => void;
 }): React.ReactElement {
   const [group, setGroup] = React.useState<GroupId | 'pinned'>('all');
@@ -303,7 +332,9 @@ function RunnerGrid({
     </Panel>
   );
 
-  const activity = <Activity runs={runs} tools={tools} onRun={onRun} />;
+  const activity = (
+    <Activity runs={runs} tools={tools} onRun={onRun} loading={runsLoading} error={runsError} />
+  );
   return (
     <Responsive
       label="Runner sections"
@@ -382,93 +413,6 @@ function ToolRow({
         <span className="hidden sm:inline">Run</span>
       </Button>
     </li>
-  );
-}
-
-const LINK =
-  'rounded-sm no-underline hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-border-focus';
-
-function outcomeTone(run: Run): 'success' | 'danger' | 'secondary' | 'default' {
-  if (run.outcome === 'passed') return 'success';
-  if (run.outcome === 'failed') return 'danger';
-  if (isRunActive(run)) return 'default';
-  return 'secondary';
-}
-
-/**
- * The latest runs, live, with one press to run any of them again.
- *
- * "Run again" re-opens the same confirmation as the list, for the tool the server recorded
- * on the job — never a replay of an argv from the browser.
- */
-function Activity({
-  runs,
-  tools,
-  onRun,
-}: {
-  runs: Run[];
-  tools: readonly RepoTool[];
-  onRun: (tool: RepoTool) => void;
-}): React.ReactElement {
-  const [shown, listRef] = useFitCount(52, 7);
-  return (
-    <Panel
-      title="Activity"
-      data-testid="runner-activity"
-      className="flex-1"
-      action={
-        <Link
-          to="/dashboard/runs"
-          className={cn(
-            LINK,
-            '-my-3 inline-flex min-h-11 items-center px-1 text-xs text-fg underline decoration-border-strong underline-offset-4 hover:decoration-fg',
-          )}
-        >
-          All runs
-        </Link>
-      }
-    >
-      <div ref={listRef} className="min-h-0 flex-1 overflow-hidden">
-        {runs.length === 0 ? (
-          <Quiet>No runs yet. Start one from the list.</Quiet>
-        ) : (
-          <ul className="space-y-1">
-            {runs.slice(0, shown).map((run) => {
-              const again = toolForRun(run, tools);
-              return (
-                <li
-                  key={run.id}
-                  data-testid={`activity-${run.id}`}
-                  className="flex items-center gap-1"
-                >
-                  <a
-                    href={runDetailPath(run.id)}
-                    className="flex min-h-11 min-w-0 flex-1 items-center truncate rounded-sm text-sm no-underline hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-border-focus"
-                  >
-                    {run.suite ?? run.id.slice(0, 8)}
-                  </a>
-                  <Badge role="status" aria-live="polite" variant={outcomeTone(run)}>
-                    {(run.outcome ?? run.phase).replace('_', ' ')}
-                  </Badge>
-                  {again === undefined ? null : (
-                    <button
-                      type="button"
-                      data-testid={`again-${run.id}`}
-                      aria-label={`Run ${again.label} again`}
-                      title="Run again"
-                      onClick={() => onRun(again)}
-                      className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-lg text-fg-muted hover:bg-surface-muted hover:text-fg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-border-focus"
-                    >
-                      <RotateCcw size={14} aria-hidden="true" />
-                    </button>
-                  )}
-                </li>
-              );
-            })}
-          </ul>
-        )}
-      </div>
-    </Panel>
   );
 }
 

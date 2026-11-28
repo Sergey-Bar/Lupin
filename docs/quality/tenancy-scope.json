@@ -24,10 +24,10 @@
   ],
   "whatDoesNotBlock": "Workspace-scoped tables without a hard boundary. That is real debt, counted and reported by `pnpm tenancy:check`, because failing on it would make the gate permanently red — and a permanently red gate stops catching the regressions above.",
   "tally": {
-    "total": 79,
+    "total": 80,
     "global": 11,
-    "workspaceScoped": 68,
-    "workspaceScopedWithHardBoundary": 68,
+    "workspaceScoped": 69,
+    "workspaceScopedWithHardBoundary": 69,
     "workspaceScopedNullable": 0,
     "workspaceScopedAbsent": 0,
     "note": "**Derived, not asserted.** An earlier version of this file carried a hand-written tally of 19 / 37 / 18, which was wrong in every field — the numbers had been written from memory rather than measured. `scripts/lib/tenancy-scope.test.mjs` now recomputes all six from the schema and this register and fails if any disagree, so they cannot drift again. That is the `no-second-authority` failure this repository records as `P-6` and `P-5`, committed by the author of the skill that describes it.",
@@ -428,6 +428,11 @@
       "scope": "workspace",
       "column": "not-null",
       "reason": "A tenant's release decision on one of its projects' commits. Hard-scoped from its first migration (`0060_release_signoffs.sql`). Isolation: `apps/api/src/services/release-signoff-service.test.ts`."
+    },
+    "run_campaigns": {
+      "scope": "workspace",
+      "column": "not-null",
+      "reason": "A tenant's run-everything request: the commands it planned, for one of its projects. Hard-scoped from its first migration (`0067_run_campaigns.sql`). Isolation: `apps/api/src/routes/campaigns.test.ts`."
     }
   }
 }

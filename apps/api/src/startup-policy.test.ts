@@ -51,6 +51,8 @@ function config(overrides: Partial<AppConfig> = {}): AppConfig {
   return {
     nodeEnv: 'production',
     port: 3000,
+    profile: 'startup',
+    localOnly: false,
     databaseUrl: 'postgres://localhost/test',
     cookieSecret: VALID_COOKIE_SECRET,
     reporterSecret: VALID_REPORTER_SECRET,
@@ -269,6 +271,52 @@ describe('checkExposurePolicy and enforced single sign-on (ADR-014)', () => {
     expect(() =>
       checkExposurePolicy(parsed({ LUPIN_PROFILE: 'enterprise', AUTH_SSO_ENFORCED: '0' })),
     ).not.toThrow();
+  });
+});
+
+describe('checkExposurePolicy and a local-only install', () => {
+  const parsed = (env: Record<string, string>): AppConfig =>
+    parseConfig({ NODE_ENV: 'development', ...env }, { requireProductionSecrets: false });
+  const oidc = {
+    OIDC_ISSUER: 'https://idp.example.com',
+    OIDC_CLIENT_ID: 'lupin',
+    OIDC_CLIENT_SECRET: ['s', 'e', 'c', 'r', 'e', 't'].join(''),
+  };
+
+  // One case per refused variable, so a new integration variable cannot be added to the
+  // policy without a case that proves it is refused.
+  it.each([
+    ['GITHUB_API_URL', { GITHUB_API_URL: 'https://ghe.example.com/api/v3' }],
+    ['GITHUB_WEBHOOK_SECRET', { GITHUB_WEBHOOK_SECRET: ['w', 'h'].join('').repeat(16) }],
+    ['HEALTH_WEBHOOK_SECRET', { HEALTH_WEBHOOK_SECRET: ['h', 'w'].join('').repeat(16) }],
+    ['SLACK_BOT_TOKEN', { SLACK_BOT_TOKEN: 'xoxb-synthetic-token' }],
+    [
+      'KILO_GATEWAY_URL',
+      {
+        KILO_GATEWAY_URL: 'https://gateway.example.com',
+        KILO_API_KEY: ['k', 'e', 'y'].join('').repeat(12),
+      },
+    ],
+    ['KILO_API_KEY', { KILO_API_KEY: ['k', 'e', 'y'].join('').repeat(12) }],
+    ['OIDC_ISSUER', oidc],
+  ] as const)('refuses %s, naming the variable and both ways out', (variable, env) => {
+    expect(() => checkExposurePolicy(parsed({ ...env }), env)).toThrow(new RegExp(variable, 'u'));
+    expect(() => checkExposurePolicy(parsed({ ...env }), env)).toThrow(/LUPIN_PROFILE=startup/u);
+    // The same configuration is legal on a profile that serves other people.
+    expect(() =>
+      checkExposurePolicy(parsed({ ...env, LUPIN_PROFILE: 'startup' }), env),
+    ).not.toThrow();
+  });
+
+  it('starts a solo install whose outbound settings are absent', () => {
+    expect(() => checkExposurePolicy(parsed({}), {})).not.toThrow();
+    // An empty value is absence, exactly as the config parser reads it.
+    expect(() => checkExposurePolicy(parsed({}), { SLACK_BOT_TOKEN: '  ' })).not.toThrow();
+  });
+
+  it('reports every configured integration at once, not just the first', () => {
+    const env = { SLACK_BOT_TOKEN: 'xoxb-synthetic-token', ...oidc };
+    expect(() => checkExposurePolicy(parsed(env), env)).toThrow(/SLACK_BOT_TOKEN.*OIDC_ISSUER/u);
   });
 });
 

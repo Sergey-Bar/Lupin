@@ -10,7 +10,9 @@ import {
   roleMeets,
   groupOf,
   isOverflowTab,
+  isLocalHidden,
   navTree,
+  routeIsLocalHidden,
   tabGroups,
   routeManifest,
   runDetailPath,
@@ -150,7 +152,7 @@ describe('route manifest', () => {
     ['/dashboard/score/project-1', 'tests'],
     ['/dashboard/map', 'settings'],
     ['/dashboard/health', 'health'],
-    ['/dashboard/toolbox', 'settings'],
+    ['/dashboard/toolbox', 'tests'],
     ['/dashboard/deployment', 'settings'],
     ['/dashboard/settings', 'settings'],
     ['/dashboard/settings/reports', 'settings'],
@@ -184,7 +186,8 @@ describe('route manifest', () => {
         group.map((tab) => tab.tab),
       ]),
     ).toEqual([[undefined, ['Runs', 'Launch']]]);
-    expect(tabsOf('tests').map((tab) => tab.tab)).toEqual(['Tests', 'Quarantine']);
+    // Tools moved out of Settings into Tests: recommendations belong beside the suites.
+    expect(tabsOf('tests').map((tab) => tab.tab)).toEqual(['Tests', 'Quarantine', 'Tools']);
     expect(tabsOf('settings').map((tab) => tab.tab)).toEqual([
       'Appearance',
       'Projects',
@@ -199,7 +202,6 @@ describe('route manifest', () => {
       'Audit',
       'Deployment',
       'Map',
-      'Toolbox',
     ]);
   });
 
@@ -210,7 +212,6 @@ describe('route manifest', () => {
       'Reports',
       'Quality gates',
       'Map',
-      'Toolbox',
     ]);
     expect(visibleTabsOf('settings', null).map((tab) => tab.tab)).toEqual([
       'Appearance',
@@ -218,7 +219,6 @@ describe('route manifest', () => {
       'Reports',
       'Quality gates',
       'Map',
-      'Toolbox',
     ]);
     expect(visibleTabsOf('settings', 'operator').map((tab) => tab.tab)).toEqual([
       'Appearance',
@@ -226,7 +226,6 @@ describe('route manifest', () => {
       'Reports',
       'Quality gates',
       'Map',
-      'Toolbox',
     ]);
     expect(visibleTabsOf('settings', 'admin').map((tab) => tab.tab)).toEqual([
       'Appearance',
@@ -242,7 +241,6 @@ describe('route manifest', () => {
       'Audit',
       'Deployment',
       'Map',
-      'Toolbox',
     ]);
   });
 
@@ -254,7 +252,7 @@ describe('route manifest', () => {
       ['Appearance'],
       ['Projects', 'Reports', 'Quality gates', 'Members', 'AI provider', 'Integrations'],
       ['Identity', 'Sessions & retention', 'Access', 'Audit', 'Deployment'],
-      ['Map', 'Toolbox'],
+      ['Map'],
     ]);
     expect(tabGroups(tabsOf('runs'))).toHaveLength(1);
   });
@@ -268,7 +266,7 @@ describe('route manifest', () => {
       ['Appearance'],
       ['Projects', 'Reports', 'Quality gates', 'Members', 'AI provider', 'Integrations'],
       ['Identity', 'Sessions & retention', 'Access', 'Audit', 'Deployment'],
-      ['Map', 'Toolbox'],
+      ['Map'],
     ]);
     // A viewer sees the same names over fewer tabs; a group left empty is not drawn.
     expect(
@@ -276,6 +274,56 @@ describe('route manifest', () => {
         group[0] === undefined ? undefined : groupOf(group[0]),
       ),
     ).toEqual(['Personal', 'Workspace', 'Tools']);
+  });
+
+  it('hides every networked page in local mode and still opens all of them', () => {
+    const localPages = new Set(
+      navTree('admin', true).flatMap((group) => group.pages.map((page) => page.id)),
+    );
+    const tabs = routeManifest.filter((route) => 'tab' in route);
+    const hidden = tabs.filter((route) => isLocalHidden(route, true));
+
+    // The five the plan names, plus the Settings tabs that need another person or a provider.
+    expect(hidden.map((route) => route.id).sort()).toEqual(
+      [
+        'agents',
+        'ai-code',
+        'delivery',
+        'issues',
+        'prs',
+        'repos',
+        'settings-ai',
+        'settings-identity',
+        'settings-integrations',
+        'settings-members',
+      ].sort(),
+    );
+    for (const route of hidden) expect(localPages, route.id).not.toContain(route.id);
+    for (const route of tabs) {
+      if (!isLocalHidden(route, true)) expect(localPages, route.id).toContain(route.id);
+      // Hidden or not, the page still resolves.
+      expect(isApplicationPath(route.path), route.path).toBe(true);
+      expect(routeIsLocalHidden(route.path, true), route.path).toBe(
+        (route as { localHidden?: boolean }).localHidden === true,
+      );
+      expect(routeIsLocalHidden(route.path, false), route.path).toBe(false);
+    }
+
+    // Detail pages of a hidden feature explain themselves too, and leave the tab rows alone.
+    expect(routeIsLocalHidden('/dashboard/prs/p-1/7', true)).toBe(true);
+    expect(routeIsLocalHidden('/dashboard/repos/p-1', true)).toBe(true);
+    expect(sectionOf('/dashboard/toolbox')).toBe('tests');
+    expect(tabsOf('health', true).map((tab) => tab.tab)).toEqual([
+      'Portfolio',
+      'Overview',
+      'Capabilities',
+      'Supply chain',
+    ]);
+    expect(tabsOf('tests', true).map((tab) => tab.tab)).toEqual(['Tests', 'Quarantine', 'Tools']);
+    expect(visibleTabsOf('settings', 'admin', true).map((tab) => tab.tab)).not.toContain('Members');
+    expect(visibleTabsOf('settings', 'admin', true).map((tab) => tab.tab)).not.toContain(
+      'Identity',
+    );
   });
 
   it('meets an access floor only at or above it', () => {
@@ -335,7 +383,7 @@ describe('route manifest', () => {
       ['/dashboard/map', 'settings'],
       ['/dashboard/health', 'health'],
       ['/dashboard/supply-chain', 'health'],
-      ['/dashboard/toolbox', 'settings'],
+      ['/dashboard/toolbox', 'tests'],
       ['/dashboard/access', 'settings'],
       ['/dashboard/members', 'settings'],
       ['/dashboard/audit', 'settings'],

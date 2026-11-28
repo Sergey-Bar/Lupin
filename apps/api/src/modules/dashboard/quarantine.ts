@@ -241,6 +241,7 @@ export function createDashboardQuarantineRoutes(options: DashboardQuarantineOpti
         testTitle: parsed.data.testTitle,
         testFile: parsed.data.testFile,
         stableId: parsed.data.stableId ?? null,
+        projectId: parsed.data.projectId ?? null,
         reason: parsed.data.reason ?? null,
       },
       await contextFor(c),

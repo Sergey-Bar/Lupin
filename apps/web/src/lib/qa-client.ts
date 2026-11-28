@@ -1,12 +1,20 @@
 import { z } from 'zod/v4';
 import {
+  CampaignPageSchema,
+  CampaignPlanPreviewSchema,
+  CampaignSchema,
   IssueLinkSchema,
   ReleaseSignoffListSchema,
   ReleaseSignoffSchema,
+  type Campaign,
+  type CampaignPage,
+  type CampaignPlanPreview,
+  type CampaignPreset,
   type ClusterIssueBody,
   type IssueLink,
   type ReleaseSignoff,
   type SignoffBody,
+  type StartCampaignBody,
 } from '@lupin/shared-contracts';
 import {
   AnalyticsTrendSchema,
@@ -64,8 +72,16 @@ export interface QaClient {
   askCopilot(projectId: string, question: string): Promise<CopilotAnswer>;
   /** Every tool, report and capability in the repository. `fresh` skips the server's cache. */
   getScan(projectId: string, fresh?: boolean): Promise<RepoScan>;
+  /** "Run everything": the server scans, orders and starts, and returns one campaign. */
+  /** What a preset would run, from the server's planner, before it runs. */
+  getCampaignPlan(projectId: string, preset: CampaignPreset): Promise<CampaignPlanPreview>;
+  startCampaign(projectId: string, body: StartCampaignBody): Promise<Campaign>;
+  getCampaign(projectId: string, campaignId: string): Promise<Campaign>;
+  /** A campaign by its own id, so a bookmark needs no project scope. */
+  getCampaignById(campaignId: string): Promise<Campaign>;
+  listCampaigns(projectId: string, limit?: number): Promise<CampaignPage>;
   /** Run history as a daily series, with the window before it for comparison. */
-  getTrend(days: number): Promise<AnalyticsTrend>;
+  getTrend(days: number, projectId?: string): Promise<AnalyticsTrend>;
   /** Flaky tests, slow tests, the failure heatmap, MTTR and branches, plus the digest. */
   getInsights(days: number, projectId?: string): Promise<QaInsights>;
   /** Coverage and health readings over time, one an hour at most. */
@@ -155,9 +171,28 @@ export function createQaClient(baseUrl = '', fetchImpl: typeof fetch = fetch): Q
         `/api/v1/projects/${encodeURIComponent(projectId)}/scan${fresh ? '?fresh=1' : ''}`,
         RepoScanSchema,
       ),
-    getTrend: (days) =>
+    getCampaignPlan: (projectId, preset) =>
       get(
-        `/api/v1/dashboard/analytics/trend?days=${String(Math.trunc(days))}`,
+        `/api/v1/projects/${encodeURIComponent(projectId)}/campaigns/plan?preset=${encodeURIComponent(preset)}`,
+        CampaignPlanPreviewSchema,
+      ),
+    startCampaign: (projectId, body) =>
+      post(`/api/v1/projects/${encodeURIComponent(projectId)}/campaigns`, body, CampaignSchema),
+    getCampaign: (projectId, campaignId) =>
+      get(
+        `/api/v1/projects/${encodeURIComponent(projectId)}/campaigns/${encodeURIComponent(campaignId)}`,
+        CampaignSchema,
+      ),
+    getCampaignById: (campaignId) =>
+      get(`/api/v1/campaigns/${encodeURIComponent(campaignId)}`, CampaignSchema),
+    listCampaigns: (projectId, limit = 20) =>
+      get(
+        `/api/v1/projects/${encodeURIComponent(projectId)}/campaigns?limit=${String(limit)}`,
+        CampaignPageSchema,
+      ),
+    getTrend: (days, projectId) =>
+      get(
+        `/api/v1/dashboard/analytics/trend?days=${String(Math.trunc(days))}${projectId === undefined ? '' : `&projectId=${encodeURIComponent(projectId)}`}`,
         AnalyticsTrendSchema,
       ),
     getInsights: (days, projectId) =>

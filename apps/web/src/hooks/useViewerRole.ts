@@ -58,6 +58,13 @@ export interface ViewerRoleRead {
   failed: boolean;
   /** The read has answered, either way. */
   settled: boolean;
+  /**
+   * This install keeps everything on this machine (`LUPIN_PROFILE=solo`, the default). The
+   * profile arrives with the same `whoami` read the role does, so navigation and the pages it
+   * hides cannot disagree about it, and there is no second request. `false` until the read
+   * answers, which shows more rather than fewer pages for one frame.
+   */
+  localOnly: boolean;
   retry: () => void;
 }
 
@@ -66,6 +73,7 @@ export function useViewerRoleRead(): ViewerRoleRead {
     role: null,
     failed: false,
     settled: false,
+    localOnly: false,
   });
   const [version, setVersion] = React.useState(0);
   React.useEffect(() => {
@@ -78,7 +86,16 @@ export function useViewerRoleRead(): ViewerRoleRead {
   React.useEffect(() => {
     let live = true;
     void readWhoAmI().then((read) => {
-      if (live) setState({ role: read.who?.role ?? null, failed: read.failed, settled: true });
+      if (live) {
+        setState({
+          role: read.who?.role ?? null,
+          failed: read.failed,
+          settled: true,
+          // The API's flag when it sends one; the profile name is the fallback for an API
+          // older than the flag, never the client's own decision.
+          localOnly: read.who?.localOnly ?? read.who?.profile === 'solo',
+        });
+      }
     });
     return () => {
       live = false;

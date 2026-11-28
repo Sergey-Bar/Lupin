@@ -12,7 +12,7 @@ import {
 } from '../lib/api.js';
 import { useOptimisticList } from './use-optimistic.js';
 import { useRequestLifecycle } from './use-request-lifecycle.js';
-import { projectRunEvent } from './useRuns.js';
+import { isRunActive, projectRunEvent } from './useRuns.js';
 
 export function useAnalytics(api = defaultApiClient) {
   const [data, setData] = useState<AnalyticsSummary | null>(null);
@@ -52,6 +52,7 @@ export interface RunDetailData {
   readiness: ReleaseReadiness | null;
   events: RunEvent[];
   evidenceError: Error | null;
+  artifactError: Error | null;
 }
 
 /**
@@ -90,6 +91,10 @@ function foldEvidence(
     gate: run.policyEvaluation ?? (gate.status === 'fulfilled' ? gate.value : null),
     readiness: readiness.status === 'fulfilled' ? readiness.value : current.readiness,
     evidenceError: failures.length > 0 ? new Error('Some run evidence could not be loaded') : null,
+    artifactError:
+      artifacts.status === 'rejected' && !isAbortError(artifacts.reason)
+        ? new Error('Artifact metadata could not be loaded')
+        : null,
   };
 }
 
@@ -139,6 +144,7 @@ export function useRunDetail(id: string, api = defaultApiClient) {
     readiness: null,
     events: [],
     evidenceError: null,
+    artifactError: null,
   });
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<Error | null>(null);
@@ -214,6 +220,24 @@ export function useRunDetail(id: string, api = defaultApiClient) {
     };
   }, [api, id, refresh, cancelLoads]);
 
+  const active = data.run !== null && isRunActive(data.run);
+  useEffect(() => {
+    if (!active) return;
+    let live = true;
+    let timer: ReturnType<typeof setTimeout>;
+    // Durable completion can precede or miss a stream event. Reconcile active runs,
+    // with no overlapping polls, and stop once terminal or unmounted.
+    const poll = async () => {
+      if (document.visibilityState !== 'hidden') await refresh();
+      if (live) timer = setTimeout(() => void poll(), 5000);
+    };
+    timer = setTimeout(() => void poll(), 5000);
+    return () => {
+      live = false;
+      clearTimeout(timer);
+    };
+  }, [active, refresh]);
+
   /**
    * `cancelRun` and `retryRun` are deliberately called without a signal.
    *
@@ -249,7 +273,7 @@ export function useRunDetail(id: string, api = defaultApiClient) {
     try {
       const run = await api.retryRun(id);
       if (!mountedRef.current) return run;
-      setData((current) => ({ ...current, run, events: [], artifacts: [], gate: null }));
+      // A retry is a new resource; keep the original evidence under the original URL.
       return run;
     } catch (caught) {
       if (isAbortError(caught)) throw caught;

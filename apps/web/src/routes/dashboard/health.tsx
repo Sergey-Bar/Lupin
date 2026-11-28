@@ -14,6 +14,7 @@ import {
   usePager,
 } from '../../components/kit.js';
 import { ProjectGate } from '../../components/ProjectGate.js';
+import { ExportMenu } from '../../components/ExportMenu.js';
 import { useResource } from '../../hooks/useResource.js';
 import { createQaClient, type QaClient } from '../../lib/qa-client.js';
 import type { CapabilityCoverage, RegisteredProject, RepoReport, RepoScan } from '../../lib/qa.js';
@@ -88,6 +89,7 @@ function HealthBody({
         actions={
           <>
             {switcher}
+            <ExportMenu />
             <Button
               variant="outline"
               data-testid="health-rescan"

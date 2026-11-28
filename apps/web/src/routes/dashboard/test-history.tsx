@@ -78,20 +78,26 @@ function mergeSignatures(
 
 /** Loads a test's history a page at a time; `load(before)` appends the next older page. */
 function useTestHistory(testKey: string, api: ApiClient) {
+  const controller = React.useRef<AbortController | null>(null);
   const [pages, setPages] = React.useState<TestHistory[]>([]);
   const [state, setState] = React.useState<'loading' | 'ready' | 'error'>('loading');
   const [message, setMessage] = React.useState('');
 
   const load = React.useCallback(
     (before?: string) => {
+      controller.current?.abort();
+      const request = new AbortController();
+      controller.current = request;
       setState('loading');
       api
-        .getTestHistory(testKey, before === undefined ? {} : { before })
+        .getTestHistory(testKey, before === undefined ? {} : { before }, { signal: request.signal })
         .then((page) => {
+          if (request.signal.aborted) return;
           setPages((current) => (before === undefined ? [page] : [...current, page]));
           setState('ready');
         })
         .catch((caught: unknown) => {
+          if (request.signal.aborted) return;
           setMessage(caught instanceof Error ? caught.message : String(caught));
           setState('error');
         });
@@ -100,6 +106,7 @@ function useTestHistory(testKey: string, api: ApiClient) {
   );
   React.useEffect(() => {
     if (testKey !== '') load();
+    return () => controller.current?.abort();
   }, [load, testKey]);
   return { pages, state, message, load };
 }
@@ -129,6 +136,12 @@ function Causes({
 function RunRow({ entry }: { entry: TestHistoryEntry }): React.ReactElement {
   return (
     <li className="flex flex-wrap items-baseline gap-3 py-2 text-sm">
+      <a
+        href={`/dashboard/runs/${encodeURIComponent(entry.runId)}`}
+        className="rounded-sm text-fg underline decoration-border-strong underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-border-focus"
+      >
+        Open run
+      </a>
       <Badge variant={TONE[entry.status] ?? 'default'}>{entry.status}</Badge>
       <span>{formatDate(entry.startedAt, 'not recorded')}</span>
       <span className="font-mono text-xs text-fg-muted">
@@ -156,6 +169,16 @@ function NoTestNamed(): React.ReactElement {
 }
 
 export function TestHistoryPage({
+  testKey,
+  api,
+}: {
+  testKey: string;
+  api: ApiClient;
+}): React.ReactElement {
+  return <TestHistoryContent key={testKey} testKey={testKey} api={api} />;
+}
+
+function TestHistoryContent({
   testKey,
   api,
 }: {

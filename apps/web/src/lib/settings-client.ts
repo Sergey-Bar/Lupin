@@ -64,6 +64,15 @@ export type ConnectRepositoryBody =
   | { name: string; slug: string; repoPath: string }
   | { name: string; slug: string; gitUrl: string; defaultBranch?: string; token?: string };
 
+export const FolderListingSchema = z.object({
+  path: z.string(),
+  parent: z.string().nullable(),
+  roots: z.array(z.string()),
+  folders: z.array(z.object({ name: z.string(), path: z.string() })),
+  truncated: z.boolean(),
+});
+export type FolderListing = z.infer<typeof FolderListingSchema>;
+
 export interface SettingsClient {
   listSettings(): Promise<SettingRead[]>;
   putSetting(key: string, value: string | number | boolean): Promise<SettingRead>;
@@ -72,6 +81,7 @@ export interface SettingsClient {
   getOnboarding(): Promise<Onboarding>;
   dismissStep(step: string): Promise<Onboarding>;
   resetOnboarding(): Promise<Onboarding>;
+  browseFolders(path?: string): Promise<FolderListing>;
   registerProject(body: ConnectRepositoryBody): Promise<RegisteredProject>;
   updateProject(id: string, body: { name?: string; defaultBranch?: string }): Promise<void>;
   deleteProject(id: string, confirm: string): Promise<void>;
@@ -180,6 +190,12 @@ export function createSettingsClient(
     dismissStep: (step) =>
       call('POST', `/api/v1/onboarding/${key(step)}/dismiss`, OnboardingSchema),
     resetOnboarding: () => call('POST', '/api/v1/onboarding/reset', OnboardingSchema),
+    browseFolders: (path) =>
+      call(
+        'GET',
+        `/api/v1/settings/folders${path ? `?path=${encodeURIComponent(path)}` : ''}`,
+        FolderListingSchema,
+      ),
     registerProject: (body) => call('POST', '/api/v1/projects', RegisteredSchema, body),
     updateProject: async (id, body) => {
       await call('PATCH', project(id), ProjectEditSchema, body);

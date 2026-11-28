@@ -1,4 +1,5 @@
 import { REPORT_STYLE, escapeHtml, safeHref } from './cockpit-html.js';
+import type { QualityReport, QualityReportMetric } from '@lupin/shared-contracts';
 import type { ReportLine, ReportModel } from './report.js';
 
 /**
@@ -123,6 +124,60 @@ export function renderFullReport(model: ReportModel, options: FullReportOptions)
     areas,
     actions,
     `<footer class="foot">A report from Lupin, generated ${escapeHtml(generated)} UTC. It does not update, makes no network requests and runs no script.</footer>`,
+    '</main>',
+    '</body>',
+    '</html>',
+    '',
+  ].join('\n');
+}
+
+/**
+ * The Quality & Health report as one self-contained HTML page.
+ *
+ * It renders the same long-format model the CSV and JSON carry, grouped by section, with the
+ * source and window beside every figure. **Nothing is fetched and nothing is scripted**: the
+ * page states its own CSP in a `<meta>` and the renderer's only dynamic text is escaped, so a
+ * finding title cannot become markup. A metric whose value is `null` is drawn as "not
+ * measured", never as a zero.
+ */
+export function renderQualityReportHtml(report: QualityReport): string {
+  const sections = new Map<string, QualityReportMetric[]>();
+  for (const metric of report.metrics) {
+    const list = sections.get(metric.section) ?? [];
+    list.push(metric);
+    sections.set(metric.section, list);
+  }
+  const body = [...sections.entries()]
+    .map(([section, metrics]) => {
+      const rows = metrics
+        .map(
+          (metric) =>
+            `<tr><th scope="row">${escapeHtml(metric.metric)}</th><td>${metric.value === null ? '<span class="tone-neutral">not measured</span>' : escapeHtml(String(metric.value))}</td><td>${escapeHtml(metric.unit)}</td><td>${escapeHtml(metric.window)}</td><td class="source">${escapeHtml(metric.source)}</td><td class="source">${escapeHtml(metric.observedAt ?? '')}</td></tr>`,
+        )
+        .join('');
+      return `<section class="panel" aria-labelledby="s-${escapeHtml(section)}"><h2 id="s-${escapeHtml(section)}">${escapeHtml(section)}</h2><table><thead><tr><th scope="col">Metric</th><th scope="col">Value</th><th scope="col">Unit</th><th scope="col">Window</th><th scope="col">Source</th><th scope="col">Observed</th></tr></thead><tbody>${rows}</tbody></table></section>`;
+    })
+    .join('');
+  const title =
+    report.scope === 'project'
+      ? `Quality & Health report${report.projectId === null ? '' : ` \u2014 ${report.projectId}`}`
+      : 'Quality & Health report';
+  return [
+    '<!doctype html>',
+    '<html lang="en">',
+    '<head>',
+    '<meta charset="utf-8">',
+    '<meta name="viewport" content="width=device-width, initial-scale=1">',
+    `<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">`,
+    '<meta name="referrer" content="no-referrer">',
+    `<title>${escapeHtml(title)}</title>`,
+    `<style>${REPORT_STYLE}table{width:100%;border-collapse:collapse;font-size:.875rem}th,td{text-align:start;padding:.375rem .5rem;border-top:1px solid var(--lupin-border);vertical-align:top}thead th{font-size:.75rem;text-transform:uppercase;letter-spacing:.04em;color:var(--lupin-text-muted)}.source{font-family:var(--lupin-font-mono);font-size:.75rem;color:var(--lupin-text-muted);word-break:break-all}</style>`,
+    '</head>',
+    '<body>',
+    '<main>',
+    `<header><h1>${escapeHtml(title)}</h1><p class="scope">Generated ${escapeHtml(report.generatedAt)} UTC</p></header>`,
+    body,
+    '<footer class="foot">A report from Lupin. It does not update, makes no network requests and runs no script.</footer>',
     '</main>',
     '</body>',
     '</html>',

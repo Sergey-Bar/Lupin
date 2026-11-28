@@ -1,4 +1,5 @@
 import React from 'react';
+import { NavigationIcon } from './NavigationIcon.js';
 import { Link, useRouterState } from '@tanstack/react-router';
 import {
   ChevronLeft,
@@ -13,7 +14,6 @@ import {
   PanelLeftOpen,
   Settings,
   ShieldCheck,
-  Sparkles,
   Wordmark,
   Select,
   cn,
@@ -214,14 +214,17 @@ export function SideNav({
       data-collapsed={collapsed ? 'true' : 'false'}
       data-mode={settingsMode ? 'settings' : 'app'}
       className={cn(
-        'sticky top-0 hidden h-dvh shrink-0 flex-col border-e border-border surface-translucent transition-[width] duration-100 motion-reduce:transition-none lg:flex',
+        'sticky top-0 hidden h-dvh shrink-0 flex-col border-e border-border surface-translucent transition-[width] duration-150 motion-reduce:transition-none lg:flex',
         collapsed ? 'w-14' : 'w-60',
       )}
     >
-      <SideHeader collapsed={collapsed} onToggle={toggle} />
-      <div className={collapsed ? 'flex justify-center pb-2' : 'px-3 pb-2'}>
-        <AskButton compact={collapsed} />
-      </div>
+      {collapsed ? (
+        <div className="h-3 shrink-0" />
+      ) : (
+        <div className="flex h-14 shrink-0 items-center px-5 animate-fade-in">
+          <Wordmark data-testid="side-wordmark" decorative />
+        </div>
+      )}
       <SidebarList
         api={api}
         projects={projects}
@@ -230,7 +233,7 @@ export function SideNav({
         className={collapsed ? 'px-2' : 'px-3'}
       />
       {settingsMode || collapsed ? null : <SetupChip onboarding={onboarding} section={section} />}
-      {settingsMode ? null : <SettingsFoot collapsed={collapsed} />}
+      <SettingsFoot collapsed={collapsed} onToggle={toggle} />
     </aside>
   );
 }
@@ -303,13 +306,7 @@ function SideHeader({
 }): React.ReactElement {
   const label = collapsed ? 'Expand sidebar' : 'Collapse sidebar';
   return (
-    <div
-      className={cn(
-        'flex h-14 shrink-0 items-center',
-        collapsed ? 'justify-center' : 'justify-between ps-5 pe-2',
-      )}
-    >
-      {collapsed ? null : <Wordmark data-testid="side-wordmark" decorative />}
+    <div className={cn('flex shrink-0 items-center', 'justify-center')}>
       <button
         type="button"
         onClick={onToggle}
@@ -329,12 +326,18 @@ function SideHeader({
 }
 
 /** Settings, as one quiet icon below the places; Settings mode has its own Back instead. */
-function SettingsFoot({ collapsed }: { collapsed: boolean }): React.ReactElement {
+function SettingsFoot({
+  collapsed,
+  onToggle,
+}: {
+  collapsed: boolean;
+  onToggle: () => void;
+}): React.ReactElement {
   return (
     <div
       className={cn(
         'flex shrink-0 items-center border-t border-border py-3',
-        collapsed ? 'flex-col gap-1 px-1' : 'px-3',
+        collapsed ? 'flex-col gap-1 px-1' : 'justify-between px-3',
       )}
     >
       <Link
@@ -348,6 +351,7 @@ function SettingsFoot({ collapsed }: { collapsed: boolean }): React.ReactElement
       >
         <Settings size={16} aria-hidden="true" />
       </Link>
+      <SideHeader collapsed={collapsed} onToggle={onToggle} />
     </div>
   );
 }
@@ -378,10 +382,11 @@ export function SidebarList({
   const role = viewer.role;
   const counts = usePlaceCounts(api, section);
   const scope = useScope();
-  const tree = navTree(role);
-  const roleNotice = viewer.failed ? (
-    <RoleReadFailed collapsed={collapsed} onRetry={viewer.retry} className={className} />
-  ) : null;
+  const tree = navTree(role, viewer.localOnly);
+  const roleNotice =
+    viewer.failed && section === 'settings' ? (
+      <RoleReadFailed collapsed={collapsed} onRetry={viewer.retry} className={className} />
+    ) : null;
   if (section === 'settings') {
     const settings = tree.find((group) => group.id === 'settings');
     return (
@@ -864,40 +869,8 @@ function PageLink({
           : 'font-medium text-fg-muted hover:bg-surface-raised hover:text-fg',
       )}
     >
+      <NavigationIcon id={page.id} />
       {page.label}
     </Link>
-  );
-}
-
-/**
- * The one primary action, at the top like Codex's "New task": ask Lupin anything, which opens
- * the command palette. It sends the same Ctrl+K the palette already listens for, so there is
- * one way in and no second palette state to keep in step.
- */
-function AskButton({ compact = false }: { compact?: boolean }): React.ReactElement {
-  return (
-    <button
-      type="button"
-      onClick={() =>
-        document.dispatchEvent(
-          new KeyboardEvent('keydown', { key: 'k', ctrlKey: true, bubbles: true }),
-        )
-      }
-      aria-label={compact ? 'Ask Lupin' : undefined}
-      title={compact ? 'Ask Lupin (⌘K)' : undefined}
-      className={cn(
-        compact ? 'h-10 w-10 justify-center' : 'w-full px-3',
-        'flex min-h-10 items-center gap-2.5 rounded-md bg-surface-raised text-sm font-medium text-fg transition-colors duration-100 hover:bg-surface-muted motion-reduce:transition-none',
-        FOCUS,
-      )}
-    >
-      <Sparkles size={16} aria-hidden="true" className="text-accent" />
-      {compact ? null : <span className="flex-1 text-start">Ask Lupin</span>}
-      {compact ? null : (
-        <kbd className="rounded border border-border px-1.5 font-mono text-xs text-fg-muted">
-          ⌘K
-        </kbd>
-      )}
-    </button>
   );
 }

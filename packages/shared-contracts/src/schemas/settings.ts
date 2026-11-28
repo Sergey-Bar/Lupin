@@ -4,11 +4,11 @@ import { z } from 'zod/v4';
  * The settings registry: every product setting an admin can change from the interface.
  *
  * **This is the one authority.** The API validates a write with `schema`, the resolver
- * knows which environment variable overrides it from `envVar`, and the web form renders
+ * knows the installation default from `envVar`, and the web form renders
  * `label` and `help` from here. A setting declared anywhere else is a second authority.
  *
- * Precedence is environment > saved value > default: an install whose operator pinned a
- * value in the environment keeps it, and the interface shows the field as locked.
+ * Precedence is saved value > environment > default. Authorized administrators manage
+ * operational settings in the interface; environment values supply installation defaults.
  *
  * Infrastructure stays out of the registry on purpose. A database URL, the vault key, the
  * access-control mode and the bind address are read before anything could serve a page, and

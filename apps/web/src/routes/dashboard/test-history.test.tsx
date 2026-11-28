@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, within } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import type { TestHistory } from '@lupin/shared-contracts';
 import { makeApi } from '../../test-utils.js';
@@ -70,10 +70,14 @@ describe('TestHistoryPage', () => {
         .map((link) => link.getAttribute('aria-label')),
     ).toEqual([expect.stringMatching(/^passed/u), expect.stringMatching(/^failed/u)]);
     expect(screen.getByTestId('test-signatures')).toHaveTextContent('1× Timeout 5000ms exceeded');
-    expect(getTestHistory).toHaveBeenCalledWith(KEY, {});
+    expect(getTestHistory).toHaveBeenCalledWith(KEY, {}, { signal: expect.any(AbortSignal) });
     fireEvent.click(screen.getByTestId('test-history-more'));
     await screen.findByText('flaky');
-    expect(getTestHistory).toHaveBeenLastCalledWith(KEY, { before: '2026-10-25T10:00:00.000Z' });
+    expect(getTestHistory).toHaveBeenLastCalledWith(
+      KEY,
+      { before: '2026-10-25T10:00:00.000Z' },
+      { signal: expect.any(AbortSignal) },
+    );
     expect(screen.queryByTestId('test-history-more')).toBeNull();
   });
 
@@ -101,7 +105,34 @@ describe('TestHistoryPage', () => {
     expect(await screen.findByTestId('test-history-error')).toHaveTextContent('refused');
   });
 
+  it('clears the previous test and ignores its late response when switching identity', async () => {
+    let finishOld!: (value: TestHistory) => void;
+    const getTestHistory = vi.fn((key: string) =>
+      key === KEY
+        ? new Promise<TestHistory>((resolve) => {
+            finishOld = resolve;
+          })
+        : Promise.resolve(page({ title: 'New test', nextBefore: null })),
+    );
+    const api = makeApi({ getTestHistory });
+    const view = render(<TestHistoryPage testKey={KEY} api={api} />);
+    view.rerender(<TestHistoryPage testKey="new" api={api} />);
+    expect(await screen.findByRole('heading', { name: 'New test' })).toBeInTheDocument();
+    finishOld(page({ title: 'Old test' }));
+    await waitFor(() => expect(screen.queryByText('Old test')).not.toBeInTheDocument());
+    expect(screen.getAllByRole('link', { name: 'Open run' })[0]).toHaveAttribute(
+      'href',
+      '/dashboard/runs/r3',
+    );
+  });
+
   it('links by identity, encoded, because the identity is a path', () => {
     expect(testHistoryPath(KEY)).toBe(`/dashboard/test?key=${encodeURIComponent(KEY)}`);
   });
+});
+
+it('explains how to open history when no test key is provided', () => {
+  render(<TestHistoryPage testKey="" api={makeApi()} />);
+  expect(screen.getByText('No test named')).toBeInTheDocument();
+  expect(screen.getByText('Open a test from Insights or a run.')).toBeInTheDocument();
 });

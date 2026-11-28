@@ -270,6 +270,7 @@ const settingsService = createSettingsService({
   workspaceId: runtimeConfig.workspaceId ?? DEFAULT_WORKSPACE_ID,
   vaultSecret: runtimeConfig.vaultSecret,
   env: process.env,
+  localOnly: runtimeConfig.localOnly ?? true,
 });
 /**
  * Runs a settings refresh without awaiting it, and logs a failure instead of letting it become
@@ -1682,6 +1683,7 @@ app.route(
     databaseUrl: runtimeConfig.databaseUrl,
     agentAvailability: agentCatalog.available,
     profile: runtimeConfig.profile ?? 'solo',
+    localOnly: runtimeConfig.localOnly ?? true,
     signIn: {
       get oidc() {
         return liveOidc !== undefined && databaseResources !== undefined;

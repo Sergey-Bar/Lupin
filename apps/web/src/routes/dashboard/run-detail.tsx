@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { createRoute } from '@tanstack/react-router';
-import { Badge, Button, EmptyState, LiveDot, Status } from '@lupin/ui';
+import { ArrowRight, Badge, Button, EmptyState, LiveDot, Status } from '@lupin/ui';
 import type { CockpitWindow } from '@lupin/shared-contracts';
 import { Route as dashboardRoute } from '../dashboard.js';
 import { useRunDetail } from '../../hooks/useDashboard.js';
@@ -68,7 +68,8 @@ export function RunDetailPage({
     gate,
     readiness,
     events,
-    evidenceError,
+    artifactError,
+    refresh,
     isLoading,
     error,
     actionError,
@@ -77,6 +78,7 @@ export function RunDetailPage({
     cancel,
     retry,
   } = useRunDetail(id, api);
+  const [section, setSection] = useState<string | undefined>(undefined);
   const [retryTarget, setRetryTarget] = useState<string | null>(null);
 
   if (isLoading) return <RunDetailLoading id={id} />;
@@ -113,7 +115,13 @@ export function RunDetailPage({
 
   const summary = <SummaryPanels run={run} />;
   const tests = <TestPanel run={run} />;
-  const artifactPanel = <ArtifactPanel artifacts={artifacts} evidenceError={evidenceError} />;
+  const artifactPanel = (
+    <ArtifactPanel
+      artifacts={artifacts}
+      artifactError={artifactError}
+      onRefresh={() => void refresh()}
+    />
+  );
   const eventPanel = <EventPanel events={events} />;
   const gatePanel = <GatePanel gate={gate} readiness={readiness} />;
   return (
@@ -138,9 +146,33 @@ export function RunDetailPage({
       )}
 
       <RunVerdict run={run} gate={gate} />
+      <nav
+        aria-label="Investigate this run"
+        className="flex shrink-0 flex-wrap items-center gap-2 text-sm"
+      >
+        {[
+          { id: 'tests', label: 'Inspect tests' },
+          { id: 'artifacts', label: 'Review evidence' },
+        ].map((item) => (
+          <Button
+            key={item.id}
+            variant="ghost"
+            size="sm"
+            onClick={() => {
+              setSection(item.id);
+              requestAnimationFrame(() => document.getElementById(`run-${item.id}`)?.focus());
+            }}
+          >
+            <ArrowRight size={14} aria-hidden="true" className="me-2" />
+            {item.label}
+          </Button>
+        ))}
+      </nav>
 
       <Responsive
         label="Run sections"
+        value={section ?? (run.summary.failed > 0 ? 'tests' : 'summary')}
+        onValueChange={setSection}
         desktop={
           <>
             {summary}
@@ -331,13 +363,16 @@ function ActionNotice({
         </p>
       ) : null}
       {retryTarget ? (
-        <a
-          data-testid="retry-run-link"
-          href={`/dashboard/runs/${encodeURIComponent(retryTarget)}`}
-          className="rounded-sm text-fg underline decoration-border-strong underline-offset-4 hover:decoration-fg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-border-focus"
-        >
-          Open retried run {retryTarget}
-        </a>
+        <div role="status" className="flex flex-wrap items-center gap-2">
+          <span>A new run was created. Open it to verify the result.</span>
+          <a
+            data-testid="retry-run-link"
+            href={`/dashboard/runs/${encodeURIComponent(retryTarget)}`}
+            className="rounded-sm text-fg underline decoration-border-strong underline-offset-4 hover:decoration-fg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-border-focus"
+          >
+            Open retried run {retryTarget}
+          </a>
+        </div>
       ) : null}
     </div>
   );

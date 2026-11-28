@@ -8,7 +8,7 @@ import {
   RouterProvider,
 } from '@tanstack/react-router';
 import { RunnerPage, inGroup, toolForRun } from './runner-page';
-import { makeApi, makeQa, makeRun, makeScan, makeTool } from '../../test-utils';
+import { makeApi, makeQa, makeRun, makeScan, makeTool, TEST_PROJECT } from '../../test-utils';
 import type { QaClient } from '../../lib/qa-client';
 import type { ApiClient } from '../../lib/api';
 
@@ -35,6 +35,98 @@ describe('the runner', () => {
     expect(screen.getByTestId('run-script:.:dev')).toBeDisabled();
     expect(screen.getByTestId('tool-script:.:dev')).toHaveTextContent('long-running server');
     expect(screen.getByTestId('tool-script:apps/web:test:e2e')).toHaveTextContent('apps/web');
+  });
+
+  it('confirms the ordered plan before running everything, and sends only the preset', async () => {
+    const startCampaign = vi.fn(async () => ({
+      id: 'c-1',
+      projectId: TEST_PROJECT.id,
+      preset: 'tests' as const,
+      planned: [],
+      children: [],
+      verdict: 'running' as const,
+      reason: null,
+      startedAt: '2026-11-28T08:00:00.000Z',
+      finishedAt: null,
+      window: 'campaign',
+      dataAge: null,
+    }));
+    const getCampaignPlan = vi.fn(async (_projectId: string, preset: 'tests' | 'everything') => ({
+      preset,
+      planned: [
+        {
+          suite: 'unit' as const,
+          commandId: 'node.test',
+          argv: ['pnpm', 'run', 'test'],
+          category: 'unit',
+          evidence: 'package.json:1',
+        },
+      ],
+    }));
+    renderRunner(makeQa({ startCampaign, getCampaignPlan }));
+
+    await screen.findByTestId('tool-script:.:test');
+    fireEvent.click(await screen.findByTestId('run-everything'));
+    const dialog = await screen.findByRole('dialog');
+    expect(within(dialog).getByRole('heading', { name: 'Run everything?' })).toBeInTheDocument();
+    const plan = within(dialog).getByRole('list', { name: 'Planned suites' });
+    expect(plan.textContent).toMatch(/unit/u);
+    expect(plan.textContent).toMatch(/pnpm/u);
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Run everything' }));
+    await waitFor(() =>
+      expect(startCampaign).toHaveBeenCalledWith(TEST_PROJECT.id, { preset: 'tests' }),
+    );
+  });
+
+  it('shows a plan it could not read, and starts nothing', async () => {
+    const startCampaign = vi.fn(async () => {
+      throw new Error('must not start');
+    });
+    renderRunner(
+      makeQa({
+        startCampaign,
+        getCampaignPlan: vi.fn(async () => {
+          throw new Error('plan unavailable');
+        }),
+      }),
+    );
+    await screen.findByTestId('tool-script:.:test');
+    fireEvent.click(await screen.findByTestId('run-everything'));
+    const dialog = await screen.findByRole('dialog');
+    expect(await within(dialog).findByText('plan unavailable')).toBeInTheDocument();
+    expect(within(dialog).getByRole('button', { name: 'Run everything' })).toBeDisabled();
+    expect(startCampaign).not.toHaveBeenCalled();
+  });
+
+  it('closes a command confirmation and hides the old scan when changing projects', async () => {
+    const next = { ...TEST_PROJECT, id: 'project-2', name: 'Other' };
+    const qa = makeQa({
+      listProjects: vi.fn(async () => [TEST_PROJECT, next]),
+      getScan: vi.fn((id) =>
+        id === TEST_PROJECT.id ? Promise.resolve(makeScan()) : new Promise<never>(() => undefined),
+      ),
+    });
+    renderRunner(qa);
+    fireEvent.click(await screen.findByTestId('run-script:.:lint'));
+    expect(screen.getByRole('dialog')).toBeInTheDocument();
+    fireEvent.change(screen.getByTestId('project-switcher'), { target: { value: next.id } });
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('run-script:.:lint')).not.toBeInTheDocument();
+    expect(await screen.findByTestId('runner-loading')).toHaveTextContent('Other');
+    expect(qa.startRun).not.toHaveBeenCalled();
+  });
+
+  it('shows a run-list failure instead of claiming there are no runs', async () => {
+    renderRunner(
+      makeQa(),
+      makeApi({
+        getRuns: vi.fn(async () => {
+          throw new Error('runs offline');
+        }),
+      }),
+    );
+    expect(await screen.findByText('Could not read runs: runs offline')).toBeInTheDocument();
+    expect(screen.queryByText('No runs yet. Start one from the list.')).not.toBeInTheDocument();
   });
 
   it('filters by group and by text, and counts each group', async () => {

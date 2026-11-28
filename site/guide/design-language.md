@@ -22,6 +22,17 @@ failure, and a colour in this page that is not in `theme.css` is a page that has
 drifted from the product.
 :::
 
+## Glass direction — November 2026
+
+The requested visual direction is layered glass rather than a flat plane. Shared page panels
+and release summaries now use the existing `surface-translucent` material, a 16px radius
+and the first neutral elevation shadow. The shell carries accent and information-colour
+light behind the material. Text remains on the contrast-tested 88% tint; reduced transparency,
+high contrast and forced colours retain the solid fallback. Dense evidence remains readable,
+and nested glass must stay within the rendering budget.
+
+This direction supersedes the older flat-panel and overlay-only radius guidance below.
+
 ## The principle
 
 **A quiet plane, one brand colour, and colour elsewhere is meaning.** The product is an
