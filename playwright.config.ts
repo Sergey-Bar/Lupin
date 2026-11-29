@@ -283,6 +283,9 @@ export default defineConfig({
         // identity). Solo hides them on purpose; the profile matrix is where solo is tested.
         // A caller that sets the profile (the matrix) keeps it.
         LUPIN_PROFILE: process.env['LUPIN_PROFILE'] ?? 'startup',
+        // Startup's default is enforced sign-in; the suite sends the installation key, which
+        // is the credential a solo install uses. The matrix sets its own profile and access.
+        ACCESS_CONTROL: process.env['ACCESS_CONTROL'] ?? 'open',
         DATABASE_URL: databaseUrl,
         COOKIE_SECRET,
         LUPIN_API_KEY: INSTALLATION_KEY,
