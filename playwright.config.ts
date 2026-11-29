@@ -279,6 +279,10 @@ export default defineConfig({
         NODE_ENV: 'development',
         // One browser per worker drives every request from one address; the budget is unit-tested.
         LUPIN_API_RATE_LIMIT: '0',
+        // The product suite exercises the pages that serve other people (AI, integrations,
+        // identity). Solo hides them on purpose; the profile matrix is where solo is tested.
+        // A caller that sets the profile (the matrix) keeps it.
+        LUPIN_PROFILE: process.env['LUPIN_PROFILE'] ?? 'startup',
         DATABASE_URL: databaseUrl,
         COOKIE_SECRET,
         LUPIN_API_KEY: INSTALLATION_KEY,
