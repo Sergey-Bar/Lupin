@@ -6,6 +6,9 @@
 
 ### Added
 
+- **Choose the AI model.** Settings → AI provider has a Model field that suggests the models the
+  provider lists; narration, briefings and test proposals all use the one chosen, instead of
+  whichever the provider happened to list first. `LUPIN_AI_MODEL` sets it from the environment.
 - **A five-minute demo.** `pnpm demo` registers a sample repository, sends three JUnit runs
   on one commit and prints the cockpit. Two runs pass and one fails, and one test toggles,
   so Home has a verdict and a flake to explain. It talks only to loopback, needs no account
