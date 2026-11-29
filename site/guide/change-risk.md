@@ -111,7 +111,9 @@ steps:
 ```
 
 `GITHUB_TOKEN` goes only to GitHub and `LUPIN_TOKEN` only to Lupin. A refusal from GitHub is
-printed, and the job exits with the gate's verdict either way.
+printed, and the job exits with the gate's verdict either way. The check run annotates each
+unquarantined failing test at its file and links its details to the cockpit, so a reviewer
+opens the failure from the pull request rather than copying an id into the dashboard.
 
 ## In the dashboard
 

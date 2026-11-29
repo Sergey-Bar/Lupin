@@ -610,6 +610,30 @@
       "testFile": "packages/reporting/src/quality-pulse.property.test.ts",
       "seed": 20261126,
       "shownToFail": "The control arm: a pulse that called missing evidence steady is caught."
+    },
+    {
+      "id": "CAMPAIGN-1",
+      "statement": "Any failed child makes a campaign failed, whatever the other children say and however many are still running.",
+      "package": "packages/reporting",
+      "testFile": "packages/reporting/src/campaign.property.test.ts",
+      "seed": 20261128,
+      "shownToFail": "Checking only finished children, or letting a running child win, makes the failure disappear; the property fails on the first such plan."
+    },
+    {
+      "id": "CAMPAIGN-2",
+      "statement": "A planned command with no run or no verdict makes the campaign unknown; a suite that never ran is never folded into a pass.",
+      "package": "packages/reporting",
+      "testFile": "packages/reporting/src/campaign.property.test.ts",
+      "seed": 20261128,
+      "shownToFail": "Treating a missing child as passed makes CAMPAIGN-2 fail on the first generated plan."
+    },
+    {
+      "id": "CAMPAIGN-3",
+      "statement": "A campaign passes exactly when every planned child passed, and an empty plan is refused rather than answered.",
+      "package": "packages/reporting",
+      "testFile": "packages/reporting/src/campaign.property.test.ts",
+      "seed": 20261128,
+      "shownToFail": "Returning passed for an empty plan throws no error and fails the property."
     }
   ]
 }

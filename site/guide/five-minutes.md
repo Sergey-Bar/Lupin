@@ -7,6 +7,21 @@ description: From the download to your first test results and a verdict on wheth
 
 Five steps, each with how you know it worked. Most of the time is the first image download.
 
+## See the result first (from source)
+
+If you are running the repository rather than the release bundle, the demo skips the empty
+state:
+
+```sh
+pnpm install
+pnpm dev          # API on :3000, web on :5173
+pnpm demo         # in a second terminal
+```
+
+It registers a sample repository and sends three JUnit runs on one commit — two pass, one
+fails, and the payment test fails once and passes twice — then prints the cockpit address.
+It talks only to a loopback install, with no account and no network.
+
 ## 1. Start it
 
 Install [Docker Desktop](https://docs.docker.com/get-docker/), download `lupin-<version>.zip` from

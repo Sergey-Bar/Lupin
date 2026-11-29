@@ -1,3 +1,4 @@
+import { SettingsHub } from '../../components/SettingsHub.js';
 import React from 'react';
 import { createRoute } from '@tanstack/react-router';
 import { Route as dashboardRoute } from '../dashboard.js';
@@ -56,7 +57,7 @@ export const SettingsAppearanceRoute = createRoute({
         role: async () => (await health.whoami()).role,
       };
     }, []);
-    return <SettingsAppearancePage setup={setup} />;
+    return <SettingsAppearancePage setup={setup} navigation={<SettingsHub />} />;
   },
 });
 

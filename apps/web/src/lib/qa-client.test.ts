@@ -293,6 +293,42 @@ describe('every method of the client reaches its own endpoint', () => {
     expect(calls.pop()).toBe('/api/v1/projects/p1/copilot/answer');
   });
 
+  it('starts, reads and lists a campaign', async () => {
+    body = {
+      id: 'c1',
+      projectId: 'p1',
+      preset: 'tests',
+      planned: [
+        {
+          suite: 'unit',
+          commandId: 'node.test',
+          argv: ['pnpm', 'test'],
+          category: 'unit',
+          evidence: 'package.json:1',
+        },
+      ],
+      children: [],
+      verdict: 'unknown',
+      reason: 'unit has no run',
+      startedAt: AT,
+      finishedAt: null,
+      window: 'campaign',
+      dataAge: null,
+    };
+    await expect(client().startCampaign('p 1', { preset: 'tests' })).resolves.toMatchObject({
+      id: 'c1',
+      verdict: 'unknown',
+    });
+    expect(calls.pop()).toBe('/api/v1/projects/p%201/campaigns');
+
+    await expect(client().getCampaign('p 1', 'c 1')).resolves.toMatchObject({ id: 'c1' });
+    expect(calls.pop()).toBe('/api/v1/projects/p%201/campaigns/c%201');
+
+    body = { campaigns: [], nextCursor: null };
+    await expect(client().listCampaigns('p 1', 5)).resolves.toMatchObject({ campaigns: [] });
+    expect(calls.pop()).toBe('/api/v1/projects/p%201/campaigns?limit=5');
+  });
+
   it('rejects a copilot answer whose suggestion cites nothing', async () => {
     // The hard rule, enforced at the boundary the browser crosses. A client that
     // accepted it would render a confident sentence with nothing behind it.

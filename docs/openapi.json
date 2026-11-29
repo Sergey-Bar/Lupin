@@ -180,6 +180,17 @@
         "responses": { "default": { "description": "Defined by the route handler." } }
       }
     },
+    "/api/v1/campaigns/{campaignId}": {
+      "get": {
+        "operationId": "getApiV1CampaignsCampaignId",
+        "tags": ["campaigns"],
+        "x-source": "apps/api/src/routes/campaigns.ts",
+        "parameters": [
+          { "name": "campaignId", "in": "path", "required": true, "schema": { "type": "string" } }
+        ],
+        "responses": { "default": { "description": "Defined by the route handler." } }
+      }
+    },
     "/api/v1/chat/completions": {
       "post": {
         "operationId": "postApiV1ChatCompletions",
@@ -816,6 +827,49 @@
         "operationId": "getApiV1ProjectsIdBriefing",
         "tags": ["projects"],
         "x-source": "apps/api/src/routes/repo-health.ts",
+        "parameters": [
+          { "name": "id", "in": "path", "required": true, "schema": { "type": "string" } }
+        ],
+        "responses": { "default": { "description": "Defined by the route handler." } }
+      }
+    },
+    "/api/v1/projects/{id}/campaigns": {
+      "get": {
+        "operationId": "getApiV1ProjectsIdCampaigns",
+        "tags": ["projects"],
+        "x-source": "apps/api/src/routes/campaigns.ts",
+        "parameters": [
+          { "name": "id", "in": "path", "required": true, "schema": { "type": "string" } }
+        ],
+        "responses": { "default": { "description": "Defined by the route handler." } }
+      },
+      "post": {
+        "operationId": "postApiV1ProjectsIdCampaigns",
+        "tags": ["projects"],
+        "x-source": "apps/api/src/routes/campaigns.ts",
+        "parameters": [
+          { "name": "id", "in": "path", "required": true, "schema": { "type": "string" } }
+        ],
+        "responses": { "default": { "description": "Defined by the route handler." } }
+      }
+    },
+    "/api/v1/projects/{id}/campaigns/{campaignId}": {
+      "get": {
+        "operationId": "getApiV1ProjectsIdCampaignsCampaignId",
+        "tags": ["projects"],
+        "x-source": "apps/api/src/routes/campaigns.ts",
+        "parameters": [
+          { "name": "id", "in": "path", "required": true, "schema": { "type": "string" } },
+          { "name": "campaignId", "in": "path", "required": true, "schema": { "type": "string" } }
+        ],
+        "responses": { "default": { "description": "Defined by the route handler." } }
+      }
+    },
+    "/api/v1/projects/{id}/campaigns/plan": {
+      "get": {
+        "operationId": "getApiV1ProjectsIdCampaignsPlan",
+        "tags": ["projects"],
+        "x-source": "apps/api/src/routes/campaigns.ts",
         "parameters": [
           { "name": "id", "in": "path", "required": true, "schema": { "type": "string" } }
         ],
@@ -1491,6 +1545,39 @@
         "responses": { "default": { "description": "Defined by the route handler." } }
       }
     },
+    "/api/v1/projects/{id}/report.csv": {
+      "get": {
+        "operationId": "getApiV1ProjectsIdReportCsv",
+        "tags": ["projects"],
+        "x-source": "apps/api/src/routes/report.ts",
+        "parameters": [
+          { "name": "id", "in": "path", "required": true, "schema": { "type": "string" } }
+        ],
+        "responses": { "default": { "description": "Defined by the route handler." } }
+      }
+    },
+    "/api/v1/projects/{id}/report.html": {
+      "get": {
+        "operationId": "getApiV1ProjectsIdReportHtml",
+        "tags": ["projects"],
+        "x-source": "apps/api/src/routes/report.ts",
+        "parameters": [
+          { "name": "id", "in": "path", "required": true, "schema": { "type": "string" } }
+        ],
+        "responses": { "default": { "description": "Defined by the route handler." } }
+      }
+    },
+    "/api/v1/projects/{id}/report.json": {
+      "get": {
+        "operationId": "getApiV1ProjectsIdReportJson",
+        "tags": ["projects"],
+        "x-source": "apps/api/src/routes/report.ts",
+        "parameters": [
+          { "name": "id", "in": "path", "required": true, "schema": { "type": "string" } }
+        ],
+        "responses": { "default": { "description": "Defined by the route handler." } }
+      }
+    },
     "/api/v1/projects/{id}/run.start": {
       "post": {
         "operationId": "postApiV1ProjectsIdRunStart",
@@ -1599,6 +1686,30 @@
         "operationId": "postApiV1QualityPolicies",
         "tags": ["quality-policies"],
         "x-source": "apps/api/src/routes/execution/policies.routes.ts",
+        "responses": { "default": { "description": "Defined by the route handler." } }
+      }
+    },
+    "/api/v1/quality-report.csv": {
+      "get": {
+        "operationId": "getApiV1QualityReportCsv",
+        "tags": ["quality-report.csv"],
+        "x-source": "apps/api/src/routes/report.ts",
+        "responses": { "default": { "description": "Defined by the route handler." } }
+      }
+    },
+    "/api/v1/quality-report.html": {
+      "get": {
+        "operationId": "getApiV1QualityReportHtml",
+        "tags": ["quality-report.html"],
+        "x-source": "apps/api/src/routes/report.ts",
+        "responses": { "default": { "description": "Defined by the route handler." } }
+      }
+    },
+    "/api/v1/quality-report.json": {
+      "get": {
+        "operationId": "getApiV1QualityReportJson",
+        "tags": ["quality-report.json"],
+        "x-source": "apps/api/src/routes/report.ts",
         "responses": { "default": { "description": "Defined by the route handler." } }
       }
     },
@@ -1960,6 +2071,14 @@
         "parameters": [
           { "name": "key", "in": "path", "required": true, "schema": { "type": "string" } }
         ],
+        "responses": { "default": { "description": "Defined by the route handler." } }
+      }
+    },
+    "/api/v1/settings/folders": {
+      "get": {
+        "operationId": "getApiV1SettingsFolders",
+        "tags": ["settings"],
+        "x-source": "apps/api/src/routes/settings.ts",
         "responses": { "default": { "description": "Defined by the route handler." } }
       }
     },
@@ -9983,6 +10102,383 @@
         },
         "required": ["project", "targetUrl"],
         "additionalProperties": false
+      },
+      "CampaignChildSchema": {
+        "type": "object",
+        "properties": {
+          "commandId": { "type": "string", "minLength": 1 },
+          "suite": {
+            "type": "string",
+            "enum": [
+              "unit",
+              "integration",
+              "contract",
+              "e2e",
+              "api",
+              "visual",
+              "mutation",
+              "mobile",
+              "coverage",
+              "static-analysis",
+              "types",
+              "formatting",
+              "build",
+              "database",
+              "security",
+              "performance",
+              "accessibility"
+            ]
+          },
+          "runId": { "type": ["string", "null"] },
+          "status": { "type": ["string", "null"] },
+          "verdict": {
+            "anyOf": [
+              { "type": "string", "enum": ["passed", "failed", "unknown", "running"] },
+              { "type": "null" }
+            ]
+          }
+        },
+        "required": ["commandId", "suite", "runId", "status", "verdict"],
+        "additionalProperties": false
+      },
+      "CampaignPageSchema": {
+        "type": "object",
+        "properties": {
+          "campaigns": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": { "type": "string", "minLength": 1 },
+                "projectId": { "type": "string", "minLength": 1 },
+                "preset": { "type": "string", "enum": ["tests", "everything"] },
+                "planned": {
+                  "minItems": 1,
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "suite": {
+                        "type": "string",
+                        "enum": [
+                          "unit",
+                          "integration",
+                          "contract",
+                          "e2e",
+                          "api",
+                          "visual",
+                          "mutation",
+                          "mobile",
+                          "coverage",
+                          "static-analysis",
+                          "types",
+                          "formatting",
+                          "build",
+                          "database",
+                          "security",
+                          "performance",
+                          "accessibility"
+                        ]
+                      },
+                      "commandId": { "type": "string", "minLength": 1 },
+                      "argv": {
+                        "minItems": 1,
+                        "type": "array",
+                        "items": { "type": "string", "minLength": 1 }
+                      },
+                      "category": { "type": "string", "minLength": 1 },
+                      "evidence": { "type": "string", "minLength": 1 }
+                    },
+                    "required": ["suite", "commandId", "argv", "category", "evidence"],
+                    "additionalProperties": false
+                  }
+                },
+                "children": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "commandId": { "type": "string", "minLength": 1 },
+                      "suite": {
+                        "type": "string",
+                        "enum": [
+                          "unit",
+                          "integration",
+                          "contract",
+                          "e2e",
+                          "api",
+                          "visual",
+                          "mutation",
+                          "mobile",
+                          "coverage",
+                          "static-analysis",
+                          "types",
+                          "formatting",
+                          "build",
+                          "database",
+                          "security",
+                          "performance",
+                          "accessibility"
+                        ]
+                      },
+                      "runId": { "type": ["string", "null"] },
+                      "status": { "type": ["string", "null"] },
+                      "verdict": {
+                        "anyOf": [
+                          { "type": "string", "enum": ["passed", "failed", "unknown", "running"] },
+                          { "type": "null" }
+                        ]
+                      }
+                    },
+                    "required": ["commandId", "suite", "runId", "status", "verdict"],
+                    "additionalProperties": false
+                  }
+                },
+                "verdict": { "type": "string", "enum": ["passed", "failed", "unknown", "running"] },
+                "reason": { "type": ["string", "null"] },
+                "startedAt": { "type": "string" },
+                "finishedAt": { "type": ["string", "null"] },
+                "window": { "type": "string" },
+                "dataAge": { "type": ["string", "null"] }
+              },
+              "required": [
+                "id",
+                "projectId",
+                "preset",
+                "planned",
+                "children",
+                "verdict",
+                "reason",
+                "startedAt",
+                "finishedAt",
+                "window",
+                "dataAge"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "nextCursor": { "type": ["string", "null"] }
+        },
+        "required": ["campaigns", "nextCursor"],
+        "additionalProperties": false
+      },
+      "CampaignPlanItemSchema": {
+        "type": "object",
+        "properties": {
+          "suite": {
+            "type": "string",
+            "enum": [
+              "unit",
+              "integration",
+              "contract",
+              "e2e",
+              "api",
+              "visual",
+              "mutation",
+              "mobile",
+              "coverage",
+              "static-analysis",
+              "types",
+              "formatting",
+              "build",
+              "database",
+              "security",
+              "performance",
+              "accessibility"
+            ]
+          },
+          "commandId": { "type": "string", "minLength": 1 },
+          "argv": { "minItems": 1, "type": "array", "items": { "type": "string", "minLength": 1 } },
+          "category": { "type": "string", "minLength": 1 },
+          "evidence": { "type": "string", "minLength": 1 }
+        },
+        "required": ["suite", "commandId", "argv", "category", "evidence"],
+        "additionalProperties": false
+      },
+      "CampaignPlanPreviewSchema": {
+        "type": "object",
+        "properties": {
+          "preset": { "type": "string", "enum": ["tests", "everything"] },
+          "planned": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "suite": {
+                  "type": "string",
+                  "enum": [
+                    "unit",
+                    "integration",
+                    "contract",
+                    "e2e",
+                    "api",
+                    "visual",
+                    "mutation",
+                    "mobile",
+                    "coverage",
+                    "static-analysis",
+                    "types",
+                    "formatting",
+                    "build",
+                    "database",
+                    "security",
+                    "performance",
+                    "accessibility"
+                  ]
+                },
+                "commandId": { "type": "string", "minLength": 1 },
+                "argv": {
+                  "minItems": 1,
+                  "type": "array",
+                  "items": { "type": "string", "minLength": 1 }
+                },
+                "category": { "type": "string", "minLength": 1 },
+                "evidence": { "type": "string", "minLength": 1 }
+              },
+              "required": ["suite", "commandId", "argv", "category", "evidence"],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": ["preset", "planned"],
+        "additionalProperties": false
+      },
+      "CampaignPresetSchema": { "type": "string", "enum": ["tests", "everything"] },
+      "CampaignSchema": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "string", "minLength": 1 },
+          "projectId": { "type": "string", "minLength": 1 },
+          "preset": { "type": "string", "enum": ["tests", "everything"] },
+          "planned": {
+            "minItems": 1,
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "suite": {
+                  "type": "string",
+                  "enum": [
+                    "unit",
+                    "integration",
+                    "contract",
+                    "e2e",
+                    "api",
+                    "visual",
+                    "mutation",
+                    "mobile",
+                    "coverage",
+                    "static-analysis",
+                    "types",
+                    "formatting",
+                    "build",
+                    "database",
+                    "security",
+                    "performance",
+                    "accessibility"
+                  ]
+                },
+                "commandId": { "type": "string", "minLength": 1 },
+                "argv": {
+                  "minItems": 1,
+                  "type": "array",
+                  "items": { "type": "string", "minLength": 1 }
+                },
+                "category": { "type": "string", "minLength": 1 },
+                "evidence": { "type": "string", "minLength": 1 }
+              },
+              "required": ["suite", "commandId", "argv", "category", "evidence"],
+              "additionalProperties": false
+            }
+          },
+          "children": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "commandId": { "type": "string", "minLength": 1 },
+                "suite": {
+                  "type": "string",
+                  "enum": [
+                    "unit",
+                    "integration",
+                    "contract",
+                    "e2e",
+                    "api",
+                    "visual",
+                    "mutation",
+                    "mobile",
+                    "coverage",
+                    "static-analysis",
+                    "types",
+                    "formatting",
+                    "build",
+                    "database",
+                    "security",
+                    "performance",
+                    "accessibility"
+                  ]
+                },
+                "runId": { "type": ["string", "null"] },
+                "status": { "type": ["string", "null"] },
+                "verdict": {
+                  "anyOf": [
+                    { "type": "string", "enum": ["passed", "failed", "unknown", "running"] },
+                    { "type": "null" }
+                  ]
+                }
+              },
+              "required": ["commandId", "suite", "runId", "status", "verdict"],
+              "additionalProperties": false
+            }
+          },
+          "verdict": { "type": "string", "enum": ["passed", "failed", "unknown", "running"] },
+          "reason": { "type": ["string", "null"] },
+          "startedAt": { "type": "string" },
+          "finishedAt": { "type": ["string", "null"] },
+          "window": { "type": "string" },
+          "dataAge": { "type": ["string", "null"] }
+        },
+        "required": [
+          "id",
+          "projectId",
+          "preset",
+          "planned",
+          "children",
+          "verdict",
+          "reason",
+          "startedAt",
+          "finishedAt",
+          "window",
+          "dataAge"
+        ],
+        "additionalProperties": false
+      },
+      "CampaignSuiteSchema": {
+        "type": "string",
+        "enum": [
+          "unit",
+          "integration",
+          "contract",
+          "e2e",
+          "api",
+          "visual",
+          "mutation",
+          "mobile",
+          "coverage",
+          "static-analysis",
+          "types",
+          "formatting",
+          "build",
+          "database",
+          "security",
+          "performance",
+          "accessibility"
+        ]
+      },
+      "CampaignVerdictSchema": {
+        "type": "string",
+        "enum": ["passed", "failed", "unknown", "running"]
       },
       "CanonicalAttemptSchema": {
         "type": "object",
@@ -22567,17 +23063,7 @@
             "items": {
               "type": "object",
               "properties": {
-                "id": {
-                  "type": "string",
-                  "enum": [
-                    "workspace",
-                    "repository",
-                    "ai",
-                    "notifications",
-                    "teammates",
-                    "first-run"
-                  ]
-                },
+                "id": { "type": "string", "enum": ["repository", "runner", "project", "done"] },
                 "state": { "type": "string", "enum": ["done", "todo", "skipped"] },
                 "who": { "type": "string", "enum": ["viewer", "operator", "admin"] },
                 "title": { "type": "string" },
@@ -22597,10 +23083,7 @@
       "OnboardingStepSchema": {
         "type": "object",
         "properties": {
-          "id": {
-            "type": "string",
-            "enum": ["workspace", "repository", "ai", "notifications", "teammates", "first-run"]
-          },
+          "id": { "type": "string", "enum": ["repository", "runner", "project", "done"] },
           "state": { "type": "string", "enum": ["done", "todo", "skipped"] },
           "who": { "type": "string", "enum": ["viewer", "operator", "admin"] },
           "title": { "type": "string" },
@@ -26272,6 +26755,86 @@
         ],
         "additionalProperties": false
       },
+      "QualityReportMetricSchema": {
+        "type": "object",
+        "properties": {
+          "section": {
+            "type": "string",
+            "enum": ["verdict", "pulse", "health", "tests", "campaign", "findings", "supply-chain"]
+          },
+          "metric": { "type": "string", "minLength": 1 },
+          "value": { "type": ["number", "string", "null"] },
+          "unit": { "type": "string" },
+          "window": { "type": "string" },
+          "source": { "type": "string" },
+          "observedAt": { "type": ["string", "null"] },
+          "measured": { "type": "boolean" }
+        },
+        "required": [
+          "section",
+          "metric",
+          "value",
+          "unit",
+          "window",
+          "source",
+          "observedAt",
+          "measured"
+        ],
+        "additionalProperties": false
+      },
+      "QualityReportSchema": {
+        "type": "object",
+        "properties": {
+          "schemaVersion": { "type": "string", "const": "1" },
+          "scope": { "type": "string", "enum": ["project", "install"] },
+          "projectId": { "type": ["string", "null"] },
+          "generatedAt": { "type": "string" },
+          "metrics": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "section": {
+                  "type": "string",
+                  "enum": [
+                    "verdict",
+                    "pulse",
+                    "health",
+                    "tests",
+                    "campaign",
+                    "findings",
+                    "supply-chain"
+                  ]
+                },
+                "metric": { "type": "string", "minLength": 1 },
+                "value": { "type": ["number", "string", "null"] },
+                "unit": { "type": "string" },
+                "window": { "type": "string" },
+                "source": { "type": "string" },
+                "observedAt": { "type": ["string", "null"] },
+                "measured": { "type": "boolean" }
+              },
+              "required": [
+                "section",
+                "metric",
+                "value",
+                "unit",
+                "window",
+                "source",
+                "observedAt",
+                "measured"
+              ],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": ["schemaVersion", "scope", "projectId", "generatedAt", "metrics"],
+        "additionalProperties": false
+      },
+      "QualityReportSectionSchema": {
+        "type": "string",
+        "enum": ["verdict", "pulse", "health", "tests", "campaign", "findings", "supply-chain"]
+      },
       "QuarantinePolicySchema": {
         "type": "object",
         "properties": {
@@ -29543,6 +30106,20 @@
           "changePct",
           "daily"
         ],
+        "additionalProperties": false
+      },
+      "StartCampaignBodySchema": {
+        "type": "object",
+        "properties": {
+          "preset": { "type": "string", "enum": ["tests", "everything"] },
+          "commandIds": {
+            "minItems": 1,
+            "maxItems": 200,
+            "type": "array",
+            "items": { "type": "string", "minLength": 1 }
+          }
+        },
+        "required": ["preset"],
         "additionalProperties": false
       },
       "StateSchema": {

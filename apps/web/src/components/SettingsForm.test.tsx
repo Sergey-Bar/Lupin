@@ -29,12 +29,20 @@ function form(
 }
 
 describe('SettingsForm', () => {
-  it('locks a field the environment sets, naming the variable', async () => {
-    form(settingsClient());
+  it('allows saving an override of an installation default', async () => {
+    const client = settingsClient();
+    form(client);
     const field = await screen.findByLabelText('Gateway address');
-    expect(field).toBeDisabled();
-    expect(screen.getByTestId('locked-ai.gatewayUrl')).toHaveTextContent(
-      'Set by environment (KILO_GATEWAY_URL)',
+    expect(field).toBeEnabled();
+    const user = userEvent.setup();
+    await user.clear(field);
+    await user.type(field, 'https://gateway.example.com');
+    await user.keyboard('{Enter}');
+    await waitFor(() =>
+      expect(client.putSetting).toHaveBeenCalledWith(
+        'ai.gatewayUrl',
+        'https://gateway.example.com',
+      ),
     );
   });
 

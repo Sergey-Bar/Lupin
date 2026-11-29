@@ -1,6 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import * as schema from '@lupin/db';
-import { DomainError } from '../errors/domain-error.js';
 import { migratedDatabase } from '../test-support/migrated-database.js';
 import { syntheticVaultSecret } from '../test-support/synthetic-credentials.js';
 import { createSettingsService } from './settings-service.js';
@@ -28,7 +27,7 @@ async function setup(
 }
 
 describe('settings service', () => {
-  it('resolves environment over a saved value over the default, and says which', async () => {
+  it('resolves saved settings and installation defaults, and says which', async () => {
     const { service } = await setup();
     expect(await service.read('sessions.ttlHours')).toMatchObject({ source: 'default', value: 24 });
     await service.put('sessions.ttlHours', 12, 'alice');
@@ -46,13 +45,39 @@ describe('settings service', () => {
     });
   });
 
-  it('refuses to save over an environment variable, naming it', async () => {
-    const { service } = await setup({ OLLAMA_BASE_URL: 'http://ollama:11434' });
-    const refusal = await service
-      .put('ai.ollamaBaseUrl', 'http://other:11434', 'alice')
-      .catch((error: unknown) => error);
-    expect(refusal).toBeInstanceOf(DomainError);
-    expect(refusal).toMatchObject({ code: 'ENV_LOCKED', details: { envVar: 'OLLAMA_BASE_URL' } });
+  it('refuses an outbound integration on solo, and hides one saved before the upgrade', async () => {
+    const { db, service } = await setup();
+    const token = ['xoxb', '-synthetic', '-token'].join('');
+    const local = createSettingsService({
+      db: db as never,
+      workspaceId: 'ws-1',
+      vaultSecret: VAULT,
+      env: {},
+      localOnly: true,
+    });
+    await expect(local.put('integrations.slackBotToken', token, 'alice')).rejects.toMatchObject({
+      code: 'FORBIDDEN',
+    });
+    // Saved while the install was allowed to serve others, then read by a solo instance.
+    await service.put('integrations.slackBotToken', token, 'alice');
+    expect(await local.resolve('integrations.slackBotToken')).toBeUndefined();
+  });
+
+  it('persists an app override across service instances and restores the installation default on revert', async () => {
+    const env = { SESSION_TTL_HOURS: '48' };
+    const { db, service } = await setup(env);
+    await service.put('sessions.ttlHours', 12, 'alice');
+    const restarted = createSettingsService({
+      db: db as never,
+      workspaceId: 'ws-1',
+      vaultSecret: VAULT,
+      env,
+    });
+    expect(await restarted.resolve('sessions.ttlHours')).toBe(12);
+    expect(await restarted.read('sessions.ttlHours')).toMatchObject({ source: 'ui', value: 12 });
+    expect(restarted.lockedBy('sessions.ttlHours')).toBeNull();
+    await restarted.revert('sessions.ttlHours', 'alice');
+    expect(await restarted.resolve('sessions.ttlHours')).toBe(48);
   });
 
   it('refuses an unknown key and an invalid value with a fix', async () => {

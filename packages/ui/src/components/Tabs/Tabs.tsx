@@ -1,4 +1,11 @@
-import { createContext, forwardRef, useContext, useRef, type HTMLAttributes } from 'react';
+import {
+  createContext,
+  forwardRef,
+  useContext,
+  useRef,
+  useEffect,
+  type HTMLAttributes,
+} from 'react';
 import { cn } from '../../lib/utils.js';
 
 interface TabsContextValue {
@@ -39,9 +46,34 @@ Tabs.displayName = 'Tabs';
 
 export const TabsList = forwardRef<HTMLDivElement, HTMLAttributes<HTMLDivElement>>(
   ({ className, ...props }, ref) => {
+    const { value, onValueChange, triggerRefs } = useTabsContext();
+    const listRef = useRef<HTMLDivElement | null>(null);
+    const lastWheel = useRef(0);
+    useEffect(() => {
+      const list = listRef.current;
+      if (!list) return;
+      const wheel = (event: WheelEvent) => {
+        if (event.ctrlKey || Math.abs(event.deltaY) < 4) return;
+        const values = [...triggerRefs.current.entries()]
+          .filter(([, button]) => list.contains(button) && !button.disabled)
+          .map(([key]) => key);
+        const next = values[values.indexOf(value) + (event.deltaY > 0 ? 1 : -1)];
+        if (!next) return;
+        event.preventDefault();
+        if (Date.now() - lastWheel.current < 250) return;
+        lastWheel.current = Date.now();
+        onValueChange(next);
+      };
+      list.addEventListener('wheel', wheel, { passive: false });
+      return () => list.removeEventListener('wheel', wheel);
+    }, [value, onValueChange, triggerRefs]);
     return (
       <div
-        ref={ref}
+        ref={(element) => {
+          listRef.current = element;
+          if (typeof ref === 'function') ref(element);
+          else if (ref) ref.current = element;
+        }}
         role="tablist"
         className={cn(
           // An underline row, not a pill: the selected tab is the one with a rule under it.

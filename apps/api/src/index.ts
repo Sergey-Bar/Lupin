@@ -276,6 +276,7 @@ const settingsService = createSettingsService({
   workspaceId: runtimeConfig.workspaceId ?? DEFAULT_WORKSPACE_ID,
   vaultSecret: runtimeConfig.vaultSecret,
   env: process.env,
+  localOnly: runtimeConfig.localOnly ?? true,
 });
 /**
  * Runs a settings refresh without awaiting it, and logs a failure instead of letting it become
@@ -1293,7 +1294,7 @@ function buildWorkspace(workspaceId: string) {
         createProjectsRoutes({
           ...registry,
           defaultWorkspace,
-          onboarding: { aiConfigured: async () => (await liveAi.provider()) !== null },
+
           vaultSecret: runtimeConfig.vaultSecret,
           // The built-in eval runner uses the raw gateway: its runs are eval runs, not chat.
           agents: {
@@ -1665,6 +1666,7 @@ app.route(
     databaseUrl: runtimeConfig.databaseUrl,
     agentAvailability: agentCatalog.available,
     profile: runtimeConfig.profile ?? 'solo',
+    localOnly: runtimeConfig.localOnly ?? true,
     signIn: {
       get oidc() {
         return liveOidc !== undefined && databaseResources !== undefined;

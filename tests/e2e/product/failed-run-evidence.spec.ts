@@ -125,6 +125,29 @@ test.describe('failed run and its evidence', () => {
         'bytes match upload': String((await download.text()) === LOG_BODY),
       }),
     );
+    // Verify the full investigation loop, without mistaking creation for a passing result.
+    await page.getByRole('button', { name: 'Inspect tests', exact: true }).click();
+    await expect(page.locator('#run-tests')).toBeFocused();
+    await page.getByRole('button', { name: 'Retry the failed test', exact: true }).click();
+    const nextRun = page.getByTestId('retry-run-link');
+    await expect(nextRun).toBeVisible();
+    await nextRun.click();
+    await expect(page.getByTestId('rerun-of')).toHaveAttribute(
+      'href',
+      `/dashboard/runs/${created.id}`,
+    );
+    await expect(page.getByTestId('run-id')).not.toHaveText(created.id);
+    const retriedId = (await page.getByTestId('run-id').innerText()).trim();
+    const retriedJob = await claimJob(request, runner, ['playwright'], retriedId);
+    await completeJob(request, runner, retriedJob, {
+      outcome: 'passed',
+      summary: { total: 1, passed: 1, failed: 0 },
+      tests: [
+        { id: 'e2e-test-failing', title: 'failing test', file: 'a.spec.ts', status: 'passed' },
+      ],
+    });
+    await waitForRunPhase(request, retriedId, ['complete']);
+    await expect(page.getByTestId('run-status')).toHaveText('Passed', { timeout: 15_000 });
   });
 
   test('a failed run is reflected in the runs table outcome, not only on its own page', async ({

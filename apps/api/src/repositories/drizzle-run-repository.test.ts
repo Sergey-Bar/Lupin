@@ -68,6 +68,8 @@ const CREATE_RUNS_TABLE = `
     policy_id uuid,
     idempotency_key text,
     retry_of_run_id uuid,
+    -- Migration 0067: the campaign that started this run.
+    campaign_id uuid,
     runner_id uuid,
     current_job_id uuid,
     event_sequence integer DEFAULT 0 NOT NULL,

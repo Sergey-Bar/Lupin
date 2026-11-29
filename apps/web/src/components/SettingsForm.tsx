@@ -1,5 +1,5 @@
 import React from 'react';
-import { Badge, Button, Input, Lock, Select, Toggle } from '@lupin/ui';
+import { Badge, Button, Input, Select, Toggle } from '@lupin/ui';
 import {
   SETTINGS,
   type SettingDefinition,
@@ -18,9 +18,7 @@ import { useToast } from './Toasts.js';
  * Every field says three things a person needs before they change it: what it does (the
  * registry's one-sentence `help`), where its current value came from (environment, saved here,
  * or the default), and — for a secret — whether one is stored, without ever showing it.
- * A field an environment variable sets is shown locked with the variable's name, because the
- * API refuses to save over it and a field that looks editable but fails is worse than one
- * that says why it is not.
+ * Installation defaults remain editable; authenticated saves take precedence.
  */
 type Draft = Record<string, string | boolean>;
 
@@ -44,24 +42,11 @@ function typed(definition: SettingDefinition, value: string | boolean): string |
   return String(value).trim();
 }
 
-function SourceNote({
-  definition,
-  read,
-}: {
-  definition: SettingDefinition;
-  read: SettingRead | undefined;
-}) {
+function SourceNote({ read }: { read: SettingRead | undefined }) {
   if (read?.source === 'environment') {
     return (
-      <p
-        className="flex items-center gap-1.5 text-xs text-fg-muted"
-        data-testid={`locked-${definition.key}`}
-      >
-        <Lock aria-hidden className="size-3.5 shrink-0" />
-        <span>
-          Set by environment (<span className="font-mono">{definition.envVar}</span>). Change it
-          there, or remove it and restart the API to edit it here.
-        </span>
+      <p className="text-xs text-fg-muted">
+        Installation default. Save here to manage this setting in the app.
       </p>
     );
   }
@@ -100,7 +85,7 @@ function dirtyOf(
 ): SettingDefinition[] {
   return definitions.filter((definition) => {
     const now = draft[definition.key];
-    if (now === undefined || byKey.get(definition.key)?.source === 'environment') return false;
+    if (now === undefined) return false;
     if (definition.secret) return typeof now === 'string' && now.trim() !== '';
     return now !== initial(definition, byKey.get(definition.key));
   });
@@ -301,7 +286,7 @@ function Field({
     value,
     onChange,
     suggestions,
-    locked: read?.source === 'environment' || disabled,
+    locked: disabled,
     label:
       definition.unit === undefined ? definition.label : `${definition.label} (${definition.unit})`,
   };
@@ -313,7 +298,7 @@ function Field({
         {definition.help}
         {definition.apply === 'next-sign-in' ? ' Applies from the next sign-in.' : ''}
       </p>
-      <SourceNote definition={definition} read={read} />
+      <SourceNote read={read} />
     </div>
   );
 }

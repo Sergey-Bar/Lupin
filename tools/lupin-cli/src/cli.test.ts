@@ -7,6 +7,7 @@ import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { TEST_REPORT_FORMATS } from '@lupin/shared-contracts';
 import { HELP, run } from './cli.js';
 import { EXIT } from './errors.js';
+import { detectTestFormat } from './results-command.js';
 import { TEST_FORMATS } from './test-command.js';
 
 /** A stub Lupin: records each request and answers from `reply`. */
@@ -158,6 +159,74 @@ describe('lupin upload', () => {
       (await invoke(['upload', '--format', 'k6', '--file', 'r.json', '--digest', 'md5:x'], {}, dir))
         .code,
     ).toBe(EXIT.usage);
+  });
+});
+
+describe('lupin results', () => {
+  it('reads the format from the file, for every shape the server accepts', () => {
+    expect(detectTestFormat('results.xml', '<testsuites/>')).toBe('junit');
+    expect(detectTestFormat('r.json', JSON.stringify({ uuid: 'u', status: 'passed' }))).toBe(
+      'allure',
+    );
+    expect(detectTestFormat('allure.json', JSON.stringify([{ uuid: 'u', status: 'passed' }]))).toBe(
+      'allure',
+    );
+    expect(
+      detectTestFormat(
+        'allure.json',
+        JSON.stringify({ results: [{ uuid: 'u', status: 'failed' }] }),
+      ),
+    ).toBe('allure');
+    expect(
+      detectTestFormat('r.json', JSON.stringify({ config: {}, suites: [{ title: 'a' }] })),
+    ).toBe('playwright-json');
+    expect(
+      detectTestFormat(
+        'r.json',
+        JSON.stringify({ results: { tool: { name: 'vitest' }, tests: [] } }),
+      ),
+    ).toBe('ctrf');
+    expect(detectTestFormat('r.json', JSON.stringify({ testResults: [] }))).toBe('jest');
+    expect(detectTestFormat('r.json', JSON.stringify({ numTotalTests: 2 }))).toBe('vitest');
+    expect(detectTestFormat('r.json', JSON.stringify({ stats: {}, results: [] }))).toBe(
+      'mochawesome',
+    );
+    expect(detectTestFormat('r.json', JSON.stringify({ unrelated: true }))).toBeNull();
+  });
+
+  it('imports a runner-written report with no --format, on the same door as lupin test', async () => {
+    const dir = await tempDir();
+    const report = JSON.stringify({ config: {}, suites: [{ title: 'Checkout' }] });
+    await writeFile(path.join(dir, 'playwright-report.json'), report);
+    reply = () => ({ status: 201, body: { tests: { total: 2, failed: 1 } } });
+
+    const result = await invoke(
+      ['results', '--file', 'playwright-report.json', '--commit', SHA],
+      {},
+      dir,
+    );
+    expect(result.code).toBe(EXIT.ok);
+    expect(result.out).toBe(
+      'Uploaded playwright-report.json as playwright-json: 2 test(s), 1 failed.',
+    );
+    const [request] = seen;
+    const url = new URL(request?.url ?? '', origin);
+    expect(url.pathname).toBe(`/api/v1/projects/${PROJECT}/tests/reports`);
+    expect(url.searchParams.get('format')).toBe('playwright-json');
+    expect(url.searchParams.get('commit')).toBe(SHA);
+    expect(url.searchParams.get('startedAt')).toBe('2026-10-26T12:00:00.000Z');
+    expect(request?.body.toString('utf8')).toBe(report);
+  });
+
+  it('names a file whose format it cannot read instead of guessing', async () => {
+    const dir = await tempDir();
+    await writeFile(path.join(dir, 'mystery.json'), '{"unrelated":true}');
+    const result = await invoke(['results', '--file', 'mystery.json'], {}, dir);
+    expect(result.code).toBe(EXIT.usage);
+    expect(result.err).toBe(
+      'Could not tell what format mystery.json is. Pass --format with the test report format.',
+    );
+    expect(seen).toHaveLength(0);
   });
 });
 

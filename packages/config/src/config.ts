@@ -1,6 +1,6 @@
 import { z } from 'zod/v4';
 import { DEFAULT_CLIENT_CIDRS, isLoopbackBind, isWildcardBind, parseCidr } from './network.js';
-import { PROFILES, resolveProfileDefaults, type Profile } from './profiles.js';
+import { PROFILES, isLocalOnlyProfile, resolveProfileDefaults, type Profile } from './profiles.js';
 import {
   ACCESS_ROLES,
   REMOTE_MODES,
@@ -412,6 +412,13 @@ export type AppConfig = {
   accessControl: 'open' | 'enforced';
   /** `LUPIN_PROFILE`, or the profile the other settings imply. */
   profile: Profile;
+  /**
+   * Derived from the profile, never set directly: `LUPIN_PROFILE=solo` (the default) keeps
+   * the install on this machine. The API refuses configured outbound integrations under it,
+   * `/api/v1/features` reports it, and the web hides the pages that only make sense with
+   * somebody else's service. One flag, so those three cannot disagree.
+   */
+  localOnly: boolean;
   /** `LUPIN_REMOTE`: how the install is reached from outside its network, if it is. */
   remote?: RemoteMode;
   /** Present when both `CF_ACCESS_TEAM_DOMAIN` and `CF_ACCESS_AUD` are set. */
@@ -525,7 +532,7 @@ export function parseConfig(
  */
 function profileAndAccess(
   parsed: z.infer<typeof EnvironmentSchema>,
-): Pick<AppConfig, 'profile' | 'accessControl' | 'ssoEnforced' | 'breakGlass'> {
+): Pick<AppConfig, 'profile' | 'localOnly' | 'accessControl' | 'ssoEnforced' | 'breakGlass'> {
   // An install that already serves other people: LAN mode, a tunnel, or a login turned on.
   const serves =
     parsed.LUPIN_LAN_MODE ||
@@ -535,6 +542,7 @@ function profileAndAccess(
   const defaults = resolveProfileDefaults(profile);
   return {
     profile,
+    localOnly: isLocalOnlyProfile(profile),
     accessControl:
       parsed.ACCESS_CONTROL ??
       (parsed.LUPIN_LAN_MODE || parsed.LUPIN_REMOTE !== undefined

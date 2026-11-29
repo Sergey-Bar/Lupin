@@ -2028,8 +2028,10 @@ describe('the premium palette', () => {
     },
   );
 
-  it('lights the shell without colour: no blue or cyan glow behind the app', () => {
+  it('lights the glass workspace with shared accent and information tokens', () => {
     const shell = themeValueAnywhere('--lupin-gradient-shell');
-    expect(shell).not.toMatch(/--lupin-accent/u);
+    expect(shell).toContain('var(--lupin-accent)');
+    expect(shell).toContain('var(--lupin-info)');
+    expect(shell).toContain('radial-gradient');
   });
 });

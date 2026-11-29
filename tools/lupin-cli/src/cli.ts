@@ -3,12 +3,14 @@ import { check } from './check-command.js';
 import { diffGuard } from './diff-guard-command.js';
 import { impact } from './impact-command.js';
 import { CliError, EXIT } from './errors.js';
+import { results } from './results-command.js';
 import { shard } from './shard-command.js';
 import { test } from './test-command.js';
 
 export const HELP = `lupin — send CI evidence to a Lupin install.
 
 Usage:
+  lupin results --file <path> [--format <format>] [--branch <b>] [--commit <sha>] [--started-at <time>]
   lupin check [--html <out>] [--markdown <out>] [--json] [--fail-on-flaky] (--demo | -- <report…>)
   lupin upload --format <format> --file <path> [--branch <b>] [--commit <sha>] [--digest sha256:<hex>]
   lupin test --format <junit|playwright-json|ctrf|jest|vitest|pytest|mochawesome> --report <path> [--branch <b>] [--commit <sha>] -- <command…>
@@ -23,6 +25,9 @@ Usage:
 \`test\` runs the command, sends its report, and exits with the command's own code, or 0 when
 every failure is an approved quarantined test. The command runs without a shell; on Windows,
 write \`-- cmd /c npx playwright test\`.
+
+\`results\` imports a report your runner already wrote. Name the file and it detects JUnit,
+Playwright JSON, CTRF, Jest, Vitest, Mocha and Allure; --format overrides the guess.
 
 \`shard\` prints the files shard i of n should run, balanced by how long each took in recent
 runs. It never drops a file: if the plan cannot be had, it prints them all.
@@ -56,6 +61,7 @@ type Command = (
 ) => Promise<number>;
 
 const COMMANDS: Readonly<Record<string, Command>> = {
+  results,
   check,
   upload,
   test,

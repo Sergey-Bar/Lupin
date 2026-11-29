@@ -286,7 +286,13 @@ export interface ApiClient {
     options?: RequestOptions,
   ): Promise<QuarantineEntry>;
   addQuarantine(
-    entry: { testTitle: string; testFile: string; stableId?: string; reason?: string },
+    entry: {
+      testTitle: string;
+      testFile: string;
+      stableId?: string;
+      projectId?: string;
+      reason?: string;
+    },
     options?: RequestOptions,
   ): Promise<QuarantineEntry>;
   subscribeToRunEvents(subscription: RunEventSubscription): () => void;

@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { createHealthRoutes } from './health.js';
 import { createAgentRoutes } from './agents.js';
 import { AGENT_DOMAINS } from './agent-registry.js';
+import { ConnectorNameSchema } from '@lupin/shared-contracts';
 import { syntheticConnectionString } from '../test-support/synthetic-credentials.js';
 
 /**
@@ -395,6 +396,24 @@ describe('the capability manifest', () => {
       AGENT_DOMAINS.map((domain) => `agent.${domain}`).sort(),
     );
     expect(Object.values(body.features).every((available) => available === false)).toBe(true);
+  });
+
+  it('reports local-only, and disables every connector domain rather than leaving them unset', async () => {
+    const solo = (await (await createHealthRoutes().request('/api/v1/features')).json()) as {
+      localOnly: boolean;
+      integrations: Record<string, string>;
+    };
+    expect(solo.localOnly).toBe(true);
+    expect(Object.keys(solo.integrations).sort()).toEqual([...ConnectorNameSchema.options].sort());
+    expect(Object.values(solo.integrations).every((status) => status === 'disabled')).toBe(true);
+
+    const startup = (await (
+      await createHealthRoutes({ profile: 'startup' }).request('/api/v1/features')
+    ).json()) as { localOnly: boolean; integrations: Record<string, string> };
+    expect(startup.localOnly).toBe(false);
+    expect(Object.values(startup.integrations).every((status) => status === 'not_configured')).toBe(
+      true,
+    );
   });
 
   it('reports the same domains the agent routes serve', async () => {

@@ -281,6 +281,26 @@ export const pageJourneys: Record<string, Journey> = {
     ],
     takeaway: 'This MCP interface is read-only. It does not launch runs or modify your project.',
   },
+  'guide/local-runner.md': {
+    audience: 'Someone running Lupin and the repository on one machine',
+    goal: 'Run the repository’s own commands against the folder on disk, without a second runner.',
+    stages: [
+      [
+        'Start with the folder',
+        'Run start with --with-runner --repo PATH; it mounts the folder and writes the path map.',
+      ],
+      [
+        'Register the same folder',
+        'Connect that folder in Setup; the runner translates the stored path through RUNNER_REPO_MAP.',
+      ],
+      [
+        'Read the campaign',
+        'Run everything and check the one verdict; retry starts only the suites that failed.',
+      ],
+    ],
+    takeaway:
+      'The mount and the project path are the same folder. A job outside the mount is refused rather than run in the wrong directory.',
+  },
   'guide/lan-mode.md': {
     audience: 'Administrators · local teams',
     goal: 'Let trusted devices reach a shared installation on your network.',

@@ -233,6 +233,12 @@ services:
       ARTIFACT_ROOT: /var/lib/lupin/artifacts
       RUNNER_SPOOL_ROOT: /var/lib/lupin/spool
       RUNNER_WORKSPACE_ROOT: /var/lib/lupin/work
+      # The local runner (`start --with-runner`): one folder on this machine, mounted at
+      # /repos, and the map from the path the API stores to the path here. Empty map means
+      # no translation, so an install that registered a path the container already sees is
+      # unchanged.
+      RUNNER_REPO_ROOT: /repos
+      RUNNER_REPO_MAP: ${RUNNER_REPO_MAP:-{}}
       # Tools that keep a cache under $HOME (npm, pip, Playwright's own) write to the work
       # volume rather than to the read-only image.
       HOME: /var/lib/lupin/work/home
@@ -243,6 +249,9 @@ services:
       - artifact_data:/var/lib/lupin/artifacts
       - runner_spool:/var/lib/lupin/spool
       - runner_work:/var/lib/lupin/work
+      # `start --with-runner` sets LUPIN_REPO_PATH; without it this is an empty `./repos`,
+      # and a job whose path is not mapped is still refused by RUNNER_REPO_ROOT.
+      - ${LUPIN_REPO_PATH:-./repos}:/repos
     networks:
       - default
       - runner_egress

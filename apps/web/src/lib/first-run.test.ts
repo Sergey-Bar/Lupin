@@ -5,11 +5,11 @@ import { putOffSetup, setupPutOff, shouldOpenSetup } from './first-run.js';
 function onboarding(repository: 'todo' | 'done' | 'skipped', dismissed = false): Onboarding {
   return {
     steps: [
-      { id: 'workspace', title: 'W', who: 'admin', href: '/', state: 'done' },
+      { id: 'runner', title: 'Runner', who: 'operator', href: '/', state: 'done' },
       { id: 'repository', title: 'R', who: 'operator', href: '/', state: repository },
     ],
     done: repository === 'done' ? 2 : 1,
-    total: 6,
+    total: 4,
     dismissed,
   };
 }

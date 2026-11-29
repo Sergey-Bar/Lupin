@@ -1,7 +1,18 @@
+import type { ReactNode } from 'react';
+import { ThemePicker } from './ThemePicker.js';
 import React from 'react';
-import { PALETTE_OPTIONS, Select, isPalette } from '@lupin/ui';
+import {
+  PALETTE_OPTIONS,
+  Select,
+  isPalette,
+  Monitor,
+  Sparkles,
+  Layers,
+  Activity,
+  Sun,
+} from '@lupin/ui';
 import { PageBody, PageFrame, PageHeader, Panel, Segmented } from './kit.js';
-import { useTheme, type Theme } from '../theme/ThemeProvider.js';
+import { useTheme } from '../theme/ThemeProvider.js';
 import { usePreferences } from '../theme/preferences.js';
 import { SetupChecklist, type SetupChecklistSource } from './SetupChecklist.js';
 
@@ -15,12 +26,6 @@ import { SetupChecklist, type SetupChecklistSource } from './SetupChecklist.js';
  * reader may change regardless of role.
  */
 
-const THEME_OPTIONS: ReadonlyArray<{ value: Theme; label: string }> = [
-  { value: 'dark', label: 'Dark' },
-  { value: 'light', label: 'Light' },
-  { value: 'system', label: 'System' },
-];
-
 /**
  * Appearance: theme, and the three quiet modes. Each control writes the context the shell
  * already reads (`useTheme` sets `data-theme`; `usePreferences` sets `data-focus`,
@@ -31,7 +36,9 @@ const THEME_OPTIONS: ReadonlyArray<{ value: Theme; label: string }> = [
  */
 export function SettingsAppearancePage({
   setup,
+  navigation,
 }: {
+  navigation?: ReactNode;
   /** The setup line, while setup is unfinished; it left Home so Home is one decision. */
   setup?: SetupChecklistSource;
 } = {}): React.ReactElement {
@@ -40,22 +47,28 @@ export function SettingsAppearancePage({
   return (
     <PageFrame data-testid="settings-appearance-page" className="gap-4 sm:gap-6">
       <PageHeader
+        visibleTitle
         title="Settings"
-        subtitle="How the product looks and behaves on this device. Kept in this browser."
+        subtitle="Projects, integrations and preferences. Everything in one place."
       />
-      <PageBody>
-        {setup === undefined ? null : <SetupChecklist source={setup} />}
-        <Panel
-          title="Theme"
-          action={
-            <Segmented<Theme>
-              label="Theme"
-              value={theme}
-              onChange={setTheme}
-              options={THEME_OPTIONS}
-            />
-          }
-        >
+      <PageBody className="grid auto-rows-min gap-5 xl:grid-cols-2">
+        {navigation}
+        {setup === undefined ? null : (
+          <div className="xl:col-span-2">
+            <SetupChecklist source={setup} />
+          </div>
+        )}
+        <div className="flex items-center gap-4 rounded-lg border border-border bg-surface-raised p-6 xl:col-span-2">
+          <Sparkles size={28} aria-hidden="true" className="text-accent" />
+          <div>
+            <h2 className="font-display text-2xl font-semibold">Make Lupin yours</h2>
+            <p className="mt-1 text-sm text-fg-muted">
+              Appearance, comfort and focus. Your workspace, your way.
+            </p>
+          </div>
+        </div>
+        <Panel title="Theme" action={<ThemePicker value={theme} onChange={setTheme} />}>
+          <Monitor size={24} aria-hidden="true" className="mb-4 text-accent" />
           <p className="max-w-measure text-sm text-fg-muted">
             The plane and the type. System follows what your operating system is set to, and changes
             with it.
@@ -80,6 +93,7 @@ export function SettingsAppearancePage({
             />
           }
         >
+          <Sun size={20} aria-hidden="true" className="mb-3 text-accent" />
           <p className="max-w-measure text-sm text-fg-muted">
             Lupin&rsquo;s own colours, or one of the OpenCode themes. A palette is a dark theme, so
             it holds the dark plane while it is on.
@@ -100,6 +114,7 @@ export function SettingsAppearancePage({
             />
           }
         >
+          <Layers size={20} aria-hidden="true" className="mb-3 text-accent" />
           <p className="max-w-measure text-sm text-fg-muted">
             Compact scales the whole layout down one step, to fit more on a smaller screen without
             scrolling.
@@ -120,6 +135,7 @@ export function SettingsAppearancePage({
             />
           }
         >
+          <Activity size={20} aria-hidden="true" className="mb-3 text-accent" />
           <p className="max-w-measure text-sm text-fg-muted">
             Reduced holds movement to its floor, for when animation is distracting. It starts from
             your system setting and you can override it here.

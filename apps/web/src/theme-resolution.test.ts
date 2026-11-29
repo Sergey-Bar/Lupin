@@ -629,6 +629,7 @@ describe('shipped theme class resolution', () => {
    * a file here is a design decision a reviewer reads.
    */
   const TRANSLUCENT_LAYERS = [
+    'packages/ui/src/components/Kit/Kit.tsx',
     'packages/ui/src/components/CommandPalette/CommandPalette.tsx',
     'packages/ui/src/components/Dialog/Dialog.tsx',
     // A menu button's list is a popover that opens from a row: it floats over content like the
@@ -687,6 +688,7 @@ describe('shipped theme class resolution', () => {
    */
   it('keeps the overlay radius on the overlays, and gives every page surface the panel radius', () => {
     const OVERLAYS = new Set([
+      'packages/ui/src/components/Kit/Kit.tsx',
       'packages/ui/src/components/CommandPalette/CommandPalette.tsx',
       'packages/ui/src/components/Dialog/Dialog.tsx',
     ]);

@@ -1,7 +1,8 @@
 import { Hono, type Context } from 'hono';
 import { sql } from 'drizzle-orm';
 import { createDbResources } from '@lupin/db';
-import type { Profile } from '@lupin/config';
+import { isLocalOnlyProfile, type Profile } from '@lupin/config';
+import { ConnectorNameSchema } from '@lupin/shared-contracts';
 import { AGENT_DOMAINS } from './agent-registry.js';
 import { PROMETHEUS_CONTENT_TYPE, collect, renderExposition } from '../observability/metrics.js';
 
@@ -16,6 +17,12 @@ export interface HealthRouteOptions {
   agentAvailability?: (domain: string) => boolean;
   /** The deployment profile (ADR-014). Public: it says what the install is for, not who uses it. */
   profile?: Profile;
+  /**
+   * Whether this install keeps everything on this machine. Absent, it is derived from
+   * `profile` through the same `@lupin/config` function the startup policy uses, so a
+   * composition that forgets to pass it cannot advertise a different answer.
+   */
+  localOnly?: boolean;
   /** The sign-in methods a browser is offered beside a token and the installation key. */
   signIn?: { oidc: boolean };
   /**
@@ -145,10 +152,24 @@ export function createHealthRoutes(options: HealthRouteOptions = {}): Hono {
     for (const domain of AGENT_DOMAINS) {
       features[`agent.${domain}`] = options.agentAvailability?.(domain) ?? false;
     }
+    const profile = options.profile ?? 'solo';
+    const localOnly = options.localOnly ?? isLocalOnlyProfile(profile);
+    // The connector domains are named by the shared contract, not by a second list here, so
+    // a connector added to the product cannot be missing from this answer. In local mode they
+    // are `disabled` rather than `not_configured`: the difference is "this install will never
+    // use it" versus "nobody has set it up yet", and only one of those is true on solo.
+    const integrations = Object.fromEntries(
+      ConnectorNameSchema.options.map((name) => [
+        name,
+        localOnly ? ('disabled' as const) : ('not_configured' as const),
+      ]),
+    );
     return c.json({
       features,
       version: '1',
-      profile: options.profile ?? 'solo',
+      profile,
+      localOnly,
+      integrations,
       signIn: { oidc: options.signIn?.oidc ?? false },
     });
   });

@@ -133,7 +133,12 @@ function evidenceFit(hasEvidence: boolean): string {
 export function TestPanel({ run }: { run: Run }) {
   return (
     <>
-      <Panel title="Test attempts" className={evidenceFit(run.tests.length > 0)}>
+      <Panel
+        id="run-tests"
+        tabIndex={-1}
+        title="Test attempts"
+        className={evidenceFit(run.tests.length > 0)}
+      >
         <div
           tabIndex={0}
           role="region"
@@ -156,17 +161,30 @@ export function TestPanel({ run }: { run: Run }) {
 
 export function ArtifactPanel({
   artifacts,
-  evidenceError,
+  artifactError,
+  onRefresh,
 }: {
   artifacts: RunDetailState['artifacts'];
-  evidenceError: RunDetailState['evidenceError'];
+  artifactError: RunDetailState['artifactError'];
+  onRefresh: () => void;
 }) {
   return (
     <>
-      <Panel title="Artifacts" className={cn('min-h-0', evidenceFit(artifacts.length > 0))}>
-        {evidenceError ? (
+      <Panel
+        id="run-artifacts"
+        tabIndex={-1}
+        title="Artifacts"
+        className={cn('min-h-0', evidenceFit(artifacts.length > 0))}
+      >
+        {artifactError ? (
           <p className="max-w-measure text-pretty text-sm text-warning">
-            Some artifact metadata could not be refreshed.
+            Some artifact metadata could not be refreshed.{' '}
+            {artifacts.length > 0
+              ? 'Showing the last available artifacts.'
+              : 'Artifacts are unavailable.'}
+            <Button variant="outline" size="sm" onClick={onRefresh}>
+              Try again
+            </Button>
           </p>
         ) : null}
         {artifacts.length > 0 ? (
@@ -192,7 +210,7 @@ export function ArtifactPanel({
               </ul>
             )}
           </Paged>
-        ) : (
+        ) : artifactError ? null : (
           <p className="max-w-measure text-pretty text-sm text-fg-muted">
             No persisted artifacts have been reported.
           </p>
@@ -378,6 +396,7 @@ export function LiveRunHero({
 }) {
   const hero = runHero(run);
   const [busy, setBusy] = useState(false);
+  const [retryError, setRetryError] = useState<string | null>(null);
   return (
     <Hero
       headingLevel={2}
@@ -395,14 +414,27 @@ export function LiveRunHero({
             disabled={busy}
             onClick={() => {
               setBusy(true);
+              setRetryError(null);
               void api
                 .retryRun(run.id, undefined, { scope: 'failed' })
                 .then((next) => onRetried(next.id))
+                .catch((error: unknown) =>
+                  setRetryError(
+                    error instanceof Error
+                      ? error.message
+                      : 'Could not start a new run. Try again.',
+                  ),
+                )
                 .finally(() => setBusy(false));
             }}
           >
             {busy ? 'Retrying' : retryLabel(hero.failed)}
           </Button>
+          {retryError && (
+            <p role="alert" className="mt-2 text-sm text-danger">
+              {retryError}
+            </p>
+          )}
         </div>
       ) : null}
     </Hero>

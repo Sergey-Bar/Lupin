@@ -142,29 +142,33 @@ export default function CockpitPaceChart({
           <span>Dashed: the scoring formula changed here, so the line is not joined.</span>
         ) : null}
       </figcaption>
-      <table className="sr-only">
-        <caption>Pull requests merged and score, by week</caption>
-        <thead>
-          <tr>
-            <th scope="col">Week starting</th>
-            <th scope="col">Merged</th>
-            <th scope="col">Lines changed</th>
-            <th scope="col">Written by an agent</th>
-            <th scope="col">Score</th>
-          </tr>
-        </thead>
-        <tbody>
-          {pace.map((week) => (
-            <tr key={week.weekStart}>
-              <th scope="row">{week.partial ? `${week.weekStart} (this week)` : week.weekStart}</th>
-              <td>{week.merged}</td>
-              <td>{week.linesChanged}</td>
-              <td>{week.aiShare === null ? 'none merged' : `${String(week.aiShare)}%`}</td>
-              <td>{week.score === null ? 'not measured' : week.score}</td>
+      <div className="sr-only">
+        <table>
+          <caption>Pull requests merged and score, by week</caption>
+          <thead>
+            <tr>
+              <th scope="col">Week starting</th>
+              <th scope="col">Merged</th>
+              <th scope="col">Lines changed</th>
+              <th scope="col">Written by an agent</th>
+              <th scope="col">Score</th>
             </tr>
-          ))}
-        </tbody>
-      </table>
+          </thead>
+          <tbody>
+            {pace.map((week) => (
+              <tr key={week.weekStart}>
+                <th scope="row">
+                  {week.partial ? `${week.weekStart} (this week)` : week.weekStart}
+                </th>
+                <td>{week.merged}</td>
+                <td>{week.linesChanged}</td>
+                <td>{week.aiShare === null ? 'none merged' : `${String(week.aiShare)}%`}</td>
+                <td>{week.score === null ? 'not measured' : week.score}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
     </figure>
   );
 }

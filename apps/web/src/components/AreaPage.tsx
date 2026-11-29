@@ -1,5 +1,5 @@
 import React from 'react';
-import { Badge, Button, Hero, StatusDot, cn } from '@lupin/ui';
+import { ArrowRight, RefreshCw, Badge, Button, Hero, StatusDot, cn } from '@lupin/ui';
 import { PageBody, PageFrame, PageHeader } from './kit.js';
 import { useCommandActions } from '../hooks/useCommandActions.js';
 
@@ -19,7 +19,7 @@ export type AreaTone = 'bad' | 'warn' | 'good' | 'info';
 export type AreaAction =
   | { label: string; to: string }
   /** Lupin does it for you: the label is the verb, and the button shows progress. */
-  | { label: string; run: () => Promise<void>; busyLabel?: string };
+  | { label: string; run: () => Promise<void | { to: string }>; busyLabel?: string };
 
 export interface AreaItem {
   id: string;
@@ -29,6 +29,7 @@ export interface AreaItem {
   /** When it happened, for the "new since your last visit" marker. */
   at?: string;
   action: AreaAction;
+  evidence?: { label: string; to: string };
 }
 
 export const ABOVE_THE_FOLD = 3;
@@ -143,6 +144,7 @@ export function AreaPage({
   const rest = listed.slice(ABOVE_THE_FOLD);
   // "For context" and "Fine" items are information, not work, so they are not counted.
   const needing = live.filter((entry) => entry.tone === 'bad' || entry.tone === 'warn').length;
+  const [actionFailure, setActionFailure] = React.useState<string | null>(null);
   const [notice, setNotice] = React.useState<string | null>(null);
   const finish = (entry: AreaItem) => setDone((ids) => [...ids, entry.id]);
   const announce = (entry: AreaItem) => setNotice(`Done: ${entry.title}`);
@@ -159,10 +161,19 @@ export function AreaPage({
                 label: `${action.label}: ${entry.title}`,
                 keywords: [title],
                 onSelect: () => {
-                  void action.run().then(() => {
-                    finish(entry);
-                    announce(entry);
-                  });
+                  setActionFailure(null);
+                  void action
+                    .run()
+                    .then((result) => {
+                      if (result) navigate(result.to);
+                      finish(entry);
+                      announce(entry);
+                    })
+                    .catch((error: unknown) =>
+                      setActionFailure(
+                        error instanceof Error ? error.message : 'The action failed. Try again.',
+                      ),
+                    );
                 },
               },
             ]
@@ -175,6 +186,7 @@ export function AreaPage({
   return (
     <PageFrame data-testid={`area-${title.toLowerCase()}`}>
       <PageHeader
+        visibleTitle
         title={title}
         {...(actions === undefined ? {} : { actions })}
         {...(subtitle === undefined ? {} : { subtitle })}
@@ -192,6 +204,11 @@ export function AreaPage({
         {hero !== undefined ? null : (
           <p data-testid="area-verdict" className="text-lg text-fg-muted">
             {verdictLine(verdict, top[0], needing)}
+          </p>
+        )}
+        {actionFailure && (
+          <p role="alert" className="text-sm text-danger">
+            {actionFailure}
           </p>
         )}
         {notice === null ? null : (
@@ -283,7 +300,8 @@ function useRowAction(
     }
     setState({ busy: true, error: null });
     try {
-      await action.run();
+      const result = await action.run();
+      if (result) navigate(result.to);
       onSucceeded();
       // Leave with the exit motion; with motion reduced there is no animation to wait for.
       if (prefersReducedMotion()) onDone();
@@ -361,7 +379,14 @@ function BandLead({
   return React.cloneElement(hero, {
     reason,
     children: (
-      <RowButton primary busy={state.busy} action={entry.action} onClick={() => void act()} />
+      <div className="flex flex-wrap items-center gap-2">
+        {entry.evidence && (
+          <Button variant="secondary" onClick={() => navigate(entry.evidence!.to)}>
+            {entry.evidence.label}
+          </Button>
+        )}
+        <RowButton primary busy={state.busy} action={entry.action} onClick={() => void act()} />
+      </div>
     ),
   });
 }
@@ -441,9 +466,14 @@ function RowButton({
         size="sm"
         className="shrink-0"
         disabled={busy}
+        aria-busy={busy}
         onClick={onClick}
       >
+        {busy ? <RefreshCw size={14} aria-hidden="true" className="me-2" /> : null}
         {label}
+        {!busy && 'to' in action ? (
+          <ArrowRight size={14} aria-hidden="true" className="ms-2" />
+        ) : null}
       </Button>
     );
   }
@@ -456,9 +486,14 @@ function RowButton({
       size="md"
       className="shrink-0"
       disabled={busy}
+      aria-busy={busy}
       onClick={onClick}
     >
+      {busy ? <RefreshCw size={16} aria-hidden="true" className="me-2" /> : null}
       {label}
+      {!busy && 'to' in action ? (
+        <ArrowRight size={16} aria-hidden="true" className="ms-2" />
+      ) : null}
     </Button>
   );
 }

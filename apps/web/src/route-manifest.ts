@@ -48,6 +48,13 @@ interface ManifestEntry {
   /** Drawn in the tab row's "More" menu rather than as a tab: a place shows at most four. */
   readonly overflow?: boolean;
   readonly access?: TabAccess;
+  /**
+   * A page that needs somebody else's service, and is therefore hidden on a local-only
+   * install (`LUPIN_PROFILE=solo`). It keeps its path: an old bookmark still opens a page,
+   * and that page says which setting would enable it rather than answering as if the feature
+   * were missing.
+   */
+  readonly localHidden?: boolean;
 }
 
 export const routeManifest = [
@@ -127,6 +134,14 @@ export const routeManifest = [
     visible: false,
     section: 'runs',
   },
+  // One "run everything" answer, reached from Launch and Home and linked from each run.
+  {
+    id: 'campaign',
+    path: '/dashboard/runs/campaign/:campaignId',
+    label: 'Campaign',
+    visible: false,
+    section: 'runs',
+  },
   {
     id: 'runner',
     path: '/dashboard/runner',
@@ -173,6 +188,7 @@ export const routeManifest = [
     section: 'health',
     tab: 'Delivery',
     overflow: true,
+    localHidden: true,
   },
   {
     id: 'ai-code',
@@ -182,6 +198,7 @@ export const routeManifest = [
     section: 'health',
     tab: 'AI code',
     overflow: true,
+    localHidden: true,
   },
   {
     id: 'agents',
@@ -193,6 +210,7 @@ export const routeManifest = [
     section: 'health',
     tab: 'Agents',
     overflow: true,
+    localHidden: true,
   },
   {
     id: 'score',
@@ -258,6 +276,7 @@ export const routeManifest = [
     label: 'Members',
     visible: false,
     section: 'settings',
+    localHidden: true,
   },
   {
     id: 'audit',
@@ -288,6 +307,7 @@ export const routeManifest = [
     section: 'health',
     tab: 'Pull requests',
     overflow: true,
+    localHidden: true,
   },
   // One pull request's change risk, reached from its row, Home and the check run's link.
   {
@@ -296,6 +316,7 @@ export const routeManifest = [
     label: 'Pull request risk',
     visible: false,
     section: 'health',
+    localHidden: true,
   },
   {
     id: 'issues',
@@ -305,6 +326,7 @@ export const routeManifest = [
     section: 'health',
     tab: 'Issues',
     overflow: true,
+    localHidden: true,
   },
   {
     id: 'repos',
@@ -314,6 +336,7 @@ export const routeManifest = [
     section: 'health',
     tab: 'Repositories',
     overflow: true,
+    localHidden: true,
   },
   {
     id: 'repo-detail',
@@ -321,6 +344,7 @@ export const routeManifest = [
     label: 'Repository',
     visible: false,
     section: 'health',
+    localHidden: true,
   },
   {
     id: 'pair',
@@ -382,6 +406,7 @@ export const routeManifest = [
     tab: 'Members',
     group: 'Workspace',
     access: 'admin',
+    localHidden: true,
   },
   {
     id: 'settings-ai',
@@ -392,6 +417,7 @@ export const routeManifest = [
     tab: 'AI provider',
     group: 'Workspace',
     access: 'admin',
+    localHidden: true,
   },
   {
     id: 'settings-integrations',
@@ -402,6 +428,7 @@ export const routeManifest = [
     tab: 'Integrations',
     group: 'Workspace',
     access: 'admin',
+    localHidden: true,
   },
   {
     id: 'settings-identity',
@@ -412,6 +439,7 @@ export const routeManifest = [
     tab: 'Identity',
     group: 'Install',
     access: 'admin',
+    localHidden: true,
   },
   {
     id: 'settings-sessions',
@@ -462,14 +490,15 @@ export const routeManifest = [
     tab: 'Map',
     group: 'Tools',
   },
+  // The tool recommendations are part of testing, not of settings: they name what to run
+  // next, beside the suites that run. The path is unchanged, so every old link still opens it.
   {
     id: 'toolbox',
     path: '/dashboard/toolbox',
-    label: 'Toolbox',
+    label: 'Tools',
     visible: true,
-    section: 'settings',
-    tab: 'Toolbox',
-    group: 'Tools',
+    section: 'tests',
+    tab: 'Tools',
   },
 ] as const satisfies readonly ManifestEntry[];
 
@@ -518,10 +547,22 @@ export function sectionOf(path: string): SectionId | null {
 /** A page that has a place on its section's tab row. */
 export type TabRoute = Extract<ManifestRoute, { tab: string }>;
 
+/** Whether a page needs a service this local-only install will never call. */
+export function isLocalHidden(route: object, localOnly: boolean): boolean {
+  return localOnly && (route as { localHidden?: boolean }).localHidden === true;
+}
+
+/** Whether the page the address opens is one local mode hides. */
+export function routeIsLocalHidden(path: string, localOnly: boolean): boolean {
+  const route = routeFor(path);
+  return route !== undefined && isLocalHidden(route, localOnly);
+}
+
 /** A section's tab row, in manifest order. Empty for a one-page section. */
-export function tabsOf(section: SectionId): TabRoute[] {
+export function tabsOf(section: SectionId, localOnly = false): TabRoute[] {
   const tabs = routeManifest.filter(
-    (route): route is TabRoute => route.section === section && 'tab' in route,
+    (route): route is TabRoute =>
+      route.section === section && 'tab' in route && !isLocalHidden(route, localOnly),
   );
   return tabs.length > 1 ? tabs : [];
 }
@@ -544,8 +585,12 @@ export function roleMeets(access: TabAccess | undefined, role: ViewerRole | null
  * tab that would answer 403. The length rule still applies to the *filtered* set: a section
  * that leaves one tab after filtering shows no tab row, exactly as a one-page section does.
  */
-export function visibleTabsOf(section: SectionId, role: ViewerRole | null): TabRoute[] {
-  const tabs = tabsOf(section).filter((tab) =>
+export function visibleTabsOf(
+  section: SectionId,
+  role: ViewerRole | null,
+  localOnly = false,
+): TabRoute[] {
+  const tabs = tabsOf(section, localOnly).filter((tab) =>
     roleMeets((tab as { access?: TabAccess }).access, role),
   );
   return tabs.length > 1 ? tabs : [];
@@ -629,6 +674,11 @@ export function runDetailPath(runId: string): string {
   return `/dashboard/runs/${encodeURIComponent(runId)}`;
 }
 
+/** One campaign's answer. It is a run detail with a different id in the same place. */
+export function campaignPath(campaignId: string): string {
+  return `/dashboard/runs/campaign/${encodeURIComponent(campaignId)}`;
+}
+
 export function repoHealthPath(projectId: string): string {
   return `/dashboard/repo/${encodeURIComponent(projectId)}`;
 }
@@ -672,11 +722,13 @@ export interface NavGroup {
  * a metric, a repository) is not, and still marks its place current. Named groups are gathered
  * the way `tabGroups` gathers them, so Settings reads Personal, Workspace, Install, Tools.
  */
-export function navTree(role: ViewerRole | null): NavGroup[] {
+export function navTree(role: ViewerRole | null, localOnly = false): NavGroup[] {
   return SECTIONS.map((section) => {
     const inSection = routeManifest.filter(
       (route) =>
-        route.section === section.id && roleMeets((route as { access?: TabAccess }).access, role),
+        route.section === section.id &&
+        !isLocalHidden(route, localOnly) &&
+        roleMeets((route as { access?: TabAccess }).access, role),
     );
     const withTabs = inSection.filter((route): route is TabRoute => 'tab' in route);
     // Every place has tabs; its older untabbed aliases still resolve by address and are not

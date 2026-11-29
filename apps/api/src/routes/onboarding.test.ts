@@ -28,7 +28,6 @@ async function setup() {
     createOnboardingRoutes({
       db: db as never,
       workspaceId: 'ws-1',
-      aiConfigured: async () => false,
       access,
     }),
   );
@@ -45,21 +44,21 @@ describe('onboarding routes', () => {
     expect((await call(null, 'GET', '/api/v1/onboarding')).status).toBe(401);
     const response = await call('viewer', 'GET', '/api/v1/onboarding');
     expect(response.status).toBe(200);
-    expect(await response.json()).toMatchObject({ done: 1, total: 6 });
+    expect(await response.json()).toMatchObject({ done: 0, total: 4 });
   });
 
   it('lets only an admin skip, dismiss and reset', async () => {
     const call = await setup();
-    expect((await call('viewer', 'POST', '/api/v1/onboarding/ai/dismiss')).status).toBe(403);
-    const skipped = await call('admin', 'POST', '/api/v1/onboarding/ai/dismiss');
+    expect((await call('viewer', 'POST', '/api/v1/onboarding/runner/dismiss')).status).toBe(403);
+    const skipped = await call('admin', 'POST', '/api/v1/onboarding/runner/dismiss');
     expect(await skipped.json()).toMatchObject({
-      steps: expect.arrayContaining([expect.objectContaining({ id: 'ai', state: 'skipped' })]),
+      steps: expect.arrayContaining([expect.objectContaining({ id: 'runner', state: 'skipped' })]),
     });
     expect((await call('admin', 'POST', '/api/v1/onboarding/nope/dismiss')).status).toBe(404);
     const reset = await call('admin', 'POST', '/api/v1/onboarding/reset');
     expect(await reset.json()).toMatchObject({
       dismissed: false,
-      steps: expect.arrayContaining([expect.objectContaining({ id: 'ai', state: 'todo' })]),
+      steps: expect.arrayContaining([expect.objectContaining({ id: 'runner', state: 'todo' })]),
     });
   });
 });

@@ -81,6 +81,7 @@ export class RoutingExecutionAdapter implements ExecutionProvider {
  */
 export function readGenericCommand(
   configuration: Record<string, unknown>,
+  repoMap: Readonly<Record<string, string>> = {},
 ): GenericCommand | undefined {
   const raw = configuration['command'];
   if (raw === undefined || raw === null) return undefined;
@@ -95,7 +96,9 @@ export function readGenericCommand(
     workingDirectory:
       typeof record['workingDirectory'] === 'string' ? record['workingDirectory'] : '.',
     ...(typeof record['repository'] === 'string' && record['repository'].length > 0
-      ? { repository: record['repository'] }
+      ? // The map is keyed by the path the API stores; a path with no entry is passed
+        // through unchanged, so a runner on the same filesystem needs no map at all.
+        { repository: repoMap[record['repository']] ?? record['repository'] }
       : {}),
     artifactGlobs: readGlobs(record),
     env: resolveDeclaredEnvironment(record['env']),

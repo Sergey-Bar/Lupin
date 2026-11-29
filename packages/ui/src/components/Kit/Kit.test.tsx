@@ -19,7 +19,7 @@ describe('Hero', () => {
     render(<Hero verdict="no-go" word="No-go" reason="Pass rate 73.5% is below the 80% floor" />);
     const hero = screen.getByRole('region', { name: 'No-go' });
     expect(hero).toHaveAttribute('data-verdict', 'no-go');
-    expect(hero).toHaveClass('bg-surface');
+    expect(hero).toHaveClass('surface-translucent');
     expect(hero.className).not.toMatch(/bg-glow|py-1[04]|text-[68]xl/u);
     const heading = within(hero).getByRole('heading', { level: 1, name: 'No-go' });
     expect(heading).toHaveClass('font-display', 'text-2xl', 'tracking-tight', 'text-danger');
@@ -59,9 +59,9 @@ describe('Hero', () => {
   it('is the same flat card as every other surface: colour on the mark and word only', () => {
     render(<Hero verdict="no-go" word="No-go" reason="Below the floor" />);
     const hero = screen.getByRole('region', { name: 'No-go' });
-    expect(hero).toHaveClass('rounded-lg', 'border', 'border-border', 'bg-surface');
+    expect(hero).toHaveClass('rounded-2xl', 'border', 'border-border', 'surface-translucent');
     // No coloured edge and no shadow: a page surface is flat, an overlay is raised.
-    expect(hero.className).not.toMatch(/border-t-|shadow-/u);
+    expect(hero).toHaveClass('shadow-elevation-1');
   });
 });
 

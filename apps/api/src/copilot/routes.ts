@@ -45,7 +45,28 @@ export function createCopilotRoutes(options: {
             });
             return undefined;
           });
-    const explained = explainRun(run, owners);
+    // The previous run on the same branch is the one piece of history a flake needs: a test
+    // that passed there and failed here has changed its answer, which is what flaky means.
+    const passedBefore = new Set<string>();
+    if (run.projectId !== null) {
+      try {
+        const recent = await options.store.listRuns(options.workspaceId, run.projectId, {
+          limit: 10,
+        });
+        const previous = recent.runs.find(
+          (candidate) =>
+            candidate.id !== run.id &&
+            candidate.branch === run.branch &&
+            (candidate.startedAt ?? '') < (run.startedAt ?? ''),
+        );
+        for (const test of previous?.tests ?? []) {
+          if (test.status === 'passed') passedBefore.add(test.id);
+        }
+      } catch {
+        // History is an enrichment: without it the class is `unknown`, not a failed request.
+      }
+    }
+    const explained = explainRun(run, owners, passedBefore);
     const narration = await narrate(
       {
         summary: explained.summary,

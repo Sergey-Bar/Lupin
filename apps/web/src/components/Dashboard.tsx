@@ -52,24 +52,10 @@ import { AreaPage } from './AreaPage.js';
 import { Responsive } from './responsive.js';
 import { TrendChart } from './TrendChart.js';
 import { useUrlChoice } from '../hooks/useUrlChoice.js';
-
 /**
  * The Overview: can I ship, what is wrong, what is good — and then the detail.
  *
- * ## Read top to bottom, and stop when you have the answer
- *
- * 1. **The verdict** — Go, Caution or No-go at display size, with the reason that set it.
- * 2. **What's wrong beside what's good** — every readiness reason, the week's news and the
- *    score's gap queue, ranked, each with its evidence and one next action
- *    (`lib/health-summary.ts`).
- * 3. **The six figures** — health, pass rate, volume, speed, flakiness, maturity — each
- *    with the change since the window before it.
- * 4. **The detail** — the trend, before versus now, the health matrix, the next actions
- *    and the reports on disk, in a fixed-height grid so the paged lists keep their size.
- *
- * Most readers stop after the first two. The page scrolls, deliberately: the answer is
- * above the fold and the detail is below it, rather than everything squeezed into one
- * viewport.
+ * The verdict leads, followed by evidence and the detailed metrics.
  *
  * ## Every read settles on its own
  *
@@ -82,21 +68,18 @@ interface Reading<T> {
   value: T | null;
   failure: string | null;
 }
-
 interface Snapshot {
   score: Reading<QaScore>;
   gaps: Reading<QaGapsResponse>;
   scan: Reading<RepoScan>;
   quarantine: Reading<QuarantineEntry[]>;
 }
-
 const WINDOWS = [
   { value: '7', label: '7 days' },
   { value: '14', label: '14 days' },
   { value: '30', label: '30 days' },
 ] as const;
 type WindowValue = (typeof WINDOWS)[number]['value'];
-
 export function Dashboard({
   qa,
   api,
@@ -123,7 +106,6 @@ export function Dashboard({
     </ProjectGate>
   );
 }
-
 function DashboardBody({
   qa,
   api,
@@ -143,7 +125,10 @@ function DashboardBody({
     (signal) => loadSnapshot(api, qa, project.id, signal),
     [api, qa, project.id],
   );
-  const trend = useResource<AnalyticsTrend>(() => qa.getTrend(Number(days)), [qa, days]);
+  const trend = useResource<AnalyticsTrend>(
+    () => qa.getTrend(Number(days), project.id),
+    [qa, days, project.id],
+  );
   // Their own resources, so a readiness or insights read that fails names itself in the strip
   // and leaves the rest of the screen as it was.
   const readiness = useResource<ReleaseReadinessCard>(
@@ -154,9 +139,14 @@ function DashboardBody({
     () => qa.getInsights(Number(days), project.id),
     [qa, days, project.id],
   );
-
   const summary = overviewSummary(project.id, readiness, insights, snapshot);
   const navigate = (to: string) => window.location.assign(to);
+  const insightsNotice =
+    insights.status === 'error' ? (
+      <p role="alert" data-testid="dashboard-insights-error" className="text-sm text-warning">
+        Insights could not be read: {insights.message}. Recent changes may be missing.
+      </p>
+    ) : null;
   const dense = (
     <DashboardDense
       summary={summary}
@@ -172,7 +162,11 @@ function DashboardBody({
     return (
       <AreaPage
         title="Health"
-        subtitle={<span data-testid="dashboard-subject">{project.name}</span>}
+        subtitle={
+          <span data-testid="dashboard-subject">
+            {project.name} · Last {days} days
+          </span>
+        }
         verdict={summary.headline}
         hero={
           band === undefined ? undefined : (
@@ -181,13 +175,19 @@ function DashboardBody({
               verdict={band.verdict}
               word={band.word}
               reason={band.reason}
-              eyebrow={`Release readiness · ${project.name}`}
+              eyebrow={`Release readiness · ${project.name} · last 7 days`}
             />
           )
         }
         items={healthItems(summary, band?.reason)}
         navigate={navigate}
-        clear={`${project.name} is healthy.`}
+        clear={
+          readiness.status === 'error' ||
+          insights.status !== 'ready' ||
+          snapshot.value.gaps.failure !== null
+            ? 'The assessment is incomplete; some data could not be read.'
+            : `No issues found for ${project.name} in the available data.`
+        }
         actions={
           <>
             {switcher}
@@ -201,16 +201,25 @@ function DashboardBody({
         }
         detailsOpen
         detailsTitle="Everything else"
-        details={<div data-testid="dashboard">{dense}</div>}
+        details={
+          <div data-testid="dashboard">
+            {insightsNotice}
+            {dense}
+          </div>
+        }
       />
     );
   }
-
   return (
     <PageFrame data-testid="dashboard" className="gap-4 sm:gap-6">
       <PageHeader
+        visibleTitle
         title="Health"
-        subtitle={<span data-testid="dashboard-subject">{project.name}</span>}
+        subtitle={
+          <span data-testid="dashboard-subject">
+            {project.name} · Last {days} days
+          </span>
+        }
         actions={
           <>
             <a
@@ -231,6 +240,7 @@ function DashboardBody({
         }
       />
       <PageBody>
+        {insightsNotice}
         <DashboardDense
           summary={summary}
           readiness={readiness}
@@ -250,7 +260,6 @@ function DashboardBody({
     </PageFrame>
   );
 }
-
 /** What is wrong and what is good, from whichever reads have settled. `null` until readiness has. */
 function overviewSummary(
   projectId: string,
@@ -266,7 +275,6 @@ function overviewSummary(
     gaps: snapshot.status === 'ready' ? snapshot.value.gaps.value : null,
   });
 }
-
 async function loadSnapshot(
   api: ApiClient,
   qa: QaClient,
@@ -281,7 +289,6 @@ async function loadSnapshot(
   ]);
   return { score: read(score), gaps: read(gaps), scan: read(scan), quarantine: read(quarantine) };
 }
-
 /** The endpoint's own sentence, not `error.message` — see `useResource.ts`. */
 export function read<T>(settled: PromiseSettledResult<T>): Reading<T> {
   if (settled.status === 'fulfilled') return { value: settled.value, failure: null };
@@ -294,14 +301,12 @@ export function read<T>(settled: PromiseSettledResult<T>): Reading<T> {
         : String(settled.reason);
   return { value: null, failure: message };
 }
-
 const ENDPOINTS: Record<keyof Snapshot, string> = {
   score: 'qa/score',
   gaps: 'qa/gaps',
   scan: 'scan',
   quarantine: 'quarantine',
 };
-
 function DashboardGrid({
   snapshot,
   trend,
@@ -321,8 +326,8 @@ function DashboardGrid({
     <Panel
       title={
         trend === null
-          ? 'Pass rate and volume'
-          : `Pass rate and volume · last ${String(trend.days)} days`
+          ? 'Pass rate and volume · this project'
+          : `Pass rate and volume · this project · last ${String(trend.days)} days`
       }
       className={className}
       data-testid="dashboard-trend"
@@ -351,6 +356,11 @@ function DashboardGrid({
         >
           {failed.map((name) => `${ENDPOINTS[name]}: ${snapshot[name].failure ?? ''}`).join(' · ')}.
           A missing figure is a read that failed, not a measurement of zero.
+        </p>
+      ) : null}
+      {trend?.truncated ? (
+        <p role="alert" className="text-sm text-warning">
+          The trend is incomplete: only the most recent runs were read.
         </p>
       ) : null}
       <Figures snapshot={snapshot} trend={trend} comparisons={comparisons} />
@@ -382,15 +392,12 @@ function DashboardGrid({
     </>
   );
 }
-
 function band(value: number): 'good' | 'warn' | 'bad' {
   if (value >= 0.6) return 'good';
   if (value >= 0.3) return 'warn';
   return 'bad';
 }
-
 const TONE = { good: 'text-success', warn: 'text-warning', bad: 'text-danger' } as const;
-
 function deltaFooter(comparison: Comparison | undefined): React.ReactNode {
   if (comparison === undefined || comparison.delta === null) return 'no earlier window to compare';
   return (
@@ -404,7 +411,6 @@ function deltaFooter(comparison: Comparison | undefined): React.ReactNode {
     </>
   );
 }
-
 /**
  * A day-by-day sparkline for one figure, or nothing when fewer than two days have a value —
  * one point has no shape, and a flat line drawn from it would claim a trend.
@@ -421,7 +427,6 @@ function spark(
   if (points.length < 2) return undefined;
   return <Sparkline points={points} label={label} tone={tone} />;
 }
-
 function Figures({
   snapshot,
   trend,
@@ -458,7 +463,7 @@ function Figures({
       />
       <Kpi
         data-testid="kpi-pass-rate"
-        label="Pass rate · all projects"
+        label="Pass rate · this project"
         value={orDash(current?.passRate ?? null, (value) => value.toFixed(1))}
         {...(current?.passRate == null ? {} : { unit: '%' })}
         footer={deltaFooter(find('passRate'))}
@@ -466,21 +471,21 @@ function Figures({
       />
       <Kpi
         data-testid="kpi-runs"
-        label="Runs · all projects"
+        label="Runs · this project"
         value={current === null ? '—' : String(current.runs)}
         footer={deltaFooter(find('runs'))}
         spark={spark(trend, 'runs', 'Runs by day', 'text-chart-1')}
       />
       <Kpi
         data-testid="kpi-duration"
-        label="Avg duration · all projects"
+        label="Avg duration · this project"
         value={orDash(current?.avgDurationMs ?? null, formatDuration)}
         footer={deltaFooter(find('avgDurationMs'))}
         spark={spark(trend, 'avgDurationMs', 'Average duration by day', 'text-chart-2')}
       />
       <Kpi
         data-testid="kpi-flaky"
-        label="Flaky tests · all projects"
+        label="Flaky tests · this project"
         value={current === null ? '—' : String(current.flakyTests)}
         footer={deltaFooter(find('flakyTests'))}
       />
@@ -498,7 +503,6 @@ function Figures({
     </section>
   );
 }
-
 function BeforeNow({
   comparisons,
   trend,
@@ -508,7 +512,7 @@ function BeforeNow({
 }): React.ReactElement {
   const { better, worse } = tally(comparisons);
   return (
-    <Panel title="Before vs now" data-testid="dashboard-before-now">
+    <Panel title="Before vs now · this project" data-testid="dashboard-before-now">
       {trend === null ? (
         <Quiet>Waiting for run history…</Quiet>
       ) : (
@@ -568,13 +572,11 @@ function BeforeNow({
     </Panel>
   );
 }
-
 const CELL_TONE = {
   good: 'bg-success text-on-fill',
   warn: 'bg-warning text-on-fill',
   bad: 'bg-danger text-on-fill',
 } as const;
-
 /**
  * The 5×3 health matrix, one tile per cell.
  *
@@ -638,7 +640,6 @@ function Matrix({
     </Panel>
   );
 }
-
 function MatrixCell({ cell }: { cell: ScoreCell | undefined }): React.ReactElement {
   if (cell === undefined || cell.excluded) {
     return (
@@ -663,12 +664,9 @@ function MatrixCell({ cell }: { cell: ScoreCell | undefined }): React.ReactEleme
     </span>
   );
 }
-
 const LINK =
   '-my-3 inline-flex min-h-11 items-center rounded-sm px-1 text-xs text-fg underline decoration-border-strong underline-offset-4 hover:decoration-fg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-border-focus';
-
 const PRIORITY_ORDER = { high: 0, medium: 1, low: 2 } as const;
-
 /**
  * Gaps ranked by what closing them is worth, then the tools the repository is missing.
  *
@@ -703,7 +701,7 @@ function NextActions({
       data-testid="dashboard-queue"
       action={
         <Link to="/dashboard/toolbox" className={LINK}>
-          Toolbox
+          Tools
         </Link>
       }
     >
@@ -753,7 +751,6 @@ function NextActions({
     </Panel>
   );
 }
-
 /**
  * The mean coverage, the test totals, and the findings, across every report found.
  *
@@ -788,7 +785,6 @@ export function summariseReports(reports: readonly RepoReport[]): {
     findings: sum('security', 'findings') + sum('lint', 'errors'),
   };
 }
-
 function Reports({ scan }: { scan: RepoScan | null }): React.ReactElement {
   const reports = scan?.reports ?? [];
   const summary = summariseReports(reports);
@@ -850,7 +846,6 @@ function Reports({ scan }: { scan: RepoScan | null }): React.ReactElement {
     </Panel>
   );
 }
-
 function Mini({
   label,
   value,
@@ -870,7 +865,6 @@ function Mini({
     </div>
   );
 }
-
 /** The full Health detail, under Details: the verdict, findings, grid and product numbers. */
 function DashboardDense({
   summary,

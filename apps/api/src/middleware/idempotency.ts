@@ -164,6 +164,7 @@ export const IDEMPOTENT_CREATE_ROUTES = [
   '/api/v1/dashboard/failure-clusters/issue',
   '/api/v1/projects',
   '/api/v1/projects/:id/signoffs',
+  '/api/v1/projects/:id/campaigns',
   '/api/v1/projects/:id/health/findings/:findingId/issue',
   '/api/v1/quality-policies',
   '/api/v1/notification-channels',

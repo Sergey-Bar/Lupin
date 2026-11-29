@@ -1,4 +1,5 @@
 import React from 'react';
+import { CircleAlert } from '@lupin/ui';
 import { Quiet } from './kit.js';
 
 /**
@@ -12,7 +13,12 @@ export function ReadFailed({
   failure: { status: 'error'; message: string; detail?: string };
 } & Omit<React.HTMLAttributes<HTMLDivElement>, 'children' | 'role'>): React.ReactElement {
   return (
-    <Quiet role="alert" {...props}>
+    <Quiet
+      role="alert"
+      className="flex-col gap-3 rounded-lg border border-border bg-surface-muted p-6 text-center"
+      {...props}
+    >
+      <CircleAlert size={24} aria-hidden="true" className="text-warning" />
       {failure.message}
       {failure.detail === undefined ? null : (
         <details className="mt-1 text-xs">

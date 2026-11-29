@@ -4,7 +4,9 @@ import {
   isSecretPlaceholder,
   type SecretVariable,
 } from '@lupin/config';
+import { SETTINGS } from '@lupin/shared-contracts';
 import type { AppConfig } from './config.js';
+import { LOCAL_ONLY_OUTBOUND_SETTING_KEYS } from './services/local-only.js';
 
 /**
  * The cookie secret used when `LUPIN_ALLOW_DEV_SECRETS=1` is set outside a
@@ -144,7 +146,76 @@ export function checkProductionPolicy(config: AppConfig): void {
  * start anything, so an operator sees the message at the prompt rather than in a container
  * log; they repeat it early, they do not decide it.
  */
-export function checkExposurePolicy(config: AppConfig): void {
+// The outbound setting keys are derived in `services/local-only.ts` from the settings
+// registry, so this policy and the settings writer refuse the same set.
+
+export interface LocalOnlyConflict {
+  /** The variable an operator must unset, and the one the refusal names. */
+  readonly variable: string;
+  /** The setting it stands for, so the message says what the install was configuring. */
+  readonly setting: string;
+}
+
+/**
+ * Every configured outbound integration a local-only install must refuse.
+ *
+ * **A configured integration is never silently ignored** (ledger D3). Before this, a `solo`
+ * install with a GitHub token or an OIDC issuer in its environment started, advertised the
+ * integration, and then either made an outbound call or quietly did nothing with it — and the
+ * two outcomes were indistinguishable from the interface.
+ *
+ * `LUPIN_REMOTE` and `LUPIN_LAN_MODE` are refused separately, by {@link checkExposurePolicy},
+ * because their message is about who can reach the install rather than what it dials.
+ */
+/** A URL on this machine is not an outbound call: a stub GitHub, a local IdP, Ollama. */
+function loopbackUrl(value: string): boolean {
+  try {
+    const host = new URL(value).hostname;
+    return host === '127.0.0.1' || host === 'localhost' || host === '::1' || host === '[::1]';
+  } catch {
+    return false;
+  }
+}
+
+export function localOnlyConflicts(
+  config: AppConfig,
+  env: NodeJS.ProcessEnv = process.env,
+): LocalOnlyConflict[] {
+  if (config.localOnly !== true) return [];
+  return SETTINGS.filter((setting) => {
+    if (!LOCAL_ONLY_OUTBOUND_SETTING_KEYS.has(setting.key) || setting.defaultValue !== undefined) {
+      return false;
+    }
+    const raw = (env[setting.envVar] ?? '').trim();
+    if (raw === '') return false;
+    // GitHub Actions sets GITHUB_API_URL to this value on every runner; it is the default
+    // the app already uses, not a configuration.
+    if (raw.replace(/\/$/u, '') === 'https://api.github.com') return false;
+    return !(setting.kind === 'url' && loopbackUrl(raw));
+  }).map((setting) => ({ variable: setting.envVar, setting: setting.key }));
+}
+
+/**
+ * A `solo` install keeps everything on this machine, so a configured outbound integration is
+ * refused by name: the setting, the variable, and the one change that makes it legal.
+ */
+export function checkLocalOnlyPolicy(
+  config: AppConfig,
+  env: NodeJS.ProcessEnv = process.env,
+): void {
+  const conflicts = localOnlyConflicts(config, env);
+  if (conflicts.length === 0) return;
+  const named = conflicts
+    .map((conflict) => `${conflict.variable} (${conflict.setting})`)
+    .join(', ');
+  throw new Error(
+    `LUPIN_PROFILE=solo keeps Lupin on this machine, and ${named} would call an outside ` +
+      'service. Unset it to stay local, or set LUPIN_PROFILE=startup to serve other people and ' +
+      'allow outbound integrations. A configured integration is never silently ignored.',
+  );
+}
+
+export function checkExposurePolicy(config: AppConfig, env: NodeJS.ProcessEnv = process.env): void {
   checkProfileContradictions(config);
   const bind = config.exposedBind ?? config.host ?? '127.0.0.1';
   if (config.remote === 'cloudflare') checkTunnel(config);
@@ -163,6 +234,7 @@ export function checkExposurePolicy(config: AppConfig): void {
     );
   }
   checkSsoSource(config);
+  checkLocalOnlyPolicy(config, env);
 }
 
 /**

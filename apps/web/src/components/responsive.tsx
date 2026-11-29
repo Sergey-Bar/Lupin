@@ -81,7 +81,11 @@ export function Responsive({
   desktop,
   panels,
   label,
+  value,
+  onValueChange,
 }: {
+  value?: string;
+  onValueChange?: (value: string) => void;
   desktop: React.ReactNode;
   panels: readonly ResponsivePanel[];
   /** Names the tab bar for a screen reader: "Dashboard sections". */
@@ -90,7 +94,7 @@ export function Responsive({
   const fitted = useMediaQuery(FITTED_QUERY);
   const [chosen, choose] = React.useState(panels[0]?.id ?? '');
   if (fitted) return <>{desktop}</>;
-  const active = panels.find((panel) => panel.id === chosen) ?? panels[0];
+  const active = panels.find((panel) => panel.id === (value ?? chosen)) ?? panels[0];
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-3">
       <div className="shrink-0 overflow-x-auto">
@@ -98,7 +102,10 @@ export function Responsive({
           label={label}
           options={panels.map((panel) => ({ value: panel.id, label: panel.label }))}
           value={active?.id ?? ''}
-          onChange={choose}
+          onChange={(next) => {
+            choose(next);
+            onValueChange?.(next);
+          }}
         />
       </div>
       <div data-testid="responsive-panel" className="flex min-h-0 flex-1 flex-col">
