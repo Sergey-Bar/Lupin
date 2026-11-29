@@ -56,7 +56,6 @@ describe('the insights page', () => {
     await waitFor(() => expect(qa.getInsights).toHaveBeenCalledWith(14, TEST_PROJECT.id));
     fireEvent.click(await screen.findByRole('button', { name: '90 days' }));
     await waitFor(() => expect(qa.getInsights).toHaveBeenCalledWith(90, TEST_PROJECT.id));
-    expect(qa.getTrend).toHaveBeenCalledWith(90, TEST_PROJECT.id);
     expect(qa.getHistory).toHaveBeenCalledWith(TEST_PROJECT.id, 90);
     expect(qa.getHistory).toHaveBeenCalledWith(TEST_PROJECT.id, 30);
   });
@@ -76,15 +75,12 @@ describe('the insights page', () => {
     expect(first).toHaveTextContent('50% · 2 flips · 1 retried');
     fireEvent.click(within(first).getByRole('button', { name: 'Quarantine logs in' }));
     await waitFor(() =>
-      expect(
-        within(first).getByRole('button', { name: 'logs in quarantine requested' }),
-      ).toBeDisabled(),
+      expect(within(first).getByRole('button', { name: 'logs in is quarantined' })).toBeDisabled(),
     );
     expect(addQuarantine).toHaveBeenCalledWith({
       testTitle: 'logs in',
       testFile: 'e2e/login.spec.ts',
       stableId: 'e2e/login.spec.ts › logs in',
-      projectId: TEST_PROJECT.id,
       reason: 'Flaky in Insights: 2 flips, 1 retries over 6 runs',
     });
   });
@@ -162,20 +158,6 @@ describe('the insights page', () => {
     expect(screen.getByTestId('history-collecting')).toHaveTextContent('Collecting since');
     expect(screen.getByTestId('insight-mttr')).toHaveTextContent('0 recoveries');
     expect(screen.getByTestId('insight-slowest')).toHaveTextContent('no durations reported');
-    expect(screen.getByRole('region', { name: 'Not measured' })).toHaveTextContent(
-      'No runs in this window',
-    );
-  });
-
-  it('warns when insights and trend are incomplete', async () => {
-    renderInsights(
-      makeQa({
-        getInsights: vi.fn(async () => makeInsights({ truncated: true })),
-        getTrend: vi.fn(async () => ({ ...makeTrend(), truncated: true })),
-      }),
-    );
-    expect(await screen.findByText(/Insights are incomplete/u)).toBeInTheDocument();
-    expect(await screen.findByText(/trend is incomplete/u)).toBeInTheDocument();
   });
 
   it('says there are no readings yet, and names a history failure', async () => {
@@ -229,7 +211,7 @@ describe('the insights page', () => {
       expect(screen.queryByTestId('insights-heatmap')).not.toBeInTheDocument();
       fireEvent.click(screen.getByRole('button', { name: 'Failures' }));
       expect(screen.getByTestId('insights-heatmap')).toBeInTheDocument();
-      expect(screen.getByTestId('insight-readiness')).toHaveTextContent('Go');
+      expect(screen.getByTestId('insight-readiness')).toHaveTextContent('Ready');
     } finally {
       vi.unstubAllGlobals();
     }
@@ -267,7 +249,7 @@ describe('the Tests area', () => {
 
   it('turns each flaky test into one-click quarantine, with the evidence as the reason', async () => {
     const addQuarantine = vi.fn(async () => ({}) as never);
-    const items = testItems(insights, { addQuarantine }, 'project-1');
+    const items = testItems(insights, { addQuarantine });
     expect(items.map((item) => item.title)).toEqual([
       'checkout › basket is flaky',
       'checkout › card is the slowest test',
@@ -278,8 +260,6 @@ describe('the Tests area', () => {
     expect(addQuarantine).toHaveBeenCalledWith({
       testTitle: 'checkout › basket',
       testFile: 'e2e/checkout.spec.ts',
-      stableId: 'k1',
-      projectId: 'project-1',
       reason: 'Flaky: 16 flips in 82 runs (Lupin)',
     });
   });

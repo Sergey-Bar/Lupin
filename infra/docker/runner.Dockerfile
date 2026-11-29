@@ -1,4 +1,4 @@
-FROM node:24.22.2-bookworm-slim@sha256:01d566e8d94d8c619591d78652babfccd3c6992a3dffa9ed5ab39e11cf6c70e9 AS build
+FROM node:24.22.3-bookworm-slim@sha256:dc26ae92c9fb15cf6b1d63e20f0944b2efe0f115b20e00be48fb23fceb061c54 AS build
 WORKDIR /src
 # Corepack reads `packageManager` from package.json, so the image uses the repository's pnpm.
 RUN corepack enable
@@ -11,7 +11,7 @@ RUN pnpm install --frozen-lockfile \
   && pnpm --filter "@lupin/runner" --prod deploy --legacy /out
 
 
-FROM node:24.22.2-bookworm-slim@sha256:01d566e8d94d8c619591d78652babfccd3c6992a3dffa9ed5ab39e11cf6c70e9 AS k6
+FROM node:24.22.3-bookworm-slim@sha256:dc26ae92c9fb15cf6b1d63e20f0944b2efe0f115b20e00be48fb23fceb061c54 AS k6
 # k6, the load generator the runner's `k6` capability runs (`apps/runner/src/k6-execution.ts`).
 # Fetched and checked in a stage of its own so the download never reaches the runtime image:
 # only the one binary is copied across. An exact release, and a SHA-256 per architecture taken
@@ -35,7 +35,7 @@ RUN set -eu; \
   /usr/local/bin/k6 version
 
 
-FROM node:24.22.2-bookworm-slim@sha256:01d566e8d94d8c619591d78652babfccd3c6992a3dffa9ed5ab39e11cf6c70e9 AS runtime
+FROM node:24.22.3-bookworm-slim@sha256:dc26ae92c9fb15cf6b1d63e20f0944b2efe0f115b20e00be48fb23fceb061c54 AS runtime
 ARG LUPIN_VERSION=dev
 ARG LUPIN_REVISION=unknown
 LABEL org.opencontainers.image.source="https://github.com/Sergey-Bar/Lupin" \
@@ -55,9 +55,12 @@ RUN node node_modules/@playwright/test/cli.js install --with-deps chromium firef
 # The spool and the job workspaces, created here owned by `node` so the named volumes the
 # compose file mounts on them start owned by `node` too (Docker copies a mount point's owner
 # into a new volume). The root filesystem is read-only in the stack, so these are the places
-# the runner writes. A separate layer, so changing it does not reinstall the browsers.
+# the runner writes. A separate layer, so changing it does not reinstall the browsers. The spool
+# is 0700 because `EncryptedSpool` refuses a directory another account can read, and Docker
+# copies the mount point's mode into the volume as well as its owner.
 RUN mkdir -p /var/lib/lupin/spool /var/lib/lupin/work/home \
-  && chown -R node:node /var/lib/lupin/spool /var/lib/lupin/work
+  && chown -R node:node /var/lib/lupin/spool /var/lib/lupin/work \
+  && chmod 0700 /var/lib/lupin/spool
 ENV NODE_ENV=production
 # This image carries Playwright's browsers, Bruno and k6, so it advertises all of them; a runner started
 # anywhere else keeps the config default and never claims a job whose tool it lacks.

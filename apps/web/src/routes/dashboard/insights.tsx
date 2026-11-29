@@ -1,11 +1,18 @@
 import { useUrlChoice } from '../../hooks/useUrlChoice.js';
 import React from 'react';
 import { createRoute } from '@tanstack/react-router';
-import { Button, Hero } from '@lupin/ui';
-import { FlakyPanel, SlowPanel } from '../../components/InsightsTests.js';
-import { areaHero } from '../../lib/hero.js';
+import { Button, Flame, Hero, Sparkline, Timer, cn } from '@lupin/ui';
+import { VERDICT_WORD, areaHero } from '../../lib/hero.js';
 import { Route as dashboardRoute } from '../dashboard.js';
-import { Kpi, PageFrame, PageHeader, Panel, Quiet, Segmented } from '../../components/kit.js';
+import {
+  Kpi,
+  PageFrame,
+  PageHeader,
+  Panel,
+  Quiet,
+  Segmented,
+  useFitCount,
+} from '../../components/kit.js';
 import { FailureHeatmap } from '../../components/charts/FailureHeatmap.js';
 import { HistoryChart } from '../../components/charts/HistoryChart.js';
 import {
@@ -18,17 +25,19 @@ import { AreaPage, type AreaItem } from '../../components/AreaPage.js';
 import { DailyBars } from '../../components/DailyBars.js';
 import { headline } from '../../components/Readiness.js';
 import { Responsive } from '../../components/responsive.js';
-import { useResource, type Resource } from '../../hooks/useResource.js';
+import { useResource } from '../../hooks/useResource.js';
 import { defaultApiClient, type ApiClient } from '../../lib/api.js';
 import { formatDuration, orDash, shortDate } from '../../lib/insights.js';
 import { createQaClient, type QaClient } from '../../lib/qa-client.js';
 import { testHistoryPath } from '../../route-manifest.js';
 import type {
   AnalyticsTrend,
+  FlakyTest,
   ProjectHistory,
   QaInsights,
   RegisteredProject,
   ReleaseReadinessCard,
+  SlowTest,
 } from '../../lib/qa.js';
 
 export const Route = createRoute({
@@ -71,7 +80,6 @@ export function InsightsPage({
   );
 }
 
-const VERDICT_WORD = { go: 'Go', caution: 'Caution', 'no-go': 'No-go' } as const;
 const VERDICT_TONE = {
   go: 'text-success',
   caution: 'text-warning',
@@ -93,10 +101,9 @@ function InsightsBody({
 }): React.ReactElement {
   // In the URL, so a shared or reloaded link opens on the same window.
   const [days, setDays] = useUrlChoice<WindowValue>('days', ['7', '14', '30', '90'], '14');
-  const [attempt, retryRead] = React.useState(0);
   const insights = useResource<QaInsights>(
     () => qa.getInsights(Number(days), project.id),
-    [qa, days, project.id, attempt],
+    [qa, days, project.id],
   );
   const history = useResource<ProjectHistory>(
     () => qa.getHistory(project.id, Math.max(30, Number(days))),
@@ -106,27 +113,17 @@ function InsightsBody({
     () => qa.getReadiness(project.id, 7),
     [qa, project.id],
   );
-  const trend = useResource<AnalyticsTrend>(
-    () => qa.getTrend(Number(days), project.id),
-    [qa, days, project.id],
-  );
+  const trend = useResource<AnalyticsTrend>(() => qa.getTrend(Number(days)), [qa, days]);
   if (insights.status === 'ready') {
-    const items = testItems(insights.value, api, project.id);
-    const testsHero =
-      insights.value.runs === 0
-        ? {
-            verdict: 'unknown' as const,
-            word: 'Not measured',
-            reason: 'No runs in this window. Start a run to collect test results.',
-          }
-        : areaHero(
-            {
-              bad: items.filter((item) => item.tone === 'bad').length,
-              warn: items.filter((item) => item.tone === 'warn').length,
-            },
-            testVerdict(insights.value, items.length),
-            'Unstable',
-          );
+    const items = testItems(insights.value, api);
+    const testsHero = areaHero(
+      {
+        bad: items.filter((item) => item.tone === 'bad').length,
+        warn: items.filter((item) => item.tone === 'warn').length,
+      },
+      testVerdict(insights.value, items.length),
+      'Unstable',
+    );
     return (
       <AreaPage
         title="Tests"
@@ -166,7 +163,18 @@ function InsightsBody({
         detailsTitle="Everything else"
         details={
           <div data-testid="insights-page" className="flex flex-col gap-4">
-            <TrendDetails incomplete={insights.value.truncated} trend={trend} days={days} />
+            {trend.status === 'ready' ? (
+              <Panel title={`Failed results per day · last ${days} days`} data-testid="flaky-trend">
+                <DailyBars
+                  days={trend.value.buckets.map((bucket) => ({
+                    date: bucket.date,
+                    value: bucket.failed,
+                  }))}
+                  label="Failed results per day"
+                  tone="text-chart-fail"
+                />
+              </Panel>
+            ) : null}
             <InsightsGrid
               api={api}
               insights={insights.value}
@@ -183,7 +191,6 @@ function InsightsBody({
   return (
     <PageFrame data-testid="insights-page">
       <PageHeader
-        visibleTitle
         title="Tests"
         subtitle={project.name}
         actions={
@@ -194,58 +201,13 @@ function InsightsBody({
         }
       />
       {insights.status === 'error' ? (
-        <Quiet role="alert" data-testid="insights-error" className="flex-col gap-3">
-          <p>Could not read the insights: {insights.message}</p>
-          <Button variant="secondary" onClick={() => retryRead((value) => value + 1)}>
-            Try again
-          </Button>
+        <Quiet role="alert" data-testid="insights-error">
+          Could not read the insights: {insights.message}
         </Quiet>
       ) : (
         <Quiet data-testid="insights-loading">Reading {project.name}’s run history…</Quiet>
       )}
     </PageFrame>
-  );
-}
-
-function TrendDetails({
-  incomplete,
-  trend,
-  days,
-}: {
-  incomplete: boolean;
-  trend: Resource<AnalyticsTrend>;
-  days: string;
-}): React.ReactElement {
-  return (
-    <>
-      {incomplete ? (
-        <p role="alert" className="text-sm text-warning">
-          Insights are incomplete: only the most recent runs were read.
-        </p>
-      ) : null}
-      {trend.status === 'ready' && trend.value.truncated ? (
-        <p role="alert" className="text-sm text-warning">
-          The trend is incomplete: only the most recent runs were read.
-        </p>
-      ) : null}
-      {trend.status === 'error' ? (
-        <p role="alert" className="text-sm text-warning">
-          Could not read the failure trend: {trend.message}
-        </p>
-      ) : null}
-      {trend.status === 'ready' ? (
-        <Panel title={`Failed results per day · last ${days} days`} data-testid="flaky-trend">
-          <DailyBars
-            days={trend.value.buckets.map((bucket) => ({
-              date: bucket.date,
-              value: bucket.failed,
-            }))}
-            label="Failed results per day"
-            tone="text-chart-fail"
-          />
-        </Panel>
-      ) : null}
-    </>
   );
 }
 
@@ -264,9 +226,7 @@ function InsightsGrid({
   readiness: ReleaseReadinessCard | null;
   issueTracking: { projectId: string; qa: QaClient };
 }): React.ReactElement {
-  const flaky = (
-    <FlakyPanel tests={insights.flakyLeaderboard} api={api} projectId={issueTracking.projectId} />
-  );
+  const flaky = <FlakyPanel tests={insights.flakyLeaderboard} api={api} />;
   const heatmap = (
     <Panel
       title="Failures by suite and day"
@@ -334,6 +294,171 @@ function InsightsGrid({
         ]}
       />
     </>
+  );
+}
+
+/** A score bar: the share of a test's runs that disagreed with the one before. */
+function ScoreBar({ score }: { score: number }): React.ReactElement {
+  return (
+    <span
+      aria-hidden="true"
+      className="block h-1.5 w-full overflow-hidden rounded-full bg-surface-muted"
+    >
+      <span
+        className="block h-full rounded-full bg-chart-flaky"
+        style={{ width: `${String(Math.max(4, Math.round(score * 100)))}%` }}
+      />
+    </span>
+  );
+}
+
+function FlakyPanel({
+  tests,
+  api,
+}: {
+  tests: readonly FlakyTest[];
+  api: ApiClient;
+}): React.ReactElement {
+  const [shown, listRef] = useFitCount(60, 6);
+  const [quarantined, setQuarantined] = React.useState<ReadonlySet<string>>(new Set());
+  const [failure, setFailure] = React.useState<string | null>(null);
+  const quarantine = async (test: FlakyTest) => {
+    setFailure(null);
+    try {
+      await api.addQuarantine({
+        testTitle: test.title,
+        testFile: test.file ?? '(unknown file)',
+        stableId: test.key,
+        reason: `Flaky in Insights: ${String(test.flips)} flips, ${String(test.flaky)} retries over ${String(test.runs)} runs`,
+      });
+      setQuarantined((current) => new Set([...current, test.key]));
+    } catch (caught) {
+      setFailure(caught instanceof Error ? caught.message : String(caught));
+    }
+  };
+  return (
+    <Panel
+      title="Flaky leaderboard"
+      data-testid="insights-flaky"
+      className="flex-1"
+      action={<Flame size={14} aria-hidden="true" className="text-chart-flaky" />}
+    >
+      {failure === null ? null : (
+        <p role="alert" className="mb-2 shrink-0 truncate text-xs text-danger" title={failure}>
+          {failure}
+        </p>
+      )}
+      <div ref={listRef} className="min-h-0 flex-1 overflow-hidden">
+        {tests.length === 0 ? (
+          <Quiet>No test flipped between passing and failing in this window.</Quiet>
+        ) : (
+          <ol className="space-y-1">
+            {tests.slice(0, shown).map((test, index) => (
+              <li
+                key={test.key}
+                data-testid={`flaky-${String(index)}`}
+                className="flex items-center gap-2"
+              >
+                <span className="w-5 shrink-0 text-end tabular-nums text-xs text-fg-muted">
+                  {index + 1}
+                </span>
+                <div className="min-w-0 flex-1">
+                  <a
+                    href={testHistoryPath(test.key)}
+                    className="block min-h-6 truncate py-0.5 text-sm text-fg underline decoration-border-strong underline-offset-4 hover:decoration-fg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-border-focus"
+                    title={test.key}
+                  >
+                    {test.title}
+                  </a>
+                  <div className="flex items-center gap-2">
+                    <ScoreBar score={test.score} />
+                    <span className="shrink-0 tabular-nums text-xs text-fg-muted">
+                      {`${String(Math.round(test.score * 100))}% · ${String(test.flips)} flips · ${String(test.flaky)} retried`}
+                    </span>
+                  </div>
+                </div>
+                <Button
+                  size="sm"
+                  variant="outline"
+                  disabled={quarantined.has(test.key)}
+                  onClick={() => void quarantine(test)}
+                  aria-label={
+                    quarantined.has(test.key)
+                      ? `${test.title} is quarantined`
+                      : `Quarantine ${test.title}`
+                  }
+                  className="min-h-11 shrink-0"
+                >
+                  {quarantined.has(test.key) ? 'Quarantined' : 'Quarantine'}
+                </Button>
+              </li>
+            ))}
+          </ol>
+        )}
+      </div>
+    </Panel>
+  );
+}
+
+function SlowPanel({ tests }: { tests: readonly SlowTest[] }): React.ReactElement {
+  const [shown, listRef] = useFitCount(52, 6);
+  return (
+    <Panel
+      title="Slowest tests"
+      data-testid="insights-slow"
+      className="flex-1"
+      action={<Timer size={14} aria-hidden="true" className="text-chart-2" />}
+    >
+      <div ref={listRef} className="min-h-0 flex-1 overflow-hidden">
+        {tests.length === 0 ? (
+          <Quiet>No test reported a duration in this window.</Quiet>
+        ) : (
+          <ul className="divide-y divide-border">
+            {tests.slice(0, shown).map((test) => {
+              const series = test.daily.filter((value): value is number => value !== null);
+              return (
+                <li
+                  key={test.key}
+                  data-testid="slow-test"
+                  className="flex min-h-12 items-center gap-3 py-1"
+                >
+                  <div className="min-w-0 flex-1">
+                    <div className="truncate text-sm" title={test.key}>
+                      {test.title}
+                    </div>
+                    <div className="tabular-nums text-xs text-fg-muted">
+                      {`p50 ${formatDuration(test.p50Ms)} · p95 ${formatDuration(test.p95Ms)}`}
+                    </div>
+                  </div>
+                  <span
+                    className={cn(
+                      'shrink-0 tabular-nums text-xs',
+                      test.changePct === null
+                        ? 'text-fg-muted'
+                        : test.changePct > 0
+                          ? 'text-danger'
+                          : 'text-success',
+                    )}
+                  >
+                    {test.changePct === null
+                      ? 'new'
+                      : `${test.changePct > 0 ? '+' : '−'}${String(Math.abs(Math.round(test.changePct)))}%`}
+                  </span>
+                  {series.length < 2 ? null : (
+                    <Sparkline
+                      className="hidden shrink-0 sm:inline-flex"
+                      points={series}
+                      label={`${test.title}, median duration by day`}
+                      tone="text-chart-2"
+                    />
+                  )}
+                </li>
+              );
+            })}
+          </ul>
+        )}
+      </div>
+    </Panel>
   );
 }
 
@@ -413,11 +538,7 @@ function HistoryBody({
  * What the Tests area asks of a reader, worst first: each flaky test with one click to
  * quarantine it (with the evidence as the reason), then the slowest test to look at.
  */
-export function testItems(
-  insights: QaInsights,
-  api: Pick<ApiClient, 'addQuarantine'>,
-  projectId: string,
-): AreaItem[] {
+export function testItems(insights: QaInsights, api: Pick<ApiClient, 'addQuarantine'>): AreaItem[] {
   const flaky: AreaItem[] = insights.flakyLeaderboard.map((test) => ({
     id: `flaky-${test.key}`,
     title: `${test.title} is flaky`,
@@ -425,13 +546,11 @@ export function testItems(
     tone: 'bad' as const,
     at: test.lastSeen,
     action: {
-      label: 'Request quarantine',
+      label: 'Quarantine',
       run: async () => {
         await api.addQuarantine({
           testTitle: test.title,
-          testFile: test.file ?? '(unknown file)',
-          stableId: test.key,
-          projectId,
+          testFile: test.file ?? '',
           reason: `Flaky: ${String(test.flips)} flips in ${String(test.runs)} runs (Lupin)`,
         });
       },
@@ -449,7 +568,6 @@ export function testItems(
 
 export function testVerdict(insights: QaInsights, count: number): string {
   const flaky = insights.flakyLeaderboard.length;
-  if (insights.runs === 0) return 'No runs in this window. Start a run to collect test results.';
   if (count === 0) return `${String(insights.runs)} runs, and nothing needs you.`;
   if (flaky === 0) return 'No flaky tests. One slow test is worth a look.';
   return `${String(flaky)} flaky ${flaky === 1 ? 'test needs' : 'tests need'} a decision.`;

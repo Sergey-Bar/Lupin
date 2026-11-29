@@ -49,8 +49,6 @@ import { createOriginCheck } from './middleware/origin-check.js';
 import { hashCredential } from '@lupin/auth';
 import { createReporterResultsRoute } from './routes/reporter-results.js';
 import { createReportingRoutes } from './routes/reporting.js';
-import { createRunnerRoutes } from './routes/runner.js';
-import { createOrchestrationRoutes } from './routes/orchestration.js';
 import { ReporterIngestionService } from './services/reporter-ingestion.js';
 import type { ReporterResultStore } from './services/reporter-ingestion.js';
 import { DrizzleReporterIngestionService } from './services/drizzle-reporter-ingestion.js';
@@ -60,8 +58,6 @@ import {
   bootstrapDisplayPrefix,
   mayDeriveInstallationKey,
 } from './bootstrap-display-prefix.js';
-import { RunnerControlService } from './services/runner-control.js';
-import { OrchestrationService } from './services/orchestration-service.js';
 import { createEventsRoutes } from './routes/events.js';
 import { createExecutionRoutes } from './routes/execution.js';
 import { createAnalyticsTrendRoutes, readSince } from './execution/trend.js';
@@ -135,6 +131,7 @@ import { createProjectsRoutes } from './routes/projects.js';
 import {
   discoverProjectAtBoot,
   ensureWorkspace,
+  projectInWorkspace,
   type ProjectRegistryServiceOptions,
 } from './services/project-registry-service.js';
 import { DEFAULT_WORKSPACE_ID, type RunRepository } from './repositories/run-repository.js';
@@ -163,10 +160,19 @@ import {
 } from './services/failure-cluster-store.js';
 import { readRollupTrend, refreshAllRollups } from './services/trend-rollup-store.js';
 import { sweepAllWorkspaces } from './services/retention-service.js';
-import { Lifecycle, closeHttpServer, installShutdownHandlers } from './bootstrap/lifecycle.js';
+import {
+  Lifecycle,
+  closeHttpServer,
+  installShutdownHandlers,
+  keepIdleSockets,
+} from './bootstrap/lifecycle.js';
 // T18: dashboard module — runs detail, tests listing, analytics, quarantine, quality gates
 import { createDashboardModule } from './modules/dashboard/index.js';
-import { InMemoryQuarantineStore, type QuarantineStore } from './modules/dashboard/quarantine.js';
+import {
+  InMemoryQuarantineStore,
+  pendingFor,
+  type QuarantineStore,
+} from './modules/dashboard/quarantine.js';
 import { boundQuarantineSource } from './execution/quarantine-excusal.js';
 import { commitTests } from './services/commit-tests.js';
 import { publicLink } from './services/public-link.js';
@@ -573,41 +579,6 @@ function createExecutionStore(
   return new InMemoryExecutionStore({ quarantined: quarantineFor });
 }
 
-/**
- * The one canonical store both reporting and the reporter doors resolve.
- *
- * **Two instances would be two ingestion systems again.** `mountReportingRoutes` used to
- * build its own, and the reporter routes had none — so an upload could land in the
- * installation and `/api/v1/reporting/kpis` answered `proofCeiling: 'unknown'` about a
- * system with a year of test history (ledger row P-73). The store is now built here, once,
- * and handed to both.
- */
-function mountLegacyProcessLocalRoutes(target: Hono): void {
-  if (runtimeConfig.nodeEnv === 'production') {
-    const disabled = new Hono();
-    const body = {
-      status: 'unavailable',
-      implemented: false,
-      code: 'PROCESS_LOCAL_CONTROL_DISABLED',
-      message: 'Legacy process-local control routes are disabled in production',
-    };
-    disabled.all('/runner/v1', (context) => context.json(body, 503));
-    disabled.all('/runner/v1/*', (context) => context.json(body, 503));
-    for (const path of [
-      '/api/v1/automations',
-      '/api/v1/automations/*',
-      '/api/v1/schedules',
-      '/api/v1/jobs',
-      '/api/v1/jobs/*',
-    ]) {
-      disabled.all(path, (context) => context.json(body, 503));
-    }
-    target.route('/', disabled);
-    return;
-  }
-  target.route('/', createRunnerRoutes(new RunnerControlService()));
-  target.route('/', createOrchestrationRoutes(new OrchestrationService()));
-}
 // Durable outbox-backed realtime in production; process-local events otherwise. One feed serves
 // every workspace; each composition has its own bus, which stamps its workspace on what it writes.
 const realtimeFeed = databaseResources ? new DrizzleRealtimeFeed(databaseResources.db) : undefined;
@@ -1023,6 +994,15 @@ function buildWorkspace(workspaceId: string) {
   const gateways = selfGateways(workspaceId);
   let reporterStore: ReporterResultStore | undefined;
 
+  /**
+   * The one canonical store both reporting and the reporter doors resolve.
+   *
+   * **Two instances would be two ingestion systems again.** `mountReportingRoutes` used to
+   * build its own, and the reporter routes had none — so an upload could land in the
+   * installation and `/api/v1/reporting/kpis` answered `proofCeiling: 'unknown'` about a
+   * system with a year of test history (ledger row P-73). The store is now built here, once,
+   * and handed to both.
+   */
   function resolveReporterStore(): ReporterResultStore {
     if (reporterStore) return reporterStore;
     reporterStore = databaseResources
@@ -1117,6 +1097,13 @@ function buildWorkspace(workspaceId: string) {
       '/',
       createReporterRoutes(runtimeConfig.reporterSecret, {
         repository: runRepository,
+        // A streamed run that names a project of this workspace is that project's run.
+        ...(databaseResources === undefined
+          ? {}
+          : {
+              projectExists: (projectId: string) =>
+                projectInWorkspace(databaseResources.db as never, workspaceId, projectId),
+            }),
         // The same store `GET /api/v1/reporting/kpis` reads. Without it an upload has nowhere
         // canonical to land, and every KPI would report the busiest system in the
         // installation as not knowable.
@@ -1484,10 +1471,8 @@ function buildWorkspace(workspaceId: string) {
           // quarantined tests still waiting for a person to decide.
           reliability: {
             store: executionStore,
-            openQuarantine: async () =>
-              ((await dashboardStores.quarantineStore?.list()) ?? []).filter(
-                (entry) => entry.status === 'pending',
-              ).length,
+            openQuarantine: async (projectId) =>
+              pendingFor((await dashboardStores.quarantineStore?.list()) ?? [], projectId),
           },
         }),
       );
@@ -1542,8 +1527,6 @@ function buildWorkspace(workspaceId: string) {
       }),
     );
     mountReportingRoutes(target);
-    // Process-local, so one copy: a second would split its in-memory state.
-    if (workspaceId === defaultWorkspace) mountLegacyProcessLocalRoutes(target);
   }
 
   return {
@@ -1875,6 +1858,7 @@ if (runtimeConfig.nodeEnv !== 'test') {
       console.info(`lupin-api listening on http://${runtimeConfig.host}:${info.port}`);
     },
   );
+  keepIdleSockets(server as unknown as Parameters<typeof keepIdleSockets>[0]);
   // Closed in the reverse of this order: the server stops taking requests, then the sweep stops,
   // and the pool goes last so nothing is mid-query when its connections are taken away.
   const lifecycle = new Lifecycle((name, error) => {

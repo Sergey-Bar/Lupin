@@ -2,104 +2,99 @@
 
 > Historical release claims are not current product truth. Current capability status is `docs/migration/capability-register.md`.
 
-## 7.0.0 - 2026-11-28 - local, whole and portable
+## Unreleased
 
 ### Added
 
-- **Local is a mode, not a hope.** `LUPIN_PROFILE=solo` (the default) now means what it says:
-  `localOnly` is derived once in `@lupin/config`, the startup policy refuses a configured
-  outbound integration by naming its variable (OIDC, GitHub, Slack, the AI gateway) and the
-  profile that would allow it, `/api/v1/features` reports every connector domain `disabled`,
-  and the web hides the pages that would ask somebody else's service while keeping their
-  addresses. A composition test boots the API with a global `fetch` spy and serves the main
-  routes without one call.
-- **Run everything, answered once.** `POST /api/v1/projects/:id/campaigns` takes a preset
-  (`tests` or `everything`), orders the repository's own scanned commands by the published
-  suite order, starts them through the same run path the Launch page uses, and records one
-  campaign with one derived verdict. A failed child fails the campaign; a child with no run
-  makes it `unknown`, never `passed` (CAMPAIGN-1..3, with a property suite). The Launch page
-  confirms the exact argv tokens before starting, and the campaign page lists failed suites
-  first and retries only those.
-- **One Quality & Health report, three formats.** `buildQualityReport` turns the cockpit,
-  pulse, health, tests, newest campaign, findings and supply chain into one long-format model
-  with a source, unit, window and observation time on every figure; HTML, CSV and JSON are
-  renderings of that model, never copies of it. A missing input is `measured: false` and a
-  blank cell, never a zero; CSV neutralises formula-leading cells; the HTML page carries a CSP
-  that fetches and runs nothing. Export is a menu on Home and Health and three routes per
-  scope.
-- **The scorecard (plan task 1).** `pnpm scorecard` scores infra, integrations, backend,
-  frontend, UX and setup out of ten from `docs/quality/scorecard.json`. The rubric holds
-  criteria only; every verdict is derived from the baseline, ledger, register or budget that
-  owns the number, and a criterion carrying a result is refused. Reporting in CI until its
-  first all-pass run.
-- **Retry-safe creates and one page shape (task 5).** The create routes for quarantine, quality
-  gates, quality policies, projects, sign-offs, notification channels, scheduled reports and
-  failure-cause issues honour `Idempotency-Key`; a repeat answers what the first did instead of
-  creating a second record. `cursorPageSchema` and `CursorQuerySchema` in
-  `@lupin/shared-contracts` are the one page contract.
-- **Signed, scanned images and a restore drill (task 7).** Release images are scanned with Grype
-  before they are tagged and fail on a fixable High or Critical; each is signed keylessly with
-  cosign, and the acceptance job verifies every signature. A nightly job backs up and restores
-  the latest release and checks what came back. The runner's root filesystem is read-only, with
-  its spool and job workspaces on volumes, so queued results survive a restart.
-- **The install watches itself (task 8).** `/metrics` adds runner heartbeat age, connector calls
-  and failures by connector, and reporter events with the age of the last one.
-  `infra/observability/` ships alert rules, each with a fix line, a Grafana dashboard, and an
-  optional compose override that runs both on loopback.
-- **Connectors wait when told to (task 10).** A 429 with `Retry-After` from Jira or the Signal
-  bridge stops the attempt and reports `retryAt`, and a scheduled report waits until then instead
-  of its fixed backoff. `retryAtFrom` and `refusalOf` in `@lupin/connectors-sdk` are the one
-  reading of the header. A Jira setup guide, and a check that every MCP tool is called over HTTP.
-- **Eight more test tools (task 11).** Uploads in .NET TRX, NUnit 3, xUnit.net, Cucumber JSON,
-  Robot Framework, `go test -json`, Newman and Lighthouse are read by their own adapters, each
-  held to the same contract as the others by `new-adapter-parity.test.ts`. A `.trx` is
-  recognised by its name, and the .NET project scanner now labels `TestResults/*.trx` as TRX;
-  it used to call them JUnit, so a detected TRX reached a parser that found no tests in it.
-- **What changed in a run, and why (task 13).** `GET /api/v1/runs/:runId/analysis` compares a run
-  with the one before it on the same branch and suite: new failures, fixed tests, still failing,
-  newly slow, and the failures grouped by cause with which causes are new. Failure text is only
-  ever quoted as a sample, never written into a sentence, so a test log cannot instruct a reader.
-- **The quality pulse (task 14).** `GET /api/v1/projects/:id/pulse` and the MCP tool `get_pulse`
-  say whether a project got better, worse or stayed steady against the window before, with the
-  one sign that decided it: the gate, pass rate, failing tests, flaky tests, coverage, and
-  AI-written change over time (its change failure rate, revert rate and the coverage of its
-  lines). One regression makes it "worse" whatever else improved, and the improvements are
-  listed beside it; with nothing to compare it is "unknown", never "steady".
-- **The install notices its own faults (task 16).** `GET /api/v1/self-checks` says when a runner
-  is offline while work is queued, test results have gone quiet for two days, a connector keeps
-  failing, or runs arrive that no quality gate judges, each with one fix. Home lists them under
-  "what needs you" beside failing runs. Backup age is left to the start scripts, which can see
-  the backups.
-- **`start doctor`, and Lupin in five minutes (task 19).** `./start.sh doctor` and
-  `.\start.cmd doctor` check Docker, `.env`, disk space, whether Lupin answers and how old the
-  newest backup is, one line each with the fix, and change nothing. A new guide goes from the
-  download to a first result in five steps, each with how you know it worked.
-- **One way to say "loading" and "that failed", and a bundle budget (task 17).** `LoadingState`
-  and `ErrorState` in `@lupin/ui` give every page the same wording, live region and retry
-  action. `pnpm bundle:budget` fails when the built web bundle grows more than 15% past its
-  recorded size, in total or for any one script.
-- **Home says which way quality is going (task 15).** Under the release verdict, one line
-  says whether the chosen project got better or worse than the week before and the sign that
-  decided it, with what also improved beside a "worse", and "unknown" when there is not enough
-  to compare.
-- **Usability as timed tasks (task 18).** `tests/e2e/usability/tasks.spec.ts` asks four
-  questions a QA person opens Lupin for (can we ship, which way is quality going, why did my
-  branch fail, quarantine a broken test) and fails when one takes more clicks or longer than
-  its budget. Each run records what it observed under `test-results/evidence/usability/`.
+- **A five-minute demo.** `pnpm demo` registers a sample repository, sends three JUnit runs
+  on one commit and prints the cockpit. Two runs pass and one fails, and one test toggles,
+  so Home has a verdict and a flake to explain. It talks only to loopback, needs no account
+  and reuses the project by slug.
+- **One-command import.** `lupin results --file <path>` imports JUnit, Playwright JSON,
+  CTRF, Jest, Vitest, Mocha and Allure, detects the format from the file, and posts it to
+  the same tests door as `lupin test`. An unknown file is refused by name.
+- **Failing tests on the pull request.** The GitHub check run annotates each unquarantined
+  failing test at its file, beside the diff-guard and coverage annotations, and its details
+  link opens the cockpit.
+- **Failure classification.** The copilot reads each cause as flaky, regression, environment
+  or unknown and says why. Flaky uses the previous run on the same branch; a history read
+  that fails leaves the class unknown instead of failing the explanation.
+
+## 5.1.0 - 2026-11-20 - your test reports, explained, with no server
+
+### Added
+
+- **`lupin check`**: reads JUnit XML or Playwright JSON on disk, with no server or token, and
+  prints the verdict, the distinct failure causes (failures differing only in values are one
+  cause), the flaky tests (retries, and tests that flip back and forth across runs) and the
+  slowest tests. `--demo` runs it on three built-in CI runs; `--html`, `--markdown` and
+  `--json` write the result for a pull request, a job summary or a script (REL-22).
+- **The `lupin check` GitHub Action** (`Sergey-Bar/Lupin/actions/check@v5.1.0`): the result in
+  the job summary and one pull-request comment, updated on every push. A job with no report fails.
+
+### Changed
+
+- A test that started failing in the newest run is a regression, not flaky: `lupin check` calls a
+  test flaky only when it passed on a retry or changed back after changing.
+
+## 5.0.0 - 2026-11-19 - QA at the pace of AI-era development
+
+Every journey a QA engineer or SDET needs is proven end to end against PostgreSQL, and
+`pnpm release:readiness` says so. `@lupin/cli` and `@lupin/playwright-reporter` move from 1.0.0
+to 5.0.0, in step with the product. They are not on npm yet: both are attached to this release as
+tarballs (`npx -p <release url>/lupin-cli-5.0.0.tgz lupin`). Upgrade notes: `site/guide/upgrade-5.md`.
 
 ### Fixed
 
-- **Retrying a run submitted with an external id works on PostgreSQL (ledger MNT-208).** The
-  retry copied the caller's id, which PostgreSQL holds unique per workspace and source, so the
-  Retry button answered 409 for every such run. A retry now links to its run through
-  `retryOfRunId` and leaves the external id with the run it named.
-- **"Rerun failed tests" reruns only the failed tests (task 12, ledger MNT-206).** Since 4.1.0 the
-  button stored the failed tests and the runner ignored them, so the whole suite ran again. A
-  Playwright rerun now passes them to Playwright as `--test-list`, and a test that passes on the
-  rerun is counted as flaky. A generic command's rerun still runs the whole command.
-- **A run's status change and its audit row are one write (task 3, ledger MNT-204).** A failed
-  audit insert used to answer 500 over a run that had already moved; the change now rolls back
-  with it.
+- **Connecting a repository said it failed when it had worked (REL-1).** The registration
+  response dropped each command's label, which the web client requires.
+- **Home never saw a quality gate on a PostgreSQL install, and a green CI upload could not pass
+  one (REL-2).** The readiness card and `GET /runs/:id/gate` now read one gate
+  (`execution/run-gate.ts`), and a run from an uploaded report records the report as its evidence.
+- **A token printed in a failing test's output was stored as it was (REL-3).** Failure messages
+  are redacted where both reporter doors store them.
+- **A fifty-thousand-test suite could not be recorded (REL-4).** Test reports may be 32 MiB (was
+  5 MiB), and tests are written in batches: 50 000 tests ingest in 6.7 s.
+- **Uploading a passing suite graded a repository F (REL-5).** A plain JUnit upload no longer
+  counts as a measured Tests score of 0.
+- **`lupin gate` passed a commit whose tests failed, or were never sent (REL-8, REL-12).** It now
+  fails both; a scan-only job passes `--allow-no-tests`.
+- **The gate read only the newest run on a commit (REL-13)**, so a later shard hid a failing one.
+  Every run counts, and a re-run replaces the results it repeats. A run still streaming, an
+  interrupted one, an all-skipped one, and one whose every failure is quarantined while nothing
+  passed, all fail the gate (REL-21).
+- **Streamed Playwright runs belonged to no project (REL-14).** The reporter sends `LUPIN_PROJECT`.
+- **Home mixed branches, ignored the flaky allowance and counted every project's quarantine
+  (REL-15, REL-18).** It reads the release branch, detected from git or set in Settings.
+- **One flaky test failed a run twice (REL-19).** A flaky result counts as passed; the default
+  policy allows 5% flaky tests.
+- **Auto-quarantine re-quarantined a test it had just released (REL-21).**
+- **The CLI read no GitLab or Jenkins variables, and the reporter none of GitLab's (REL-7,
+  REL-11, REL-17).**
+
+### Added
+
+- **`pnpm release:readiness`**, the release as data (`docs/quality/release-journeys.json`):
+  seven journeys and seven connectors, each naming the specs that prove it.
+- **Journey specs**: onboarding to an exact grade, CI ingestion through the packed CLI and
+  reporter, the release verdict on Home, AI-era signals (eval regression, agent-config scan),
+  failure triage, the MCP server over HTTP and stdio, and a 50 000-test suite.
+- **Connector fakes** for all seven platforms, built from their public API documentation, and the
+  opt-in **live connector probes** (`connectors:live`, `.github/workflows/connectors-live.yml`).
+- **`pnpm tools:smoke`** and the **CI tools matrix**: the packed tarballs on ubuntu, windows and
+  macos, with Playwright 1.40.0 and latest. The reporter declares `@playwright/test >= 1.40.0`
+  as an optional peer.
+- **`pnpm dogfood`**, nightly: Lupin grades its own repository through the packed CLI.
+- **`pnpm upgrade:rehearse`**, in the release gate: from the published 4.1.0 zip to this release
+  and back to the backup.
+- **Docs**: your first release verdict in thirty minutes (GitHub Actions, GitLab, Jenkins),
+  connectors and their verification levels, the 4.x upgrade, and what 5.0.0 does not do yet.
+
+### Changed
+
+- **Breaking for scan-only pipelines:** `lupin gate` fails a commit with no uploaded test results.
+  Add `--allow-no-tests`, or the action input `allow-no-tests`.
+- The AI provider settings no longer say a provider powers chat; no chat screen exists.
 
 ## 4.1.0 - 2026-11-12 - the console, simplified
 

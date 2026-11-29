@@ -15,12 +15,21 @@ import { expect, test, type Page } from '@playwright/test';
 import { claimJob, completeJob, createRun, registerRunner, uniqueRunId } from '../support/api.js';
 import { saveEvidence } from '../support/evidence.js';
 import { authenticate, signInAndVisit } from '../support/session.js';
+import { registerTempProject, type TempProject } from '../support/temp-project.js';
 
 /** One task: what it asks, how many actions it may take, and how long. */
 interface Budget {
   actions: number;
   ms: number;
 }
+
+/**
+ * The two questions Home answers with no click. Observed: 0.8-2 s on a developer machine, and 7.9-9.3 s
+ * in the full CI product run, where Home reads over a database holding every spec's runs. So the
+ * ceiling is 15 s, the same allowance `release-verdict.spec.ts` gives this verdict, and the click
+ * budget, zero, is the part that does not depend on the machine.
+ */
+const HOME_BUDGET: Budget = { actions: 0, ms: 15_000 };
 
 /** Counts what the person does, so a task that grows a step fails by name. */
 class Person {
@@ -75,22 +84,63 @@ async function seedFailure(request: Parameters<typeof createRun>[0]) {
   return { runId: created.id, branch, failing };
 }
 
+/**
+ * Home as a person who has set up sees it: their project chosen in the sidebar, and setup put
+ * off, so a fresh install's first-run redirect does not send them to setup instead.
+ */
+async function openHome(page: Page, projectId: string): Promise<void> {
+  await page.addInitScript((id) => {
+    window.localStorage.setItem('lupin-project', id);
+    window.localStorage.setItem('lupin-setup-later', '1');
+  }, projectId);
+  await signInAndVisit(page, '/');
+}
+
+/**
+ * Waits for the answer as long as the task's budget allows, no longer, and on a miss records
+ * what the page showed instead, so a red run says what the person saw.
+ */
+async function answerWithin(
+  task: string,
+  page: Page,
+  answer: ReturnType<Page['locator']>,
+  budget: Budget,
+): Promise<void> {
+  try {
+    await expect(answer).toBeVisible({ timeout: budget.ms });
+  } catch (caught) {
+    const main = await page
+      .locator('main')
+      .innerText()
+      .catch(() => '<no main>');
+    saveEvidence('usability', `${task}.missed.json`, { task, url: page.url(), main });
+    throw caught;
+  }
+}
+
 test.describe('the questions a QA person opens Lupin to answer', () => {
+  let project: TempProject | undefined;
+  test.afterEach(async ({ request }) => {
+    await project?.remove(request);
+    project = undefined;
+  });
+
   test('can we ship? The verdict is on Home with nothing to click', async ({
     page,
     context,
     request,
   }) => {
     await seedFailure(request);
+    project = await registerTempProject(request, 'lupin-usability');
     await authenticate(context, request);
     const person = new Person(page);
-    await signInAndVisit(page, '/');
+    await openHome(page, project.id);
     const verdict = page
       .getByRole('region', { name: 'Page content' })
       .getByRole('heading', { level: 2, name: /^(Ready|Caution|No-go|Not measured)$/u })
       .first();
-    await expect(verdict).toBeVisible();
-    hold('can-we-ship', person, { actions: 0, ms: 8_000 });
+    await answerWithin('can-we-ship', page, verdict, HOME_BUDGET);
+    hold('can-we-ship', person, HOME_BUDGET);
   });
 
   test('is quality getting better or worse? Home says so in one line', async ({
@@ -99,15 +149,16 @@ test.describe('the questions a QA person opens Lupin to answer', () => {
     request,
   }) => {
     await seedFailure(request);
+    project = await registerTempProject(request, 'lupin-usability');
     await authenticate(context, request);
     const person = new Person(page);
-    await signInAndVisit(page, '/');
+    await openHome(page, project.id);
     const pulse = page.getByRole('region', { name: 'Quality pulse' });
-    await expect(pulse).toBeVisible();
+    await answerWithin('better-or-worse', page, pulse, HOME_BUDGET);
     // The answer is one of four words, never a blank or a number left to interpret.
     await expect(pulse).toContainText(/^(Better|Worse|Steady|Unknown): /u);
     await expect(pulse).toContainText('against the');
-    hold('better-or-worse', person, { actions: 0, ms: 8_000 });
+    hold('better-or-worse', person, HOME_BUDGET);
   });
 
   test('why did my branch fail? The failing test and its error, three clicks from Home', async ({

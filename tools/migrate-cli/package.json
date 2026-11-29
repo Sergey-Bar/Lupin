@@ -1,6 +1,6 @@
 {
   "name": "@lupin/migrate-cli",
-  "version": "7.0.0",
+  "version": "5.1.0",
   "license": "MIT",
   "private": true,
   "type": "module",
@@ -15,7 +15,7 @@
     "test": "vitest run --coverage && node ../../scripts/write-coverage-provenance.mjs"
   },
   "dependencies": {
-    "better-sqlite3": "^13.0.3",
+    "better-sqlite3": "^13.2.0",
     "pg": "catalog:"
   },
   "devDependencies": {

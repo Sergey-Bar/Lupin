@@ -442,8 +442,11 @@ function pointFour(ctx) {
     ),
     unchecked(
       'every route has loading, empty, error and partial states',
-      'no state-coverage matrix exists. Naming a matrix as the evidence would be asserting the thing ' +
-        'that is missing; the artefact to build is the matrix itself.',
+      needsRunThen(
+        'pnpm test:e2e',
+        '`tests/e2e/accessibility/routes.spec.ts` forces each manifest route into the four states and ' +
+          'asserts each is said (`expectStateSaid`); deciding it needs a browser and a server.',
+      ),
     ),
   ];
 }
@@ -671,7 +674,12 @@ function pointSix(ctx) {
   const context = ctx.text('apps/api/src/observability/request-context.ts');
   const logger = ctx.text('apps/api/src/observability/logger.ts');
   const health = ctx.text('apps/api/src/routes/health.ts');
-  const runs = ctx.text('apps/api/src/routes/execution/runs.routes.ts');
+  // The gate route delegates to `runGate` (`execution/run-gate.ts`), the one reading of a run's
+  // gate the readiness card shares (REL-2), so the spread it checks for may live there.
+  const runs = [
+    ctx.text('apps/api/src/routes/execution/runs.routes.ts'),
+    ctx.text('apps/api/src/execution/run-gate.ts'),
+  ].join('\n');
   const gate = ctx.text('apps/api/src/execution/quality-gate.ts');
   return [
     /export function requestContext|export const requestContext/.test(context) &&
