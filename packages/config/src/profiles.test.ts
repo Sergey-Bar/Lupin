@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { parseConfig } from './config.js';
-import { PROFILES, isProfile, resolveProfileDefaults } from './profiles.js';
+import {
+  LOCAL_PROFILE,
+  PROFILES,
+  isLocalOnlyProfile,
+  isProfile,
+  resolveProfileDefaults,
+} from './profiles.js';
 
 describe('deployment profiles', () => {
   it('names exactly four profiles, smallest first', () => {
@@ -69,6 +75,23 @@ describe('the profile in the parsed configuration', () => {
 
   it('reads an empty LUPIN_PROFILE as unset, which is how compose passes an unset value', () => {
     expect(parseConfig({ LUPIN_PROFILE: '' }).profile).toBe('solo');
+  });
+
+  it('derives local-only from the profile, so one flag decides it everywhere', () => {
+    expect(LOCAL_PROFILE).toBe('solo');
+    expect(isLocalOnlyProfile('solo')).toBe(true);
+    for (const profile of ['startup', 'team', 'enterprise'] as const) {
+      expect(isLocalOnlyProfile(profile), profile).toBe(false);
+    }
+    // Default: solo, so local-only.
+    expect(parseConfig({}).localOnly).toBe(true);
+    expect(parseConfig({ LUPIN_PROFILE: 'solo' }).localOnly).toBe(true);
+    for (const profile of ['startup', 'team', 'enterprise']) {
+      expect(parseConfig({ LUPIN_PROFILE: profile }).localOnly, profile).toBe(false);
+    }
+    // An install that already serves its network is startup, and is not local-only.
+    expect(parseConfig({ LUPIN_LAN_MODE: '1' }).localOnly).toBe(false);
+    expect(parseConfig({ ACCESS_CONTROL: 'enforced' }).localOnly).toBe(false);
   });
 
   it('enforces single sign-on on enterprise unless told otherwise, and break-glass is off', () => {

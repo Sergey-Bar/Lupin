@@ -43,11 +43,22 @@ the installation's configuration.
 For other people to use the same installation, first [choose a shared profile](profiles.md).
 That guide explains the network and sign-in setup for a small team or an organisation.
 
-### What should I do first?
+### Set up your project in the app
 
-1. [Explore a run](concepts.md) to learn where results and evidence appear.
-2. [Send a report](sending-results.md) from your existing test suite.
-3. [Read the quality gate](quality-gates.md) to understand what the evidence says about readiness.
+On a fresh installation, opening the app starts the setup guide. Connect a Git
+repository or enter a folder path accessible to the server and runner. Lupin detects
+available test commands and selects the connected project. Continue to your first
+check, then optionally configure AI, reports and teammates. Progress is saved;
+**Do this later** leaves the guide, and **Settings > Open setup guide** returns to it.
+
+**Settings** also links directly to projects, providers, integrations, quality gates,
+access and retention, according to your role. Operational values saved there take
+precedence over installation defaults and survive restarts. Secrets are encrypted.
+You do not need to edit an environment file to connect projects or change these settings.
+
+The installer still creates the database connection and encryption keys before the
+app starts. Keep that generated configuration: it is infrastructure, not a replacement
+for the in-app settings.
 
 ## Everyday commands
 

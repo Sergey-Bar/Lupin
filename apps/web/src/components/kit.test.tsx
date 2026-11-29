@@ -1,6 +1,6 @@
-import { describe, expect, it } from 'vitest';
-import { render, screen } from '@testing-library/react';
-import { PageBody, PageHeader, ScrollRegion } from './kit.js';
+import { describe, expect, it, vi } from 'vitest';
+import { fireEvent, render, screen } from '@testing-library/react';
+import { PageBody, PageHeader, ScrollRegion, Segmented } from './kit.js';
 
 describe('ScrollRegion', () => {
   it('is a labelled region a keyboard can reach', () => {
@@ -83,4 +83,27 @@ describe('PageHeader, headerless', () => {
     const { container } = render(<PageHeader title="Runs" subtitle="86 runs" />);
     expect(container.querySelector('[data-page-toolbar]')).toHaveClass('pe-12', 'min-h-10');
   });
+});
+
+it('switches segments by wheel while preserving browser zoom and boundaries', () => {
+  const onChange = vi.fn();
+  render(
+    <Segmented
+      label="Views"
+      value="one"
+      options={[
+        { value: 'one', label: 'One' },
+        { value: 'two', label: 'Two' },
+      ]}
+      onChange={onChange}
+    />,
+  );
+  const group = screen.getByRole('group', { name: 'Views' });
+  fireEvent.wheel(group, { deltaY: -100 });
+  fireEvent.wheel(group, { deltaY: 100, ctrlKey: true });
+  expect(onChange).not.toHaveBeenCalled();
+  fireEvent.wheel(group, { deltaY: 100 });
+  expect(onChange).toHaveBeenCalledWith('two');
+  fireEvent.wheel(group, { deltaY: 100 });
+  expect(onChange).toHaveBeenCalledTimes(1);
 });

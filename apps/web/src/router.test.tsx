@@ -108,6 +108,15 @@ describe('router', { timeout: TEST_TIMEOUT_MS }, () => {
     expect(screen.getByTestId('dashboard-page')).toBeInTheDocument();
   });
 
+  it('opens a campaign address, and explains itself when there is no project to read it from', async () => {
+    mockAuthenticatedApi();
+    render(<MemoryRouter initialEntries={['/dashboard/runs/campaign/c-1']} />);
+    await waitFor(
+      () => expect(screen.getByText('The campaign could not be read')).toBeInTheDocument(),
+      { timeout: RENDER_TIMEOUT_MS },
+    );
+  });
+
   it('redirects the root route to the dashboard instead of a placeholder home', async () => {
     mockAuthenticatedApi();
     render(<MemoryRouter initialEntries={['/']} />);

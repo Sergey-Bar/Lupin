@@ -169,6 +169,7 @@ describe('dashboard hooks', () => {
     await waitFor(() => expect(result.current.run?.phase).toBe('cancelled'));
     const next = await result.current.retry();
     expect(next.id).toBe('retry');
+    expect(result.current.run?.id).toBe('active');
   });
 
   it('surfaces run detail errors', async () => {
@@ -912,4 +913,29 @@ describe('dashboard hook failure and emptiness', () => {
     expect(result.current.evidenceError).toBeNull();
     expect(result.current.run?.id).toBe('run-a');
   });
+});
+
+it('reconciles an active run when completion arrives without a stream event', async () => {
+  vi.useFakeTimers();
+  try {
+    const running = makeRun({ id: 'reconcile', phase: 'running', outcome: null });
+    const complete = makeRun({ id: 'reconcile', phase: 'complete', outcome: 'passed' });
+    const getRun = vi.fn().mockResolvedValueOnce(running).mockResolvedValue(complete);
+    const makeApiStable = makeApi({ getRun });
+    const { result, unmount } = renderHook(() => useRunDetail('reconcile', makeApiStable));
+    async function flush() {
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(5000);
+      });
+    }
+    await act(async () => {});
+    await flush();
+    expect(result.current.run?.outcome).toBe('passed');
+    const count = getRun.mock.calls.length;
+    await flush();
+    expect(getRun).toHaveBeenCalledTimes(count);
+    unmount();
+  } finally {
+    vi.useRealTimers();
+  }
 });

@@ -1,6 +1,6 @@
 import React from 'react';
-import { ExternalLink, Hero, Skeleton, Sparkline, StatusDot, Button, cn } from '@lupin/ui';
-import { heroVerdict } from '../lib/hero.js';
+import { ExternalLink, Skeleton, Sparkline, StatusDot, Button, cn } from '@lupin/ui';
+import { NowHero } from './HomeHero.js';
 import type { QaInsights, ReleaseReadinessCard } from '../lib/qa.js';
 import type {
   BriefingResponse,
@@ -27,6 +27,7 @@ import {
 import { metricPath, reportPath } from '../route-manifest.js';
 import { AttentionSection, type NowSources } from './Now.js';
 import { Delta, PageFrame, PageBody, PageHeader, Panel, Segmented } from './kit.js';
+import { ExportMenu } from './ExportMenu.js';
 import { StatusLine } from './StatusLine.js';
 import { greetingFor } from '../lib/focus.js';
 import { isNothingYet } from '../lib/nothing-yet.js';
@@ -132,21 +133,24 @@ export function CockpitPage({
         visibleTitle
         title={greetingFor((now ?? (() => new Date()))())}
         actions={
-          <Segmented<HomeView>
-            label="Home view"
-            options={HOME_VIEWS}
-            value={view}
-            onChange={choose}
-          />
+          <>
+            <ExportMenu />
+            <Segmented<HomeView>
+              label="Home view"
+              options={HOME_VIEWS}
+              value={view}
+              onChange={choose}
+            />
+          </>
         }
       />
       {/* Home is two things: the verdict, then what needs you. The setup line lives in
           Settings and the product's numbers on Health, so nothing here competes with them. */}
-      <PageBody>
+      <PageBody className="gap-6">
         {/* Release: the decision for a lead. Triage: what needs you, then failures by cause. */}
         {sources.readiness === undefined ? null : (
           <NowHero
-            key={projectId ?? ''}
+            key={`hero-${projectId ?? ''}`}
             load={sources.readiness}
             projectId={projectId}
             navigate={navigate}
@@ -163,10 +167,18 @@ export function CockpitPage({
           />
         )}
         {view === 'triage' && sources.clusters !== undefined ? (
-          <TriageCauses key={projectId ?? ''} load={sources.clusters} projectId={projectId} />
+          <TriageCauses
+            key={`causes-${projectId ?? ''}`}
+            load={sources.clusters}
+            projectId={projectId}
+          />
         ) : null}
         {view === 'release' && sources.readiness !== undefined ? (
-          <ReleaseReasons key={projectId ?? ''} load={sources.readiness} projectId={projectId} />
+          <ReleaseReasons
+            key={`reasons-${projectId ?? ''}`}
+            load={sources.readiness}
+            projectId={projectId}
+          />
         ) : null}
         {view === 'release' && sources.briefing !== undefined ? (
           <HomeBriefing
@@ -565,36 +577,3 @@ function Driver({
  * The release verdict, full width at the top of Now: the word, the reason, and the one place
  * to go. While it loads the space is held, so the page does not jump when it lands.
  */
-function NowHero({
-  load,
-  projectId,
-  navigate,
-}: {
-  load: (projectId: string | undefined) => Promise<ReleaseReadinessCard>;
-  projectId: string | undefined;
-  navigate: (to: string) => void;
-}): React.ReactElement {
-  const card = useResource(() => load(projectId), [load, projectId]);
-  if (card.status === 'loading') return <Skeleton className="h-64 w-full" />;
-  const hero = heroVerdict(card.status === 'ready' ? card.value : null);
-  return (
-    <Hero
-      headingLevel={2}
-      verdict={hero.verdict}
-      word={hero.word}
-      reason={
-        card.status === 'error'
-          ? `Lupin could not read the release gates (${card.message.replace(/\.$/u, '')}).`
-          : hero.reason
-      }
-      eyebrow="Release readiness"
-    >
-      <div>
-        {/* Secondary: the focus card below owns the one primary fill on the page. */}
-        <Button variant="secondary" className="min-h-11" onClick={() => navigate(hero.action.to)}>
-          {hero.action.label}
-        </Button>
-      </div>
-    </Hero>
-  );
-}

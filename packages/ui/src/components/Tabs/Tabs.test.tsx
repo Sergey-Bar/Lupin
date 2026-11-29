@@ -158,3 +158,14 @@ describe('Tabs keyboard and focus', () => {
     expect(tab).toHaveAttribute('aria-controls', panel.id);
   });
 });
+
+test('wheel switches tabs but ctrl-wheel keeps browser zoom', () => {
+  render(<TabsHarness />);
+  const list = screen.getByRole('tablist');
+  fireEvent.wheel(list, { deltaY: 100, ctrlKey: true });
+  expect(screen.getByText('Runs panel')).toBeInTheDocument();
+  fireEvent.wheel(list, { deltaY: 100 });
+  expect(screen.getByText('Quarantine panel')).toBeInTheDocument();
+  fireEvent.wheel(list, { deltaY: 100 });
+  expect(screen.getByText('Quarantine panel')).toBeInTheDocument();
+});

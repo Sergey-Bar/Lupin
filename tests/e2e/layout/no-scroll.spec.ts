@@ -77,6 +77,7 @@ const SENTINELS: Record<string, string> = {
   projectId: '22222222-2222-4222-8222-222222222222',
   metricId: 'coverage',
   number: '1',
+  campaignId: '33333333-3333-4333-8333-333333333333',
 };
 
 function concretePath(template: string): string {
@@ -400,6 +401,16 @@ test.describe('right-to-left', () => {
           document.documentElement.dir = 'rtl';
         });
         await settle(page);
+        const composer = page.getByRole('combobox', { name: 'Search or ask Lupin' });
+        // Full-screen onboarding has no dock; every mounted dock must stay reachable in RTL.
+        if (await composer.count()) {
+          const box = await composer.boundingBox();
+          expect(box, 'the search composer is visible').not.toBeNull();
+          expect(box!.x, 'the search starts within the viewport').toBeGreaterThanOrEqual(0);
+          expect(box!.x + box!.width, 'the search ends within the viewport').toBeLessThanOrEqual(
+            viewport.width,
+          );
+        }
 
         const overflow = await measure(page);
         const wide = viewport.width >= 1024;

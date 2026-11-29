@@ -33,12 +33,25 @@ export type ProposedAction =
       label: string;
     };
 
+/**
+ * What kind of failure the evidence supports.
+ *
+ * `flaky` is the only one that needs history: the test passed in the previous run on this
+ * branch and failed here. `environment` is a transport or permission error, which is not a
+ * claim about the code. `regression` is an assertion or snapshot difference. `unknown` is
+ * what is left, and it is said rather than guessed.
+ */
+export type FailureClassification = 'flaky' | 'regression' | 'environment' | 'unknown';
+
 export interface Cause {
   message: string;
   count: number;
   tests: string[];
   /** Who owns the files of this cause's tests, from the project's CODEOWNERS; empty if nobody. */
   owners: string[];
+  classification: FailureClassification;
+  /** Why that class, in one sentence. */
+  reason: string;
 }
 
 /** The owner of a test file, or null; supplied by the caller, which knows the project. */
@@ -47,6 +60,8 @@ export type OwnerLookup = (file: string | null) => string | null;
 export interface RunExplanation {
   source: 'rules';
   summary: string;
+  /** The run's class, or null when it passed or failed before reporting a test. */
+  classification: FailureClassification | null;
   causes: Cause[];
   citations: Citation[];
   actions: ProposedAction[];
@@ -89,13 +104,61 @@ function plural(count: number, word: string): string {
   return `${String(count)} ${word}${count === 1 ? '' : 's'}`;
 }
 
+/** A transport, timeout or permission failure: the code was not what failed. */
+const ENVIRONMENT =
+  /(ECONN|ENOTFOUND|EAI_AGAIN|ETIMEDOUT|timed? ?out|timeout|network|socket hang up|permission denied|EACCES|no such file|ENOENT)/iu;
+/** An assertion or snapshot difference: the behaviour under test was what changed. */
+const ASSERTION =
+  /(assert|expected|received|toBe|toEqual|snapshot|mismatch|differs?|wrong value)/iu;
+
+/** The class of one failed test, and the sentence that says why. */
+export function classifyFailure(
+  test: ExecutionTestResult,
+  passedBefore: ReadonlySet<string> = new Set(),
+): { classification: FailureClassification; reason: string } {
+  if (passedBefore.has(test.id)) {
+    return {
+      classification: 'flaky',
+      reason: 'It passed in the previous run on this branch and failed here.',
+    };
+  }
+  const message = `${test.error?.code ?? ''} ${test.error?.message ?? ''}`.trim();
+  if (ENVIRONMENT.test(message)) {
+    return {
+      classification: 'environment',
+      reason: 'The error is a connection, timeout or permission failure, not an assertion.',
+    };
+  }
+  if (ASSERTION.test(message)) {
+    return {
+      classification: 'regression',
+      reason: 'The error is an assertion or snapshot difference in the behaviour under test.',
+    };
+  }
+  return {
+    classification: 'unknown',
+    reason: 'The evidence is not enough to call it a regression, a flake or the environment.',
+  };
+}
+
 /** Failed tests grouped by cause, biggest first, each with the owners of its tests' files. */
-function groupCauses(failed: readonly ExecutionTestResult[], ownerOf: OwnerLookup): Cause[] {
+function groupCauses(
+  failed: readonly ExecutionTestResult[],
+  ownerOf: OwnerLookup,
+  passedBefore: ReadonlySet<string>,
+): Cause[] {
   const groups = new Map<string, Cause>();
   for (const test of failed) {
     const message = redact(test.error?.message?.trim() || 'Failed with no message');
     const key = signature(message);
-    const cause = groups.get(key) ?? { message, count: 0, tests: [], owners: [] };
+    const verdict = classifyFailure(test, passedBefore);
+    const cause = groups.get(key) ?? {
+      message,
+      count: 0,
+      tests: [],
+      owners: [],
+      ...verdict,
+    };
     cause.count += 1;
     cause.tests.push(test.id);
     const owner = ownerOf(test.file ?? null);
@@ -105,17 +168,11 @@ function groupCauses(failed: readonly ExecutionTestResult[], ownerOf: OwnerLooku
   return [...groups.values()].sort((a, b) => b.count - a.count);
 }
 
-export function explainRun(run: ExecutionRun, ownerOf: OwnerLookup = () => null): RunExplanation {
-  const tests = run.tests ?? [];
-  const failed = tests.filter((test) => FAILED.has(test.status));
-  const flaky = tests.filter((test) => test.status === 'flaky');
-  const where = run.branch ? ` on ${run.branch}` : '';
-  const causes = groupCauses(failed, ownerOf);
-
-  const citations: Citation[] = [{ kind: 'run', id: run.id }];
-  for (const test of [...failed, ...flaky])
-    citations.push({ kind: 'test', id: test.id, runId: run.id });
-
+function actionsFor(
+  run: ExecutionRun,
+  failed: readonly ExecutionTestResult[],
+  flaky: readonly ExecutionTestResult[],
+): ProposedAction[] {
   const actions: ProposedAction[] = [];
   if (failed.length > 0) {
     actions.push({
@@ -137,21 +194,61 @@ export function explainRun(run: ExecutionRun, ownerOf: OwnerLookup = () => null)
       label: `Quarantine ${test.title}`,
     });
   }
+  return actions;
+}
 
-  let summary: string;
-  if (run.outcome === 'passed') {
-    summary = `All ${String(tests.length)} tests passed${where}.`;
-  } else if (tests.length === 0) {
-    summary = run.error?.message
+function summaryOf(
+  run: ExecutionRun,
+  tests: readonly ExecutionTestResult[],
+  failed: readonly ExecutionTestResult[],
+  causes: readonly Cause[],
+  where: string,
+): string {
+  if (run.outcome === 'passed') return `All ${String(tests.length)} tests passed${where}.`;
+  if (tests.length === 0) {
+    return run.error?.message
       ? `The run failed before it reported any tests: "${redact(run.error.message)}".`
       : 'The run failed before it reported any tests, and it left no error to explain why.';
-  } else if (causes.length === 0) {
-    summary = `The run ended ${run.outcome ?? 'without a verdict'}${where}, and no test reported a failure.`;
-  } else {
-    const [first] = causes as [Cause, ...Cause[]];
-    summary =
-      `${String(failed.length)} of ${String(tests.length)} tests failed${where}, from ${plural(causes.length, 'cause')}. ` +
-      `The biggest, in ${plural(first.count, 'test')}: "${first.message}".`;
   }
-  return { source: 'rules', summary, causes, citations, actions };
+  if (causes.length === 0) {
+    return `The run ended ${run.outcome ?? 'without a verdict'}${where}, and no test reported a failure.`;
+  }
+  const [first] = causes as [Cause, ...Cause[]];
+  return (
+    `${String(failed.length)} of ${String(tests.length)} tests failed${where}, from ${plural(causes.length, 'cause')}. ` +
+    `The biggest, in ${plural(first.count, 'test')}: "${first.message}".`
+  );
+}
+
+/** One word for the run only when every cause agrees; a mixed run is `unknown`. */
+function classificationOf(causes: readonly Cause[]): FailureClassification | null {
+  if (causes.length === 0) return null;
+  const classes = new Set(causes.map((cause) => cause.classification));
+  return classes.size === 1 ? (causes[0]?.classification ?? 'unknown') : 'unknown';
+}
+
+export function explainRun(
+  run: ExecutionRun,
+  ownerOf: OwnerLookup = () => null,
+  passedBefore: ReadonlySet<string> = new Set(),
+): RunExplanation {
+  const tests = run.tests ?? [];
+  const failed = tests.filter((test) => FAILED.has(test.status));
+  const flaky = tests.filter((test) => test.status === 'flaky');
+  const where = run.branch ? ` on ${run.branch}` : '';
+  const causes = groupCauses(failed, ownerOf, passedBefore);
+
+  const citations: Citation[] = [{ kind: 'run', id: run.id }];
+  for (const test of [...failed, ...flaky])
+    citations.push({ kind: 'test', id: test.id, runId: run.id });
+
+  const actions = actionsFor(run, failed, flaky);
+  return {
+    source: 'rules',
+    summary: summaryOf(run, tests, failed, causes, where),
+    classification: classificationOf(causes),
+    causes,
+    citations,
+    actions,
+  };
 }

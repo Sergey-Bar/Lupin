@@ -61,6 +61,7 @@ export function Hero({
   children,
   className,
   headingLevel = 1,
+  featured = false,
 }: {
   verdict: HeroVerdict;
   word: string;
@@ -82,6 +83,8 @@ export function Hero({
   className?: string;
   /** 2 on a page whose title is already its \h1\. */
   headingLevel?: 1 | 2;
+  /** A spacious lead surface for Home; other routes keep the compact band. */
+  featured?: boolean;
 }): React.ReactElement {
   const id = React.useId();
   const Heading = headingLevel === 1 ? 'h1' : 'h2';
@@ -90,11 +93,27 @@ export function Hero({
       aria-labelledby={id}
       data-verdict={verdict}
       className={cn(
-        'flex animate-fade-in flex-col gap-4 rounded-lg border border-border bg-surface px-6 py-5 sm:flex-row sm:items-center sm:gap-8',
+        'flex animate-fade-in flex-col gap-4 rounded-2xl border border-border surface-translucent shadow-elevation-1 px-6 py-8 sm:flex-row sm:items-center sm:gap-8',
+        featured &&
+          'relative isolate overflow-hidden sm:grid sm:grid-cols-[minmax(0,1fr)_auto] sm:gap-x-12 sm:gap-y-6 sm:px-10 sm:py-10',
         className,
       )}
     >
-      <div className="flex min-w-0 flex-1 flex-col gap-1">
+      {featured && (
+        <div
+          aria-hidden="true"
+          className={cn(
+            'pointer-events-none absolute end-0 top-0 -z-10 h-64 w-64 rounded-full blur-3xl',
+            {
+              go: 'bg-glow-go',
+              caution: 'bg-glow-caution',
+              'no-go': 'bg-glow-no-go',
+              unknown: 'bg-surface-muted',
+            }[verdict],
+          )}
+        />
+      )}
+      <div className={cn('flex min-w-0 flex-1 flex-col gap-1', featured && 'gap-4')}>
         {eyebrow === undefined ? null : (
           <p className="text-xs font-medium text-fg-muted">{eyebrow}</p>
         )}
@@ -102,15 +121,33 @@ export function Hero({
           <StatusDot status={MARK[verdict]} />
           <Heading
             id={id}
-            className={cn('font-display text-2xl font-semibold tracking-tight', WORD_TONE[verdict])}
+            className={cn(
+              'font-display font-semibold tracking-tight',
+              featured ? 'text-4xl sm:text-6xl' : 'text-2xl',
+              WORD_TONE[verdict],
+            )}
           >
             {word}
           </Heading>
         </div>
-        <p className="max-w-measure text-pretty text-sm text-fg">{reason}</p>
+        <p
+          className={cn(
+            'max-w-measure text-pretty text-fg',
+            featured ? 'text-base sm:text-lg' : 'text-sm',
+          )}
+        >
+          {reason}
+        </p>
       </div>
       {facts === undefined || facts.length === 0 ? null : (
-        <ul aria-label="In numbers" className="flex shrink-0 gap-6">
+        <ul
+          aria-label="In numbers"
+          className={cn(
+            'flex shrink-0 gap-6',
+            featured &&
+              'flex-wrap rounded-lg border border-border bg-surface-muted p-5 sm:max-w-64 sm:gap-8',
+          )}
+        >
           {facts.map((fact) => (
             <li key={fact.label}>
               <Metric

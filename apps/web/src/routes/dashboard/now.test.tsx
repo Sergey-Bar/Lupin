@@ -7,7 +7,7 @@ import { Route } from './now.js';
 /**
  * The landing route. `/` redirects here (AGENTS.md, "Landing page"), so this file is the
  * first thing a person opens. What it owns is where it is mounted and that it builds the
- * three sources `Now` ranks from — runs, the portfolio and the deliveries — from the real
+ * three sources `Now` ranks from â€” runs, the portfolio and the deliveries â€” from the real
  * clients. The screen itself is tested in `components/Now.test.tsx`.
  */
 const RENDER_TIMEOUT_MS = 15_000;
@@ -46,36 +46,42 @@ afterEach(() => {
 });
 
 describe('the Now route', () => {
-  it('hands a fresh install to full-screen setup, once', async () => {
-    localStorage.clear();
-    const fresh = {
-      steps: [
-        { id: 'workspace', title: 'W', who: 'admin', href: '/', state: 'done' },
-        { id: 'repository', title: 'R', who: 'operator', href: '/', state: 'todo' },
-      ],
-      done: 1,
-      total: 6,
-      dismissed: false,
-    };
-    vi.stubGlobal(
-      'fetch',
-      vi.fn(async (input: RequestInfo | URL) => {
-        const url = String(input);
-        const body = url.endsWith('/api/v1/onboarding')
-          ? JSON.stringify(fresh)
-          : url.endsWith('/api/v1/projects')
-            ? JSON.stringify({ projects: [] })
-            : '[]';
-        return new Response(body, { status: 200, headers: { 'Content-Type': 'application/json' } });
-      }),
-    );
-    window.scrollTo = () => undefined;
-    render(<MemoryRouter initialEntries={['/dashboard/now']} />);
-    await waitFor(() => expect(screen.getByTestId('setup-page')).toBeInTheDocument(), {
-      timeout: RENDER_TIMEOUT_MS,
-    });
-    expect(localStorage.getItem('lupin-setup-later')).toBe('1');
-  });
+  it.each(['/dashboard/now', '/dashboard/runs'])(
+    'hands a fresh install at %s to setup without persisting a skip',
+    async (entry) => {
+      localStorage.clear();
+      const fresh = {
+        steps: [
+          { id: 'runner', title: 'W', who: 'operator', href: '/', state: 'done' },
+          { id: 'repository', title: 'R', who: 'operator', href: '/', state: 'todo' },
+        ],
+        done: 1,
+        total: 4,
+        dismissed: false,
+      };
+      vi.stubGlobal(
+        'fetch',
+        vi.fn(async (input: RequestInfo | URL) => {
+          const url = String(input);
+          const body = url.endsWith('/api/v1/onboarding')
+            ? JSON.stringify(fresh)
+            : url.endsWith('/api/v1/projects')
+              ? JSON.stringify({ projects: [] })
+              : '[]';
+          return new Response(body, {
+            status: 200,
+            headers: { 'Content-Type': 'application/json' },
+          });
+        }),
+      );
+      window.scrollTo = () => undefined;
+      render(<MemoryRouter initialEntries={[entry]} />);
+      await waitFor(() => expect(screen.getByTestId('setup-page')).toBeInTheDocument(), {
+        timeout: RENDER_TIMEOUT_MS,
+      });
+      expect(localStorage.getItem('lupin-setup-later')).toBeNull();
+    },
+  );
 
   it('is mounted at /dashboard/now', () => {
     expect(Route.fullPath).toBe('/dashboard/now');
@@ -104,7 +110,7 @@ describe('the Now route', () => {
     RENDER_TIMEOUT_MS * 2,
   );
   it(
-    'asks about the project the address names, and follows the sidebar’s scope',
+    'asks about the project the address names, and follows the sidebarâ€™s scope',
     async () => {
       localStorage.clear();
       // The full column: on the icon rail the scope is a button that opens it.

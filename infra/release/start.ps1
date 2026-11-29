@@ -40,7 +40,7 @@ function Fail([string]$Message) {
 }
 
 function Show-Usage {
-  Write-Output 'Usage: .\start.cmd [--profile solo|startup|team|enterprise] [--remote cloudflare] | stop|status|logs|update [--version X]|uninstall [--purge]|lan-cert|backup [--keep N]|restore FOLDER|doctor'
+  Write-Output 'Usage: .\start.cmd [--profile solo|startup|team|enterprise] [--remote cloudflare] [--with-runner [--repo PATH]] | stop|status|logs|update [--version X]|uninstall [--purge]|lan-cert|backup [--keep N]|restore FOLDER|doctor'
 }
 
 # Docker, running, with Compose v2 - each missing piece named, with what to do about it.
@@ -196,6 +196,22 @@ function Set-Remote([string]$Mode) {
   Set-EnvValue 'LUPIN_REMOTE' 'cloudflare'
 }
 
+# The local runner: a folder on this machine, mounted at /repos in the runner container,
+# and the map from the path the API stores to the path the runner sees.
+function Set-LocalRunner([string]$Repo) {
+  if (-not $Repo) { $Repo = (Get-Location).Path }
+  if (-not (Test-Path -LiteralPath $Repo -PathType Container)) {
+    Fail "The --repo folder does not exist: $Repo"
+  }
+  $full = (Resolve-Path -LiteralPath $Repo).Path
+  $base = Split-Path -Leaf $full
+  $json = @{ $full = "/repos/$base" } | ConvertTo-Json -Compress
+  Set-EnvValue 'LUPIN_REPO_PATH' $full
+  Set-EnvValue 'RUNNER_REPO_ROOT' '/repos'
+  Set-EnvValue 'RUNNER_REPO_MAP' $json
+  Write-Output "Local runner: $full is mounted at /repos/$base for the runner."
+}
+
 function Wait-Ready([string]$Base) {
   Write-Output "Waiting for Lupin to be ready (up to ${ReadyTimeout}s)..."
   $deadline = (Get-Date).AddSeconds($ReadyTimeout)
@@ -281,11 +297,21 @@ function Start-Lupin([string[]]$Options = @()) {
       $i++
     } elseif ($Options[$i] -like '--remote=*') {
       $remoteWanted = $Options[$i].Substring(9)
+    } elseif ($Options[$i] -eq '--with-runner') {
+      $withRunner = $true
+    } elseif ($Options[$i] -eq '--repo') {
+      $repo = if ($i + 1 -lt $Options.Count) { $Options[$i + 1] } else { '' }
+      if (-not $repo) { Fail '--repo needs a folder.' }
+      Set-LocalRunner $repo
+      $i++
+    } elseif ($Options[$i] -like '--repo=*') {
+      Set-LocalRunner $Options[$i].Substring(7)
     } else {
       Show-Usage
       exit 2
     }
   }
+  if ($withRunner -and -not (Get-Setting 'LUPIN_REPO_PATH' '')) { Set-LocalRunner '' }
   # After the profile, so `--profile solo --remote cloudflare` is refused by name.
   if ($remoteWanted) {
     if ((Get-Setting 'LUPIN_PROFILE' '') -eq 'solo') {
@@ -313,6 +339,11 @@ function Start-Lupin([string[]]$Options = @()) {
   }
   Write-Output "Sign in with this key: $(Get-Setting 'LUPIN_INSTALLATION_KEY' '')"
   Write-Output '(it is also in .env as LUPIN_INSTALLATION_KEY)'
+  $localRepo = Get-Setting 'LUPIN_REPO_PATH' ''
+  if ($localRepo) {
+    Write-Output "Local runner: $localRepo is mounted at /repos for the runner."
+    Write-Output 'Register that same folder in Setup; the runner maps its path for you.'
+  }
   Write-NextStep $profileName
   if ($env:LUPIN_NO_BROWSER -ne '1') { Start-Process $base }
 }
@@ -635,6 +666,11 @@ function Test-Lupin {
   } catch { }
   if ($answers) { Ok "Lupin answers at http://127.0.0.1:$port" }
   else { Bad "Lupin is not answering on port $port" "Run .\start.cmd, or .\start.cmd logs to see why it stopped." }
+  $repo = Get-Setting 'LUPIN_REPO_PATH' ''
+  if ($repo) {
+    if (Test-Path -LiteralPath $repo -PathType Container) { Ok "Local runner folder: $repo" }
+    else { Bad "The local runner folder is gone ($repo)" 'Move it back, or run .\start.cmd --with-runner --repo the-new-path.' }
+  }
   $newest = Get-ChildItem -LiteralPath (Join-Path $PSScriptRoot 'backups') -Directory -ErrorAction SilentlyContinue |
     Where-Object { $_.Name -match '^lupin-\d+T\d+Z$' } | Sort-Object Name | Select-Object -Last 1
   if ($null -eq $newest) { Bad 'No backup yet' 'Run .\start.cmd backup, and schedule it.' }
@@ -663,7 +699,7 @@ $command = if ($args.Count -gt 0) { [string]$args[0] } else { 'start' }
 $rest = if ($args.Count -gt 1) { [string[]]$args[1..($args.Count - 1)] } else { [string[]]@() }
 switch ($command) {
   'start' { Start-Lupin $rest }
-  { $_ -like '--profile*' -or $_ -like '--remote*' } { Start-Lupin (@($command) + $rest) }
+  { $_ -like '--profile*' -or $_ -like '--remote*' -or $_ -eq '--with-runner' -or $_ -like '--repo*' } { Start-Lupin (@($command) + $rest) }
   'stop' { Assert-Docker; Invoke-ComposeAll stop }
   'status' { Assert-Docker; Invoke-Compose ps }
   'logs' { Assert-Docker; Invoke-Compose logs --tail 200 -f }

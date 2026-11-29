@@ -141,6 +141,8 @@ export const WhoAmISchema = z.object({
   mode: z.enum(['open', 'enforced']),
   /** The deployment profile (ADR-014). Absent from an API older than profiles. */
   profile: z.enum(['solo', 'startup', 'team', 'enterprise']).optional(),
+  /** Whether this install keeps everything on this machine. Absent from an older API. */
+  localOnly: z.boolean().optional(),
   /** Where this caller's credential came from. Absent from an API older than profiles. */
   source: z.enum(['token', 'user', 'cloudflare', 'installation', 'anonymous']).optional(),
   /** The workspace this request is in. Absent from an API older than several workspaces. */

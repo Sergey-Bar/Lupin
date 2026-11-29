@@ -1,0 +1,1333 @@
+{
+  "generatedFrom": "apps/web/src/route-manifest.ts",
+  "decidedBy": "tests/e2e/accessibility/routes.spec.ts",
+  "states": ["loading", "empty", "error", "partial"],
+  "routes": [
+    {
+      "id": "now",
+      "path": "/dashboard/now",
+      "cells": {
+        "loading": {
+          "state": "loading",
+          "test": "tests/e2e/accessibility/routes.spec.ts",
+          "status": "covered"
+        },
+        "empty": {
+          "state": "empty",
+          "test": "tests/e2e/accessibility/routes.spec.ts",
+          "status": "covered"
+        },
+        "error": {
+          "state": "error",
+          "test": "tests/e2e/accessibility/routes.spec.ts",
+          "status": "covered"
+        },
+        "partial": {
+          "state": "partial",
+          "test": "tests/e2e/accessibility/routes.spec.ts",
+          "status": "covered"
+        }
+      }
+    },
+    {
+      "id": "setup",
+      "path": "/dashboard/setup",
+      "cells": {
+        "loading": {
+          "state": "loading",
+          "test": "tests/e2e/accessibility/routes.spec.ts",
+          "status": "covered"
+        },
+        "empty": {
+          "state": "empty",
+          "test": "tests/e2e/accessibility/routes.spec.ts",
+          "status": "covered"
+        },
+        "error": {
+          "state": "error",
+          "test": "tests/e2e/accessibility/routes.spec.ts",
+          "status": "covered"
+        },
+        "partial": {
+          "state": "partial",
+          "test": "tests/e2e/accessibility/routes.spec.ts",
+          "status": "covered"
+        }
+      }
+    },
+    {
+      "id": "metric",
+      "path": "/dashboard/metric/:metricId",
+      "cells": {
+        "loading": {
+          "state": "loading",
+          "test": "tests/e2e/accessibility/routes.spec.ts",
+          "status": "covered"
+        },
+        "empty": {
+          "state": "empty",
+          "test": "tests/e2e/accessibility/routes.spec.ts",
+          "status": "covered"
+        },
+        "error": {
+          "state": "error",
+          "test": "tests/e2e/accessibility/routes.spec.ts",
+          "status": "covered"
+        },
+        "partial": {
+          "state": "partial",
+          "test": "tests/e2e/accessibility/routes.spec.ts",
+          "status": "covered"
+        }
+      }
+    },
+    {
+      "id": "briefing",
+      "path": "/dashboard/briefing",
+      "cells": {
+        "loading": {
+          "state": "loading",
+          "test": "tests/e2e/accessibility/routes.spec.ts",
+          "status": "covered"
+        },
+        "empty": {
+          "state": "empty",
+          "test": "tests/e2e/accessibility/routes.spec.ts",
+          "status": "covered"
+        },
+        "error": {
+          "state": "error",
+          "test": "tests/e2e/accessibility/routes.spec.ts",
+          "status": "covered"
+        },
+        "partial": {
+          "state": "partial",
+          "test": "tests/e2e/accessibility/routes.spec.ts",
+          "status": "covered"
+        }
+      }
+    },
+    {
+      "id": "portfolio",
+      "path": "/dashboard/portfolio",
+      "cells": {
+        "loading": {
+          "state": "loading",
+          "test": "tests/e2e/accessibility/routes.spec.ts",
+          "status": "covered"
+        },
+        "empty": {
+          "state": "empty",
+          "test": "tests/e2e/accessibility/routes.spec.ts",
+          "status": "covered"
+        },
+        "error": {
+          "state": "error",
+          "test": "tests/e2e/accessibility/routes.spec.ts",
+          "status": "covered"
+        },
+        "partial": {
+          "state": "partial",
+          "test": "tests/e2e/accessibility/routes.spec.ts",
+          "status": "covered"
+        }
+      }
+    },
+    {
+      "id": "dashboard",
+      "path": "/dashboard",
+      "cells": {
+        "loading": {
+          "state": "loading",
+          "test": "tests/e2e/accessibility/routes.spec.ts",
+          "status": "covered"
+        },
+        "empty": {
+          "state": "empty",
+          "test": "tests/e2e/accessibility/routes.spec.ts",
+          "status": "covered"
+        },
+        "error": {
+          "state": "error",
+          "test": "tests/e2e/accessibility/routes.spec.ts",
+          "status": "covered"
+        },
+        "partial": {
+          "state": "partial",
+          "test": "tests/e2e/accessibility/routes.spec.ts",
+          "status": "covered"
+        }
+      }
+    },
+    {
+      "id": "repo-health",
+      "path": "/dashboard/repo/:projectId",
+      "cells": {
+        "loading": {
+          "state": "loading",
+          "test": "tests/e2e/accessibility/routes.spec.ts",
+          "status": "covered"
+        },
+        "empty": {
+          "state": "empty",
+          "test": "tests/e2e/accessibility/routes.spec.ts",
+          "status": "covered"
+        },
+        "error": {
+          "state": "error",
+          "test": "tests/e2e/accessibility/routes.spec.ts",
+          "status": "covered"
+        },
+        "partial": {
+          "state": "partial",
+          "test": "tests/e2e/accessibility/routes.spec.ts",
+          "status": "covered"
+        }
+      }
+    },
+    {
+      "id": "repo-360",
+      "path": "/dashboard/repo/:projectId/overview",
+      "cells": {
+        "loading": {
+          "state": "loading",
+          "test": "tests/e2e/accessibility/routes.spec.ts",
+          "status": "covered"
+        },
+        "empty": {
+          "state": "empty",
+          "test": "tests/e2e/accessibility/routes.spec.ts",
+          "status": "covered"
+        },
+        "error": {
+          "state": "error",
+          "test": "tests/e2e/accessibility/routes.spec.ts",
+          "status": "covered"
+        },
+        "partial": {
+          "state": "partial",
+          "test": "tests/e2e/accessibility/routes.spec.ts",
+          "status": "covered"
+        }
+      }
+    },
+    {
+      "id": "runs",
+      "path": "/dashboard/runs",
+      "cells": {
+        "loading": {
+          "state": "loading",
+          "test": "tests/e2e/accessibility/routes.spec.ts",
+          "status": "covered"
+        },
+        "empty": {
+          "state": "empty",
+          "test": "tests/e2e/accessibility/routes.spec.ts",
+          "status": "covered"
+        },
+        "error": {
+          "state": "error",
+          "test": "tests/e2e/accessibility/routes.spec.ts",
+          "status": "covered"
+        },
+        "partial": {
+          "state": "partial",
+          "test": "tests/e2e/accessibility/routes.spec.ts",
+          "status": "covered"
+        }
+      }
+    },
+    {
+      "id": "run-detail",
+      "path": "/dashboard/runs/:runId",
+      "cells": {
+        "loading": {
+          "state": "loading",
+          "test": "tests/e2e/accessibility/routes.spec.ts",
+          "status": "covered"
+        },
+        "empty": {
+          "state": "empty",
+          "test": "tests/e2e/accessibility/routes.spec.ts",
+          "status": "covered"
+        },
+        "error": {
+          "state": "error",
+          "test": "tests/e2e/accessibility/routes.spec.ts",
+          "status": "covered"
+        },
+        "partial": {
+          "state": "partial",
+          "test": "tests/e2e/accessibility/routes.spec.ts",
+          "status": "covered"
+        }
+      }
+    },
+    {
+      "id": "campaign",
+      "path": "/dashboard/runs/campaign/:campaignId",
+      "cells": {
+        "loading": {
+          "state": "loading",
+          "test": "tests/e2e/accessibility/routes.spec.ts",
+          "status": "covered"
+        },
+        "empty": {
+          "state": "empty",
+          "test": "tests/e2e/accessibility/routes.spec.ts",
+          "status": "covered"
+        },
+        "error": {
+          "state": "error",
+          "test": "tests/e2e/accessibility/routes.spec.ts",
+          "status": "covered"
+        },
+        "partial": {
+          "state": "partial",
+          "test": "tests/e2e/accessibility/routes.spec.ts",
+          "status": "covered"
+        }
+      }
+    },
+    {
+      "id": "runner",
+      "path": "/dashboard/runner",
+      "cells": {
+        "loading": {
+          "state": "loading",
+          "test": "tests/e2e/accessibility/routes.spec.ts",
+          "status": "covered"
+        },
+        "empty": {
+          "state": "empty",
+          "test": "tests/e2e/accessibility/routes.spec.ts",
+          "status": "covered"
+        },
+        "error": {
+          "state": "error",
+          "test": "tests/e2e/accessibility/routes.spec.ts",
+          "status": "covered"
+        },
+        "partial": {
+          "state": "partial",
+          "test": "tests/e2e/accessibility/routes.spec.ts",
+          "status": "covered"
+        }
+      }
+    },
+    {
+      "id": "insights",
+      "path": "/dashboard/insights",
+      "cells": {
+        "loading": {
+          "state": "loading",
+          "test": "tests/e2e/accessibility/routes.spec.ts",
+          "status": "covered"
+        },
+        "empty": {
+          "state": "empty",
+          "test": "tests/e2e/accessibility/routes.spec.ts",
+          "status": "covered"
+        },
+        "error": {
+          "state": "error",
+          "test": "tests/e2e/accessibility/routes.spec.ts",
+          "status": "covered"
+        },
+        "partial": {
+          "state": "partial",
+          "test": "tests/e2e/accessibility/routes.spec.ts",
+          "status": "covered"
+        }
+      }
+    },
+    {
+      "id": "analytics",
+      "path": "/dashboard/analytics",
+      "cells": {
+        "loading": {
+          "state": "loading",
+          "test": "tests/e2e/accessibility/routes.spec.ts",
+          "status": "covered"
+        },
+        "empty": {
+          "state": "empty",
+          "test": "tests/e2e/accessibility/routes.spec.ts",
+          "status": "covered"
+        },
+        "error": {
+          "state": "error",
+          "test": "tests/e2e/accessibility/routes.spec.ts",
+          "status": "covered"
+        },
+        "partial": {
+          "state": "partial",
+          "test": "tests/e2e/accessibility/routes.spec.ts",
+          "status": "covered"
+        }
+      }
+    },
+    {
+      "id": "quarantine",
+      "path": "/dashboard/quarantine",
+      "cells": {
+        "loading": {
+          "state": "loading",
+          "test": "tests/e2e/accessibility/routes.spec.ts",
+          "status": "covered"
+        },
+        "empty": {
+          "state": "empty",
+          "test": "tests/e2e/accessibility/routes.spec.ts",
+          "status": "covered"
+        },
+        "error": {
+          "state": "error",
+          "test": "tests/e2e/accessibility/routes.spec.ts",
+          "status": "covered"
+        },
+        "partial": {
+          "state": "partial",
+          "test": "tests/e2e/accessibility/routes.spec.ts",
+          "status": "covered"
+        }
+      }
+    },
+    {
+      "id": "test-history",
+      "path": "/dashboard/test",
+      "cells": {
+        "loading": {
+          "state": "loading",
+          "test": "tests/e2e/accessibility/routes.spec.ts",
+          "status": "covered"
+        },
+        "empty": {
+          "state": "empty",
+          "test": "tests/e2e/accessibility/routes.spec.ts",
+          "status": "covered"
+        },
+        "error": {
+          "state": "error",
+          "test": "tests/e2e/accessibility/routes.spec.ts",
+          "status": "covered"
+        },
+        "partial": {
+          "state": "partial",
+          "test": "tests/e2e/accessibility/routes.spec.ts",
+          "status": "covered"
+        }
+      }
+    },
+    {
+      "id": "delivery",
+      "path": "/dashboard/delivery",
+      "cells": {
+        "loading": {
+          "state": "loading",
+          "test": "tests/e2e/accessibility/routes.spec.ts",
+          "status": "covered"
+        },
+        "empty": {
+          "state": "empty",
+          "test": "tests/e2e/accessibility/routes.spec.ts",
+          "status": "covered"
+        },
+        "error": {
+          "state": "error",
+          "test": "tests/e2e/accessibility/routes.spec.ts",
+          "status": "covered"
+        },
+        "partial": {
+          "state": "partial",
+          "test": "tests/e2e/accessibility/routes.spec.ts",
+          "status": "covered"
+        }
+      }
+    },
+    {
+      "id": "ai-code",
+      "path": "/dashboard/ai-code",
+      "cells": {
+        "loading": {
+          "state": "loading",
+          "test": "tests/e2e/accessibility/routes.spec.ts",
+          "status": "covered"
+        },
+        "empty": {
+          "state": "empty",
+          "test": "tests/e2e/accessibility/routes.spec.ts",
+          "status": "covered"
+        },
+        "error": {
+          "state": "error",
+          "test": "tests/e2e/accessibility/routes.spec.ts",
+          "status": "covered"
+        },
+        "partial": {
+          "state": "partial",
+          "test": "tests/e2e/accessibility/routes.spec.ts",
+          "status": "covered"
+        }
+      }
+    },
+    {
+      "id": "agents",
+      "path": "/dashboard/agents",
+      "cells": {
+        "loading": {
+          "state": "loading",
+          "test": "tests/e2e/accessibility/routes.spec.ts",
+          "status": "covered"
+        },
+        "empty": {
+          "state": "empty",
+          "test": "tests/e2e/accessibility/routes.spec.ts",
+          "status": "covered"
+        },
+        "error": {
+          "state": "error",
+          "test": "tests/e2e/accessibility/routes.spec.ts",
+          "status": "covered"
+        },
+        "partial": {
+          "state": "partial",
+          "test": "tests/e2e/accessibility/routes.spec.ts",
+          "status": "covered"
+        }
+      }
+    },
+    {
+      "id": "score",
+      "path": "/dashboard/score/:projectId",
+      "cells": {
+        "loading": {
+          "state": "loading",
+          "test": "tests/e2e/accessibility/routes.spec.ts",
+          "status": "covered"
+        },
+        "empty": {
+          "state": "empty",
+          "test": "tests/e2e/accessibility/routes.spec.ts",
+          "status": "covered"
+        },
+        "error": {
+          "state": "error",
+          "test": "tests/e2e/accessibility/routes.spec.ts",
+          "status": "covered"
+        },
+        "partial": {
+          "state": "partial",
+          "test": "tests/e2e/accessibility/routes.spec.ts",
+          "status": "covered"
+        }
+      }
+    },
+    {
+      "id": "gaps",
+      "path": "/dashboard/gaps/:projectId",
+      "cells": {
+        "loading": {
+          "state": "loading",
+          "test": "tests/e2e/accessibility/routes.spec.ts",
+          "status": "covered"
+        },
+        "empty": {
+          "state": "empty",
+          "test": "tests/e2e/accessibility/routes.spec.ts",
+          "status": "covered"
+        },
+        "error": {
+          "state": "error",
+          "test": "tests/e2e/accessibility/routes.spec.ts",
+          "status": "covered"
+        },
+        "partial": {
+          "state": "partial",
+          "test": "tests/e2e/accessibility/routes.spec.ts",
+          "status": "covered"
+        }
+      }
+    },
+    {
+      "id": "hollow",
+      "path": "/dashboard/hollow/:projectId",
+      "cells": {
+        "loading": {
+          "state": "loading",
+          "test": "tests/e2e/accessibility/routes.spec.ts",
+          "status": "covered"
+        },
+        "empty": {
+          "state": "empty",
+          "test": "tests/e2e/accessibility/routes.spec.ts",
+          "status": "covered"
+        },
+        "error": {
+          "state": "error",
+          "test": "tests/e2e/accessibility/routes.spec.ts",
+          "status": "covered"
+        },
+        "partial": {
+          "state": "partial",
+          "test": "tests/e2e/accessibility/routes.spec.ts",
+          "status": "covered"
+        }
+      }
+    },
+    {
+      "id": "flaky",
+      "path": "/dashboard/flaky/:projectId",
+      "cells": {
+        "loading": {
+          "state": "loading",
+          "test": "tests/e2e/accessibility/routes.spec.ts",
+          "status": "covered"
+        },
+        "empty": {
+          "state": "empty",
+          "test": "tests/e2e/accessibility/routes.spec.ts",
+          "status": "covered"
+        },
+        "error": {
+          "state": "error",
+          "test": "tests/e2e/accessibility/routes.spec.ts",
+          "status": "covered"
+        },
+        "partial": {
+          "state": "partial",
+          "test": "tests/e2e/accessibility/routes.spec.ts",
+          "status": "covered"
+        }
+      }
+    },
+    {
+      "id": "structure",
+      "path": "/dashboard/structure/:projectId",
+      "cells": {
+        "loading": {
+          "state": "loading",
+          "test": "tests/e2e/accessibility/routes.spec.ts",
+          "status": "covered"
+        },
+        "empty": {
+          "state": "empty",
+          "test": "tests/e2e/accessibility/routes.spec.ts",
+          "status": "covered"
+        },
+        "error": {
+          "state": "error",
+          "test": "tests/e2e/accessibility/routes.spec.ts",
+          "status": "covered"
+        },
+        "partial": {
+          "state": "partial",
+          "test": "tests/e2e/accessibility/routes.spec.ts",
+          "status": "covered"
+        }
+      }
+    },
+    {
+      "id": "health",
+      "path": "/dashboard/health",
+      "cells": {
+        "loading": {
+          "state": "loading",
+          "test": "tests/e2e/accessibility/routes.spec.ts",
+          "status": "covered"
+        },
+        "empty": {
+          "state": "empty",
+          "test": "tests/e2e/accessibility/routes.spec.ts",
+          "status": "covered"
+        },
+        "error": {
+          "state": "error",
+          "test": "tests/e2e/accessibility/routes.spec.ts",
+          "status": "covered"
+        },
+        "partial": {
+          "state": "partial",
+          "test": "tests/e2e/accessibility/routes.spec.ts",
+          "status": "covered"
+        }
+      }
+    },
+    {
+      "id": "supply-chain",
+      "path": "/dashboard/supply-chain",
+      "cells": {
+        "loading": {
+          "state": "loading",
+          "test": "tests/e2e/accessibility/routes.spec.ts",
+          "status": "covered"
+        },
+        "empty": {
+          "state": "empty",
+          "test": "tests/e2e/accessibility/routes.spec.ts",
+          "status": "covered"
+        },
+        "error": {
+          "state": "error",
+          "test": "tests/e2e/accessibility/routes.spec.ts",
+          "status": "covered"
+        },
+        "partial": {
+          "state": "partial",
+          "test": "tests/e2e/accessibility/routes.spec.ts",
+          "status": "covered"
+        }
+      }
+    },
+    {
+      "id": "access",
+      "path": "/dashboard/access",
+      "cells": {
+        "loading": {
+          "state": "loading",
+          "test": "tests/e2e/accessibility/routes.spec.ts",
+          "status": "covered"
+        },
+        "empty": {
+          "state": "empty",
+          "test": "tests/e2e/accessibility/routes.spec.ts",
+          "status": "covered"
+        },
+        "error": {
+          "state": "error",
+          "test": "tests/e2e/accessibility/routes.spec.ts",
+          "status": "covered"
+        },
+        "partial": {
+          "state": "partial",
+          "test": "tests/e2e/accessibility/routes.spec.ts",
+          "status": "covered"
+        }
+      }
+    },
+    {
+      "id": "members",
+      "path": "/dashboard/members",
+      "cells": {
+        "loading": {
+          "state": "loading",
+          "test": "tests/e2e/accessibility/routes.spec.ts",
+          "status": "covered"
+        },
+        "empty": {
+          "state": "empty",
+          "test": "tests/e2e/accessibility/routes.spec.ts",
+          "status": "covered"
+        },
+        "error": {
+          "state": "error",
+          "test": "tests/e2e/accessibility/routes.spec.ts",
+          "status": "covered"
+        },
+        "partial": {
+          "state": "partial",
+          "test": "tests/e2e/accessibility/routes.spec.ts",
+          "status": "covered"
+        }
+      }
+    },
+    {
+      "id": "audit",
+      "path": "/dashboard/audit",
+      "cells": {
+        "loading": {
+          "state": "loading",
+          "test": "tests/e2e/accessibility/routes.spec.ts",
+          "status": "covered"
+        },
+        "empty": {
+          "state": "empty",
+          "test": "tests/e2e/accessibility/routes.spec.ts",
+          "status": "covered"
+        },
+        "error": {
+          "state": "error",
+          "test": "tests/e2e/accessibility/routes.spec.ts",
+          "status": "covered"
+        },
+        "partial": {
+          "state": "partial",
+          "test": "tests/e2e/accessibility/routes.spec.ts",
+          "status": "covered"
+        }
+      }
+    },
+    {
+      "id": "deployment",
+      "path": "/dashboard/deployment",
+      "cells": {
+        "loading": {
+          "state": "loading",
+          "test": "tests/e2e/accessibility/routes.spec.ts",
+          "status": "covered"
+        },
+        "empty": {
+          "state": "empty",
+          "test": "tests/e2e/accessibility/routes.spec.ts",
+          "status": "covered"
+        },
+        "error": {
+          "state": "error",
+          "test": "tests/e2e/accessibility/routes.spec.ts",
+          "status": "covered"
+        },
+        "partial": {
+          "state": "partial",
+          "test": "tests/e2e/accessibility/routes.spec.ts",
+          "status": "covered"
+        }
+      }
+    },
+    {
+      "id": "reports",
+      "path": "/dashboard/reports",
+      "cells": {
+        "loading": {
+          "state": "loading",
+          "test": "tests/e2e/accessibility/routes.spec.ts",
+          "status": "covered"
+        },
+        "empty": {
+          "state": "empty",
+          "test": "tests/e2e/accessibility/routes.spec.ts",
+          "status": "covered"
+        },
+        "error": {
+          "state": "error",
+          "test": "tests/e2e/accessibility/routes.spec.ts",
+          "status": "covered"
+        },
+        "partial": {
+          "state": "partial",
+          "test": "tests/e2e/accessibility/routes.spec.ts",
+          "status": "covered"
+        }
+      }
+    },
+    {
+      "id": "prs",
+      "path": "/dashboard/prs",
+      "cells": {
+        "loading": {
+          "state": "loading",
+          "test": "tests/e2e/accessibility/routes.spec.ts",
+          "status": "covered"
+        },
+        "empty": {
+          "state": "empty",
+          "test": "tests/e2e/accessibility/routes.spec.ts",
+          "status": "covered"
+        },
+        "error": {
+          "state": "error",
+          "test": "tests/e2e/accessibility/routes.spec.ts",
+          "status": "covered"
+        },
+        "partial": {
+          "state": "partial",
+          "test": "tests/e2e/accessibility/routes.spec.ts",
+          "status": "covered"
+        }
+      }
+    },
+    {
+      "id": "pr-risk",
+      "path": "/dashboard/prs/:projectId/:number",
+      "cells": {
+        "loading": {
+          "state": "loading",
+          "test": "tests/e2e/accessibility/routes.spec.ts",
+          "status": "covered"
+        },
+        "empty": {
+          "state": "empty",
+          "test": "tests/e2e/accessibility/routes.spec.ts",
+          "status": "covered"
+        },
+        "error": {
+          "state": "error",
+          "test": "tests/e2e/accessibility/routes.spec.ts",
+          "status": "covered"
+        },
+        "partial": {
+          "state": "partial",
+          "test": "tests/e2e/accessibility/routes.spec.ts",
+          "status": "covered"
+        }
+      }
+    },
+    {
+      "id": "issues",
+      "path": "/dashboard/issues",
+      "cells": {
+        "loading": {
+          "state": "loading",
+          "test": "tests/e2e/accessibility/routes.spec.ts",
+          "status": "covered"
+        },
+        "empty": {
+          "state": "empty",
+          "test": "tests/e2e/accessibility/routes.spec.ts",
+          "status": "covered"
+        },
+        "error": {
+          "state": "error",
+          "test": "tests/e2e/accessibility/routes.spec.ts",
+          "status": "covered"
+        },
+        "partial": {
+          "state": "partial",
+          "test": "tests/e2e/accessibility/routes.spec.ts",
+          "status": "covered"
+        }
+      }
+    },
+    {
+      "id": "repos",
+      "path": "/dashboard/repos",
+      "cells": {
+        "loading": {
+          "state": "loading",
+          "test": "tests/e2e/accessibility/routes.spec.ts",
+          "status": "covered"
+        },
+        "empty": {
+          "state": "empty",
+          "test": "tests/e2e/accessibility/routes.spec.ts",
+          "status": "covered"
+        },
+        "error": {
+          "state": "error",
+          "test": "tests/e2e/accessibility/routes.spec.ts",
+          "status": "covered"
+        },
+        "partial": {
+          "state": "partial",
+          "test": "tests/e2e/accessibility/routes.spec.ts",
+          "status": "covered"
+        }
+      }
+    },
+    {
+      "id": "repo-detail",
+      "path": "/dashboard/repos/:projectId",
+      "cells": {
+        "loading": {
+          "state": "loading",
+          "test": "tests/e2e/accessibility/routes.spec.ts",
+          "status": "covered"
+        },
+        "empty": {
+          "state": "empty",
+          "test": "tests/e2e/accessibility/routes.spec.ts",
+          "status": "covered"
+        },
+        "error": {
+          "state": "error",
+          "test": "tests/e2e/accessibility/routes.spec.ts",
+          "status": "covered"
+        },
+        "partial": {
+          "state": "partial",
+          "test": "tests/e2e/accessibility/routes.spec.ts",
+          "status": "covered"
+        }
+      }
+    },
+    {
+      "id": "pair",
+      "path": "/dashboard/pair",
+      "cells": {
+        "loading": {
+          "state": "loading",
+          "test": "tests/e2e/accessibility/routes.spec.ts",
+          "status": "covered"
+        },
+        "empty": {
+          "state": "empty",
+          "test": "tests/e2e/accessibility/routes.spec.ts",
+          "status": "covered"
+        },
+        "error": {
+          "state": "error",
+          "test": "tests/e2e/accessibility/routes.spec.ts",
+          "status": "covered"
+        },
+        "partial": {
+          "state": "partial",
+          "test": "tests/e2e/accessibility/routes.spec.ts",
+          "status": "covered"
+        }
+      }
+    },
+    {
+      "id": "settings-appearance",
+      "path": "/dashboard/settings",
+      "cells": {
+        "loading": {
+          "state": "loading",
+          "test": "tests/e2e/accessibility/routes.spec.ts",
+          "status": "covered"
+        },
+        "empty": {
+          "state": "empty",
+          "test": "tests/e2e/accessibility/routes.spec.ts",
+          "status": "covered"
+        },
+        "error": {
+          "state": "error",
+          "test": "tests/e2e/accessibility/routes.spec.ts",
+          "status": "covered"
+        },
+        "partial": {
+          "state": "partial",
+          "test": "tests/e2e/accessibility/routes.spec.ts",
+          "status": "covered"
+        }
+      }
+    },
+    {
+      "id": "settings-projects",
+      "path": "/dashboard/settings/projects",
+      "cells": {
+        "loading": {
+          "state": "loading",
+          "test": "tests/e2e/accessibility/routes.spec.ts",
+          "status": "covered"
+        },
+        "empty": {
+          "state": "empty",
+          "test": "tests/e2e/accessibility/routes.spec.ts",
+          "status": "covered"
+        },
+        "error": {
+          "state": "error",
+          "test": "tests/e2e/accessibility/routes.spec.ts",
+          "status": "covered"
+        },
+        "partial": {
+          "state": "partial",
+          "test": "tests/e2e/accessibility/routes.spec.ts",
+          "status": "covered"
+        }
+      }
+    },
+    {
+      "id": "settings-reports",
+      "path": "/dashboard/settings/reports",
+      "cells": {
+        "loading": {
+          "state": "loading",
+          "test": "tests/e2e/accessibility/routes.spec.ts",
+          "status": "covered"
+        },
+        "empty": {
+          "state": "empty",
+          "test": "tests/e2e/accessibility/routes.spec.ts",
+          "status": "covered"
+        },
+        "error": {
+          "state": "error",
+          "test": "tests/e2e/accessibility/routes.spec.ts",
+          "status": "covered"
+        },
+        "partial": {
+          "state": "partial",
+          "test": "tests/e2e/accessibility/routes.spec.ts",
+          "status": "covered"
+        }
+      }
+    },
+    {
+      "id": "settings-quality-gates",
+      "path": "/dashboard/settings/quality-gates",
+      "cells": {
+        "loading": {
+          "state": "loading",
+          "test": "tests/e2e/accessibility/routes.spec.ts",
+          "status": "covered"
+        },
+        "empty": {
+          "state": "empty",
+          "test": "tests/e2e/accessibility/routes.spec.ts",
+          "status": "covered"
+        },
+        "error": {
+          "state": "error",
+          "test": "tests/e2e/accessibility/routes.spec.ts",
+          "status": "covered"
+        },
+        "partial": {
+          "state": "partial",
+          "test": "tests/e2e/accessibility/routes.spec.ts",
+          "status": "covered"
+        }
+      }
+    },
+    {
+      "id": "settings-members",
+      "path": "/dashboard/settings/members",
+      "cells": {
+        "loading": {
+          "state": "loading",
+          "test": "tests/e2e/accessibility/routes.spec.ts",
+          "status": "covered"
+        },
+        "empty": {
+          "state": "empty",
+          "test": "tests/e2e/accessibility/routes.spec.ts",
+          "status": "covered"
+        },
+        "error": {
+          "state": "error",
+          "test": "tests/e2e/accessibility/routes.spec.ts",
+          "status": "covered"
+        },
+        "partial": {
+          "state": "partial",
+          "test": "tests/e2e/accessibility/routes.spec.ts",
+          "status": "covered"
+        }
+      }
+    },
+    {
+      "id": "settings-ai",
+      "path": "/dashboard/settings/ai",
+      "cells": {
+        "loading": {
+          "state": "loading",
+          "test": "tests/e2e/accessibility/routes.spec.ts",
+          "status": "covered"
+        },
+        "empty": {
+          "state": "empty",
+          "test": "tests/e2e/accessibility/routes.spec.ts",
+          "status": "covered"
+        },
+        "error": {
+          "state": "error",
+          "test": "tests/e2e/accessibility/routes.spec.ts",
+          "status": "covered"
+        },
+        "partial": {
+          "state": "partial",
+          "test": "tests/e2e/accessibility/routes.spec.ts",
+          "status": "covered"
+        }
+      }
+    },
+    {
+      "id": "settings-integrations",
+      "path": "/dashboard/settings/integrations",
+      "cells": {
+        "loading": {
+          "state": "loading",
+          "test": "tests/e2e/accessibility/routes.spec.ts",
+          "status": "covered"
+        },
+        "empty": {
+          "state": "empty",
+          "test": "tests/e2e/accessibility/routes.spec.ts",
+          "status": "covered"
+        },
+        "error": {
+          "state": "error",
+          "test": "tests/e2e/accessibility/routes.spec.ts",
+          "status": "covered"
+        },
+        "partial": {
+          "state": "partial",
+          "test": "tests/e2e/accessibility/routes.spec.ts",
+          "status": "covered"
+        }
+      }
+    },
+    {
+      "id": "settings-identity",
+      "path": "/dashboard/settings/identity",
+      "cells": {
+        "loading": {
+          "state": "loading",
+          "test": "tests/e2e/accessibility/routes.spec.ts",
+          "status": "covered"
+        },
+        "empty": {
+          "state": "empty",
+          "test": "tests/e2e/accessibility/routes.spec.ts",
+          "status": "covered"
+        },
+        "error": {
+          "state": "error",
+          "test": "tests/e2e/accessibility/routes.spec.ts",
+          "status": "covered"
+        },
+        "partial": {
+          "state": "partial",
+          "test": "tests/e2e/accessibility/routes.spec.ts",
+          "status": "covered"
+        }
+      }
+    },
+    {
+      "id": "settings-sessions",
+      "path": "/dashboard/settings/sessions",
+      "cells": {
+        "loading": {
+          "state": "loading",
+          "test": "tests/e2e/accessibility/routes.spec.ts",
+          "status": "covered"
+        },
+        "empty": {
+          "state": "empty",
+          "test": "tests/e2e/accessibility/routes.spec.ts",
+          "status": "covered"
+        },
+        "error": {
+          "state": "error",
+          "test": "tests/e2e/accessibility/routes.spec.ts",
+          "status": "covered"
+        },
+        "partial": {
+          "state": "partial",
+          "test": "tests/e2e/accessibility/routes.spec.ts",
+          "status": "covered"
+        }
+      }
+    },
+    {
+      "id": "settings-access",
+      "path": "/dashboard/settings/access",
+      "cells": {
+        "loading": {
+          "state": "loading",
+          "test": "tests/e2e/accessibility/routes.spec.ts",
+          "status": "covered"
+        },
+        "empty": {
+          "state": "empty",
+          "test": "tests/e2e/accessibility/routes.spec.ts",
+          "status": "covered"
+        },
+        "error": {
+          "state": "error",
+          "test": "tests/e2e/accessibility/routes.spec.ts",
+          "status": "covered"
+        },
+        "partial": {
+          "state": "partial",
+          "test": "tests/e2e/accessibility/routes.spec.ts",
+          "status": "covered"
+        }
+      }
+    },
+    {
+      "id": "settings-audit",
+      "path": "/dashboard/settings/audit",
+      "cells": {
+        "loading": {
+          "state": "loading",
+          "test": "tests/e2e/accessibility/routes.spec.ts",
+          "status": "covered"
+        },
+        "empty": {
+          "state": "empty",
+          "test": "tests/e2e/accessibility/routes.spec.ts",
+          "status": "covered"
+        },
+        "error": {
+          "state": "error",
+          "test": "tests/e2e/accessibility/routes.spec.ts",
+          "status": "covered"
+        },
+        "partial": {
+          "state": "partial",
+          "test": "tests/e2e/accessibility/routes.spec.ts",
+          "status": "covered"
+        }
+      }
+    },
+    {
+      "id": "settings-deployment",
+      "path": "/dashboard/settings/deployment",
+      "cells": {
+        "loading": {
+          "state": "loading",
+          "test": "tests/e2e/accessibility/routes.spec.ts",
+          "status": "covered"
+        },
+        "empty": {
+          "state": "empty",
+          "test": "tests/e2e/accessibility/routes.spec.ts",
+          "status": "covered"
+        },
+        "error": {
+          "state": "error",
+          "test": "tests/e2e/accessibility/routes.spec.ts",
+          "status": "covered"
+        },
+        "partial": {
+          "state": "partial",
+          "test": "tests/e2e/accessibility/routes.spec.ts",
+          "status": "covered"
+        }
+      }
+    },
+    {
+      "id": "map",
+      "path": "/dashboard/map",
+      "cells": {
+        "loading": {
+          "state": "loading",
+          "test": "tests/e2e/accessibility/routes.spec.ts",
+          "status": "covered"
+        },
+        "empty": {
+          "state": "empty",
+          "test": "tests/e2e/accessibility/routes.spec.ts",
+          "status": "covered"
+        },
+        "error": {
+          "state": "error",
+          "test": "tests/e2e/accessibility/routes.spec.ts",
+          "status": "covered"
+        },
+        "partial": {
+          "state": "partial",
+          "test": "tests/e2e/accessibility/routes.spec.ts",
+          "status": "covered"
+        }
+      }
+    },
+    {
+      "id": "toolbox",
+      "path": "/dashboard/toolbox",
+      "cells": {
+        "loading": {
+          "state": "loading",
+          "test": "tests/e2e/accessibility/routes.spec.ts",
+          "status": "covered"
+        },
+        "empty": {
+          "state": "empty",
+          "test": "tests/e2e/accessibility/routes.spec.ts",
+          "status": "covered"
+        },
+        "error": {
+          "state": "error",
+          "test": "tests/e2e/accessibility/routes.spec.ts",
+          "status": "covered"
+        },
+        "partial": {
+          "state": "partial",
+          "test": "tests/e2e/accessibility/routes.spec.ts",
+          "status": "covered"
+        }
+      }
+    }
+  ]
+}

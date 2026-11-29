@@ -12,14 +12,10 @@ afterEach(async () => {
   await Promise.all(closers.splice(0).map((close) => close()));
 });
 
-async function setup(ai = false) {
+async function setup() {
   const { db, close } = await migratedDatabase();
   closers.push(close);
-  const options: OnboardingOptions = {
-    db: db as never,
-    workspaceId: 'ws-1',
-    aiConfigured: async () => ai,
-  };
+  const options: OnboardingOptions = { db: db as never, workspaceId: 'ws-1' };
   return { db, options, other: { ...options, workspaceId: 'ws-2' } };
 }
 
@@ -31,49 +27,41 @@ async function addProject(db: MigratedDb, workspaceId: string): Promise<string> 
   return (row as { id: string }).id;
 }
 
+async function addRunner(db: MigratedDb, workspaceId: string): Promise<void> {
+  await db.insert(schema.runners).values({
+    workspaceId,
+    name: `local-${workspaceId}`,
+    version: '7.0.0',
+    os: 'linux',
+    arch: 'x64',
+    tokenHash: `hash-${workspaceId}`,
+    tokenExpiresAt: new Date(Date.now() + 86_400_000),
+  } as never);
+}
+
 const stateOf = (onboarding: Awaited<ReturnType<typeof readOnboarding>>, id: string) =>
   onboarding.steps.find((step) => step.id === id)?.state;
 
 describe('onboarding', () => {
-  it('reports 1 of 6 on a fresh install, and 2 of 6 once a repository is connected', async () => {
-    const { db, options } = await setup();
+  it('is four steps with nothing to do on a fresh install', async () => {
+    const { options } = await setup();
     const fresh = await readOnboarding(options);
-    expect(fresh).toMatchObject({ done: 1, total: 6, dismissed: false });
-    expect(fresh.steps.map((step) => step.id)).toEqual([
-      'workspace',
-      'repository',
-      'ai',
-      'notifications',
-      'teammates',
-      'first-run',
-    ]);
-    await addProject(db, 'ws-1');
-    expect((await readOnboarding(options)).done).toBe(2);
+    expect(fresh).toMatchObject({ done: 0, total: 4, dismissed: false });
+    expect(fresh.steps.map((step) => step.id)).toEqual(['repository', 'runner', 'project', 'done']);
   });
 
-  it('derives each step from real data: AI, a channel, a teammate, a run', async () => {
-    const { db, options } = await setup(true);
+  it('derives the four steps from a project, a runner and a run', async () => {
+    const { db, options } = await setup();
     const projectId = await addProject(db, 'ws-1');
-    await db
-      .insert(schema.notificationChannels)
-      .values({ workspaceId: 'ws-1', kind: 'inbox', name: 'Inbox' });
-    const [user] = await db
-      .insert(schema.users)
-      .values({
-        email: 'ann@acme.test',
-        displayName: 'Ann',
-        createdAt: new Date(),
-        updatedAt: new Date(),
-      } as never)
-      .returning({ id: schema.users.id });
-    await db
-      .insert(schema.workspaceMembers)
-      .values({ workspaceId: 'ws-1', userId: (user as { id: string }).id, role: 'viewer' });
+    expect(stateOf(await readOnboarding(options), 'repository')).toBe('done');
+    expect(stateOf(await readOnboarding(options), 'runner')).toBe('todo');
+    await addRunner(db, 'ws-1');
+    expect(stateOf(await readOnboarding(options), 'runner')).toBe('done');
     await db
       .insert(schema.runs)
       .values({ workspaceId: 'ws-1', projectId, startedAt: new Date(), status: 'passed' } as never);
     const onboarding = await readOnboarding(options);
-    expect(onboarding.done).toBe(6);
+    expect(onboarding.done).toBe(4);
     expect(onboarding.steps.every((step) => step.state === 'done')).toBe(true);
   });
 
@@ -84,32 +72,33 @@ describe('onboarding', () => {
       who: 'operator',
       href: expect.stringContaining('/settings/projects'),
     });
-    expect(steps.find((step) => step.id === 'ai')).toMatchObject({
-      who: 'admin',
-      href: expect.stringContaining('/settings/ai'),
+    expect(steps.find((step) => step.id === 'runner')).toMatchObject({
+      who: 'operator',
+      href: expect.stringContaining('/runner'),
     });
+    expect(steps.find((step) => step.id === 'done')).toMatchObject({ who: 'viewer' });
   });
 
   it('remembers a skipped step and the dismissed checklist, per workspace', async () => {
     const { options, other } = await setup();
-    await dismissOnboardingStep(options, 'ai', 'alice');
-    expect(stateOf(await readOnboarding(options), 'ai')).toBe('skipped');
+    await dismissOnboardingStep(options, 'runner', 'alice');
+    expect(stateOf(await readOnboarding(options), 'runner')).toBe('skipped');
     await dismissOnboardingStep(options, 'checklist', 'alice');
     expect((await readOnboarding(options)).dismissed).toBe(true);
-    // Twice is the same as once.
-    await dismissOnboardingStep(options, 'ai', 'alice');
-    expect(stateOf(await readOnboarding(other), 'ai')).toBe('todo');
+    await dismissOnboardingStep(options, 'runner', 'alice');
+    expect(stateOf(await readOnboarding(other), 'runner')).toBe('todo');
     expect((await readOnboarding(other)).dismissed).toBe(false);
   });
 
-  it('does not count another workspace project, channel or run', async () => {
+  it('does not count another workspace’s project, runner or run', async () => {
     const { db, options, other } = await setup();
-    await addProject(db, 'ws-2');
+    const projectId = await addProject(db, 'ws-2');
+    await addRunner(db, 'ws-2');
     await db
-      .insert(schema.notificationChannels)
-      .values({ workspaceId: 'ws-2', kind: 'inbox', name: 'Inbox' });
-    expect((await readOnboarding(options)).done).toBe(1);
-    expect((await readOnboarding(other)).done).toBe(3);
+      .insert(schema.runs)
+      .values({ workspaceId: 'ws-2', projectId, startedAt: new Date(), status: 'passed' } as never);
+    expect((await readOnboarding(options)).done).toBe(0);
+    expect((await readOnboarding(other)).done).toBe(4);
   });
 
   it('lets a done step stay done even after it was skipped', async () => {

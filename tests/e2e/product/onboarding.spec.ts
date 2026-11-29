@@ -75,7 +75,7 @@ test.describe('onboarding', () => {
     await expectAccessible(page, 'settings with the checklist');
   });
 
-  test('every new Settings tab renders accessibly, and a field the environment sets is locked', async ({
+  test('every Settings tab renders accessibly and saves operational settings', async ({
     page,
     context,
     request,
@@ -119,19 +119,18 @@ test.describe('onboarding', () => {
     expect(await put.json()).toMatchObject({ source: 'ui', value });
     await request.delete(`${API_BASE}/api/v1/settings/${key}`, { headers });
 
-    // Whatever the environment pins is refused, naming its variable, and drawn locked.
-    const pinned = settings.settings.find(
-      (setting) => setting.source === 'environment' && setting.key.startsWith('ai.'),
-    );
-    if (pinned !== undefined) {
-      const refused = await request.put(`${API_BASE}/api/v1/settings/${pinned.key}`, {
-        headers,
-        data: { value: 'https://elsewhere.test' },
-      });
-      expect(refused.status()).toBe(409);
-      expect(await refused.json()).toMatchObject({ error: { code: 'ENV_LOCKED' } });
-      await page.goto(`${WEB_BASE}/dashboard/settings/ai`);
-      await expect(page.getByTestId(`locked-${pinned.key}`)).toContainText('Set by environment');
-    }
+    await page.goto(`${WEB_BASE}/dashboard/settings/sessions`);
+    const ttl = page.getByLabel('Sign-in lasts (hours)');
+    await expect(ttl).toBeEnabled();
+    const previous = await ttl.inputValue();
+    const changed = previous === '12' ? '24' : '12';
+    await ttl.fill(changed);
+    await page.getByRole('button', { name: 'Save change' }).click();
+    await expect(page.getByText('Setting saved', { exact: true })).toBeVisible();
+    await page.reload();
+    await expect(ttl).toHaveValue(changed);
+    await ttl.fill(previous);
+    await page.getByRole('button', { name: 'Save change' }).click();
+    await expect(page.getByText('Setting saved', { exact: true })).toBeVisible();
   });
 });

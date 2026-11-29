@@ -32,7 +32,7 @@ say() { printf '%s\n' "$*"; }
 fail() { printf 'lupin: %s\n' "$*" >&2; exit 1; }
 
 usage() {
-  say "Usage: ./start.sh [--profile solo|startup|team|enterprise] [--remote cloudflare] | stop|status|logs|update [--version X]|uninstall [--purge]|lan-cert|backup [--keep N]|restore FOLDER|doctor"
+  say "Usage: ./start.sh [--profile solo|startup|team|enterprise] [--remote cloudflare] [--with-runner [--repo PATH]] | stop|status|logs|update [--version X]|uninstall [--purge]|lan-cert|backup [--keep N]|restore FOLDER|doctor"
 }
 
 # Docker, running, with Compose v2 — each missing piece named, with what to do about it.
@@ -79,6 +79,37 @@ ensure_env() {
     say "OBJECT_STORE_SECRET_ACCESS_KEY=$(secret)"
   } > .env
   say "Created .env with new random secrets."
+}
+
+# Replace one key in .env, or append it. Rewritten rather than edited in place because
+# `sed -i` differs between macOS and GNU, and .env is the install's only copy of its secrets.
+set_env() {
+  key="$1"
+  value="$2"
+  [ -f .env ] || : > .env
+  awk -v k="$key" -v v="$value" '
+    BEGIN { done = 0 }
+    $0 ~ "^" k "=" { print k "=" v; done = 1; next }
+    { print }
+    END { if (!done) print k "=" v }
+  ' .env > .env.next && mv .env.next .env
+}
+
+# The local runner: a folder on this machine, mounted at /repos in the runner container,
+# and the map from the path the API stores to the path the runner sees.
+set_local_runner() {
+  repo="${1:-$PWD}"
+  [ -d "$repo" ] || fail "The --repo folder does not exist: $repo"
+  repo="$(cd "$repo" && pwd)"
+  base="$(basename "$repo")"
+  # A path with a quote is not a path this map can carry, and would be a broken JSON file.
+  case "$repo" in
+    *\"*|*\\*) fail "The --repo path contains a quote or a trailing backslash, which RUNNER_REPO_MAP cannot carry. Move the repository to a plain path and try again." ;;
+  esac
+  set_env LUPIN_REPO_PATH "$repo"
+  set_env RUNNER_REPO_ROOT "/repos"
+  set_env RUNNER_REPO_MAP "{\"$repo\":\"/repos/$base\"}"
+  say "Local runner: $repo is mounted at /repos/$base for the runner."
 }
 
 # A value from the environment first, then .env, then the default.
@@ -251,9 +282,16 @@ start() {
       --profile=*) set_profile "${1#--profile=}"; shift ;;
       --remote) remote_wanted="${2:-}"; shift 2 || shift ;;
       --remote=*) remote_wanted="${1#--remote=}"; shift ;;
+      --with-runner) with_runner=1; shift ;;
+      --repo) set_local_runner "${2:-}"; shift 2 || shift ;;
+      --repo=*) set_local_runner "${1#--repo=}"; shift ;;
       *) usage; exit 2 ;;
     esac
   done
+  # `--with-runner` with no folder is this folder: `cd` into the repository and run it.
+  if [ "${with_runner:-0}" = 1 ] && [ -z "$(setting LUPIN_REPO_PATH '')" ]; then
+    set_local_runner "$PWD"
+  fi
   # After the profile, so `--profile solo --remote cloudflare` is refused by name below.
   if [ -n "${remote_wanted:-}" ]; then
     [ "$(profile)" = solo ] && fail "LUPIN_PROFILE=solo keeps Lupin on this machine, and --remote cloudflare publishes it through a tunnel. Use --profile startup (or larger)."
@@ -281,6 +319,10 @@ start() {
   fi
   say "Sign in with this key: $(setting LUPIN_INSTALLATION_KEY '')"
   say "(it is also in .env as LUPIN_INSTALLATION_KEY)"
+  if [ -n "$(setting LUPIN_REPO_PATH '')" ]; then
+    say "Local runner: $(setting LUPIN_REPO_PATH '') is mounted at /repos for the runner."
+    say "Register that same folder in Setup; the runner maps its path for you."
+  fi
   next_step "$chosen"
   open_browser "$base"
 }
@@ -573,6 +615,14 @@ doctor() {
   else
     bad "Lupin is not answering on port $port" "Run ./start.sh, or ./start.sh logs to see why it stopped."
   fi
+  repo="$(setting LUPIN_REPO_PATH '')"
+  if [ -n "$repo" ]; then
+    if [ -d "$repo" ]; then
+      ok "Local runner folder: $repo"
+    else
+      bad "The local runner folder is gone ($repo)" "Move it back, or run ./start.sh --with-runner --repo the-new-path."
+    fi
+  fi
   newest="$(find backups -mindepth 1 -maxdepth 1 -type d -name 'lupin-[0-9]*T[0-9]*Z' 2>/dev/null | sort | tail -n 1)"
   if [ -z "$newest" ]; then
     bad "No backup yet" "Run ./start.sh backup, and schedule it (see Run it for an organisation)."
@@ -603,7 +653,7 @@ command="${1:-start}"
 [ $# -gt 0 ] && shift
 case "$command" in
   start) start "$@" ;;
-  --profile|--profile=*|--remote|--remote=*) start "$command" "$@" ;;
+  --profile|--profile=*|--remote|--remote=*|--with-runner|--repo|--repo=*) start "$command" "$@" ;;
   stop) require_docker; compose_all stop ;;
   status) require_docker; compose ps ;;
   logs) require_docker; compose logs --tail 200 -f ;;

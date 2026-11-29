@@ -70,6 +70,8 @@ export interface RunnerServiceOptions {
   pollIntervalMs: number;
   heartbeatIntervalMs: number;
   redactions?: readonly string[];
+  /** Registered repository paths translated to paths on this runner (`RUNNER_REPO_MAP`). */
+  repoMap?: Readonly<Record<string, string>>;
   protocol: RunnerProtocol;
   executor: ExecutionProvider;
   spool: SpoolQueue;
@@ -436,7 +438,10 @@ export class RunnerService {
       // `CONFIG_FAILED` run, not a `spawn` of something nobody wrote.
       const cloned = await this.cloneFor(claim, specification, state);
       checkoutPath = cloned?.path;
-      const command = inClone(readGenericCommand(specification), cloned);
+      const command = inClone(
+        readGenericCommand(specification, this.options.repoMap ?? {}),
+        cloned,
+      );
       const project =
         command === undefined ? stringValue(specification['playwrightProject']) : undefined;
       const targetUrl =

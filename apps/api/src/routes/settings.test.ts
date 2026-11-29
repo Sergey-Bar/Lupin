@@ -49,6 +49,20 @@ const WORKSPACE_ADMIN: Caller = { actor: 'token:a', role: 'admin', uploaderFor: 
 const OPERATOR: Caller = { actor: 'token:o', role: 'operator', uploaderFor: null };
 
 describe('settings routes', () => {
+  it('allows folder browsing only for an installation administrator', async () => {
+    for (const caller of [WORKSPACE_ADMIN, OPERATOR]) {
+      const { call } = await setup(caller);
+      expect((await call('GET', '/api/v1/settings/folders')).status).toBe(403);
+    }
+    const { call } = await setup(INSTALL_ADMIN);
+    const response = await call('GET', '/api/v1/settings/folders');
+    expect(response.status).toBe(200);
+    expect(await response.json()).toMatchObject({
+      path: expect.any(String),
+      folders: expect.any(Array),
+    });
+  });
+
   it('lists every setting with its source, and masks secrets', async () => {
     const { call, settings } = await setup(INSTALL_ADMIN);
     await settings.put('ai.apiKey', KEY, 'session');
@@ -71,16 +85,11 @@ describe('settings routes', () => {
     expect(await put.json()).toMatchObject({ source: 'ui', value: 'http://ollama:11434' });
   });
 
-  it('answers 409 ENV_LOCKED with the variable and a fix', async () => {
-    const { call } = await setup(INSTALL_ADMIN, { OLLAMA_BASE_URL: 'http://o:1' });
-    const put = await call('PUT', '/api/v1/settings/ai.ollamaBaseUrl', { value: 'http://x:1' });
-    expect(put.status).toBe(409);
-    expect(await put.json()).toMatchObject({
-      error: {
-        code: 'ENV_LOCKED',
-        details: { envVar: 'OLLAMA_BASE_URL', fix: expect.any(String) },
-      },
-    });
+  it('lets an installation admin override an installation default in the app', async () => {
+    const { call } = await setup(INSTALL_ADMIN, { SESSION_TTL_HOURS: '48' });
+    const put = await call('PUT', '/api/v1/settings/sessions.ttlHours', { value: 12 });
+    expect(put.status).toBe(200);
+    expect(await put.json()).toMatchObject({ source: 'ui', value: 12 });
   });
 
   it('answers 400 for an invalid value and 404 for an unknown key', async () => {

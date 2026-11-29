@@ -208,6 +208,7 @@ describe('migration graph', () => {
       '0064_trend_rollups',
       '0065_run_retention',
       '0066_drop_dormant_tables',
+      '0067_run_campaigns',
     ]);
   });
 

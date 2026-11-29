@@ -8,9 +8,9 @@
     "`composition: database` rows are mounted only when `DATABASE_URL` is set, so the in-memory composition cannot send them a request; the class is still read from their guards."
   ],
   "summary": {
-    "admin": 44,
-    "viewer": 102,
-    "operator": 33,
+    "admin": 45,
+    "viewer": 112,
+    "operator": 34,
     "open": 16,
     "runner-credential": 7,
     "reporter-secret": 14,
@@ -156,6 +156,13 @@
       "path": "/api/v1/auth/whoami",
       "access": "open",
       "evidenceTest": "apps/api/src/services/access-service.test.ts",
+      "composition": "database"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/campaigns/:campaignId",
+      "access": "viewer",
+      "evidenceTest": "apps/api/src/routes/campaigns.test.ts",
       "composition": "database"
     },
     {
@@ -671,6 +678,34 @@
     },
     {
       "method": "GET",
+      "path": "/api/v1/projects/:id/campaigns",
+      "access": "viewer",
+      "evidenceTest": "apps/api/src/routes/campaigns.test.ts",
+      "composition": "database"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/projects/:id/campaigns",
+      "access": "operator",
+      "evidenceTest": "apps/api/src/routes/campaigns.test.ts",
+      "composition": "database"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/projects/:id/campaigns/:campaignId",
+      "access": "viewer",
+      "evidenceTest": "apps/api/src/routes/campaigns.test.ts",
+      "composition": "database"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/projects/:id/campaigns/plan",
+      "access": "viewer",
+      "evidenceTest": "apps/api/src/routes/campaigns.test.ts",
+      "composition": "database"
+    },
+    {
+      "method": "GET",
       "path": "/api/v1/projects/:id/cluster-issues",
       "access": "viewer",
       "evidenceTest": "apps/api/src/services/issue-tracker-service.test.ts",
@@ -1090,6 +1125,27 @@
       "composition": "database"
     },
     {
+      "method": "GET",
+      "path": "/api/v1/projects/:id/report.csv",
+      "access": "viewer",
+      "evidenceTest": "apps/api/src/routes/report.test.ts",
+      "composition": "database"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/projects/:id/report.html",
+      "access": "viewer",
+      "evidenceTest": "apps/api/src/routes/report.test.ts",
+      "composition": "database"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/projects/:id/report.json",
+      "access": "viewer",
+      "evidenceTest": "apps/api/src/routes/report.test.ts",
+      "composition": "database"
+    },
+    {
       "method": "POST",
       "path": "/api/v1/projects/:id/run.start",
       "access": "operator",
@@ -1151,6 +1207,27 @@
       "access": "admin",
       "evidenceTest": "apps/api/src/routes/execution.test.ts",
       "composition": "always"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/quality-report.csv",
+      "access": "viewer",
+      "evidenceTest": "apps/api/src/routes/report.test.ts",
+      "composition": "database"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/quality-report.html",
+      "access": "viewer",
+      "evidenceTest": "apps/api/src/routes/report.test.ts",
+      "composition": "database"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/quality-report.json",
+      "access": "viewer",
+      "evidenceTest": "apps/api/src/routes/report.test.ts",
+      "composition": "database"
     },
     {
       "method": "GET",
@@ -1408,19 +1485,26 @@
       "method": "DELETE",
       "path": "/api/v1/settings/:key",
       "access": "admin",
-      "evidenceTest": "apps/api/src/routes/identity-settings.test.ts",
+      "evidenceTest": "apps/api/src/routes/settings.test.ts",
       "composition": "always"
     },
     {
       "method": "PUT",
       "path": "/api/v1/settings/:key",
       "access": "admin",
-      "evidenceTest": "apps/api/src/routes/identity-settings.test.ts",
+      "evidenceTest": "apps/api/src/routes/settings.test.ts",
       "composition": "always"
     },
     {
       "method": "POST",
       "path": "/api/v1/settings/:key/test",
+      "access": "admin",
+      "evidenceTest": "apps/api/src/routes/settings.test.ts",
+      "composition": "always"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/settings/folders",
       "access": "admin",
       "evidenceTest": "apps/api/src/routes/settings.test.ts",
       "composition": "always"

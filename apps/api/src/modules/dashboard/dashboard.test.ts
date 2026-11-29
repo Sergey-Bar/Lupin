@@ -537,6 +537,22 @@ describe('Quarantine routes', () => {
     expect(typeof body['quarantinedAt']).toBe('string');
   });
 
+  it('persists the project and stable identity of a quarantine request', async () => {
+    const app = buildDashboardApp(new InMemoryRunRepository());
+    const response = await post(app, '/api/v1/dashboard/quarantine', {
+      testTitle: 'checkout',
+      testFile: 'checkout.spec.ts',
+      stableId: 'checkout.spec.ts › checkout',
+      projectId: 'project-a',
+    });
+    expect(response.status).toBe(201);
+    expect(await response.json()).toMatchObject({
+      projectId: 'project-a',
+      stableId: 'checkout.spec.ts › checkout',
+      status: 'pending',
+    });
+  });
+
   it('GET /api/v1/dashboard/quarantine — lists added entries', async () => {
     const repo = new InMemoryRunRepository();
     const app = buildDashboardApp(repo);

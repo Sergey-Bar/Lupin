@@ -9,33 +9,7 @@ import { createQaClient } from '../../lib/qa-client.js';
 import { createGithubClient } from '../../lib/github-client.js';
 import { getSelfChecks } from '../../lib/self-checks-client.js';
 import { getPulse } from '../../lib/pulse-client.js';
-import { putOffSetup, setupPutOff, shouldOpenSetup } from '../../lib/first-run.js';
-import { createSettingsClient } from '../../lib/settings-client.js';
 import { useScope } from '../../hooks/useScope.js';
-
-/**
- * A fresh install has nothing for Home to judge, so Home hands the reader to setup, once per
- * load. A failed read keeps Home: setup is an offer, never a wall.
- */
-function useFirstRunRedirect(open: () => void): void {
-  const opened = React.useRef(open);
-  React.useEffect(() => {
-    if (setupPutOff()) return undefined;
-    let live = true;
-    createSettingsClient()
-      .getOnboarding()
-      .then((onboarding) => {
-        if (!live || !shouldOpenSetup(onboarding, setupPutOff())) return;
-        // Once only: coming back from setup by any route is not a reason to send them again.
-        putOffSetup();
-        opened.current();
-      })
-      .catch(() => undefined);
-    return () => {
-      live = false;
-    };
-  }, []);
-}
 
 /**
  * The landing page: is the product better or worse than before, and what needs you. `/` lands
@@ -51,7 +25,6 @@ export const Route = createRoute({
   component: function NowRoute() {
     const navigate = useNavigate();
     const { projectId } = useScope();
-    useFirstRunRedirect(() => void navigate({ to: '/dashboard/setup', replace: true }));
     const sources = React.useMemo<CockpitSources>(() => {
       const health = createHealthClient();
       const notifications = createNotificationsClient();

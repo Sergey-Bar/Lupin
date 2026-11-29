@@ -50,7 +50,7 @@ export const QUESTIONS = [
   },
 ] as const;
 
-export function GlobalCommandPalette() {
+export function GlobalCommandPalette({ persistent = false }: { persistent?: boolean }) {
   const actions = useCommandStore();
   const { theme, setTheme } = useTheme();
   const { preferences, update } = usePreferences();
@@ -64,6 +64,7 @@ export function GlobalCommandPalette() {
     () => [
       ...paletteRoutes(role).map((route) => ({
         id: `nav-${route.id}`,
+        kind: 'navigation' as const,
         label: `Go to ${route.label}`,
         onSelect: () => void navigate({ to: route.path }),
       })),
@@ -87,6 +88,7 @@ export function GlobalCommandPalette() {
       // palette matches them by their words, so "is the release ready" finds "Can we ship?".
       ...QUESTIONS.map((question) => ({
         id: `ask-${question.id}`,
+        kind: 'navigation' as const,
         label: question.label,
         keywords: question.keywords,
         onSelect: () => void navigate({ to: question.to }),
@@ -100,5 +102,11 @@ export function GlobalCommandPalette() {
   useCommandActions(builtInActions);
 
   // Anything typed that is not a command can be asked; the answer opens in the side panel.
-  return <CommandPalette actions={actions} {...(copilot === null ? {} : { onAsk: copilot.ask })} />;
+  return (
+    <CommandPalette
+      persistent={persistent}
+      actions={actions}
+      {...(copilot === null ? {} : { onAsk: copilot.ask })}
+    />
+  );
 }

@@ -15,7 +15,7 @@ describe('the toolbox', () => {
   it('opens on every tool, the recommended ones first and highest priority first', async () => {
     render(<ToolboxPage qa={makeQa()} />);
     await waitFor(() => expect(screen.getByTestId('toolbox-gitleaks')).toBeInTheDocument());
-    expect(screen.getByRole('heading', { level: 1, name: 'Toolbox' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 1, name: 'Tools' })).toBeInTheDocument();
     expect(
       screen.getByText(
         '2 recommended for Lupin · 1 already in use · 4 that fit its stack · 4 free',

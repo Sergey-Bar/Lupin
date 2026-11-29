@@ -69,6 +69,21 @@ run the [server](site/guide/install.md).
 
 ![The runs view](docs/assets/runs.png)
 
+## See it in five minutes
+
+Running from source with Node 24 and pnpm:
+
+```sh
+pnpm install
+pnpm dev          # API on :3000, web on :5173
+pnpm demo         # in a second terminal
+```
+
+`pnpm demo` registers a sample repository, sends three JUnit runs on one commit, and prints
+the cockpit address. Two runs pass and one fails, and the payment test fails once and passes
+twice, so Home has both a verdict and a flake to explain. It talks only to a loopback install,
+so it needs no account and no network.
+
 ## From run to decision
 
 | See the signal                                                           | Keep the evidence                                                 | Make the call                                                                   |

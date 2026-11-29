@@ -7,11 +7,12 @@ import {
   type HTMLAttributes,
   type KeyboardEvent as ReactKeyboardEvent,
 } from 'react';
-import { Search } from 'lucide-react';
+import { Search, X, ArrowUpRight } from 'lucide-react';
 import { cn } from '../../lib/utils.js';
 
 export interface CommandAction {
   id: string;
+  kind?: 'navigation' | 'action' | 'ask';
   label: string;
   onSelect: () => void;
   /** Other words a person might type for this action, so a question finds it. */
@@ -67,8 +68,42 @@ export function matchActions(actions: readonly CommandAction[], query: string): 
     .map((entry) => entry.action);
 }
 
+function paletteActions(
+  actions: CommandAction[],
+  query: string,
+  recentIds: string[],
+  onAsk?: (question: string) => void,
+): CommandAction[] {
+  const asked = query.trim();
+  const askAction: CommandAction[] =
+    onAsk === undefined || asked === ''
+      ? []
+      : [
+          {
+            id: 'ask-copilot',
+            kind: 'ask',
+            label: `Ask Lupin: “${asked}”`,
+            onSelect: () => onAsk(asked),
+          },
+        ];
+  return query
+    ? [...matchActions(actions, query), ...askAction]
+    : [
+        ...recentIds.flatMap((id) => actions.filter((action) => action.id === id)),
+        ...actions.filter((action) => !recentIds.includes(action.id)),
+      ];
+}
+
+function actionHint(action: CommandAction | undefined): string {
+  if (!action) return 'No matching commands. Try a page name or another phrase.';
+  const verb =
+    action.kind === 'navigation' ? 'open page' : action.kind === 'ask' ? 'ask AI' : 'run action';
+  return `Enter: ${verb} · ${action.label}`;
+}
+
 export interface CommandPaletteProps extends HTMLAttributes<HTMLDivElement> {
   actions: CommandAction[];
+  persistent?: boolean;
   open?: boolean; // Can be controlled externally
   onOpenChange?: (open: boolean) => void;
   /** Offered last whenever something is typed: hands the words to the copilot. */
@@ -79,13 +114,18 @@ const RECENT_KEY = 'lupin-cmd-recent';
 const MAX_RECENT = 8;
 
 export const CommandPalette = forwardRef<HTMLDivElement, CommandPaletteProps>(
-  ({ actions, open: controlledOpen, onOpenChange, onAsk, className, ...props }, ref) => {
+  (
+    { actions, persistent = false, open: controlledOpen, onOpenChange, onAsk, className, ...props },
+    ref,
+  ) => {
     const [uncontrolledOpen, setUncontrolledOpen] = useState(false);
     const isOpen = controlledOpen !== undefined ? controlledOpen : uncontrolledOpen;
     const [query, setQuery] = useState('');
     const [selectedIndex, setSelectedIndex] = useState(0);
     const [recentIds, setRecentIds] = useState<string[]>([]);
     const inputRef = useRef<HTMLInputElement>(null);
+    const dockRef = useRef<HTMLDivElement>(null);
+    const closeRef = useRef<HTMLButtonElement>(null);
     const listboxId = useId();
     /**
      * Focus has to come back wherever the user was when they hit Ctrl+K.
@@ -105,7 +145,8 @@ export const CommandPalette = forwardRef<HTMLDivElement, CommandPaletteProps>(
       if (!v) {
         const target = returnFocusTo.current;
         returnFocusTo.current = null;
-        if (target && document.contains(target)) target.focus();
+        if (target && document.contains(target) && (!persistent || target !== inputRef.current))
+          target.focus();
       }
     };
 
@@ -137,23 +178,13 @@ export const CommandPalette = forwardRef<HTMLDivElement, CommandPaletteProps>(
 
     useEffect(() => {
       if (isOpen) {
-        setQuery('');
+        if (!persistent) setQuery('');
         setSelectedIndex(0);
         setTimeout(() => inputRef.current?.focus(), 0);
       }
     }, [isOpen]);
 
-    // Anything typed can be asked, offered after every match so a command still wins Enter.
-    const asked = query.trim();
-    const askAction: CommandAction[] =
-      onAsk === undefined || asked === ''
-        ? []
-        : [{ id: 'ask-copilot', label: `Ask Lupin: “${asked}”`, onSelect: () => onAsk(asked) }];
-    const filteredActions = query
-      ? [...matchActions(actions, query), ...askAction]
-      : actions
-          .filter((a) => recentIds.includes(a.id))
-          .concat(actions.filter((a) => !recentIds.includes(a.id))); // Recent first when empty query
+    const filteredActions = paletteActions(actions, query, recentIds, onAsk);
 
     const handleSelect = (action: CommandAction) => {
       action.onSelect();
@@ -185,35 +216,59 @@ export const CommandPalette = forwardRef<HTMLDivElement, CommandPaletteProps>(
         if (action) {
           handleSelect(action);
         }
-      } else if (e.key === 'Tab') {
-        // The panel holds exactly one tab stop — the input. Letting Tab escape to
-        // the page behind a full-screen overlay strands the user in content they
-        // cannot see, and Shift+Tab does the same in reverse.
+      } else if (e.key === 'Tab' && !persistent) {
         e.preventDefault();
-        inputRef.current?.focus();
+        closeRef.current?.focus();
       }
     };
 
-    if (!isOpen) return null;
+    useEffect(() => {
+      if (!persistent || !isOpen) return;
+      const dismiss = (event: PointerEvent) => {
+        if (event.target instanceof Node && !dockRef.current?.contains(event.target))
+          setIsOpen(false);
+      };
+      document.addEventListener('pointerdown', dismiss);
+      return () => document.removeEventListener('pointerdown', dismiss);
+    }, [persistent, isOpen]);
+
+    if (!isOpen && !persistent) return null;
 
     const activeId =
       filteredActions.length > 0 ? `${listboxId}-option-${selectedIndex}` : undefined;
 
     return (
-      <div className="fixed inset-0 z-modal bg-black/50 flex items-start justify-center pt-[20vh] p-4 animate-fade-in">
+      <div
+        ref={dockRef}
+        className={
+          persistent
+            ? 'relative z-dropdown mx-4 mb-3 h-16 shrink-0 sm:mx-6'
+            : 'fixed inset-0 z-modal bg-black/30 flex items-end justify-center p-4 pb-[max(1rem,env(safe-area-inset-bottom))] animate-fade-in'
+        }
+      >
+        {!persistent && (
+          <button
+            type="button"
+            tabIndex={-1}
+            aria-label="Dismiss search"
+            onClick={() => setIsOpen(false)}
+            className="absolute inset-0 cursor-default"
+          />
+        )}
         <div
           ref={ref}
-          role="dialog"
-          aria-modal="true"
+          role={persistent ? 'search' : 'dialog'}
+          aria-modal={persistent ? undefined : true}
           aria-label="Command palette"
           className={cn(
-            'w-full max-w-xl overflow-hidden rounded-xl border border-border-default animate-zoom-in-95',
+            'relative flex max-h-[80dvh] w-full max-w-2xl flex-col overflow-hidden rounded-xl border border-border-default animate-zoom-in-95',
             'surface-translucent shadow-elevation-3',
+            persistent && 'absolute bottom-0 left-1/2 -translate-x-1/2 flex-col-reverse',
             className,
           )}
           {...props}
         >
-          <div className="flex items-center border-b border-border-default px-3">
+          <div className="flex shrink-0 items-center border-b border-border-default px-3">
             <Search className="h-5 w-5 text-text-muted shrink-0" aria-hidden="true" />
             <input
               ref={inputRef}
@@ -227,65 +282,113 @@ export const CommandPalette = forwardRef<HTMLDivElement, CommandPaletteProps>(
                * because focus never leaves the input.
                */
               role="combobox"
-              aria-expanded={true}
-              aria-controls={listboxId}
+              aria-label="Search or ask Lupin"
+              onFocus={() => {
+                if (persistent && !isOpen) setIsOpen(true);
+              }}
+              aria-expanded={isOpen}
+              aria-controls={isOpen ? listboxId : undefined}
               aria-autocomplete="list"
-              aria-activedescendant={activeId}
-              className="flex h-12 w-full bg-transparent py-3 ps-3 pe-2 text-sm placeholder:text-text-muted text-text-primary focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-border-focus"
-              placeholder="Type a command or search..."
+              aria-activedescendant={isOpen ? activeId : undefined}
+              className="flex h-16 w-full bg-transparent py-3 ps-3 pe-2 text-sm placeholder:text-text-muted text-text-primary focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-border-focus"
+              placeholder={
+                persistent ? 'Ask Lupin or search anything…' : 'Type a command or search...'
+              }
               value={query}
+              onClick={() => {
+                if (persistent && !isOpen) setIsOpen(true);
+              }}
               onChange={(e) => {
+                if (persistent && !isOpen) setIsOpen(true);
                 setQuery(e.target.value);
                 setSelectedIndex(0);
               }}
               onKeyDown={handleKeyDown}
             />
-          </div>
-          <div
-            id={listboxId}
-            role="listbox"
-            aria-label="Commands"
-            className="max-h-[300px] overflow-y-auto p-2"
-          >
-            {filteredActions.length === 0 ? (
-              <div className="py-6 text-center text-sm text-text-primary">No results found.</div>
-            ) : (
-              <div className="flex flex-col gap-1">
-                {filteredActions.map((action, index) => {
-                  const isSelected = index === selectedIndex;
-                  return (
-                    <div
-                      key={action.id}
-                      id={`${listboxId}-option-${index}`}
-                      role="option"
-                      aria-selected={isSelected}
-                      // Not a tab stop: in a combobox the DOM focus belongs to the
-                      // input and the active option is conveyed by
-                      // `aria-activedescendant`, so a second tab stop here would
-                      // put the user out of step with what is announced.
-                      tabIndex={-1}
-                      onMouseEnter={() => setSelectedIndex(index)}
-                      onMouseDown={(e) => {
-                        e.preventDefault();
-                        handleSelect(action);
-                      }}
-                      className={cn(
-                        'flex w-full cursor-pointer items-center rounded-md px-3 py-2 text-sm text-start transition-colors',
-                        isSelected
-                          ? 'bg-brand-50 text-brand-700 font-medium'
-                          : // `text-primary`, not `text-secondary`: the palette is glass over a
-                            // dimmed page, and the secondary ink measured 3.77:1 on that
-                            // composite in the light theme.
-                            'text-text-primary hover:bg-bg-muted',
-                      )}
-                    >
-                      {action.label}
-                    </div>
-                  );
-                })}
-              </div>
+            {isOpen && (
+              <button
+                type="button"
+                ref={closeRef}
+                aria-label="Close search"
+                onKeyDown={(event) => {
+                  if (event.key === 'Tab' && !persistent) {
+                    event.preventDefault();
+                    inputRef.current?.focus();
+                  }
+                }}
+                onClick={() => setIsOpen(false)}
+                className="flex h-11 w-11 shrink-0 items-center justify-center rounded-md text-fg-muted hover:bg-surface-muted focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-border-focus"
+              >
+                <X size={18} aria-hidden="true" />
+              </button>
             )}
           </div>
+          {isOpen && (
+            <div
+              className="flex items-center gap-2 border-t border-border px-4 py-2 text-xs text-text-muted"
+              aria-live="polite"
+            >
+              {actionHint(filteredActions[selectedIndex])}
+            </div>
+          )}
+          {isOpen && (
+            <div
+              id={listboxId}
+              role="listbox"
+              aria-label="Commands"
+              className="min-h-0 max-h-[300px] overflow-y-auto p-2 animate-fade-in"
+            >
+              {filteredActions.length === 0 ? (
+                <div className="py-6 text-center text-sm text-text-primary">No results found.</div>
+              ) : (
+                <div className="flex flex-col gap-1">
+                  {filteredActions.map((action, index) => {
+                    const isSelected = index === selectedIndex;
+                    return (
+                      <div
+                        key={action.id}
+                        id={`${listboxId}-option-${index}`}
+                        role="option"
+                        aria-label={action.label}
+                        aria-selected={isSelected}
+                        // Not a tab stop: in a combobox the DOM focus belongs to the
+                        // input and the active option is conveyed by
+                        // `aria-activedescendant`, so a second tab stop here would
+                        // put the user out of step with what is announced.
+                        tabIndex={-1}
+                        onMouseEnter={() => setSelectedIndex(index)}
+                        onMouseDown={(e) => {
+                          e.preventDefault();
+                          handleSelect(action);
+                        }}
+                        className={cn(
+                          'flex w-full cursor-pointer items-center rounded-md px-3 py-2 text-sm text-start transition-colors',
+                          isSelected
+                            ? 'bg-brand-50 text-brand-700 font-medium'
+                            : // `text-primary`, not `text-secondary`: the palette is glass over a
+                              // dimmed page, and the secondary ink measured 3.77:1 on that
+                              // composite in the light theme.
+                              'text-text-primary hover:bg-bg-muted',
+                        )}
+                      >
+                        <span className="inline-flex items-center gap-3">
+                          <ArrowUpRight size={16} aria-hidden="true" />
+                          {action.label}
+                        </span>
+                        <span aria-hidden="true" className="ms-auto ps-3 text-xs text-text-muted">
+                          {action.kind === 'navigation'
+                            ? 'Page'
+                            : action.kind === 'ask'
+                              ? 'AI'
+                              : 'Action'}
+                        </span>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+          )}
         </div>
       </div>
     );

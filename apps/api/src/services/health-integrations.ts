@@ -522,7 +522,25 @@ export function riskAnnotations(report: GateReport): Annotation[] {
         message: 'Changed lines in a sensitive area that no test ran.',
       })),
     );
-  return [...tampered, ...uncovered].slice(0, MAX_ANNOTATIONS);
+  // A failing test on this head, annotated at its file. The identity's first segment is the
+  // path every runner writes; a failure without one has no line a check run can point at, so
+  // it stays in the comment's Tests section rather than inventing a location.
+  const TEST_FILE = /^([^\s›]+\.(?:[cm]?[jt]sx?|py|rb|go|java|cs|php|rs|swift|kt))(?:\s*›|$)/u;
+  const failing: Annotation[] = (report.tests?.failures ?? []).flatMap((identity) => {
+    const match = TEST_FILE.exec(identity);
+    if (match === null) return [];
+    return [
+      {
+        path: match[1] as string,
+        start_line: 1,
+        end_line: 1,
+        annotation_level: 'failure' as const,
+        title: 'Failing test',
+        message: `lupin test: ${identity}`.slice(0, 600),
+      },
+    ];
+  });
+  return [...tampered, ...failing, ...uncovered].slice(0, MAX_ANNOTATIONS);
 }
 
 /** `failure` when the gate failed; `neutral` for a high risk it only reports; else `success`. */

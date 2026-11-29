@@ -4,11 +4,11 @@ import { z } from 'zod/v4';
  * The settings registry: every product setting an admin can change from the interface.
  *
  * **This is the one authority.** The API validates a write with `schema`, the resolver
- * knows which environment variable overrides it from `envVar`, and the web form renders
+ * knows the installation default from `envVar`, and the web form renders
  * `label` and `help` from here. A setting declared anywhere else is a second authority.
  *
- * Precedence is environment > saved value > default: an install whose operator pinned a
- * value in the environment keeps it, and the interface shows the field as locked.
+ * Precedence is saved value > environment > default. Authorized administrators manage
+ * operational settings in the interface; environment values supply installation defaults.
  *
  * Infrastructure stays out of the registry on purpose. A database URL, the vault key, the
  * access-control mode and the bind address are read before anything could serve a page, and
@@ -435,14 +435,15 @@ export type SettingsErrorCode = keyof typeof SETTINGS_ERROR_FIXES;
 
 // Onboarding
 
-export const ONBOARDING_STEPS = [
-  'workspace',
-  'repository',
-  'ai',
-  'notifications',
-  'teammates',
-  'first-run',
-] as const;
+/**
+ * First run is four steps: connect the repository, check the runner, open the project, done.
+ *
+ * The list used to be six, and two of them asked a person who chose a local install to
+ * configure an outbound service before they had seen a result. That is the opposite of what
+ * `LUPIN_PROFILE=solo` promises, so the optional services are configured later, from
+ * Settings, by whoever wants them.
+ */
+export const ONBOARDING_STEPS = ['repository', 'runner', 'project', 'done'] as const;
 export type OnboardingStepId = (typeof ONBOARDING_STEPS)[number];
 
 export const OnboardingStepSchema = z.object({

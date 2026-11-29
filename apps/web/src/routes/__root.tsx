@@ -1,3 +1,4 @@
+import { FirstRunRedirect } from '../components/FirstRunRedirect.js';
 import React from 'react';
 import { Outlet, createRootRoute, redirect, useRouterState } from '@tanstack/react-router';
 import { BottomTabBar, NavBar } from '../components/NavBar.js';
@@ -13,6 +14,9 @@ import { createHealthClient } from '../lib/health-client.js';
 import { PageContent } from '../components/PageContent.js';
 import { documentTitleFor } from '../lib/document-title.js';
 import { useInAppLinks } from '../components/InAppLinks.js';
+import { LocalOnlyNotice } from '../components/LocalOnlyNotice.js';
+import { routeIsLocalHidden } from '../route-manifest.js';
+import { useViewerRoleRead } from '../hooks/useViewerRole.js';
 
 export const Route = createRootRoute({
   /**
@@ -61,6 +65,10 @@ function RootComponent() {
   useInAppLinks();
   const pathname = useRouterState({ select: (state) => state.location.pathname });
   const health = React.useMemo(() => createHealthClient(), []);
+  const viewer = useViewerRoleRead();
+  // A networked page keeps its address but says why it is off, rather than rendering a page
+  // that would ask a service this install never calls (Wave 1.2).
+  const localHidden = routeIsLocalHidden(pathname, viewer.localOnly);
   React.useEffect(() => {
     document.title = documentTitleFor(pathname);
   }, [pathname]);
@@ -111,14 +119,22 @@ function RootComponent() {
                     className="flex min-h-0 min-w-0 flex-1 flex-col overflow-y-auto p-4 outline-none sm:px-6 sm:py-6"
                   >
                     <PageContent health={health} pathname={pathname}>
-                      <Outlet />
+                      {localHidden ? (
+                        <LocalOnlyNotice pathname={pathname} />
+                      ) : (
+                        <>
+                          <FirstRunRedirect />
+                          <Outlet />
+                        </>
+                      )}
                     </PageContent>
                   </main>
+                  <GlobalCommandPalette persistent />
                   <BottomTabBar />
                 </div>
               </div>
             )}
-            <GlobalCommandPalette />
+            {isFullScreen(pathname) ? <GlobalCommandPalette /> : null}
             <Shortcuts />
           </CopilotProvider>
         </ToastProvider>

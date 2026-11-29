@@ -162,7 +162,6 @@ describe('NavBar, the phone top bar', () => {
         'Audit',
         'Deployment',
         'Map',
-        'Toolbox',
       ]),
     );
   });

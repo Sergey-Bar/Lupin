@@ -133,6 +133,11 @@ export const RETIRED_NAME_EXEMPTIONS = [
     reason:
       'vendored from vercel-labs/agent-skills; its SVGO heading uses the English verb, and an edit would break its content hash in .kilo/skills-lock.json',
   },
+  {
+    path: '.kilo/plans/1795843673452-lupin-7-local-qa-release.md',
+    reason:
+      'a planning record that quotes the retired path in the working tree it was written against; editing the quote would misstate the evidence the plan cites',
+  },
 ];
 
 /**

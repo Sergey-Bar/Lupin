@@ -265,3 +265,17 @@ describe('token rotation (plan task 6)', () => {
     });
   });
 });
+
+it('sends project quarantine and portfolio requests to their correct endpoints', async () => {
+  const { client, calls } = server({});
+  await expect(client.getPortfolioPhases(14)).rejects.toThrow();
+  await expect(client.getProjectQuarantine('project one')).rejects.toThrow();
+  await expect(
+    client.setQuarantinePolicy('project one', { mode: 'suggest', releaseAfter: 3 }),
+  ).rejects.toThrow();
+  expect(calls.map((call) => [call.method, call.url])).toEqual([
+    ['GET', 'https://api.test/api/v1/portfolio/phases?days=14'],
+    ['GET', 'https://api.test/api/v1/projects/project%20one/quarantine'],
+    ['PUT', 'https://api.test/api/v1/projects/project%20one/quarantine/policy'],
+  ]);
+});

@@ -52,6 +52,8 @@ export * from './legacy-reporter-adapter.js';
 export * from './reporter-upload.js';
 export * from './qa-score.js';
 export * from './run-command.js';
+export * from './campaign.js';
+export * from './quality-report.js';
 export * from './repo-scan.js';
 export * from './analytics-trend.js';
 export * from './qa-insights.js';

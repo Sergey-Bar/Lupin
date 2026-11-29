@@ -42,16 +42,22 @@ function renderAt(
   return { ...render(<RouterProvider router={router} />), router };
 }
 
-/** The viewer's role, answered by the who-am-I endpoint the role hook reads. */
-function signedInAs(role: 'viewer' | 'operator' | 'admin') {
+/** The viewer's role and profile, answered by the who-am-I endpoint the role hook reads. */
+function signedInAs(
+  role: 'viewer' | 'operator' | 'admin',
+  profile?: 'solo' | 'startup' | 'team' | 'enterprise',
+) {
   vi.stubGlobal(
     'fetch',
     vi.fn(
       async () =>
-        new Response(JSON.stringify({ actor: 'you', role, mode: 'enforced' }), {
-          status: 200,
-          headers: { 'content-type': 'application/json' },
-        }),
+        new Response(
+          JSON.stringify({ actor: 'you', role, mode: 'enforced', ...(profile ? { profile } : {}) }),
+          {
+            status: 200,
+            headers: { 'content-type': 'application/json' },
+          },
+        ),
     ),
   );
 }
@@ -103,7 +109,7 @@ describe('SideNav, app mode', () => {
             : new Response('down', { status: 503 }),
         ),
       );
-      renderAt('/dashboard/runs');
+      renderAt('/dashboard/settings');
       const retry = await screen.findByRole('button', { name: /role could not be read/iu });
       up = true;
       fireEvent.click(retry);
@@ -192,16 +198,16 @@ describe('SideNav, app mode', () => {
   it('offers "Finish setup" with how far it got, until setup is done or dismissed', async () => {
     const left = {
       steps: [],
-      done: 2,
-      total: 6,
+      done: 1,
+      total: 4,
       dismissed: false,
     };
     const { unmount } = renderAt('/dashboard/now', makeApi(), async () => left);
-    const chip = await screen.findByRole('link', { name: 'Finish setup, 2 of 6 done' });
+    const chip = await screen.findByRole('link', { name: 'Finish setup, 1 of 4 done' });
     expect(chip).toHaveAttribute('href', '/dashboard/setup');
-    expect(chip).toHaveTextContent('Finish setup · 2 of 6');
+    expect(chip).toHaveTextContent('Finish setup · 1 of 4');
     unmount();
-    renderAt('/dashboard/now', makeApi(), async () => ({ ...left, done: 6 }));
+    renderAt('/dashboard/now', makeApi(), async () => ({ ...left, done: 4 }));
     await screen.findByRole('navigation', { name: 'Sidebar' });
     await waitFor(() => expect(screen.queryByRole('link', { name: /Finish setup/u })).toBeNull());
   });
@@ -219,6 +225,39 @@ describe('SideNav, app mode', () => {
     expect(within(nav).getByRole('button', { name: 'Runs' })).toHaveAttribute(
       'aria-expanded',
       'false',
+    );
+  });
+
+  it('lists the pages that need a service on startup, and hides them on solo', async () => {
+    signedInAs('admin', 'startup');
+    const online = renderAt('/dashboard');
+    const nav = await screen.findByRole('navigation', { name: 'Sidebar' });
+    await waitFor(() =>
+      expect(within(nav).getByRole('button', { name: 'Health' })).toBeInTheDocument(),
+    );
+    const healthPages = await screen.findByRole('list', { name: 'Health pages' });
+    expect(within(healthPages).getByRole('link', { name: 'Pull requests' })).toBeInTheDocument();
+    expect(within(healthPages).getByRole('link', { name: 'Delivery' })).toBeInTheDocument();
+
+    online.unmount();
+    resetViewerRoleCache();
+    signedInAs('admin', 'solo');
+    renderAt('/dashboard');
+    const localNav = await screen.findByRole('navigation', { name: 'Sidebar' });
+    await waitFor(() =>
+      expect(within(localNav).getByRole('button', { name: 'Health' })).toBeInTheDocument(),
+    );
+    const localHealthPages = await screen.findByRole('list', { name: 'Health pages' });
+    const names = within(localHealthPages)
+      .getAllByRole('link')
+      .map((link) => link.textContent);
+    expect(names).not.toEqual(expect.arrayContaining(['Pull requests', 'Delivery', 'Agents']));
+    // Tools is a Tests page now, not a Settings one.
+    fireEvent.click(within(localNav).getByRole('button', { name: 'Tests' }));
+    const testsPages = await screen.findByRole('list', { name: 'Tests pages' });
+    expect(within(testsPages).getByRole('link', { name: 'Tools' })).toHaveAttribute(
+      'href',
+      '/dashboard/toolbox',
     );
   });
 
@@ -357,13 +396,14 @@ describe('SideNav, app mode', () => {
     expect(within(aside).queryByRole('button', { name: 'Focus mode' })).toBeNull();
   });
 
-  it('leads with Ask Lupin, which opens the command palette', async () => {
-    const heard = vi.fn();
-    document.addEventListener('keydown', heard);
+  it('keeps search out of the sidebar and puts the toggle beside Settings', async () => {
     renderAt('/dashboard/now');
-    (await screen.findByRole('button', { name: /Ask Lupin/u })).click();
-    expect(heard).toHaveBeenCalledWith(expect.objectContaining({ key: 'k', ctrlKey: true }));
-    document.removeEventListener('keydown', heard);
+    const aside = await screen.findByTestId('side-nav');
+    expect(within(aside).queryByRole('button', { name: /Ask Lupin/u })).toBeNull();
+    const settings = within(aside).getByRole('link', { name: 'Settings' });
+    expect(settings.parentElement).toContainElement(
+      within(aside).getByRole('button', { name: 'Collapse sidebar' }),
+    );
   });
 
   it('jumps to the first and last page with Home and End, and ignores other keys', async () => {
@@ -465,20 +505,16 @@ describe('SideNav, Settings mode', () => {
   });
   afterEach(() => vi.unstubAllGlobals());
 
-  it('swaps to the Settings list on any settings page, the moved Toolbox included', async () => {
+  it('opens Tools at its new home in Tests, not in the Settings list', async () => {
     signedInAs('admin');
     renderAt('/dashboard/toolbox');
-    const nav = await screen.findByRole('navigation', { name: 'Settings' });
-    await within(nav).findByRole('list', { name: 'Install' });
-    expect(within(nav).getByRole('link', { name: 'Toolbox' })).toHaveAttribute(
+    const nav = await screen.findByRole('navigation', { name: 'Sidebar' });
+    const testsPages = await within(nav).findByRole('list', { name: 'Tests pages' });
+    expect(within(testsPages).getByRole('link', { name: 'Tools' })).toHaveAttribute(
       'aria-current',
       'page',
     );
-    const groups = within(nav)
-      .getAllByRole('list')
-      .map((list) => list.getAttribute('aria-label'));
-    expect(groups).toEqual(['Personal', 'Workspace', 'Install', 'Tools']);
-    expect(screen.queryByRole('navigation', { name: 'Sidebar' })).toBeNull();
+    expect(screen.queryByRole('navigation', { name: 'Settings' })).toBeNull();
   });
 
   it('lists only what the role may open', async () => {

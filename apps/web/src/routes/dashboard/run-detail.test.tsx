@@ -636,6 +636,11 @@ describe('RunDetailPage', () => {
     await waitFor(() =>
       expect(screen.getByText(/artifact metadata could not be refreshed/iu)).toBeInTheDocument(),
     );
+    expect(
+      screen.queryByText('No persisted artifacts have been reported.'),
+    ).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
+    await waitFor(() => expect(api.getRunArtifacts).toHaveBeenCalledTimes(2));
     fireEvent.click(screen.getByTestId('cancel-run'));
     await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent('cancel rejected'));
   });
@@ -793,4 +798,36 @@ describe('the failures, grouped by what broke them', () => {
     expect(passed).not.toHaveAttribute('open');
     expect(passed.querySelector('summary')).toHaveTextContent('2 passed');
   });
+});
+
+it('keeps failed-only retry errors visible and lets the user retry successfully', async () => {
+  const failed = makeRun({
+    id: 'retry-error',
+    tests: [
+      {
+        id: 'checkout',
+        title: 'Checkout',
+        status: 'failed',
+        attempts: [],
+        artifactIds: [],
+        metadata: {},
+      },
+    ],
+    outcome: 'failed',
+    summary: { ...makeRun().summary, total: 1, failed: 1, passed: 0 },
+  });
+  const retryRun = vi
+    .fn()
+    .mockRejectedValueOnce(new Error('Runner unavailable'))
+    .mockResolvedValueOnce(makeRun({ id: 'verified-next' }));
+  render(<RunDetailPage id={failed.id} api={detailApi(failed, { retryRun })} />);
+  const hero = await screen.findByRole('region', { name: 'Failed' });
+  fireEvent.click(within(hero).getByRole('button', { name: 'Retry the failed test' }));
+  expect(await within(hero).findByRole('alert')).toHaveTextContent('Runner unavailable');
+  fireEvent.click(within(hero).getByRole('button', { name: 'Retry the failed test' }));
+  expect(await screen.findByTestId('retry-run-link')).toHaveAttribute(
+    'href',
+    '/dashboard/runs/verified-next',
+  );
+  expect(screen.getByText('A new run was created. Open it to verify the result.')).toBeVisible();
 });

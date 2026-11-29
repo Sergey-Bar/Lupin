@@ -1,3 +1,4 @@
+import { browseFolders } from '../services/folder-browser.js';
 import { Hono, type Context } from 'hono';
 import {
   PutSettingBodySchema,
@@ -110,6 +111,16 @@ export function createSettingsRoutes(options: SettingsRouteOptions): Hono {
       );
     }
   }
+
+  app.get('/api/v1/settings/folders', admin, async (context) => {
+    const caller = await callerOf(context, options.access);
+    if (!isInstallationAdmin(caller))
+      throw new DomainError(
+        ErrorCode.INSTALLATION_ADMIN_REQUIRED,
+        'Only an installation admin can browse this machine.',
+      );
+    return context.json(await browseFolders(context.req.query('path')));
+  });
 
   app.get('/api/v1/settings', admin, async (context) => {
     const scope = context.req.query('scope');

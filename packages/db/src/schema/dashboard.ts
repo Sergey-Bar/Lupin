@@ -26,6 +26,7 @@ import type { AnyPgColumn } from 'drizzle-orm/pg-core';
 import { sql } from 'drizzle-orm';
 import { GATE_STATUSES } from './vocabularies.js';
 import { environments, executionJobs, qualityPolicies, releases } from './execution.js';
+import { runCampaigns } from './campaigns.js';
 
 export const RUN_PHASES = [
   'queued',
@@ -291,6 +292,15 @@ export const runs = pgTable(
     retryOfRunId: uuid('retry_of_run_id').references((): AnyPgColumn => runs.id, {
       onDelete: 'set null',
     }),
+    /**
+     * The campaign that started this run, added in 0067.
+     *
+     * `set null` rather than `cascade`: a run is evidence and outlives the campaign that
+     * requested it, but it must stop claiming a campaign that is gone.
+     */
+    campaignId: uuid('campaign_id').references((): AnyPgColumn => runCampaigns.id, {
+      onDelete: 'set null',
+    }),
     runnerId: uuid('runner_id').references(() => runners.id, { onDelete: 'set null' }),
     currentJobId: uuid('current_job_id').references((): AnyPgColumn => executionJobs.id, {
       onDelete: 'set null',
@@ -349,6 +359,8 @@ export const runs = pgTable(
     index('runs_runner_idx').on(t.runnerId),
     index('runs_current_job_idx').on(t.currentJobId),
     index('runs_retry_of_idx').on(t.retryOfRunId),
+    // The campaign detail page reads one workspace's children by campaign.
+    index('runs_workspace_campaign_idx').on(t.workspaceId, t.campaignId),
     index('runs_pr_number_idx').on(t.prNumber),
     index('runs_commit_idx').on(t.commit),
     index('runs_commit_sha_idx').on(t.commitSha),

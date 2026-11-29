@@ -64,12 +64,16 @@ function redItem(run: Run, api: Pick<ApiClient, 'retryRun'>): AreaItem {
     title: failureTitle(run),
     detail: run.suite ?? (run.branch === null ? 'Latest run' : 'Latest run on this branch'),
     tone: 'bad',
+    evidence: { label: 'Inspect failure', to: `/dashboard/runs/${encodeURIComponent(run.id)}` },
     at: run.completedAt ?? run.startedAt ?? run.createdAt,
     action: {
       label: retryLabel(failed),
       busyLabel: 'Retrying',
       run: async () => {
-        await api.retryRun(run.id, undefined, { scope: failed > 0 ? 'failed' : 'all' });
+        const next = await api.retryRun(run.id, undefined, {
+          scope: failed > 0 ? 'failed' : 'all',
+        });
+        return { to: `/dashboard/runs/${encodeURIComponent(next.id)}` };
       },
     },
   };
@@ -172,7 +176,7 @@ export function RunsListPage({
   if (error) {
     return (
       <PageFrame>
-        <PageHeader title="Runs" />
+        <PageHeader visibleTitle title="Runs" />
         <EmptyState
           headingLevel={2}
           data-testid="runs-list-error"
@@ -321,12 +325,12 @@ export function RunsListPage({
       </DialogContent>
     </Dialog>
   );
-  const subtitle = 'Every run Lupin has received, newest first.';
+  const subtitle = 'All projects · All branches · Every run, newest first.';
 
   if (runs.length === 0) {
     return (
       <PageFrame data-testid="runs-list-page">
-        <PageHeader title="Runs" subtitle={subtitle} actions={headerActions(true)} />
+        <PageHeader visibleTitle title="Runs" subtitle={subtitle} actions={headerActions(true)} />
         {table}
         {readiness}
         {launch}

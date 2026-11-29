@@ -109,7 +109,8 @@ describe('runAreaItems', () => {
     expect(items[0]?.detail).toBe('Latest run on this branch');
     expect(items[0]?.action.label).toBe('Retry the failed test');
     if (!('run' in items[0]!.action)) throw new Error('expected an action Lupin takes');
-    await items[0]!.action.run();
+    expect(items[0]?.evidence?.to).toBe('/dashboard/runs/red-new');
+    await expect(items[0]!.action.run()).resolves.toEqual({ to: '/dashboard/runs/again' });
     expect(retryRun).toHaveBeenCalledWith('red-new', undefined, { scope: 'failed' });
   });
 
@@ -225,7 +226,7 @@ describe('RunsListPage', () => {
     renderRunsPage(makeApi({ getRuns: vi.fn().mockResolvedValue([passedRun]) }));
     await waitFor(() => expect(screen.getByTestId('runs-list-page')).toBeInTheDocument());
     const header = screen.getByRole('banner');
-    expect(header).toHaveTextContent('Every run Lupin has received, newest first.');
+    expect(header).toHaveTextContent('All projects · All branches · Every run, newest first.');
     expect(header).not.toHaveTextContent('Live stream');
     const live = screen.getByTestId('runs-live-state');
     expect(live).toHaveTextContent(/^(Live|Reconnecting)$/u);

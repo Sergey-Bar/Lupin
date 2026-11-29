@@ -3,6 +3,7 @@ import { deleteCookie, setCookie } from 'hono/cookie';
 import { and, eq, isNull } from 'drizzle-orm';
 import { z } from 'zod/v4';
 import { accessTokens } from '@lupin/db';
+import { isLocalOnlyProfile } from '@lupin/config';
 import { DomainError, ErrorCode } from '../errors/domain-error.js';
 import {
   callerOf,
@@ -92,6 +93,9 @@ export function createAccessRoutes(options: AccessRouteOptions): Hono {
       role: caller.role,
       mode: options.access.mode,
       profile: options.access.profile ?? 'solo',
+      // The same derivation the startup policy and `/api/v1/features` use, so the browser
+      // does not compare the profile name itself.
+      localOnly: isLocalOnlyProfile(options.access.profile ?? 'solo'),
       source: sourceOf(caller),
       workspace: options.workspaceId,
       // The API's own answer to "may this caller change installation-wide settings", so a

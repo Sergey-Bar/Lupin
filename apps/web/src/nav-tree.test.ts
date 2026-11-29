@@ -30,9 +30,12 @@ describe('navTree, the sidebar built from the manifest', () => {
     const tree = navTree(null);
     const settings = tree.find((group) => group.id === 'settings');
     expect(settings?.pages.map((page) => page.id)).toEqual(
-      expect.arrayContaining(['settings-appearance', 'map', 'toolbox']),
+      expect.arrayContaining(['settings-appearance', 'map']),
     );
     expect(settings?.pages.some((page) => page.id === 'settings-identity')).toBe(false);
+    // Tools is a Tests page now, so the role-null sidebar still reads it there.
+    const tests = tree.find((group) => group.id === 'tests');
+    expect(tests?.pages.some((page) => page.id === 'toolbox')).toBe(true);
   });
 
   it('never names a page after the place it is in: the first page reads as the overview', () => {

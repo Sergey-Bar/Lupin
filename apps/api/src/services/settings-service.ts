@@ -13,9 +13,10 @@ import { assertOutboundUrl } from '../http/outbound-guard.js';
 import { audit } from './access-service.js';
 import type { ProjectRegistryServiceOptions } from './project-registry-service.js';
 import { deleteVaultSecret, readVaultSecret, storeVaultSecret } from './vault-secrets.js';
+import { isLocalOnlyOutboundSetting } from './local-only.js';
 
 /**
- * The settings resolver: environment > saved value > default, for every key the registry in
+ * The settings resolver: saved value > environment default > built-in default, for every key the registry in
  * `@lupin/shared-contracts` declares.
  *
  * The one place a product setting is read. A consumer asks {@link SettingsService.resolve}
@@ -35,6 +36,11 @@ export interface SettingsServiceOptions {
   /** The installation's home workspace: where secret settings are sealed. */
   workspaceId: string;
   vaultSecret?: string | undefined;
+  /**
+   * `LUPIN_PROFILE=solo`: an outbound integration cannot be saved, and one already saved
+   * (from before the upgrade) resolves as unset so the adapters that read it make no call.
+   */
+  localOnly?: boolean;
   env: Record<string, string | undefined>;
 }
 
@@ -45,7 +51,7 @@ export interface SettingsService {
   resolve(key: string): Promise<SettingValue | undefined>;
   put(key: string, value: SettingValue, actor: string): Promise<SettingRead>;
   revert(key: string, actor: string): Promise<SettingRead>;
-  /** Whether an environment variable pins `key`, and which. */
+  /** Legacy capability query: registered product settings are editable by authorized admins. */
   lockedBy(key: string): string | null;
   /** Called with the key after every save or revert through this service. Returns an unsubscribe. */
   subscribe(listener: (key: string) => void): () => void;
@@ -214,17 +220,6 @@ export function createSettingsService(options: SettingsServiceOptions): Settings
   async function read(key: string): Promise<SettingRead> {
     const definition = definitionOf(key);
     const masked = (value: SettingValue | null) => (definition.secret ? null : value);
-    const fromEnv = envValue(definition);
-    if (fromEnv !== undefined) {
-      return {
-        key,
-        source: 'environment',
-        value: masked(fromEnvironment(definition, fromEnv)),
-        ...secretField(definition, true, fromEnv.slice(-4)),
-        updatedAt: null,
-        updatedBy: null,
-      };
-    }
     const row = (await stored()).get(key);
     if (row !== undefined) {
       return {
@@ -234,6 +229,17 @@ export function createSettingsService(options: SettingsServiceOptions): Settings
         ...secretField(definition, row.sealed, row.last4),
         updatedAt: row.updatedAt,
         updatedBy: row.updatedBy,
+      };
+    }
+    const fromEnv = envValue(definition);
+    if (fromEnv !== undefined) {
+      return {
+        key,
+        source: 'environment',
+        value: masked(fromEnvironment(definition, fromEnv)),
+        ...secretField(definition, true, fromEnv.slice(-4)),
+        updatedAt: null,
+        updatedBy: null,
       };
     }
     const fallback = definition.defaultValue ?? null;
@@ -249,10 +255,14 @@ export function createSettingsService(options: SettingsServiceOptions): Settings
 
   async function resolve(key: string): Promise<SettingValue | undefined> {
     const definition = definitionOf(key);
+    // A local-only install has no outbound integration, even one saved before this release.
+    // Returning undefined (rather than throwing) is what every adapter already reads as
+    // "unconfigured", so it makes no call instead of failing a request.
+    if (options.localOnly === true && isLocalOnlyOutboundSetting(key)) return undefined;
     const fromEnv = envValue(definition);
-    if (fromEnv !== undefined) return fromEnvironment(definition, fromEnv);
     const row = (await stored()).get(key);
-    if (row === undefined) return definition.defaultValue;
+    if (row === undefined)
+      return fromEnv === undefined ? definition.defaultValue : fromEnvironment(definition, fromEnv);
     if (!definition.secret) return row.value ?? definition.defaultValue;
     const cached = opened.get(key);
     if (cached !== undefined) return cached;
@@ -263,19 +273,22 @@ export function createSettingsService(options: SettingsServiceOptions): Settings
   }
 
   function lockedBy(key: string): string | null {
-    const definition = definitionOf(key);
-    return envValue(definition) === undefined ? null : definition.envVar;
+    definitionOf(key);
+    return null;
   }
 
   async function put(key: string, value: SettingValue, actor: string): Promise<SettingRead> {
     const definition = definitionOf(key);
-    const lock = lockedBy(key);
-    if (lock !== null) {
+    if (options.localOnly === true && isLocalOnlyOutboundSetting(key)) {
       throw new DomainError(
-        ErrorCode.ENV_LOCKED,
-        `${definition.label} is set by the environment (${lock}).`,
+        ErrorCode.FORBIDDEN,
+        'LUPIN_PROFILE=solo keeps Lupin on this machine, so this integration cannot be saved.',
         {
-          details: { key, envVar: lock, fix: SETTINGS_ERROR_FIXES.ENV_LOCKED },
+          callerSafe: true,
+          details: {
+            key,
+            fix: 'Set LUPIN_PROFILE=startup to serve other people and allow outbound integrations.',
+          },
         },
       );
     }

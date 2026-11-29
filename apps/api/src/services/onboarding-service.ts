@@ -1,11 +1,5 @@
 import { and, count, eq } from 'drizzle-orm';
-import {
-  notificationChannels,
-  onboardingProgress,
-  projects,
-  runs,
-  workspaceMembers,
-} from '@lupin/db';
+import { onboardingProgress, projects, runners, runs } from '@lupin/db';
 import {
   ONBOARDING_STEPS,
   type Onboarding,
@@ -26,32 +20,26 @@ import type { ProjectRegistryServiceOptions } from './project-registry-service.j
 export interface OnboardingOptions {
   db: ProjectRegistryServiceOptions['db'];
   workspaceId: string;
-  /** Whether a model provider is in effect now (environment or Settings). */
-  aiConfigured: () => Promise<boolean>;
 }
 
 const CHECKLIST = 'checklist';
 
 const STEP_META: Record<OnboardingStepId, Pick<OnboardingStep, 'title' | 'who' | 'href'>> = {
-  workspace: { title: 'Create your workspace', who: 'admin', href: '/dashboard/settings/members' },
   repository: {
     title: 'Connect a repository',
     who: 'operator',
     href: '/dashboard/settings/projects',
   },
-  ai: { title: 'Connect an AI provider', who: 'admin', href: '/dashboard/settings/ai' },
-  notifications: {
-    title: 'Choose where reports go',
-    who: 'admin',
-    href: '/dashboard/settings/reports',
-  },
-  teammates: { title: 'Invite your teammates', who: 'admin', href: '/dashboard/settings/members' },
-  'first-run': { title: 'Run your first check', who: 'operator', href: '/dashboard/runner' },
+  runner: { title: 'Check the runner', who: 'operator', href: '/dashboard/runner' },
+  // Opening the project is reading; starting its first run is an operator's, and the step
+  // body says which half a viewer is being asked to hand over.
+  project: { title: 'Open a project', who: 'operator', href: '/dashboard/now' },
+  done: { title: 'Done', who: 'viewer', href: '/dashboard/now' },
 };
 
 async function has(
   options: OnboardingOptions,
-  table: typeof projects | typeof notificationChannels | typeof workspaceMembers | typeof runs,
+  table: typeof projects | typeof runners | typeof runs,
 ): Promise<boolean> {
   const [row] = await options.db
     .select({ n: count() })
@@ -61,27 +49,23 @@ async function has(
 }
 
 export async function readOnboarding(options: OnboardingOptions): Promise<Onboarding> {
-  const [project, channel, member, run, ai, stored] = await Promise.all([
+  const [project, runner, run, stored] = await Promise.all([
     has(options, projects),
-    has(options, notificationChannels),
-    has(options, workspaceMembers),
+    has(options, runners),
     has(options, runs),
-    options.aiConfigured(),
     options.db
       .select()
       .from(onboardingProgress)
       .where(eq(onboardingProgress.workspaceId, options.workspaceId)),
   ]);
   const skipped = new Set(stored.map((row) => row.step));
+  // "Done" is the last step and is reached when the three before it are.
+  const done = project && runner && run;
   const facts: Record<OnboardingStepId, boolean> = {
-    // The workspace exists by the time anyone can read this; the step is here so the count
-    // starts at one, which tells a person they have already begun.
-    workspace: true,
     repository: project,
-    ai,
-    notifications: channel,
-    teammates: member,
-    'first-run': run,
+    runner,
+    project: run,
+    done,
   };
   const steps: OnboardingStep[] = ONBOARDING_STEPS.map((id) => ({
     id,

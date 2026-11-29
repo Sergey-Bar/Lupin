@@ -32,6 +32,8 @@ export const RunExplanationSchema = z.object({
   runId: z.string(),
   source: z.literal('rules'),
   summary: z.string(),
+  /** Optional so an older server's answer still parses. */
+  classification: z.enum(['flaky', 'regression', 'environment', 'unknown']).nullable().optional(),
   causes: z.array(
     z.object({
       message: z.string(),
@@ -39,6 +41,8 @@ export const RunExplanationSchema = z.object({
       tests: z.array(z.string()),
       /** Optional so an older server's answer still parses. */
       owners: z.array(z.string()).default([]),
+      classification: z.enum(['flaky', 'regression', 'environment', 'unknown']).optional(),
+      reason: z.string().optional(),
     }),
   ),
   citations: z.array(CitationSchema),

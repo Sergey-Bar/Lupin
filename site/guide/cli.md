@@ -41,6 +41,10 @@ found, and 2 when a report cannot be read.
 lupin upload --format sarif --file semgrep.sarif
 lupin upload --format slsa-provenance --file provenance.json --digest sha256:<64 hex>
 
+# A test report a runner already wrote: JUnit, Playwright JSON, CTRF, Jest, Vitest, Mocha or
+# Allure. The format is detected from the file; --format overrides it.
+lupin results --file results.json --branch "$BRANCH" --commit "$SHA"
+
 # The pull-request gate: exits 1 when it fails, printing every reason
 lupin gate --branch "$BRANCH" --commit "$SHA" --pr 42
 # A job that sends scans only: a commit with no test results is otherwise a failure

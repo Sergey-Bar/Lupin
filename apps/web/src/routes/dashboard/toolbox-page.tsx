@@ -178,7 +178,7 @@ export function useTileCount(fallback: number): [number, (element: HTMLElement |
 
 export function ToolboxPage({ qa }: { qa: QaClient }): React.ReactElement {
   return (
-    <ProjectGate qa={qa} title="Toolbox">
+    <ProjectGate qa={qa} title="Tools">
       {(project, switcher) => <ToolboxBody qa={qa} project={project} switcher={switcher} />}
     </ProjectGate>
   );
@@ -197,7 +197,7 @@ function ToolboxBody({
   if (scan.status !== 'ready') {
     return (
       <PageFrame data-testid="toolbox-page">
-        <PageHeader title="Toolbox" subtitle={project.name} />
+        <PageHeader title="Tools" subtitle={project.name} />
         {scan.status === 'error' ? (
           <Quiet role="alert" data-testid="toolbox-error">
             The repository could not be scanned: {scan.message}
@@ -248,7 +248,7 @@ function ToolboxCatalogue({
   return (
     <PageFrame data-testid="toolbox-page">
       <PageHeader
-        title="Toolbox"
+        title="Tools"
         subtitle={`${String(recommended)} recommended for ${project.name} · ${String(inUse)} already in use · ${String(entries.length)} that fit its stack · ${String(free)} free`}
         actions={
           <>

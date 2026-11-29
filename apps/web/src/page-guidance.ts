@@ -93,6 +93,15 @@ export const pageGuidance = {
     ],
     remember: 'A retry that passes can still produce a flaky test status.',
   },
+  campaign: {
+    purpose: 'Read one “run everything” answer, suite by suite.',
+    steps: [
+      'Read the one verdict and its reason.',
+      'Failed suites are first: open a run for its evidence.',
+      'Retry failed starts only the suites that failed.',
+    ],
+    remember: 'A suite with no run is unknown, never passed.',
+  },
   runner: {
     purpose: 'Choose a tool and prepare the work you want it to run.',
     steps: [

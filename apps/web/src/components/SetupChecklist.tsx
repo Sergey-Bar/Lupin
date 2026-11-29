@@ -38,7 +38,9 @@ export function SetupChecklist({
   if (hidden || state.status !== 'ready') return null;
   const { onboarding, role } = state.value;
   if (onboarding.dismissed || onboarding.done >= onboarding.total) return null;
-  const left = onboarding.steps.filter((step) => step.state !== 'done');
+  // `done` is the finishing marker, not a task: counting it as "left" made a viewer's next
+  // step a page they could open, which is not the same as a step they can finish.
+  const left = onboarding.steps.filter((step) => step.id !== 'done' && step.state !== 'done');
   const next =
     left.find((step) => roleMeets(step.who === 'viewer' ? undefined : step.who, role)) ?? left[0];
   const admin = role === 'admin';

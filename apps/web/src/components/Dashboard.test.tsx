@@ -203,6 +203,31 @@ describe('the dashboard', () => {
       expect.any(AbortSignal),
     );
   });
+  it('does not call an unread assessment healthy and reports missing insights', async () => {
+    renderDashboard(
+      makeQa({
+        getReadiness: vi.fn(async () => {
+          throw new Error('readiness offline');
+        }),
+        getInsights: vi.fn(async () => {
+          throw new Error('insights offline');
+        }),
+        getGaps: vi.fn(async () => ({ cappedBy: 'security', gaps: [] })),
+      }),
+    );
+    expect(await screen.findByTestId('dashboard-insights-error')).toHaveTextContent(
+      'insights offline',
+    );
+    expect(await screen.findByTestId('area-clear')).toHaveTextContent('assessment is incomplete');
+    expect(screen.queryByText('Lupin is healthy.')).not.toBeInTheDocument();
+  });
+
+  it('labels the release and trend scopes', async () => {
+    renderDashboard(qaWithScore());
+    expect(await screen.findByText('Release readiness · Lupin · last 7 days')).toBeInTheDocument();
+    expect(await screen.findByTestId('dashboard-trend')).toHaveTextContent('this project');
+  });
+
   it('draws at most one solid primary button on the screen', async () => {
     renderDashboard(qaWithScore());
     await screen.findByTestId('readiness-verdict');
@@ -234,8 +259,8 @@ describe('the dashboard', () => {
     renderDashboard(qaWithScore(), makeApi({ getQuarantine: vi.fn(async () => []) }));
     await waitFor(() => expect(screen.getByTestId('kpi-health')).toHaveTextContent('72'));
     expect(screen.getByRole('heading', { level: 1, name: 'Health' })).toBeInTheDocument();
-    // The project's name only: a local folder path is noise to a reader.
-    expect(screen.getByTestId('dashboard-subject')).toHaveTextContent(/^Lupin$/u);
+    // The project and reporting window identify the scope of the figures.
+    expect(screen.getByTestId('dashboard-subject')).toHaveTextContent(/^Lupin · Last 14 days$/u);
     expect(screen.getByTestId('kpi-health')).toHaveTextContent('limited by security at 0.00');
     // 80% → 90% is ten points better, and says so in words as well as colour.
     expect(screen.getByTestId('kpi-pass-rate')).toHaveTextContent('90.0%');
@@ -250,9 +275,9 @@ describe('the dashboard', () => {
     // list, which is install-wide and not windowed.
     expect(screen.getByTestId('kpi-flaky')).toHaveTextContent('vs previous window');
     expect(screen.getByTestId('kpi-flaky')).not.toHaveTextContent('quarantined');
-    // The run history is not split by project, and the labels say so.
-    expect(screen.getByTestId('kpi-pass-rate')).toHaveTextContent('Pass rate · all projects');
-    expect(screen.getByTestId('kpi-runs')).toHaveTextContent('Runs · all projects');
+    // The run history is scoped to the chosen project.
+    expect(screen.getByTestId('kpi-pass-rate')).toHaveTextContent('Pass rate · this project');
+    expect(screen.getByTestId('kpi-runs')).toHaveTextContent('Runs · this project');
     expect(screen.getByTestId('kpi-maturity')).toHaveTextContent('50%');
     expect(screen.getByTestId('kpi-maturity')).toHaveTextContent('1 of 3 capabilities');
   });
@@ -305,7 +330,7 @@ describe('the dashboard', () => {
     );
 
     fireEvent.click(screen.getByRole('button', { name: '7 days' }));
-    await waitFor(() => expect(qa.getTrend).toHaveBeenLastCalledWith(7));
+    await waitFor(() => expect(qa.getTrend).toHaveBeenLastCalledWith(7, 'project-1'));
     expect(screen.getByRole('button', { name: '7 days' })).toHaveAttribute('aria-pressed', 'true');
     expect(qa.getScore).toHaveBeenCalledTimes(1);
   });
@@ -341,7 +366,7 @@ describe('the dashboard', () => {
       'queue-tool-stryker',
     ]);
     expect(within(queue).getAllByText('+50 pts')).toHaveLength(2);
-    expect(within(queue).getByRole('link', { name: 'Toolbox' })).toHaveAttribute(
+    expect(within(queue).getByRole('link', { name: 'Tools' })).toHaveAttribute(
       'href',
       '/dashboard/toolbox',
     );
@@ -423,7 +448,7 @@ describe('the dashboard', () => {
 
   it('routes to an explicit project and refuses one that is not registered', async () => {
     renderDashboard(makeQa(), makeApi(), 'missing');
-    await waitFor(() => expect(screen.getByTestId('onboarding')).toBeInTheDocument());
+    expect(await screen.findByText('Project not found')).toBeInTheDocument();
   });
 
   it('names a registry failure as a failure, not as an empty install', async () => {

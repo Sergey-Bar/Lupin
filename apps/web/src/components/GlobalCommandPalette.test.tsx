@@ -139,7 +139,7 @@ describe('GlobalCommandPalette keyboard and accessibility', () => {
     expect(input).toHaveAttribute('aria-expanded', 'true');
     expect(screen.getByRole('listbox')).toBeInTheDocument();
 
-    const labels = screen.getAllByRole('option').map((option) => option.textContent);
+    const labels = screen.getAllByRole('option').map((option) => option.getAttribute('aria-label'));
     expect(labels).toEqual(
       // No 'Sign Out': signing out is on the Access page, beside the sign-in it ends.
       expect.arrayContaining(['Go to Overview', 'Go to Runs', 'Go to Map', 'Toggle theme']),

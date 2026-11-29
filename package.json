@@ -9,6 +9,7 @@
   "scripts": {
     "prepare": "husky",
     "dev": "turbo run dev --filter=@lupin/api --filter=@lupin/unified-web",
+    "demo": "node ./scripts/demo.mjs",
     "dev:all": "turbo run dev --filter=@lupin/api --filter=@lupin/unified-web --filter=@lupin/worker --filter=@lupin/runner",
     "format": "prettier --no-error-on-unmatched-pattern \"**/*.{ts,tsx,mts,cts,js,mjs,cjs,vue,html}\" \"**/*.{json,yaml,yml,md,css}\" \".github/workflows/*.{yml,yaml}\" --write",
     "format:check": "prettier --no-error-on-unmatched-pattern \"**/*.{ts,tsx,mts,cts,js,mjs,cjs,vue,html}\" \"**/*.{json,yaml,yml,md,css}\" \".github/workflows/*.{yml,yaml}\" --check",
@@ -40,6 +41,7 @@
     "db:check": "pnpm --filter @lupin/db exec drizzle-kit check",
     "compose:config": "docker compose -f infra/compose/docker-compose.unified.yml config",
     "compose:boot": "node ./scripts/compose-boot.mjs",
+    "build:release": "pnpm build && pnpm release:compose && pnpm release:bundle",
     "release:compose": "node ./scripts/release-compose.mjs",
     "release:bundle": "node ./scripts/release-bundle.mjs",
     "release:notes": "node ./scripts/release-notes.mjs",
