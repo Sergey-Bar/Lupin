@@ -77,6 +77,7 @@ const SENTINELS: Record<string, string> = {
   projectId: '22222222-2222-4222-8222-222222222222',
   metricId: 'coverage',
   number: '1',
+  campaignId: '33333333-3333-4333-8333-333333333333',
 };
 
 function concretePath(template: string): string {

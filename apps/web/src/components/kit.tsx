@@ -202,7 +202,9 @@ export function Panel({
     <section
       aria-labelledby={id}
       className={cn(
-        'flex min-h-0 min-w-0 flex-col rounded-2xl border border-border surface-translucent shadow-elevation-1 p-4 sm:p-5',
+        // Panels are solid: the glass budget is the chrome's and the overlays'. A panel is
+        // content, and a translucent one nested in another composites twice for no legibility.
+        'flex min-h-0 min-w-0 flex-col rounded-lg border border-border bg-surface-raised shadow-elevation-1 p-4 sm:p-5',
         className,
       )}
       {...props}

@@ -52,69 +52,81 @@ type CampaignRow = typeof runCampaigns.$inferSelect;
 const MAX_COMMANDS = 200;
 const MAX_PAGE = 50;
 
-function planFor(
+function assertCap(count: number, message: string): void {
+  if (count <= MAX_COMMANDS) return;
+  throw new DomainError(ErrorCode.INVALID_REQUEST_BODY, message, {
+    details: { fix: 'Split the work into more than one campaign.' },
+  });
+}
+
+function repeatedIds(ids: readonly string[]): string[] {
+  const seen = new Set<string>();
+  const repeated: string[] = [];
+  for (const id of ids) {
+    if (seen.has(id)) repeated.push(id);
+    else seen.add(id);
+  }
+  return repeated;
+}
+
+function planFromIds(
   preset: 'tests' | 'everything',
-  commands: readonly Awaited<ReturnType<typeof listCommands>>[number][],
-  commandIds: readonly string[] | undefined,
+  byId: ReadonlyMap<string, Awaited<ReturnType<typeof listCommands>>[number]>,
+  commandIds: readonly string[],
 ): CampaignPlanItem[] {
-  const byId = new Map(commands.map((command) => [command.id, command]));
-  if (commandIds !== undefined) {
-    if (commandIds.length > MAX_COMMANDS) {
+  assertCap(
+    commandIds.length,
+    `A campaign runs at most ${String(MAX_COMMANDS)} commands; this request names ${String(commandIds.length)}.`,
+  );
+  const unknown = commandIds.filter((id) => !byId.has(id));
+  if (unknown.length > 0) {
+    throw new DomainError(
+      ErrorCode.INVALID_REQUEST_BODY,
+      `These commands are not in this repository's scan: ${unknown.join(', ')}.`,
+      { details: { fix: 'Rescan the project, then send ids the scan published.' } },
+    );
+  }
+  const repeated = repeatedIds(commandIds);
+  if (repeated.length > 0) {
+    throw new DomainError(
+      ErrorCode.INVALID_REQUEST_BODY,
+      `A command can appear once in a campaign, and ${repeated.join(', ')} repeats.`,
+      {
+        details: {
+          fix: 'Send each command id once; the plan already runs every command in its suite.',
+        },
+      },
+    );
+  }
+  const suites = new Set<string>(CAMPAIGN_PRESET_SUITES[preset]);
+  return commandIds.map((id) => {
+    const command = byId.get(id) as NonNullable<ReturnType<typeof byId.get>>;
+    const suite = campaignSuiteFor(command);
+    if (!suites.has(suite)) {
       throw new DomainError(
         ErrorCode.INVALID_REQUEST_BODY,
-        `A campaign runs at most ${String(MAX_COMMANDS)} commands; this request names ${String(commandIds.length)}.`,
-        { details: { fix: 'Split the work into more than one campaign.' } },
-      );
-    }
-    const unknown = commandIds.filter((id) => !byId.has(id));
-    if (unknown.length > 0) {
-      throw new DomainError(
-        ErrorCode.INVALID_REQUEST_BODY,
-        `These commands are not in this repository's scan: ${unknown.join(', ')}.`,
-        { details: { fix: 'Rescan the project, then send ids the scan published.' } },
-      );
-    }
-    const seen = new Set<string>();
-    const repeated: string[] = [];
-    for (const id of commandIds) {
-      if (seen.has(id)) repeated.push(id);
-      else seen.add(id);
-    }
-    if (repeated.length > 0) {
-      throw new DomainError(
-        ErrorCode.INVALID_REQUEST_BODY,
-        `A command can appear once in a campaign, and ${repeated.join(', ')} repeats.`,
+        `The ${preset} preset does not include ${suite} (${id}).`,
         {
           details: {
-            fix: 'Send each command id once; the plan already runs every command in its suite.',
+            fix: 'Use the everything preset, or send only ids the tests preset covers.',
           },
         },
       );
     }
-    const suites = new Set<string>(CAMPAIGN_PRESET_SUITES[preset]);
-    return commandIds.map((id) => {
-      const command = byId.get(id) as NonNullable<ReturnType<typeof byId.get>>;
-      const suite = campaignSuiteFor(command);
-      if (!suites.has(suite)) {
-        throw new DomainError(
-          ErrorCode.INVALID_REQUEST_BODY,
-          `The ${preset} preset does not include ${suite} (${id}).`,
-          {
-            details: {
-              fix: 'Use the everything preset, or send only ids the tests preset covers.',
-            },
-          },
-        );
-      }
-      return {
-        suite,
-        commandId: command.id,
-        argv: command.argv,
-        category: command.category,
-        evidence: command.evidence,
-      };
-    });
-  }
+    return {
+      suite,
+      commandId: command.id,
+      argv: command.argv,
+      category: command.category,
+      evidence: command.evidence,
+    };
+  });
+}
+
+function planFromPreset(
+  preset: 'tests' | 'everything',
+  commands: readonly Awaited<ReturnType<typeof listCommands>>[number][],
+): CampaignPlanItem[] {
   const ordered = CAMPAIGN_PRESET_SUITES[preset].flatMap((suite) =>
     commands
       .filter((command) => campaignSuiteFor(command) === suite)
@@ -126,16 +138,22 @@ function planFor(
         evidence: command.evidence,
       })),
   );
-  if (ordered.length > MAX_COMMANDS) {
-    throw new DomainError(
-      ErrorCode.INVALID_REQUEST_BODY,
-      `This repository declares ${String(ordered.length)} commands for the ${preset} preset; a campaign runs at most ${String(MAX_COMMANDS)}.`,
-      { details: { fix: 'Narrow the preset or send the command ids to run.' } },
-    );
-  }
+  assertCap(
+    ordered.length,
+    `This repository declares ${String(ordered.length)} commands for the ${preset} preset; a campaign runs at most ${String(MAX_COMMANDS)}.`,
+  );
   return ordered;
 }
 
+function planFor(
+  preset: 'tests' | 'everything',
+  commands: readonly Awaited<ReturnType<typeof listCommands>>[number][],
+  commandIds: readonly string[] | undefined,
+): CampaignPlanItem[] {
+  if (commandIds === undefined) return planFromPreset(preset, commands);
+  const byId = new Map(commands.map((command) => [command.id, command]));
+  return planFromIds(preset, byId, commandIds);
+}
 function commandIdOf(configuration: unknown): string | null {
   if (typeof configuration !== 'object' || configuration === null) return null;
   const value = (configuration as { commandId?: unknown }).commandId;
@@ -153,7 +171,7 @@ interface ChildRunRow {
  * One campaign from its row and its children.
  *
  * The child verdict is the shared {@link campaignChildVerdict}, and a finished campaign's
- * `finishedAt` is the latest child finish — never its own creation time, which is when the
+ * `finishedAt` is the latest child finish â€” never its own creation time, which is when the
  * plan started and not when the answer existed.
  */
 function campaignFrom(row: CampaignRow, childRuns: readonly ChildRunRow[]): Campaign {

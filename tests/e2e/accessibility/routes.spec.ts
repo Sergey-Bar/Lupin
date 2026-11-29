@@ -87,6 +87,8 @@ const SENTINELS: Record<string, string> = {
   // A pull request number. Under the sentinel project it resolves to nothing, so the route
   // renders its own not-found state, like the run and project routes do.
   number: '1',
+  // A campaign id: the campaign page's not-found state, like the run and project routes.
+  campaignId: '33333333-3333-4333-8333-333333333333',
 };
 
 /**
