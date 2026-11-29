@@ -7,7 +7,17 @@ const ANSWER: RunExplanation = {
   runId: 'run-1',
   source: 'rules',
   summary: '2 of 3 tests failed, all for one cause.',
-  causes: [{ message: 'expected 200, got 500', count: 2, tests: ['t1', 't2'], owners: [] }],
+  classification: 'regression',
+  causes: [
+    {
+      message: 'expected 200, got 500',
+      count: 2,
+      tests: ['t1', 't2'],
+      owners: [],
+      classification: 'regression',
+      reason: 'The error is an assertion or snapshot difference in the behaviour under test.',
+    },
+  ],
   citations: [{ kind: 'run', id: 'run-1' }],
   actions: [],
 };
@@ -35,6 +45,14 @@ describe('CopilotExplain', () => {
       `#${testAnchor('t1')}`,
       `#${testAnchor('t2')}`,
     ]);
+  });
+
+  it('says how the evidence reads, in one word and one reason', async () => {
+    render(<CopilotExplain runId="run-1" client={client(async () => ANSWER)} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Explain this run' }));
+    const read = await screen.findByTestId('copilot-classification');
+    expect(read).toHaveTextContent('regression');
+    expect(read).toHaveTextContent('assertion or snapshot difference');
   });
 
   it('says it could not answer, and claims nothing, when the request fails', async () => {

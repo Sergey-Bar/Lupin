@@ -58,6 +58,32 @@ describe('explainRun, the copilot rule engine', () => {
     ]);
   });
 
+  it('classifies a flake from history, an assertion, and the environment, and says unknown otherwise', () => {
+    const flaky = explainRun(run([test('pay', 'failed', 'boom')]), () => null, new Set(['pay']));
+    expect(flaky.classification).toBe('flaky');
+    expect(flaky.causes[0]).toMatchObject({ classification: 'flaky' });
+
+    const environment = explainRun(
+      run([test('pay', 'failed', 'connect ECONNREFUSED 127.0.0.1:5432')]),
+    );
+    expect(environment.classification).toBe('environment');
+    expect(environment.causes[0]?.reason).toMatch(/connection|timeout|permission/u);
+
+    const regression = explainRun(run([test('pay', 'failed', 'expected 4200, received 4100')]));
+    expect(regression.classification).toBe('regression');
+    expect(regression.causes[0]?.reason).toMatch(/assertion|snapshot/u);
+
+    const unknown = explainRun(
+      run([
+        {
+          ...test('pay', 'failed'),
+          error: { message: 'the service said no' },
+        },
+      ]),
+    );
+    expect(unknown.classification).toBe('unknown');
+  });
+
   it('cites every test it talks about, and nothing it did not read', () => {
     const answer = explainRun(run([test('a', 'failed', 'boom'), test('z', 'passed')]));
     expect(answer.citations).toEqual([

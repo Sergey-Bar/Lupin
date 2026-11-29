@@ -104,6 +104,15 @@ function Answer({
       <p className="max-w-measure text-pretty text-fg">
         {answer.narration?.source === 'model' ? answer.narration.text : answer.summary}
       </p>
+      {answer.classification === undefined || answer.classification === null ? null : (
+        <p
+          data-testid="copilot-classification"
+          className="text-xs uppercase tracking-wide text-fg-muted"
+        >
+          The evidence reads as {answer.classification}
+          {answer.causes[0]?.reason === undefined ? '' : ` — ${answer.causes[0].reason}`}
+        </p>
+      )}
       {answer.causes.length === 0 ? null : (
         <ul className="space-y-2">
           {answer.causes.map((cause) => (
