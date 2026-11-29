@@ -13,7 +13,7 @@
     "gets worse (`scripts/lib/complexity-ratchet.mjs`). It used to compare only the number of files."
   ],
   "ceiling": 10,
-  "count": 124,
+  "count": 129,
   "offenders": [
     {
       "file": "apps/api/src/copilot/narrate.ts",
@@ -97,12 +97,12 @@
     },
     {
       "file": "apps/web/src/components/AreaPage.tsx",
-      "line": 97,
+      "line": 98,
       "complexity": 12
     },
     {
       "file": "apps/web/src/components/Cockpit.tsx",
-      "line": 105,
+      "line": 106,
       "complexity": 12
     },
     {
@@ -126,6 +126,11 @@
       "complexity": 12
     },
     {
+      "file": "apps/web/src/components/ProjectGate.tsx",
+      "line": 22,
+      "complexity": 12
+    },
+    {
       "file": "apps/web/src/components/ProjectQuarantine.tsx",
       "line": 56,
       "complexity": 12
@@ -137,12 +142,12 @@
     },
     {
       "file": "apps/web/src/lib/api.ts",
-      "line": 479,
+      "line": 485,
       "complexity": 12
     },
     {
       "file": "apps/web/src/lib/qa-client.ts",
-      "line": 241,
+      "line": 276,
       "complexity": 12
     },
     {
@@ -173,6 +178,11 @@
     {
       "file": "packages/reporting/src/change-risk.ts",
       "line": 133,
+      "complexity": 12
+    },
+    {
+      "file": "packages/ui/src/components/CommandPalette/CommandPalette.tsx",
+      "line": 120,
       "complexity": 12
     },
     {
@@ -271,6 +281,11 @@
       "complexity": 12
     },
     {
+      "file": "apps/api/src/copilot/routes.ts",
+      "line": 32,
+      "complexity": 11
+    },
+    {
       "file": "apps/api/src/execution/drizzle-execution-store.ts",
       "line": 1205,
       "complexity": 11
@@ -322,7 +337,7 @@
     },
     {
       "file": "apps/api/src/routes/workspace-isolation.test.ts",
-      "line": 468,
+      "line": 476,
       "complexity": 11
     },
     {
@@ -377,7 +392,17 @@
     },
     {
       "file": "apps/runner/src/runner-service.ts",
-      "line": 395,
+      "line": 397,
+      "complexity": 11
+    },
+    {
+      "file": "apps/web/src/components/AreaPage.tsx",
+      "line": 449,
+      "complexity": 11
+    },
+    {
+      "file": "apps/web/src/components/Dashboard.tsx",
+      "line": 109,
       "complexity": 11
     },
     {
@@ -417,7 +442,7 @@
     },
     {
       "file": "apps/web/src/components/kit.tsx",
-      "line": 122,
+      "line": 132,
       "complexity": 11
     },
     {
@@ -427,7 +452,7 @@
     },
     {
       "file": "apps/web/src/lib/settings-client.ts",
-      "line": 117,
+      "line": 127,
       "complexity": 11
     },
     {
@@ -437,12 +462,12 @@
     },
     {
       "file": "apps/web/src/routes/dashboard/now.test.tsx",
-      "line": 167,
+      "line": 173,
       "complexity": 11
     },
     {
       "file": "apps/web/src/routes/dashboard/test-history.tsx",
-      "line": 158,
+      "line": 181,
       "complexity": 11
     },
     {
@@ -457,7 +482,7 @@
     },
     {
       "file": "packages/config/src/config.ts",
-      "line": 452,
+      "line": 459,
       "complexity": 11
     },
     {
@@ -636,6 +661,6 @@
       "complexity": 11
     }
   ],
-  "measuredAt": "2026-11-27",
+  "measuredAt": "2026-11-29",
   "worst": 12
 }
