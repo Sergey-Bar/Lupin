@@ -6,6 +6,10 @@
 
 ### Added
 
+- **The complexity ceiling is 10.** No new function may be more complex than 10. The 124 existing
+  functions at 11 or 12 are recorded in `docs/quality/complexity-baseline.json` and are worked down
+  from there; none may get worse and no file may gain one.
+
 - **Choose the AI model.** Settings → AI provider has a Model field that suggests the models the
   provider lists; narration, briefings and test proposals all use the one chosen, instead of
   whichever the provider happened to list first. `LUPIN_AI_MODEL` sets it from the environment.
