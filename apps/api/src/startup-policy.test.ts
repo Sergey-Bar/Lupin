@@ -308,6 +308,17 @@ describe('checkExposurePolicy and a local-only install', () => {
     ).not.toThrow();
   });
 
+  it('allows an integration URL that points at this machine, which is not outbound', () => {
+    const env = { GITHUB_API_URL: 'https://127.0.0.1:8099' };
+    expect(() => checkExposurePolicy(parsed(env), env)).not.toThrow();
+    expect(() =>
+      checkExposurePolicy(parsed({ ...env, GITHUB_API_URL: 'https://10.0.0.7:8099' }), {
+        ...env,
+        GITHUB_API_URL: 'https://10.0.0.7:8099',
+      }),
+    ).toThrow(/GITHUB_API_URL/u);
+  });
+
   it('starts a solo install whose outbound settings are absent', () => {
     expect(() => checkExposurePolicy(parsed({}), {})).not.toThrow();
     // An empty value is absence, exactly as the config parser reads it.

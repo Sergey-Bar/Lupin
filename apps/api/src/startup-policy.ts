@@ -167,17 +167,29 @@ export interface LocalOnlyConflict {
  * `LUPIN_REMOTE` and `LUPIN_LAN_MODE` are refused separately, by {@link checkExposurePolicy},
  * because their message is about who can reach the install rather than what it dials.
  */
+/** A URL on this machine is not an outbound call: a stub GitHub, a local IdP, Ollama. */
+function loopbackUrl(value: string): boolean {
+  try {
+    const host = new URL(value).hostname;
+    return host === '127.0.0.1' || host === 'localhost' || host === '::1' || host === '[::1]';
+  } catch {
+    return false;
+  }
+}
+
 export function localOnlyConflicts(
   config: AppConfig,
   env: NodeJS.ProcessEnv = process.env,
 ): LocalOnlyConflict[] {
   if (config.localOnly !== true) return [];
-  return SETTINGS.filter(
-    (setting) =>
-      LOCAL_ONLY_OUTBOUND_SETTING_KEYS.has(setting.key) &&
-      setting.defaultValue === undefined &&
-      (env[setting.envVar] ?? '').trim() !== '',
-  ).map((setting) => ({ variable: setting.envVar, setting: setting.key }));
+  return SETTINGS.filter((setting) => {
+    if (!LOCAL_ONLY_OUTBOUND_SETTING_KEYS.has(setting.key) || setting.defaultValue !== undefined) {
+      return false;
+    }
+    const raw = (env[setting.envVar] ?? '').trim();
+    if (raw === '') return false;
+    return !(setting.kind === 'url' && loopbackUrl(raw));
+  }).map((setting) => ({ variable: setting.envVar, setting: setting.key }));
 }
 
 /**

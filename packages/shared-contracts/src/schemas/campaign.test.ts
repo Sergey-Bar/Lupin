@@ -78,6 +78,12 @@ describe('the campaign contract', () => {
       false,
     );
     expect(StartCampaignBodySchema.safeParse({ preset: 'some' }).success).toBe(false);
+    expect(
+      StartCampaignBodySchema.safeParse({
+        preset: 'tests',
+        commandIds: Array.from({ length: 201 }, (_, index) => `c-${String(index)}`),
+      }).success,
+    ).toBe(false);
   });
 
   it('parses a campaign, and refuses one that planned nothing', () => {

@@ -44,6 +44,14 @@ export interface CampaignRouteOptions extends ProjectRegistryServiceOptions {
 
 type CampaignRow = typeof runCampaigns.$inferSelect;
 
+/**
+ * A campaign is a plan a person confirms, not a batch API. The cap keeps the start request,
+ * the association update and the child read inside a statement the planner can handle; a
+ * repository that declares more commands than this runs them as two campaigns.
+ */
+const MAX_COMMANDS = 200;
+const MAX_PAGE = 50;
+
 function planFor(
   preset: 'tests' | 'everything',
   commands: readonly Awaited<ReturnType<typeof listCommands>>[number][],
@@ -51,6 +59,13 @@ function planFor(
 ): CampaignPlanItem[] {
   const byId = new Map(commands.map((command) => [command.id, command]));
   if (commandIds !== undefined) {
+    if (commandIds.length > MAX_COMMANDS) {
+      throw new DomainError(
+        ErrorCode.INVALID_REQUEST_BODY,
+        `A campaign runs at most ${String(MAX_COMMANDS)} commands; this request names ${String(commandIds.length)}.`,
+        { details: { fix: 'Split the work into more than one campaign.' } },
+      );
+    }
     const unknown = commandIds.filter((id) => !byId.has(id));
     if (unknown.length > 0) {
       throw new DomainError(
@@ -100,7 +115,7 @@ function planFor(
       };
     });
   }
-  return CAMPAIGN_PRESET_SUITES[preset].flatMap((suite) =>
+  const ordered = CAMPAIGN_PRESET_SUITES[preset].flatMap((suite) =>
     commands
       .filter((command) => campaignSuiteFor(command) === suite)
       .map((command) => ({
@@ -111,6 +126,14 @@ function planFor(
         evidence: command.evidence,
       })),
   );
+  if (ordered.length > MAX_COMMANDS) {
+    throw new DomainError(
+      ErrorCode.INVALID_REQUEST_BODY,
+      `This repository declares ${String(ordered.length)} commands for the ${preset} preset; a campaign runs at most ${String(MAX_COMMANDS)}.`,
+      { details: { fix: 'Narrow the preset or send the command ids to run.' } },
+    );
+  }
+  return ordered;
 }
 
 function commandIdOf(configuration: unknown): string | null {
@@ -281,7 +304,7 @@ export function createCampaignRoutes(options: CampaignRouteOptions): Hono {
         }
       }),
     );
-    const runIds = started.filter((id): id is string => id !== null);
+    const runIds = started.filter((id): id is string => id !== null).slice(0, MAX_COMMANDS);
     if (runIds.length > 0) {
       await options.db
         .update(runs)
@@ -334,7 +357,7 @@ export function createCampaignRoutes(options: CampaignRouteOptions): Hono {
   app.get('/api/v1/projects/:id/campaigns', viewer, async (context) => {
     const projectId = context.req.param('id') ?? '';
     await getProject(options, projectId);
-    const limit = Math.min(50, Math.max(1, Number(context.req.query('limit') ?? 20) || 20));
+    const limit = Math.min(MAX_PAGE, Math.max(1, Number(context.req.query('limit') ?? 20) || 20));
     const cursor = context.req.query('cursor');
     const rows = await options.db
       .select()
@@ -352,7 +375,7 @@ export function createCampaignRoutes(options: CampaignRouteOptions): Hono {
       .limit(limit + 1);
     const page = rows.slice(0, limit);
     // One query for the whole page's children, not one per card.
-    const pageIds = page.map((row) => row.id);
+    const pageIds = page.map((row) => row.id).slice(0, MAX_PAGE);
     const childRuns =
       pageIds.length === 0
         ? []

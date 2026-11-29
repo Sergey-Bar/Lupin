@@ -145,7 +145,8 @@ export type Campaign = z.infer<typeof CampaignSchema>;
  */
 export const StartCampaignBodySchema = z.object({
   preset: CampaignPresetSchema,
-  commandIds: z.array(z.string().min(1)).min(1).optional(),
+  // A campaign is a confirmed plan, not a batch API; the API applies the same cap.
+  commandIds: z.array(z.string().min(1)).min(1).max(200).optional(),
 });
 export type StartCampaignBody = z.infer<typeof StartCampaignBodySchema>;
 
