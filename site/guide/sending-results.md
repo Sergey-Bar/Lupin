@@ -50,6 +50,21 @@ into nonsense.
 `INVALID_REPORTER_UPLOAD` with the adapter's own reason in `details.adapterMessage` — for
 example that a JUnit document contains no test cases — so the fix is in the response.
 
+## Already have the file? One command
+
+You do not have to re-run anything. `lupin results` reads JUnit, Playwright JSON, CTRF,
+Jest, Vitest, Mocha and Allure, and detects the format from the file:
+
+```bash
+lupin results --file junit.xml --branch main --commit "$GITHUB_SHA"
+lupin results --file playwright-report/results.json
+lupin results --file allure.json          # jq -s of allure-results/*-result.json
+```
+
+It posts to the same test-report door as `lupin test`, so the run, its retries and its
+evidence are the same shape. `--format` overrides the detection; a file it cannot recognise
+is refused with its name rather than sent to a parser that will fail.
+
 ## More test tools
 
 Each of these is read by its own adapter. Produce the file with the command shown and upload it
@@ -126,7 +141,21 @@ code this build does not recognise is `unknown` rather than clean.
 
 ## In CI
 
-A GitHub Actions step, run even when the tests failed:
+The shortest GitHub Actions step imports the report your runner already wrote:
+
+```yaml
+- name: Send results to Lupin
+  if: always()
+  run: |
+    npx @lupin/cli results --file results.json \
+      --branch "$GITHUB_REF_NAME" --commit "$GITHUB_SHA"
+  env:
+    LUPIN_URL: ${{ vars.LUPIN_URL }}
+    LUPIN_TOKEN: ${{ secrets.LUPIN_UPLOADER_TOKEN }}
+    LUPIN_PROJECT: ${{ vars.LUPIN_PROJECT }}
+```
+
+Or post the file yourself, run even when the tests failed:
 
 ```yaml
 - name: Upload results to Lupin
