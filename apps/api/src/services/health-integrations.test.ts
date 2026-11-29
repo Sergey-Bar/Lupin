@@ -915,6 +915,34 @@ describe('the change-risk check run', () => {
     expect(many).toHaveLength(MAX_ANNOTATIONS);
   });
 
+  it('annotates an unquarantined failing test at its file, and skips one without a path', () => {
+    const annotated = riskAnnotations({
+      ...report,
+      tests: {
+        runId: 'r',
+        total: 2,
+        passed: 0,
+        failed: 2,
+        flaky: 0,
+        reportErrors: 0,
+        excused: false,
+        quarantinedFailures: [],
+        failures: ['tests/checkout.spec.ts › pays with a card', 'a test with no file'],
+        flakyUnquarantined: [],
+        unlabelledFailures: 0,
+      },
+    });
+    expect(annotated).toContainEqual(
+      expect.objectContaining({
+        path: 'tests/checkout.spec.ts',
+        annotation_level: 'failure',
+        title: 'Failing test',
+        message: expect.stringContaining('pays with a card'),
+      }),
+    );
+    expect(annotated.filter((annotation) => annotation.title === 'Failing test')).toHaveLength(1);
+  });
+
   it('hands a job the same status, check run and comment the server would have posted', async () => {
     const github = fakeAdapter({ listCheckRuns: { items: [] }, listIssueComments: [] });
     await reportToGitHub(github.adapter, 't', target, report);
