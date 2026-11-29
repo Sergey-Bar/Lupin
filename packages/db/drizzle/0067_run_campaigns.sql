@@ -10,6 +10,7 @@ CREATE TABLE "run_campaigns" (
 );
 --> statement-breakpoint
 ALTER TABLE "runs" ADD COLUMN "campaign_id" uuid;--> statement-breakpoint
+ALTER TABLE "run_campaigns" ADD CONSTRAINT "run_campaigns_preset_check" CHECK ("preset" in ('tests', 'everything'));--> statement-breakpoint
 ALTER TABLE "run_campaigns" ADD CONSTRAINT "run_campaigns_workspace_id_workspaces_id_fk" FOREIGN KEY ("workspace_id") REFERENCES "public"."workspaces"("id") ON DELETE restrict ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "run_campaigns" ADD CONSTRAINT "run_campaigns_project_id_projects_id_fk" FOREIGN KEY ("project_id") REFERENCES "public"."projects"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 CREATE INDEX "run_campaigns_workspace_created_idx" ON "run_campaigns" USING btree ("workspace_id","created_at");--> statement-breakpoint

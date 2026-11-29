@@ -42,7 +42,10 @@ export function PageFrame({
   return (
     <div
       className={cn(
-        'flex h-full min-h-0 flex-col gap-3 animate-reveal [animation-fill-mode:backwards] sm:gap-4',
+        // No entrance animation on the page frame: a 300ms fade delays the largest
+        // contentful paint on every route, and the calm motion rule does not ask the whole
+        // page to rise. Panels may still animate their own content.
+        'flex h-full min-h-0 flex-col gap-3 sm:gap-4',
         className,
       )}
       {...props}
