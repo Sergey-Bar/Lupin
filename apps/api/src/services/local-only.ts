@@ -12,7 +12,7 @@ export const LOCAL_ONLY_OUTBOUND_SETTING_KEYS: ReadonlySet<string> = new Set(
   SETTINGS.filter(
     (setting) =>
       setting.defaultValue === undefined &&
-      (setting.kind === 'url' || setting.secret === true) &&
+      (setting.kind === 'url' || setting.secret) &&
       (setting.group === 'integrations' ||
         setting.group === 'identity' ||
         (setting.group === 'ai' && setting.key !== 'ai.ollamaBaseUrl')),

@@ -188,6 +188,9 @@ export function localOnlyConflicts(
     }
     const raw = (env[setting.envVar] ?? '').trim();
     if (raw === '') return false;
+    // GitHub Actions sets GITHUB_API_URL to this value on every runner; it is the default
+    // the app already uses, not a configuration.
+    if (raw.replace(/\/$/u, '') === 'https://api.github.com') return false;
     return !(setting.kind === 'url' && loopbackUrl(raw));
   }).map((setting) => ({ variable: setting.envVar, setting: setting.key }));
 }

@@ -30114,6 +30114,7 @@
           "preset": { "type": "string", "enum": ["tests", "everything"] },
           "commandIds": {
             "minItems": 1,
+            "maxItems": 200,
             "type": "array",
             "items": { "type": "string", "minLength": 1 }
           }

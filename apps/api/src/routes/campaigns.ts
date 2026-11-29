@@ -309,7 +309,12 @@ export function createCampaignRoutes(options: CampaignRouteOptions): Hono {
       await options.db
         .update(runs)
         .set({ campaignId: created.id })
-        .where(and(eq(runs.workspaceId, options.workspaceId), inArray(runs.id, runIds)));
+        .where(
+          and(
+            eq(runs.workspaceId, options.workspaceId),
+            inArray(runs.id, runIds.slice(0, MAX_COMMANDS)),
+          ),
+        );
     }
 
     const campaign = await toCampaign(options, created);
@@ -389,7 +394,10 @@ export function createCampaignRoutes(options: CampaignRouteOptions): Hono {
             })
             .from(runs)
             .where(
-              and(eq(runs.workspaceId, options.workspaceId), inArray(runs.campaignId, pageIds)),
+              and(
+                eq(runs.workspaceId, options.workspaceId),
+                inArray(runs.campaignId, pageIds.slice(0, MAX_PAGE)),
+              ),
             );
     const childrenByCampaign = new Map<string, ChildRunRow[]>();
     for (const run of childRuns) {
