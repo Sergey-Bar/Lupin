@@ -100,7 +100,7 @@
     "docs:capability-register:baseline": "node ./scripts/capability-register.mjs --update-baseline"
   },
   "devDependencies": {
-    "@axe-core/playwright": "^4.14.0",
+    "@axe-core/playwright": "^4.14.1",
     "@commitlint/cli": "^21.2.4",
     "@commitlint/config-conventional": "^21.2.4",
     "@eslint/js": "catalog:",
@@ -113,7 +113,7 @@
     "eslint": "catalog:",
     "eslint-plugin-jsx-a11y": "^6.10.2",
     "eslint-plugin-security": "^4.2.1",
-    "eslint-plugin-sonarjs": "^4.2.2",
+    "eslint-plugin-sonarjs": "^4.2.3",
     "husky": "^9.1.7",
     "jscpd": "^5.4.3",
     "license-checker-evergreen": "^6.3.1",
