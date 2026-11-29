@@ -9,6 +9,7 @@
   "scripts": {
     "prepare": "husky",
     "dev": "turbo run dev --filter=@lupin/api --filter=@lupin/unified-web",
+    "demo": "node ./scripts/demo.mjs",
     "dev:all": "turbo run dev --filter=@lupin/api --filter=@lupin/unified-web --filter=@lupin/worker --filter=@lupin/runner",
     "format": "prettier --no-error-on-unmatched-pattern \"**/*.{ts,tsx,mts,cts,js,mjs,cjs,vue,html}\" \"**/*.{json,yaml,yml,md,css}\" \".github/workflows/*.{yml,yaml}\" --write",
     "format:check": "prettier --no-error-on-unmatched-pattern \"**/*.{ts,tsx,mts,cts,js,mjs,cjs,vue,html}\" \"**/*.{json,yaml,yml,md,css}\" \".github/workflows/*.{yml,yaml}\" --check",
