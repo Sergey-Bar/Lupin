@@ -168,21 +168,11 @@ function groupCauses(
   return [...groups.values()].sort((a, b) => b.count - a.count);
 }
 
-export function explainRun(
+function actionsFor(
   run: ExecutionRun,
-  ownerOf: OwnerLookup = () => null,
-  passedBefore: ReadonlySet<string> = new Set(),
-): RunExplanation {
-  const tests = run.tests ?? [];
-  const failed = tests.filter((test) => FAILED.has(test.status));
-  const flaky = tests.filter((test) => test.status === 'flaky');
-  const where = run.branch ? ` on ${run.branch}` : '';
-  const causes = groupCauses(failed, ownerOf, passedBefore);
-
-  const citations: Citation[] = [{ kind: 'run', id: run.id }];
-  for (const test of [...failed, ...flaky])
-    citations.push({ kind: 'test', id: test.id, runId: run.id });
-
+  failed: readonly ExecutionTestResult[],
+  flaky: readonly ExecutionTestResult[],
+): ProposedAction[] {
   const actions: ProposedAction[] = [];
   if (failed.length > 0) {
     actions.push({
@@ -204,30 +194,61 @@ export function explainRun(
       label: `Quarantine ${test.title}`,
     });
   }
+  return actions;
+}
 
-  let summary: string;
-  if (run.outcome === 'passed') {
-    summary = `All ${String(tests.length)} tests passed${where}.`;
-  } else if (tests.length === 0) {
-    summary = run.error?.message
+function summaryOf(
+  run: ExecutionRun,
+  tests: readonly ExecutionTestResult[],
+  failed: readonly ExecutionTestResult[],
+  causes: readonly Cause[],
+  where: string,
+): string {
+  if (run.outcome === 'passed') return `All ${String(tests.length)} tests passed${where}.`;
+  if (tests.length === 0) {
+    return run.error?.message
       ? `The run failed before it reported any tests: "${redact(run.error.message)}".`
       : 'The run failed before it reported any tests, and it left no error to explain why.';
-  } else if (causes.length === 0) {
-    summary = `The run ended ${run.outcome ?? 'without a verdict'}${where}, and no test reported a failure.`;
-  } else {
-    const [first] = causes as [Cause, ...Cause[]];
-    summary =
-      `${String(failed.length)} of ${String(tests.length)} tests failed${where}, from ${plural(causes.length, 'cause')}. ` +
-      `The biggest, in ${plural(first.count, 'test')}: "${first.message}".`;
   }
-  // One word for the run only when every cause agrees; a mixed run is `unknown` because a
-  // single label would attribute one cause's nature to another's.
+  if (causes.length === 0) {
+    return `The run ended ${run.outcome ?? 'without a verdict'}${where}, and no test reported a failure.`;
+  }
+  const [first] = causes as [Cause, ...Cause[]];
+  return (
+    `${String(failed.length)} of ${String(tests.length)} tests failed${where}, from ${plural(causes.length, 'cause')}. ` +
+    `The biggest, in ${plural(first.count, 'test')}: "${first.message}".`
+  );
+}
+
+/** One word for the run only when every cause agrees; a mixed run is `unknown`. */
+function classificationOf(causes: readonly Cause[]): FailureClassification | null {
+  if (causes.length === 0) return null;
   const classes = new Set(causes.map((cause) => cause.classification));
-  const classification: FailureClassification | null =
-    causes.length === 0
-      ? null
-      : classes.size === 1
-        ? (causes[0]?.classification ?? 'unknown')
-        : 'unknown';
-  return { source: 'rules', summary, classification, causes, citations, actions };
+  return classes.size === 1 ? (causes[0]?.classification ?? 'unknown') : 'unknown';
+}
+
+export function explainRun(
+  run: ExecutionRun,
+  ownerOf: OwnerLookup = () => null,
+  passedBefore: ReadonlySet<string> = new Set(),
+): RunExplanation {
+  const tests = run.tests ?? [];
+  const failed = tests.filter((test) => FAILED.has(test.status));
+  const flaky = tests.filter((test) => test.status === 'flaky');
+  const where = run.branch ? ` on ${run.branch}` : '';
+  const causes = groupCauses(failed, ownerOf, passedBefore);
+
+  const citations: Citation[] = [{ kind: 'run', id: run.id }];
+  for (const test of [...failed, ...flaky])
+    citations.push({ kind: 'test', id: test.id, runId: run.id });
+
+  const actions = actionsFor(run, failed, flaky);
+  return {
+    source: 'rules',
+    summary: summaryOf(run, tests, failed, causes, where),
+    classification: classificationOf(causes),
+    causes,
+    citations,
+    actions,
+  };
 }

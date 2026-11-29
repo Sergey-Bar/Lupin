@@ -56,35 +56,37 @@ const NAME_FORMATS: ReadonlyArray<readonly [RegExp, string]> = [
  * only when it has the field the parser requires, so an unrelated JSON file is refused
  * rather than sent to a parser that will fail server-side.
  */
+function allures(value: unknown): boolean {
+  return (
+    Array.isArray(value) &&
+    value.length > 0 &&
+    value.every(
+      (item) =>
+        typeof item === 'object' &&
+        item !== null &&
+        typeof (item as { uuid?: unknown }).uuid === 'string' &&
+        typeof (item as { status?: unknown }).status === 'string',
+    )
+  );
+}
+
+/** The JSON shape's format, or null. Allure is checked first: it is a wrapper or an array. */
+function jsonFormat(body: Record<string, unknown>): string | null {
+  // Allure writes one file per result; the guide's `jq -s` joins them into an array.
+  if (allures(body) || allures(body['results'])) return 'allure';
+  for (const [format, matches] of JSON_FORMATS) if (matches(body)) return format;
+  return null;
+}
+
 export function detectTestFormat(file: string, text: string): string | null {
-  const trimmed = text.trimStart();
-  if (trimmed.startsWith('<')) return 'junit';
+  if (text.trimStart().startsWith('<')) return 'junit';
   try {
     const body = JSON.parse(text) as unknown;
-    const allures = (value: unknown): boolean =>
-      Array.isArray(value) &&
-      value.length > 0 &&
-      value.every(
-        (item) =>
-          typeof item === 'object' &&
-          item !== null &&
-          typeof (item as { uuid?: unknown }).uuid === 'string' &&
-          typeof (item as { status?: unknown }).status === 'string',
-      );
-    // Allure writes one file per result; the guide's `jq -s` joins them into an array.
-    if (allures(body)) return 'allure';
-    if (
-      typeof body === 'object' &&
-      body !== null &&
-      !Array.isArray(body) &&
-      allures((body as { results?: unknown }).results)
-    ) {
-      return 'allure';
-    }
     if (typeof body === 'object' && body !== null && !Array.isArray(body)) {
-      const record = body as Record<string, unknown>;
-      for (const [format, matches] of JSON_FORMATS) if (matches(record)) return format;
+      const format = jsonFormat(body as Record<string, unknown>);
+      if (format !== null) return format;
     }
+    if (allures(body)) return 'allure';
   } catch {
     // Not JSON; the name may still say.
   }
