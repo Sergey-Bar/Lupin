@@ -140,15 +140,15 @@ function VerdictFacts({ verdict }: { verdict: BranchVerdict }): React.ReactEleme
       <Fact label="Gate" value={verdict.gate.verdict ?? 'not evaluated'} />
       <Fact
         label="Tests"
-        value={`${String(verdict.tests.total)} total � ${String(verdict.tests.failed)} failed � ${String(verdict.tests.flaky)} flaky`}
+        value={`${String(verdict.tests.total)} total · ${String(verdict.tests.failed)} failed · ${String(verdict.tests.flaky)} flaky`}
       />
       <Fact
         label="Changed lines"
-        value={`${String(verdict.impact.uncovered)} uncovered � ${String(verdict.impact.unknown)} not measured`}
+        value={`${String(verdict.impact.uncovered)} uncovered · ${String(verdict.impact.unknown)} not measured`}
       />
       <Fact
         label="Policy"
-        value={`${verdict.policy.source} � ${verdict.policy.hash.slice(0, 12)}�`}
+        value={`${verdict.policy.source} · ${verdict.policy.hash.slice(0, 12)}…`}
       />
     </dl>
   );

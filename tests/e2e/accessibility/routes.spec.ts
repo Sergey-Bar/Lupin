@@ -89,6 +89,9 @@ const SENTINELS: Record<string, string> = {
   number: '1',
   // A campaign id: the campaign page's not-found state, like the run and project routes.
   campaignId: '33333333-3333-4333-8333-333333333333',
+  // A branch name. Without a commit query the branch page asks for one, which is a state
+  // that has to render and be legible; it never calls the API with an empty sha.
+  branch: 'main',
 };
 
 /**
