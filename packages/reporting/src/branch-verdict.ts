@@ -349,14 +349,9 @@ function unknownReasons(input: BranchVerdictEngineInput, impact: BranchVerdictIm
     unknownImpactReason(impact),
   ].filter((reason): reason is string => reason !== null);
 }
-function notConfiguredReasons(policy: BranchVerdictPolicy): string[] {
-  if (!policy.enabled) {
-    return [
-      'The branch verdict is not configured. Add `health.branchVerdict.enabled: true` to lupin.config.json to enforce it.',
-    ];
-  }
+function notConfiguredReasons(): string[] {
   return [
-    'The branch verdict is enabled but no policy could be read from lupin.config.json. Check the `health.branchVerdict` block.',
+    'The branch verdict is not configured. Add `health.branchVerdict.enabled: true` to lupin.config.json to enforce it.',
   ];
 }
 
@@ -381,7 +376,7 @@ export function evaluateBranchVerdict(input: BranchVerdictEngineInput): BranchVe
   let reasons: string[];
   if (!input.policy.enabled) {
     verdict = 'not_configured';
-    reasons = notConfiguredReasons(input.policy);
+    reasons = notConfiguredReasons();
   } else {
     const failed = failedReasons(gate, tests, input.maxFlakyRate);
     const unknown = unknownReasons(input, impact);

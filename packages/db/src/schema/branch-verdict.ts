@@ -1,4 +1,14 @@
-import { index, jsonb, pgTable, text, timestamp, uniqueIndex, uuid } from 'drizzle-orm/pg-core';
+import {
+  check,
+  index,
+  jsonb,
+  pgTable,
+  text,
+  timestamp,
+  uniqueIndex,
+  uuid,
+} from 'drizzle-orm/pg-core';
+import { sql } from 'drizzle-orm';
 import { projects, workspaces } from './dashboard.js';
 
 /** One changed file as the CLI sent it. Structurally the contract's `BranchVerdictChangedFile`. */
@@ -53,5 +63,6 @@ export const branchVerdictInputs = pgTable(
     ),
     index('branch_verdict_inputs_workspace_idx').on(table.workspaceId, table.createdAt),
     index('branch_verdict_inputs_project_updated_idx').on(table.projectId, table.updatedAt),
+    check('branch_verdict_inputs_source_check', sql`${table.source} IN ('action', 'cli', 'page')`),
   ],
 );

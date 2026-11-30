@@ -1,0 +1,1 @@
+ALTER TABLE "branch_verdict_inputs" ADD CONSTRAINT "branch_verdict_inputs_source_check" CHECK ("branch_verdict_inputs"."source" IN ('action', 'cli', 'page'));

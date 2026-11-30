@@ -11,6 +11,7 @@ import {
   branchVerdictConclusion,
   branchVerdictPagePath,
   evaluateBranchVerdict,
+  isActiveRunState,
   matchGlob,
   type BranchVerdictEngineInput,
 } from './branch-verdict.js';
@@ -190,6 +191,53 @@ describe('evaluateBranchVerdict', () => {
       ).policy.hash,
     ).not.toBe(first.policy.hash);
   });
+
+  it('lists no named test without a checkout, and reads a hunk that adds no line', () => {
+    const result = evaluateBranchVerdict(
+      input({
+        trackedFiles: [],
+        changedFiles: [{ path: 'src/a.ts', status: 'modified' }],
+      }),
+    );
+    expect(result.impact.files[0]?.tests).toEqual([]);
+    expect(result.impact.files[0]?.state).toBe('not_applicable');
+    expect(result.verdict).toBe('passed');
+  });
+
+  it('fails with a default sentence when the gate failed and gave no reason', () => {
+    const result = evaluateBranchVerdict(input({ gate: { verdict: 'failed', reasons: [] } }));
+    expect(result.verdict).toBe('failed');
+    expect(result.reasons).toContain('The repository gate failed on this branch.');
+  });
+
+  it('names a failing test without a run list when the run ids are absent', () => {
+    const result = evaluateBranchVerdict(
+      input({ tests: { runIds: [], total: 3, failed: 1, flaky: 0, unfinished: 0 } }),
+    );
+    expect(result.verdict).toBe('failed');
+    expect(result.reasons.join(' ')).toMatch(/1 failing test on this commit\./u);
+    expect(result.reasons.join(' ')).not.toMatch(/runs:/u);
+  });
+
+  it('reports a flaky rate over policy for a single test', () => {
+    const result = evaluateBranchVerdict(
+      input({ tests: { runIds: ['run-1'], total: 1, failed: 0, flaky: 1, unfinished: 0 } }),
+    );
+    expect(result.verdict).toBe('failed');
+    expect(result.tests.flakyRate).toBe(100);
+    expect(result.reasons.join(' ')).toMatch(/of 1 test;/u);
+  });
+
+  it('says how many runs have not finished, in the plural', () => {
+    const result = evaluateBranchVerdict(
+      input({
+        tests: { runIds: ['run-1', 'run-2'], total: 6, failed: 0, flaky: 0, unfinished: 2 },
+      }),
+    );
+    expect(result.verdict).toBe('unknown');
+    expect(result.pending).toBe(true);
+    expect(result.reasons.join(' ')).toMatch(/2 test runs on this commit have not finished/u);
+  });
 });
 
 describe('branchVerdictConclusion', () => {
@@ -312,5 +360,48 @@ describe('branchVerdictCheck', () => {
     expect(check.checkRun.conclusion).toBe('failure');
     expect(check.annotations).toHaveLength(1);
     expect(check.annotations[0]?.path).toBe('src/a.ts');
+  });
+
+  it('annotates partial and uncovered files, and stays neutral without a decided conclusion', () => {
+    const evaluated = evaluateBranchVerdict(
+      input({
+        changedFiles: [
+          { path: 'docs/note.md', status: 'modified', addedLines: [1] },
+          { path: 'src/a.ts', status: 'deleted' },
+          { path: 'src/covered.ts', status: 'modified', addedLines: [1] },
+          { path: 'src/partial.ts', status: 'modified', addedLines: [1, 2, 3] },
+          { path: 'src/uncovered.ts', status: 'modified', addedLines: [1] },
+        ],
+        coverage: {
+          files: [
+            { path: 'src/covered.ts', executable: [1], covered: [1] },
+            { path: 'src/partial.ts', executable: [1, 2, 3], covered: [1] },
+            { path: 'src/uncovered.ts', executable: [1, 2], covered: [] },
+          ],
+        },
+      }),
+    );
+    const check = branchVerdictCheck(evaluated, 'checkout-api', null);
+    expect(check.checkRun.conclusion).toBe('neutral');
+    expect(check.checkRun.detailsUrl).toBeNull();
+    expect(check.annotations.map((annotation) => annotation.annotation_level)).toEqual([
+      'warning',
+      'notice',
+    ]);
+    expect(check.annotations.map((annotation) => annotation.title)).toEqual([
+      'Partly covered',
+      'Not covered',
+    ]);
+  });
+});
+
+describe('isActiveRunState', () => {
+  it('treats every queued or running state, in any case, as unfinished', () => {
+    for (const status of ['queued', 'PENDING', 'claimed', 'running', 'Starting', 'pending_run']) {
+      expect(isActiveRunState(status), status).toBe(true);
+    }
+    for (const status of ['passed', 'failed', 'cancelled', 'unknown', '']) {
+      expect(isActiveRunState(status), status).toBe(false);
+    }
   });
 });
