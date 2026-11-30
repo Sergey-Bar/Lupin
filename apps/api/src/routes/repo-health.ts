@@ -14,6 +14,7 @@ import {
   type Briefing,
 } from '@lupin/shared-contracts';
 import { MAX_HEALTH_REPORT_BYTES } from '@lupin/reporter';
+import type { RepositoryView } from '@lupin/projects';
 import type { ConnectorAdapter } from '@lupin/connectors-sdk';
 import {
   AlertSettingsSchema,
@@ -47,12 +48,14 @@ import {
   triageFinding,
   type HealthScanOptions,
 } from '../services/repo-health-service.js';
+import { createBranchVerdictRoutes } from './branch-verdict.js';
+import { projectRow, projectRows } from '../services/health-findings.js';
 import {
   listComponents,
   searchPortfolioComponents,
   supplyChainPolicyRecord,
 } from '../services/supply-chain-service.js';
-import { diffCoverageStatus } from '../services/diff-coverage-service.js';
+import { coverageLineMap, diffCoverageStatus } from '../services/diff-coverage-service.js';
 import { diffGuardStatus, recordDiffGuard } from '../services/diff-guard-service.js';
 import { projectPace } from '../services/pace-service.js';
 import { portfolioPhases, pullRequestPhases, repositoryPhases } from '../services/phase-service.js';
@@ -100,6 +103,15 @@ export interface RepoHealthRouteOptions extends HealthScanOptions {
    * `unavailable`, and the briefing stands as written.
    */
   narrator?: Narrator;
+  /**
+   * A project's checkout, for named-test selection in the branch verdict. Absent: no local
+   * file list, and the impact lists only what the coverage map measured.
+   */
+  viewFor?: (repoPath: string) => RepositoryView;
+  /** The execution store's `maxFlakyRate`, the one flakiness allowance. Defaults to 5. */
+  flakyLimit?: () => Promise<number>;
+  /** The application origin, for a branch check's `details_url`. */
+  appUrl?: string;
 }
 
 const UploadQuerySchema = z.object({
@@ -708,6 +720,56 @@ export function createRepoHealthRoutes(options: RepoHealthRouteOptions): Hono {
     });
     return context.json(started, 202);
   });
+
+  /**
+   * The branch verdict: gate, impact and flakiness in one answer. The routes are mounted here
+   * because the evidence is the health graph — the gate, the commit's line map, the head's
+   * runs — and none of it is read through a second door.
+   */
+  app.route(
+    '/',
+    createBranchVerdictRoutes({
+      access,
+      deps: {
+        db: options.db,
+        workspaceId: options.workspaceId,
+        ...(options.now === undefined ? {} : { now: options.now }),
+        gateFor: async (projectId, branch, commit) => {
+          try {
+            const result = await healthGate(options, projectId, branch, commit);
+            return { verdict: result.verdict.verdict, reasons: result.verdict.reasons };
+          } catch {
+            // The gate's own failure is not the branch verdict's: it reads as "no gate".
+            return null;
+          }
+        },
+        coverageFor: async (projectId, commit) => {
+          const files = await coverageLineMap(options, projectId, commit);
+          return files === null ? null : { files };
+        },
+        testsFor: async (projectId, commit) => {
+          const tests = (await options.commitTests?.(projectId, commit)) ?? null;
+          return tests === null
+            ? { runIds: [], total: 0, failed: 0, flaky: 0, unfinished: 0 }
+            : {
+                runIds: tests.runIds.slice(0, 50),
+                total: tests.total,
+                failed: tests.failed,
+                flaky: tests.flaky,
+                unfinished: tests.unfinishedRuns,
+              };
+        },
+        trackedFilesFor: async (project) =>
+          project.repoPath !== null && options.viewFor !== undefined
+            ? options.viewFor(project.repoPath).paths()
+            : [],
+        flakyLimitFor: options.flakyLimit ?? (async () => 5),
+        ...(options.appUrl === undefined ? {} : { pageBaseUrl: options.appUrl }),
+        projectNameFor: async (projectId) => (await projectRow(options, projectId)).name,
+        listProjects: () => projectRows(options),
+      },
+    }),
+  );
 
   app.post('/api/v1/projects/:id/health/findings/:findingId/triage', operator, async (context) => {
     const parsed = TriageFindingBodySchema.safeParse(await context.req.json().catch(() => null));

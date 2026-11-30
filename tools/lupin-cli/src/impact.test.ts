@@ -1,4 +1,6 @@
 import { describe, expect, it } from 'vitest';
+import { isTestPath as sharedIsTestPath, selectTests as sharedSelectTests } from '@lupin/projects';
+import { isTestPath } from './diff-guard.js';
 import { IMPACT_VERSION, selectTests, testStem } from './impact.js';
 
 const TRACKED = [
@@ -83,5 +85,23 @@ describe('selectTests', () => {
   it('lists each test once, however many changed files point at it', () => {
     const report = selectTests(['src/cart.ts', 'src/cart.test.ts', './src/cart.ts'], TRACKED);
     expect(report.tests).toEqual([{ path: 'src/cart.test.ts', reason: 'changed', source: null }]);
+  });
+
+  it('is the server’s selection, held twice because the CLI ships with no dependency', () => {
+    const changes = [
+      ['src/cart.ts', 'src/price.ts', 'e2e/checkout.spec.ts'],
+      ['README.md'],
+      ['package.json', 'src/cart.ts'],
+      ['src/orders/index.ts'],
+      ['app/models.py', 'pkg/server/handler.go'],
+    ];
+    for (const changed of changes) {
+      expect(sharedSelectTests(changed, TRACKED), changed.join(',')).toEqual(
+        selectTests(changed, TRACKED),
+      );
+    }
+    for (const path of [...TRACKED, 'test/helpers.ts', 'src/thing_test.py', 'pkg/it.cs']) {
+      expect(sharedIsTestPath(path), path).toBe(isTestPath(path));
+    }
   });
 });

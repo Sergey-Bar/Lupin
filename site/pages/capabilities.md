@@ -9,7 +9,7 @@ truth for this page. A capability is not promoted because a page says it is.
 
 | Status       | Count | Meaning                                                                 |
 | ------------ | ----- | ----------------------------------------------------------------------- |
-| **real**     | 97    | implemented and exercised, with the stated qualification.               |
+| **real**     | 98    | implemented and exercised, with the stated qualification.               |
 | **missing**  | 5     | no usable implementation exists in the target.                          |
 | **deferred** | 6     | intentionally outside the launch scope pending a separate decision.     |
 | **obsolete** | 6     | retained only as historical residue and not part of the target product. |
@@ -66,6 +66,7 @@ its source, then run `pnpm site:generate`.
 | A pull request's change risk, assessed per head                                                     | `real`     |
 | `lupin diff-guard`: changes that weaken the tests                                                   | `real`     |
 | The change-risk check run on a pull request                                                         | `real`     |
+| One branch verdict from the gate, test impact and flakiness                                         | `real`     |
 | Whether testing keeps up with the code, per repository and week                                     | `real`     |
 | The SDLC phase of every change, repository and portfolio                                            | `real`     |
 | Good shape or bad shape, and how fresh, at every level                                              | `real`     |

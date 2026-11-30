@@ -142,6 +142,14 @@ export const routeManifest = [
     visible: false,
     section: 'runs',
   },
+  // One branch's pull-request answer, reached from a run's ref, a check run and the comment.
+  {
+    id: 'branch-verdict',
+    path: '/dashboard/branches/:branch',
+    label: 'Branch verdict',
+    visible: false,
+    section: 'runs',
+  },
   {
     id: 'runner',
     path: '/dashboard/runner',
@@ -677,6 +685,11 @@ export function runDetailPath(runId: string): string {
 /** One campaign's answer. It is a run detail with a different id in the same place. */
 export function campaignPath(campaignId: string): string {
   return `/dashboard/runs/campaign/${encodeURIComponent(campaignId)}`;
+}
+
+/** One branch's verdict at one commit. The branch is a path segment; the commit a query. */
+export function branchPath(branch: string, commit: string): string {
+  return `/dashboard/branches/${encodeURIComponent(branch)}?commit=${encodeURIComponent(commit)}`;
 }
 
 export function repoHealthPath(projectId: string): string {

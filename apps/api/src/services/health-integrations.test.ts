@@ -30,9 +30,19 @@ import {
   testsSection,
   diffCoverageLine,
   lineRanges,
+  branchVerdictPayload,
+  branchVerdictReason,
+  renderBranchVerdictComment,
+  BRANCH_VERDICT_COMMENT_MARKER,
   type GateReport,
 } from './health-integrations.js';
 import type { AiGovernanceCheck } from './repo-health-service.js';
+import { evaluateBranchVerdict } from '@lupin/reporting';
+import {
+  BranchVerdictPolicySchema,
+  type BranchVerdict,
+  type BranchVerdictPolicy,
+} from '@lupin/shared-contracts';
 
 function grade(
   letter: HealthGrade['letter'],
@@ -1194,5 +1204,130 @@ describe('the Evals section of the gate comment', () => {
       '- `support`: no baseline on the default branch',
       "  - No run on `ccccccc3`; fell back to the branch's latest run (`bbbbbbb2`)",
     ]);
+  });
+});
+
+const BRANCH_POLICY: BranchVerdictPolicy = BranchVerdictPolicySchema.parse({ enabled: true });
+const BRANCH_SHA = 'a'.repeat(40);
+
+function branchVerdict(over: Partial<BranchVerdict> = {}, coverage = true): BranchVerdict {
+  const evaluated = evaluateBranchVerdict({
+    projectId: 'project-1',
+    branch: 'main',
+    commit: BRANCH_SHA,
+    base: null,
+    policy: BRANCH_POLICY,
+    policySource: 'lupin.config.json',
+    changedFiles: [{ path: 'src/a.ts', status: 'modified', addedLines: [1, 2] }],
+    coverage: coverage
+      ? { files: [{ path: 'src/a.ts', executable: [1, 2], covered: [1, 2] }] }
+      : { files: [] },
+    gate: { verdict: 'passed', reasons: [] },
+    tests: { runIds: ['run-1'], total: 4, failed: 0, flaky: 0, unfinished: 0 },
+    maxFlakyRate: 5,
+    trackedFiles: [],
+    pagePath: `/dashboard/branches/main?commit=${BRANCH_SHA}`,
+  });
+  return {
+    ...evaluated,
+    github: {
+      checkRun: {
+        name: 'Lupin: app',
+        conclusion: evaluated.verdict === 'unknown' ? 'failure' : 'success',
+        detailsUrl: 'https://app.test/dashboard/branches/main',
+      },
+      comment: null,
+    },
+    ...over,
+  };
+}
+
+describe('the branch verdict check and comment', () => {
+  it('says what passed, and falls back to the first reason when a failure has none', () => {
+    expect(branchVerdictReason(branchVerdict())).toMatch(/gate passed/u);
+    expect(
+      branchVerdictReason(
+        branchVerdict({
+          impact: { required: false, files: [], uncovered: 0, unknown: 0, ignored: 0 },
+        }),
+      ),
+    ).toMatch(/gate passed and no test failed/u);
+    expect(branchVerdictReason(branchVerdict({ verdict: 'failed', reasons: [] }))).toMatch(
+      /No reason was recorded/u,
+    );
+    expect(branchVerdictReason(branchVerdict({ verdict: 'unknown', reasons: ['No run.'] }))).toBe(
+      'No run.',
+    );
+  });
+
+  it('renders one check per project, a marker and a table row that escapes a pipe', () => {
+    const verdict = branchVerdict({}, false);
+    const rendered = branchVerdictPayload(BRANCH_SHA, [{ projectName: 'app|api', verdict }], 9);
+    expect(rendered.checks).toHaveLength(1);
+    expect(rendered.checks[0]?.name).toBe('Lupin: app|api');
+    expect(rendered.checks[0]?.conclusion).toBe('failure');
+    expect(rendered.checks[0]?.details_url).toBe('https://app.test/dashboard/branches/main');
+    expect(rendered.checks[0]?.output.annotations).toEqual([
+      expect.objectContaining({ path: 'src/a.ts', annotation_level: 'failure' }),
+    ]);
+    expect(rendered.checks[0]?.output.summary).toContain('Policy: lupin.config.json');
+    expect(rendered.comment?.marker).toBe(BRANCH_VERDICT_COMMENT_MARKER);
+    expect(rendered.comment?.body).toContain('app api');
+    expect(rendered.comment?.body).toContain('no measured coverage');
+    expect(rendered.comment?.body).toContain('src/a.ts');
+  });
+
+  it('does not render a comment without a pull request, and names an empty set', () => {
+    expect(branchVerdictPayload(BRANCH_SHA, [], undefined).comment).toBeNull();
+    const empty = renderBranchVerdictComment([]);
+    expect(empty).toContain('not configured');
+    expect(empty).toContain(BRANCH_VERDICT_COMMENT_MARKER);
+  });
+
+  it('lists the uncovered files and the failing runs under the failed project', () => {
+    const failed = branchVerdict(
+      {
+        verdict: 'failed',
+        reasons: ['2 failing tests on this commit.'],
+        tests: {
+          runIds: ['run-1', 'run-2'],
+          total: 10,
+          failed: 2,
+          flaky: 0,
+          flakyRate: 0,
+          unfinished: 0,
+        },
+        impact: {
+          required: true,
+          files: [
+            {
+              path: 'src/b.ts',
+              status: 'modified',
+              state: 'uncovered',
+              changedExecutableLines: 2,
+              coveredLines: 0,
+              tests: [],
+              reason: 'None of 2 changed executable lines ran.',
+            },
+          ],
+          uncovered: 1,
+          unknown: 0,
+          ignored: 0,
+        },
+        github: {
+          checkRun: {
+            name: 'Lupin: app',
+            conclusion: 'failure',
+            detailsUrl: 'https://app.test/x',
+          },
+          comment: null,
+        },
+      },
+      false,
+    );
+    const body = renderBranchVerdictComment([{ projectName: 'app', verdict: failed }]);
+    expect(body).toMatch(/2 failing tests in `run-1`, `run-2`/u);
+    expect(body).toContain('`src/b.ts`');
+    expect(body).toContain('Policy: lupin.config.json');
   });
 });

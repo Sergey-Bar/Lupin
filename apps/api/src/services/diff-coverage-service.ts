@@ -108,7 +108,7 @@ async function pruneDiffs(options: HealthStoreOptions, projectId: string): Promi
     );
 }
 
-async function lineMapFor(
+export async function coverageLineMap(
   options: HealthStoreOptions,
   projectId: string,
   commit: string,
@@ -266,7 +266,7 @@ export async function storeDiff(
     })
     .returning({ id: diffCoverageResults.id });
   await pruneDiffs(options, input.projectId);
-  const files = await lineMapFor(options, input.projectId, input.commit);
+  const files = await coverageLineMap(options, input.projectId, input.commit);
   if (row === undefined || files === null) return false;
   await computeInto(options, row.id, readChanged(changed), files, input.now);
   return true;
@@ -306,7 +306,7 @@ export async function diffCoverageStatus(
       )
       .orderBy(desc(diffCoverageResults.receivedAt), desc(diffCoverageResults.id))
       .limit(1),
-    lineMapFor(options, project.id, commit),
+    coverageLineMap(options, project.id, commit),
   ]);
   const row = rows[0];
   const result = row === undefined ? null : recordOf(row);

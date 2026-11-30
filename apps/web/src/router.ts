@@ -7,6 +7,7 @@ import { Route as insightsRoute } from './routes/dashboard/insights.js';
 import { Route as runsListRoute } from './routes/dashboard/index.js';
 import { Route as runDetailRoute } from './routes/dashboard/run-detail.js';
 import { Route as campaignRoute } from './routes/dashboard/campaign.js';
+import { Route as branchRoute } from './routes/dashboard/branch.js';
 import { Route as runnerRoute } from './routes/dashboard/runner.js';
 import { Route as healthRoute } from './routes/dashboard/health.js';
 import { Route as mapRoute } from './routes/dashboard/map.js';
@@ -75,6 +76,7 @@ const dashboardTree = dashboardRoute.addChildren([
   runsListRoute,
   runDetailRoute,
   campaignRoute,
+  branchRoute,
   runnerRoute,
   healthRoute,
   mapRoute,

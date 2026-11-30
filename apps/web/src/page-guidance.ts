@@ -102,6 +102,15 @@ export const pageGuidance = {
     ],
     remember: 'A suite with no run is unknown, never passed.',
   },
+  'branch-verdict': {
+    purpose: 'Read whether one commit can merge, and the evidence behind that answer.',
+    steps: [
+      'Read the aggregate verdict and its sentence.',
+      'Open the gate, test and impact facts for each project.',
+      'Follow an unmeasured file to the coverage upload that should have named it.',
+    ],
+    remember: 'A changed source file with no coverage entry is unknown, never passed.',
+  },
   runner: {
     purpose: 'Choose a tool and prepare the work you want it to run.',
     steps: [

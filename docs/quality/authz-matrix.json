@@ -9,8 +9,8 @@
   ],
   "summary": {
     "admin": 45,
-    "viewer": 112,
-    "operator": 34,
+    "viewer": 114,
+    "operator": 35,
     "open": 16,
     "runner-credential": 7,
     "reporter-secret": 14,
@@ -156,6 +156,13 @@
       "path": "/api/v1/auth/whoami",
       "access": "open",
       "evidenceTest": "apps/api/src/services/access-service.test.ts",
+      "composition": "database"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/branch-verdict",
+      "access": "viewer",
+      "evidenceTest": "apps/api/src/services/branch-verdict-service.test.ts",
       "composition": "database"
     },
     {
@@ -667,6 +674,20 @@
       "path": "/api/v1/projects/:id/ai-code/pull-requests",
       "access": "viewer",
       "evidenceTest": "apps/api/src/routes/ai-code.test.ts",
+      "composition": "database"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/projects/:id/branch-verdict",
+      "access": "viewer",
+      "evidenceTest": "apps/api/src/services/branch-verdict-service.test.ts",
+      "composition": "database"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/projects/:id/branch-verdict",
+      "access": "operator",
+      "evidenceTest": "apps/api/src/services/branch-verdict-service.test.ts",
       "composition": "database"
     },
     {

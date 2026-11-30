@@ -119,8 +119,8 @@ lupin:
     GIT_DEPTH: 0 # diff-guard and impact compare with the target branch
   script:
     - git fetch origin "$CI_MERGE_REQUEST_TARGET_BRANCH_NAME"
-    - npx --yes -p https://github.com/Sergey-Bar/Lupin/releases/download/v5.1.0/lupin-cli-5.1.0.tgz lupin diff-guard --base "origin/$CI_MERGE_REQUEST_TARGET_BRANCH_NAME"
-    - npx --yes -p https://github.com/Sergey-Bar/Lupin/releases/download/v5.1.0/lupin-cli-5.1.0.tgz lupin gate --post
+    - npx --yes -p https://github.com/Sergey-Bar/Lupin/releases/download/v5.2.0/lupin-cli-5.2.0.tgz lupin diff-guard --base "origin/$CI_MERGE_REQUEST_TARGET_BRANCH_NAME"
+    - npx --yes -p https://github.com/Sergey-Bar/Lupin/releases/download/v5.2.0/lupin-cli-5.2.0.tgz lupin gate --post
 ```
 
 `gate --post` writes the verdict as a commit status named `lupin/health` and the gate's comment
@@ -132,6 +132,22 @@ and never changes the exit code.
 
 What is not there yet: the server does not sync merge requests, pipelines or deployments from
 GitLab, so delivery metrics, SDLC phases and the pull request pages are GitHub only.
+
+## One branch verdict
+
+`lupin verdict` asks whether this branch can merge: the repository gate, the tests the change
+needs and the flakiness of the head, under the project's `health.branchVerdict` policy. It
+reads the change from git, posts the same changed files to every project whose checkout is
+this one, and exits 1 on a failed or unknown answer.
+
+```bash
+lupin verdict --branch "$BRANCH" --commit "$SHA" --base origin/main --wait 15m
+lupin verdict --all-projects --post --pr "$PR"   # one check per project, one comment
+```
+
+`--post` needs `GITHUB_TOKEN`, `GITHUB_REPOSITORY` and a pull-request number; the token is
+sent only to GitHub, and `LUPIN_TOKEN` only to the install. Without a policy the answer is
+`not_configured` and exits 0. See [the branch verdict](./branch-verdict.md).
 
 ## Run the tests this change needs first
 

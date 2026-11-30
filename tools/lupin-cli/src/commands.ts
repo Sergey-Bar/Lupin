@@ -23,6 +23,10 @@ export interface Io {
   now: () => Date;
   /** The checked-out commit's time, for `shard`. Defaults to asking git. */
   commitTime?: () => Promise<string | undefined>;
+  /** Reads a request body from standard input, for `--changed-files -`. */
+  stdin?: () => Promise<string>;
+  /** The clock the verdict poll waits on. Defaults to a real timer. */
+  sleep?: (ms: number) => Promise<void>;
 }
 
 const COMMIT = /^[0-9a-f]{7,64}$/iu;

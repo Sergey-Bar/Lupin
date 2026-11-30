@@ -172,6 +172,26 @@ export const pageJourneys: Record<string, Journey> = {
     takeaway:
       'A firmware failure is read the same way as any other, with the board it ran on beside it.',
   },
+  'guide/branch-verdict.md': {
+    audience: 'Reviewers · release engineers · whoever is asked "can this merge?"',
+    goal: 'Read one pull-request answer, and know which piece of evidence decided it.',
+    stages: [
+      [
+        'Turn it on',
+        'Add health.branchVerdict to lupin.config.json; until then the check is neutral, not red.',
+      ],
+      [
+        'Run it',
+        'Run lupin verdict in CI, or use the composite action, to post a check and one comment.',
+      ],
+      [
+        'Read the answer',
+        'Open the branch page: the gate, the changed lines that ran, and the tests that failed.',
+      ],
+    ],
+    takeaway:
+      'A changed file with no coverage entry is unknown, never passed; a failing test always fails.',
+  },
   'guide/cli.md': {
     audience: 'Developers · CI owners',
     goal: 'Make your CI reports part of the same quality record.',

@@ -27,7 +27,7 @@ passed, what needs attention and what was never measured.
 See what it finds on three built-in CI runs:
 
 ```sh
-npx -p https://github.com/Sergey-Bar/Lupin/releases/download/v5.1.0/lupin-cli-5.1.0.tgz lupin check --demo
+npx -p https://github.com/Sergey-Bar/Lupin/releases/download/v5.2.0/lupin-cli-5.2.0.tgz lupin check --demo
 ```
 
 ```text
@@ -47,7 +47,7 @@ Flaky tests (2) - fix or quarantine, do not just re-run:
 Four red tests, one bug. Then point it at your own JUnit XML, or Playwright, Jest, Vitest, CTRF, Mochawesome or pytest-json-report JSON reports:
 
 ```sh
-npx -p https://github.com/Sergey-Bar/Lupin/releases/download/v5.1.0/lupin-cli-5.1.0.tgz lupin check -- junit.xml
+npx -p https://github.com/Sergey-Bar/Lupin/releases/download/v5.2.0/lupin-cli-5.2.0.tgz lupin check -- junit.xml
 ```
 
 A test that started failing is a regression, not a flake: only a test that changes back again is
@@ -57,7 +57,7 @@ called flaky. `--html report.html` writes a page to attach to a pull request, an
 ### In GitHub Actions
 
 ```yaml
-- uses: Sergey-Bar/Lupin/actions/check@v5.1.0
+- uses: Sergey-Bar/Lupin/actions/check@v5.2.0
   if: always()
   with:
     reports: test-results/**/*.xml

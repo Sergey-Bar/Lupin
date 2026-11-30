@@ -634,6 +634,38 @@
       "testFile": "packages/reporting/src/campaign.property.test.ts",
       "seed": 20261128,
       "shownToFail": "Returning passed for an empty plan throws no error and fails the property."
+    },
+    {
+      "id": "BRANCH-1",
+      "statement": "A changed source file with no coverage entry leaves the branch verdict unknown, never passed, and the answer names the file.",
+      "package": "packages/reporting",
+      "testFile": "packages/reporting/src/branch-verdict.property.test.ts",
+      "seed": 20261129,
+      "shownToFail": "Returning passed when the coverage report is empty fails the property on the first generated file."
+    },
+    {
+      "id": "BRANCH-2",
+      "statement": "Any failing test on the head fails the branch verdict, whatever the gate and the impact evidence say.",
+      "package": "packages/reporting",
+      "testFile": "packages/reporting/src/branch-verdict.property.test.ts",
+      "seed": 20261129,
+      "shownToFail": "Ignoring tests.failed when the gate passed makes the property fail on the first generated failure count."
+    },
+    {
+      "id": "BRANCH-3",
+      "statement": "Adding a changed file the policy ignores changes neither the verdict nor its reasons.",
+      "package": "packages/reporting",
+      "testFile": "packages/reporting/src/branch-verdict.property.test.ts",
+      "seed": 20261129,
+      "shownToFail": "Counting an ignored file as unknown fails the property."
+    },
+    {
+      "id": "BRANCH-4",
+      "statement": "The monorepo aggregate does not depend on the order the projects are read in.",
+      "package": "packages/reporting",
+      "testFile": "packages/reporting/src/branch-verdict.property.test.ts",
+      "seed": 20261129,
+      "shownToFail": "Returning the first project's verdict rather than the aggregate fails the property on a mixed list."
     }
   ]
 }

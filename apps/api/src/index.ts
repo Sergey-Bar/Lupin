@@ -1341,6 +1341,7 @@ function buildWorkspace(workspaceId: string) {
           delivery: deliveryHooks,
           health: {
             ...healthHooks,
+            appUrl: installationUrl,
             detailsUrl: dashboardUrl,
             // The briefing's optional prose: the configured provider, instrumented as
             // `lupin-briefing`, sent the briefing's sentences and nothing else.

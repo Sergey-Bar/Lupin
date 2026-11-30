@@ -456,6 +456,13 @@ const WORKSPACE_SCOPED_FAMILIES: ReadonlyArray<{
     family: 'campaigns and report',
     files: ['routes/campaigns.ts', 'routes/report.ts'],
   },
+  // A branch verdict is one workspace's snapshot of one of its projects. Every statement
+  // carries `workspaceId`, and `services/branch-verdict-service.test.ts` registers in `ws-1`
+  // and proves a second workspace cannot read or write it.
+  {
+    family: 'branch verdict',
+    files: ['services/branch-verdict-service.ts', 'routes/branch-verdict.ts'],
+  },
 ];
 
 describe('the composed API refuses unauthenticated access everywhere it should', () => {

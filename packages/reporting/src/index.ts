@@ -35,6 +35,7 @@ export * from './briefing.js';
 export * from './shape.js';
 export * from './cockpit-html.js';
 export * from './campaign.js';
+export * from './branch-verdict.js';
 export * from './quality-report.js';
 export * from './report-csv.js';
 export * from './report-json.js';

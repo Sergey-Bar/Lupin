@@ -123,3 +123,12 @@ export type { HollowReason, HollowVerdict } from './score/hollow.js';
 export type { PyramidVerdict } from './score/pyramid.js';
 export type { StructuralFinding, StructuralKind } from './score/structural.js';
 export type { FlakyVerdict, OutcomeObservation } from './score/flaky.js';
+export {
+  IMPACT_VERSION,
+  isTestPath,
+  selectTests,
+  testStem,
+  type ImpactReason,
+  type ImpactReport,
+  type ImpactedTest,
+} from './impact.js';

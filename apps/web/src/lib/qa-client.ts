@@ -1,11 +1,13 @@
 import { z } from 'zod/v4';
 import {
+  BranchVerdictPortfolioSchema,
   CampaignPageSchema,
   CampaignPlanPreviewSchema,
   CampaignSchema,
   IssueLinkSchema,
   ReleaseSignoffListSchema,
   ReleaseSignoffSchema,
+  type BranchVerdictPortfolio,
   type Campaign,
   type CampaignPage,
   type CampaignPlanPreview,
@@ -80,6 +82,12 @@ export interface QaClient {
   /** A campaign by its own id, so a bookmark needs no project scope. */
   getCampaignById(campaignId: string): Promise<Campaign>;
   listCampaigns(projectId: string, limit?: number): Promise<CampaignPage>;
+  /** The branch verdict: one answer per enabled project, and the monorepo aggregate. */
+  getBranchVerdict(
+    branch: string,
+    commit: string,
+    repoPath?: string,
+  ): Promise<BranchVerdictPortfolio>;
   /** Run history as a daily series, with the window before it for comparison. */
   getTrend(days: number, projectId?: string): Promise<AnalyticsTrend>;
   /** Flaky tests, slow tests, the failure heatmap, MTTR and branches, plus the digest. */
@@ -185,6 +193,11 @@ export function createQaClient(baseUrl = '', fetchImpl: typeof fetch = fetch): Q
       ),
     getCampaignById: (campaignId) =>
       get(`/api/v1/campaigns/${encodeURIComponent(campaignId)}`, CampaignSchema),
+    getBranchVerdict: (branch, commit, repoPath) => {
+      const query = new URLSearchParams({ branch, commit });
+      if (repoPath !== undefined) query.set('repoPath', repoPath);
+      return get(`/api/v1/branch-verdict?${query.toString()}`, BranchVerdictPortfolioSchema);
+    },
     listCampaigns: (projectId, limit = 20) =>
       get(
         `/api/v1/projects/${encodeURIComponent(projectId)}/campaigns?limit=${String(limit)}`,

@@ -1,0 +1,126 @@
+name: Lupin branch verdict
+author: Sergey-Bar
+branding:
+  icon: git-pull-request
+  color: blue
+description: >-
+  Answers "can this branch merge?" with one check per project and one aggregate pull-request
+  comment, from the repository's `health.branchVerdict` policy.
+
+  The check is posted with this job's `GITHUB_TOKEN`, never the Lupin token; the Lupin token is
+  sent only to the install. The CLI reads the change with `git diff`, so the checkout needs
+  `fetch-depth: 0` (or the base fetched): the step fails with that instruction rather than
+  guessing a smaller diff.
+
+  Without a policy the check is neutral and the comment says how to add one, so enabling this
+  action never reddens a repository's pull requests on the day it lands.
+
+inputs:
+  url:
+    description: The Lupin API origin, e.g. https://lupin.example.com
+    required: true
+  token:
+    description: A Lupin access token with the operator role for this workspace.
+    required: true
+  project:
+    description: >-
+      One project's id. Empty: every project whose checkout is this one (the monorepo form),
+      which posts one check per project and one comment listing them.
+    required: false
+    default: ''
+  base:
+    description: 'The ref to compare with. Empty: LUPIN_BASE, then origin/$GITHUB_BASE_REF.'
+    required: false
+    default: ''
+  wait:
+    description: How long to wait for the head run to finish, e.g. 15m.
+    required: false
+    default: '15m'
+  github-token:
+    description: The job's GitHub token, passed as GITHUB_TOKEN to the CLI.
+    required: true
+  version:
+    description: The CLI version to run.
+    required: false
+    default: '5.2.0'
+
+outputs:
+  verdict:
+    description: '`passed`, `failed`, `unknown` or `not_configured`, as the CLI printed it.'
+    value: ${{ steps.verdict.outputs.verdict }}
+
+runs:
+  using: composite
+  steps:
+    - name: Check the destination
+      shell: bash
+      env:
+        LUPIN_URL: ${{ inputs.url }}
+      run: |
+        set -euo pipefail
+        scheme="${LUPIN_URL%%://*}"
+        rest="${LUPIN_URL#*://}"
+        host="${rest%%/*}"
+        host="${host##*@}"
+        case "$host" in
+          \[*\]*) host="${host%%]*}"; host="${host#[}" ;;
+          *) host="${host%%:*}" ;;
+        esac
+        host="${host,,}"
+        if [ "$scheme" = "https" ]; then exit 0; fi
+        # Plain http only to a loopback host; the CLI refuses everything else, and
+        # tools/lupin-cli/src/units.test.ts holds this pattern to isLoopbackHost.
+        # loopback-pattern:begin
+        octet='(25[0-5]|2[0-4][0-9]|1[0-9][0-9]|[1-9]?[0-9])'
+        loopback="^(localhost|::1|127\.${octet}\.${octet}\.${octet})$"
+        # loopback-pattern:end
+        if [ "$scheme" = "http" ] && [[ "$host" =~ $loopback ]]; then exit 0; fi
+        echo "::error::Refusing $scheme://$host: use https://, or http:// only to a loopback host, because the token would cross the network in the clear."
+        exit 1
+
+    - name: Branch verdict
+      id: verdict
+      shell: bash
+      env:
+        LUPIN_URL: ${{ inputs.url }}
+        LUPIN_TOKEN: ${{ inputs.token }}
+        LUPIN_PROJECT: ${{ inputs.project }}
+        LUPIN_BASE: ${{ inputs.base }}
+        LUPIN_WAIT: ${{ inputs.wait }}
+        GITHUB_TOKEN: ${{ inputs.github-token }}
+        LUPIN_VERSION: ${{ inputs.version }}
+        BRANCH: ${{ github.head_ref || github.ref_name }}
+        COMMIT: ${{ github.event.pull_request.head.sha || github.sha }}
+        PR: ${{ github.event.pull_request.number }}
+      run: |
+        set -euo pipefail
+        case "$LUPIN_VERSION" in
+          *[!0-9A-Za-z.-]*) echo "::error::version must be a release number, got $LUPIN_VERSION"; exit 2 ;;
+        esac
+        cli="https://github.com/Sergey-Bar/Lupin/releases/download/v${LUPIN_VERSION}/lupin-cli-${LUPIN_VERSION}.tgz"
+        if [ -z "${BRANCH:-}" ] || [ -z "${COMMIT:-}" ]; then
+          echo "::error::This action needs a branch and a commit; it is meant for a pull_request or push event."
+          exit 2
+        fi
+        args=(verdict --branch "$BRANCH" --commit "$COMMIT" --wait "$LUPIN_WAIT" --post)
+        if [ -n "${LUPIN_BASE:-}" ]; then args+=(--base "$LUPIN_BASE"); fi
+        if [ -n "${PR:-}" ]; then args+=(--pr "$PR"); fi
+        if [ -n "${LUPIN_PROJECT:-}" ]; then
+          args+=(--project "$LUPIN_PROJECT")
+        else
+          args+=(--all-projects)
+        fi
+        set +e
+        output="$(npx --yes -p "$cli" lupin "${args[@]}" 2>&1)"
+        code=$?
+        set -e
+        printf '%s\n' "$output"
+        printf '%s\n' "$output" >> "$GITHUB_STEP_SUMMARY"
+        word="$(printf '%s\n' "$output" | sed -n 's/^Branch verdict on .*: \([a-z_]*\)$/\1/p' | head -n1)"
+        if [ -n "$word" ]; then
+          echo "verdict=$word" >> "$GITHUB_OUTPUT"
+          if [ "$word" != "passed" ] && [ "$word" != "not_configured" ]; then
+            printf '%s\n' "$output" | grep -E '^- ' | sed 's/^- /::error::/' || true
+          fi
+        fi
+        exit "$code"

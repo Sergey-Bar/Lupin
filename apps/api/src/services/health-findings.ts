@@ -63,6 +63,25 @@ export function branchFor(project: Pick<ProjectRow, 'defaultBranch'>, requested?
     : (project.defaultBranch ?? 'main');
 }
 
+/**
+ * Every project in the caller's workspace, for the monorepo aggregate. The same columns as
+ * projectRow, so the two cannot describe a project differently.
+ */
+export async function projectRows(options: HealthStoreOptions): Promise<ProjectRow[]> {
+  return options.db
+    .select({
+      id: projects.id,
+      name: projects.name,
+      slug: projects.slug,
+      defaultBranch: projects.defaultBranch,
+      repoPath: projects.repoPath,
+      repositoryUrl: projects.repositoryUrl,
+      profile: projects.profile,
+      settings: projects.settings,
+    })
+    .from(projects)
+    .where(eq(projects.workspaceId, options.workspaceId));
+}
 export const INSERT_CHUNK = 500;
 
 export interface SyncInput {

@@ -1,6 +1,6 @@
 {
   "name": "@lupin/reporting",
-  "version": "5.1.0",
+  "version": "5.2.0",
   "private": true,
   "license": "MIT",
   "type": "module",
@@ -19,6 +19,7 @@
     "lint": "eslint --max-warnings=0 src/"
   },
   "dependencies": {
+    "@lupin/projects": "workspace:*",
     "@lupin/shared-contracts": "workspace:*"
   },
   "devDependencies": {

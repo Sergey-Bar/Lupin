@@ -425,6 +425,11 @@ export function createProjectsRoutes(options: ProjectsRouteOptions): Hono {
     evalGateReading: (projectId, branch, commit) =>
       evalGateReading(store, projectId, branch, commit),
     agentConfigScan: (projectId) => scanLocalAgentConfig({ ...store, ingestParsed }, projectId),
+    // The branch verdict's named-test selection and its one flakiness allowance.
+    viewFor: options.viewFor,
+    flakyLimit: async () =>
+      (await options.reliability?.store.listPolicies(options.workspaceId))?.[0]?.maxFlakyRate ??
+      DEFAULT_QUALITY_POLICY.maxFlakyRate,
     ...options.health,
   };
   app.route('/', createRepoHealthRoutes(healthOptions));

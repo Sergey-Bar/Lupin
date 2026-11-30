@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { QaScoreSchema, type QaScore } from '@lupin/shared-contracts';
 import { QaApiError, createQaClient } from './qa-client.js';
 import { QaGapsResponseSchema } from './qa.js';
-import { makeScan, makeTrend } from '../test-utils.js';
+import { makeBranchPortfolio, makeScan, makeTrend } from '../test-utils.js';
 
 /**
  * The command center's data layer.
@@ -479,5 +479,20 @@ describe('cluster issues and sign-offs (plan Wave 1 tasks 3 and 5)', () => {
         reason: 'green',
       } as never),
     ).resolves.toMatchObject({ verdict: 'go' });
+  });
+});
+
+describe('the branch verdict response', () => {
+  it('asks for the head, with a checkout when one is named, and validates the body', async () => {
+    const { calls, impl } = respondWith(makeBranchPortfolio());
+    const client = createQaClient('', impl);
+    await expect(client.getBranchVerdict('feature/x', 'abc1234')).resolves.toMatchObject({
+      verdict: 'passed',
+    });
+    await client.getBranchVerdict('feature/x', 'abc1234', '/repos/app');
+    expect(calls).toEqual([
+      '/api/v1/branch-verdict?branch=feature%2Fx&commit=abc1234',
+      '/api/v1/branch-verdict?branch=feature%2Fx&commit=abc1234&repoPath=%2Frepos%2Fapp',
+    ]);
   });
 });

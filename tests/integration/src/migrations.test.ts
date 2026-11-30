@@ -209,6 +209,7 @@ describe('migration graph', () => {
       '0065_run_retention',
       '0066_drop_dormant_tables',
       '0067_run_campaigns',
+      '0068_branch_verdict_inputs',
     ]);
   });
 

@@ -26,7 +26,7 @@ inputs:
   version:
     description: The Lupin release whose CLI runs the check.
     required: false
-    default: '5.1.0'
+    default: '5.2.0'
 
 outputs:
   verdict:

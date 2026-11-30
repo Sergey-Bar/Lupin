@@ -1,4 +1,5 @@
 import { z } from 'zod/v4';
+import { BranchVerdictPolicySchema } from './branch-verdict.js';
 import { ChangeRiskPolicySchema } from './change-risk.js';
 
 /**
@@ -347,6 +348,12 @@ export const HealthPolicySchema = z.object({
   agents: AgentsPolicySchema.optional(),
   /** Change risk: which evidence is required, and whether a level fails the gate. */
   risk: ChangeRiskPolicySchema.optional(),
+  /**
+   * The branch verdict: gate, test impact and flakiness in one pull-request answer. Off
+   * unless `enabled`; the toggles are in `BranchVerdictPolicySchema` and flakiness reads the
+   * execution store's `maxFlakyRate` rather than declaring a second allowance.
+   */
+  branchVerdict: BranchVerdictPolicySchema.optional(),
 });
 export type HealthPolicy = z.infer<typeof HealthPolicySchema>;
 export type DeliveryPolicy = NonNullable<HealthPolicy['delivery']>;

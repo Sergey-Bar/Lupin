@@ -3,6 +3,8 @@ import type { SettingRead } from '@lupin/shared-contracts';
 import type { SettingsClient } from './lib/settings-client.js';
 import {
   AgentRuntimeReportSchema,
+  BranchVerdictPortfolioSchema,
+  BranchVerdictSchema,
   AiCodePullRequestListSchema,
   AiCodeReportSchema,
   DeliveryReportSchema,
@@ -23,6 +25,8 @@ import {
   ScorecardSchema,
   SupplyChainPolicyRecordSchema,
   type AgentRuntimeReport,
+  type BranchVerdict,
+  type BranchVerdictPortfolio,
   type AiCodePullRequestList,
   type AiCodeReport,
   type Cockpit,
@@ -484,6 +488,7 @@ export function makeQa(overrides: Partial<QaClient> = {}): QaClient {
     startCampaign: vi.fn(never),
     getCampaign: vi.fn(never),
     getCampaignById: vi.fn(never),
+    getBranchVerdict: vi.fn(async () => makeBranchPortfolio()),
     listCampaigns: vi.fn(async () => ({ campaigns: [], nextCursor: null })),
     getTrend: vi.fn(async () => makeTrend()),
     getInsights: vi.fn(async () => makeInsights()),
@@ -617,6 +622,65 @@ export function makeHistory(overrides: Partial<ProjectHistory> = {}): ProjectHis
       },
     ],
     collectingSince: '2026-09-20T10:00:00.000Z',
+    ...overrides,
+  });
+}
+
+const BRANCH_SHA = 'a'.repeat(40);
+
+/** One project's branch verdict, parsed by the contract so a drifted fixture fails here. */
+export function makeBranchVerdict(overrides: Partial<BranchVerdict> = {}): BranchVerdict {
+  return BranchVerdictSchema.parse({
+    version: 'branch-verdict/1',
+    projectId: 'project-1',
+    branch: 'main',
+    commit: BRANCH_SHA,
+    base: 'main',
+    verdict: 'passed',
+    pending: false,
+    policy: { source: 'lupin.config.json', enabled: true, valid: true, hash: 'c'.repeat(64) },
+    gate: { verdict: 'passed', reasons: [] },
+    tests: { runIds: ['run-1'], total: 10, failed: 0, flaky: 0, flakyRate: 0, unfinished: 0 },
+    impact: {
+      required: true,
+      files: [
+        {
+          path: 'src/a.ts',
+          status: 'modified',
+          state: 'covered',
+          changedExecutableLines: 2,
+          coveredLines: 2,
+          tests: [],
+          reason: 'All 2 changed executable lines ran.',
+        },
+      ],
+      uncovered: 0,
+      unknown: 0,
+      ignored: 0,
+    },
+    reasons: [],
+    evidence: { pagePath: '/dashboard/branches/main?commit=' + BRANCH_SHA, runIds: ['run-1'] },
+    github: {
+      checkRun: {
+        name: 'Lupin: Lupin',
+        conclusion: 'success',
+        detailsUrl: '/dashboard/branches/main?commit=' + BRANCH_SHA,
+      },
+      comment: null,
+    },
+    ...overrides,
+  });
+}
+
+export function makeBranchPortfolio(
+  overrides: Partial<BranchVerdictPortfolio> = {},
+): BranchVerdictPortfolio {
+  return BranchVerdictPortfolioSchema.parse({
+    branch: 'main',
+    commit: BRANCH_SHA,
+    verdict: 'passed',
+    reason: 'Every enabled project passed (1).',
+    projects: [makeBranchVerdict()],
     ...overrides,
   });
 }

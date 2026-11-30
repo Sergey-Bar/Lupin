@@ -2,6 +2,43 @@
 
 > Historical release claims are not current product truth. Current capability status is `docs/migration/capability-register.md`.
 
+## 5.2.0 - 2026-11-29 - the branch verdict
+
+One answer to "can this branch merge?", built from evidence that already existed separately:
+the repository gate, the tests a change needs and the flakiness of the head.
+
+### Added
+
+- **`health.branchVerdict`** in `lupin.config.json`, off unless enabled. A changed source
+  file with no coverage entry is `unknown`, never covered; a failing test always fails the
+  branch; flakiness reads the execution store's `QualityPolicy.maxFlakyRate` and nothing else.
+  An invalid block is a `not_configured` verdict naming the field, not a crash.
+- **`lupin verdict`**, which reads the change from `git diff`, posts the same changed files
+  to every project whose checkout is this one, polls for at most the policy's wait, and exits
+  1 on a failed or unknown answer. `--post` writes one check per project and one aggregate
+  comment with the job's own `GITHUB_TOKEN`.
+- **The composite action** `actions/verdict@v5.2.0`, which wraps the CLI.
+- **`POST /api/v1/projects/:id/branch-verdict`**, **`GET /api/v1/projects/:id/branch-verdict`**
+  and **`GET /api/v1/branch-verdict`**, and `/dashboard/branches/:branch?commit=` showing
+  the verdict, each project's gate, test and impact numbers, and the impact table.
+- Migration **`0068_branch_verdict_inputs`**: the changed-file snapshot per project, branch
+  and commit, with a hard workspace boundary and 200 snapshots kept per project. **The verdict
+  is not a column** — it is derived on read, so it cannot disagree with its evidence.
+
+### Changed
+
+- `selectTests` moved to `packages/projects` so the server and the CLI's impact selection are
+  the same authority; the CLI keeps its dependency-free copy and a test holds the two equal.
+
+### Known limits
+
+- No per-test attribution: a test named after a changed file is listed, never claimed to cover
+  its lines. A test that covers a file it is not named after is not found by the selection.
+- The changed-file snapshot is the caller's; the server validates paths but does not re-read
+  the checkout.
+- A monorepo needs each project's check name in branch protection; there is no single global
+  check.
+
 ## Unreleased
 
 ### Added

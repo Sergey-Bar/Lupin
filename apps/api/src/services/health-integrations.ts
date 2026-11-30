@@ -2,8 +2,10 @@ import { createHmac } from 'node:crypto';
 import { isIP } from 'node:net';
 import type { ConnectorAdapter } from '@lupin/connectors-sdk';
 import type { GateVerdict } from '@lupin/projects';
+import { branchVerdictCheck } from '@lupin/reporting';
 import {
   HEALTH_DIMENSION_LABELS,
+  type BranchVerdict,
   type CanonicalFinding,
   type ChangeRiskLevel,
   type DiffCoverageRecord,
@@ -770,6 +772,144 @@ export async function reportToGitHub(
     ...(error === undefined ? {} : { error }),
   };
 }
+// ─── The branch verdict ───────────────────────────────────────────────────────────
+
+/** The comment's first line, which is how the next verdict finds the comment to update. */
+export const BRANCH_VERDICT_COMMENT_MARKER = '<!-- lupin-branch-verdict -->';
+
+export interface BranchVerdictEntry {
+  projectName: string;
+  verdict: BranchVerdict;
+}
+
+/** One sentence a check and a comment share: the verdict's first reason, or the pass line. */
+export function branchVerdictReason(verdict: BranchVerdict): string {
+  if (verdict.verdict === 'passed') {
+    return verdict.impact.required
+      ? 'The gate passed, every changed executable line ran, and no test failed.'
+      : 'The gate passed and no test failed.';
+  }
+  return verdict.reasons[0] ?? 'No reason was recorded, which should not happen.';
+}
+
+function policyLine(verdict: BranchVerdict): string {
+  return `Policy: ${verdict.policy.source} (sha256 ${verdict.policy.hash.slice(0, 12)}…)${
+    verdict.policy.enabled ? '' : ', not enabled'
+  }.`;
+}
+
+function checkBody(entry: BranchVerdictEntry): {
+  name: string;
+  status: 'completed';
+  conclusion: string;
+  details_url?: string;
+  output: {
+    title: string;
+    summary: string;
+    annotations: ReturnType<typeof branchVerdictCheck>['annotations'];
+  };
+} {
+  const detailsUrl = entry.verdict.github.checkRun?.detailsUrl ?? null;
+  const check = branchVerdictCheck(entry.verdict, entry.projectName, detailsUrl);
+  return {
+    name: check.checkRun.name,
+    status: 'completed',
+    conclusion: check.checkRun.conclusion,
+    ...(detailsUrl === null ? {} : { details_url: detailsUrl }),
+    output: {
+      title: `Branch verdict: ${entry.verdict.verdict.replace('_', ' ')}`.slice(0, 255),
+      summary: [
+        branchVerdictReason(entry.verdict),
+        '',
+        `${String(entry.verdict.tests.total)} tests: ${String(entry.verdict.tests.failed)} failed, ${String(entry.verdict.tests.flaky)} flaky.`,
+        policyLine(entry.verdict),
+      ].join('\n'),
+      annotations: check.annotations,
+    },
+  };
+}
+
+/**
+ * One comment for every project, with a row each and a link to its branch page.
+ *
+ * The row's project name is escaped for a table (`|` and backticks), and every count is the
+ * verdict's own number, so the comment cannot disagree with the check beside it.
+ */
+function aggregatedWord(entries: readonly BranchVerdictEntry[]): string {
+  if (entries.some((entry) => entry.verdict.verdict === 'failed')) return 'failed';
+  if (entries.some((entry) => entry.verdict.verdict === 'unknown')) return 'unknown';
+  if (entries.some((entry) => entry.verdict.verdict === 'passed')) return 'passed';
+  return 'not configured';
+}
+
+function commentRow(entry: BranchVerdictEntry): string {
+  const name = inline(entry.projectName).replace(/\|/gu, '\\|');
+  const reason = inline(branchVerdictReason(entry.verdict)).replace(/\|/gu, '\\|');
+  const link = entry.verdict.github.checkRun?.detailsUrl ?? entry.verdict.evidence.pagePath;
+  return `| ${name} | ${entry.verdict.verdict} | ${reason} | [open](${link}) |`;
+}
+
+/** The changed files that need a look, and the failing runs, under the table. */
+function commentDetails(entry: BranchVerdictEntry): string[] {
+  const name = inline(entry.projectName);
+  const lines: string[] = [];
+  const problemFiles = entry.verdict.impact.files
+    .filter((file) => file.state === 'uncovered' || file.state === 'unknown')
+    .slice(0, 5)
+    .map((file) => `\`${file.path}\``);
+  if (problemFiles.length > 0) lines.push('', `- **${name}**: ${problemFiles.join(', ')}`);
+  if (entry.verdict.tests.failed > 0) {
+    const runs = entry.verdict.tests.runIds.slice(0, 3).map((runId) => `\`${runId}\``);
+    lines.push(
+      '',
+      `- **${name}**: ${String(entry.verdict.tests.failed)} failing test${
+        entry.verdict.tests.failed === 1 ? '' : 's'
+      }${runs.length === 0 ? '' : ` in ${runs.join(', ')}`}`,
+    );
+  }
+  return lines;
+}
+
+export function renderBranchVerdictComment(entries: readonly BranchVerdictEntry[]): string {
+  const lines = [
+    BRANCH_VERDICT_COMMENT_MARKER,
+    `### Lupin branch verdict: ${aggregatedWord(entries)}`,
+    '',
+    '| Project | Verdict | Why | Branch page |',
+    '| --- | --- | --- | --- |',
+  ];
+  for (const entry of entries) lines.push(commentRow(entry));
+  for (const entry of entries) lines.push(...commentDetails(entry));
+  const policies = [...new Set(entries.map((entry) => policyLine(entry.verdict)))];
+  if (policies.length > 0) lines.push('', ...policies);
+  return lines.join('\n');
+}
+
+export interface BranchVerdictGitHubPayload {
+  sha: string;
+  checks: ReturnType<typeof checkBody>[];
+  comment: { marker: string; body: string } | null;
+}
+
+/**
+ * What the server would post for a branch verdict: one check per project, one aggregate
+ * comment. No token is in it, and the job knows its own repository, so neither is that.
+ */
+export function branchVerdictPayload(
+  sha: string,
+  entries: readonly BranchVerdictEntry[],
+  pullRequest: number | undefined,
+): BranchVerdictGitHubPayload {
+  return {
+    sha,
+    checks: entries.map(checkBody),
+    comment:
+      pullRequest === undefined
+        ? null
+        : { marker: BRANCH_VERDICT_COMMENT_MARKER, body: renderBranchVerdictComment(entries) },
+  };
+}
+
 // ─── Alerts ───────────────────────────────────────────────────────────────────
 
 export const AlertSettingsSchema = z.object({

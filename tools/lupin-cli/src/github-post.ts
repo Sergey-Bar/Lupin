@@ -180,6 +180,68 @@ async function postComment(
   return written.ok ? (id === null ? 'created' : 'updated') : written.status;
 }
 
+interface BranchVerdictPayload {
+  sha: string;
+  checks: Array<Record<string, unknown> & { name: string }>;
+  comment: { marker: string; body: string } | null;
+}
+
+/** The branch verdict's rendered payload, read defensively. `null` when it is not one. */
+export function branchVerdictPayloadOf(answer: unknown): BranchVerdictPayload | null {
+  if (!isRecord(answer) || !isRecord(answer['githubPayload'])) return null;
+  const raw = answer['githubPayload'];
+  const sha = raw['sha'];
+  if (typeof sha !== 'string' || !/^[0-9a-f]{7,64}$/iu.test(sha)) return null;
+  const checks = Array.isArray(raw['checks'])
+    ? raw['checks'].flatMap((check) =>
+        isRecord(check) && typeof check['name'] === 'string'
+          ? [{ ...check, name: check['name'] }]
+          : [],
+      )
+    : [];
+  const comment = raw['comment'];
+  return {
+    sha,
+    checks,
+    comment:
+      isRecord(comment) &&
+      typeof comment['marker'] === 'string' &&
+      typeof comment['body'] === 'string'
+        ? { marker: comment['marker'], body: comment['body'] }
+        : null,
+  };
+}
+
+/**
+ * Posts a branch verdict: one check per project and the one aggregate comment. No commit
+ * status is posted, because the check is what branch protection requires by name, and a
+ * refusal never changes the verdict the caller already read.
+ */
+export async function postBranchVerdictToGitHub(
+  fetchImpl: Fetch,
+  target: GitHubTarget,
+  rendered: unknown,
+  pullRequest: number | undefined,
+): Promise<string[]> {
+  const payload = branchVerdictPayloadOf({ githubPayload: rendered });
+  if (payload === null) return ['The server sent no branch-verdict payload; nothing was posted.'];
+  const lines: string[] = [];
+  const say = (what: string, outcome: string | number) =>
+    lines.push(
+      typeof outcome === 'number'
+        ? `GitHub refused the ${what} (${outcome === 0 ? 'unreachable' : `HTTP ${String(outcome)}`}); the verdict stands.`
+        : `Posted the ${what} (${outcome}).`,
+    );
+  const shell: Payload = { sha: payload.sha, status: {}, checkRun: null, comment: null };
+  for (const check of payload.checks) {
+    say(check.name, await postCheckRun(fetchImpl, target, shell, check));
+  }
+  if (payload.comment !== null && pullRequest !== undefined) {
+    say('pull request comment', await postComment(fetchImpl, target, pullRequest, payload.comment));
+  }
+  return lines;
+}
+
 /** One line per thing posted or refused. A number is the HTTP status GitHub refused with. */
 export async function postToGitHub(
   fetchImpl: Fetch,

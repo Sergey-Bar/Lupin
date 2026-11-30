@@ -24,10 +24,10 @@
   ],
   "whatDoesNotBlock": "Workspace-scoped tables without a hard boundary. That is real debt, counted and reported by `pnpm tenancy:check`, because failing on it would make the gate permanently red — and a permanently red gate stops catching the regressions above.",
   "tally": {
-    "total": 80,
+    "total": 81,
     "global": 11,
-    "workspaceScoped": 69,
-    "workspaceScopedWithHardBoundary": 69,
+    "workspaceScoped": 70,
+    "workspaceScopedWithHardBoundary": 70,
     "workspaceScopedNullable": 0,
     "workspaceScopedAbsent": 0,
     "note": "**Derived, not asserted.** An earlier version of this file carried a hand-written tally of 19 / 37 / 18, which was wrong in every field — the numbers had been written from memory rather than measured. `scripts/lib/tenancy-scope.test.mjs` now recomputes all six from the schema and this register and fails if any disagree, so they cannot drift again. That is the `no-second-authority` failure this repository records as `P-6` and `P-5`, committed by the author of the skill that describes it.",
@@ -433,6 +433,11 @@
       "scope": "workspace",
       "column": "not-null",
       "reason": "A tenant's run-everything request: the commands it planned, for one of its projects. Hard-scoped from its first migration (`0067_run_campaigns.sql`). Isolation: `apps/api/src/routes/campaigns.test.ts`."
+    },
+    "branch_verdict_inputs": {
+      "scope": "workspace",
+      "column": "not-null",
+      "reason": "The changed files and base a tenant's CI supplied for one commit of one of its projects, from which the branch verdict is derived on read. Hard-scoped from its first migration (`0068_branch_verdict_inputs.sql`), with a unique key on (project, branch, commit) and an index leading with workspace_id. Isolation: `apps/api/src/services/branch-verdict-service.test.ts`."
     }
   }
 }

@@ -6,6 +6,7 @@ import { CliError, EXIT } from './errors.js';
 import { results } from './results-command.js';
 import { shard } from './shard-command.js';
 import { test } from './test-command.js';
+import { verdict } from './verdict-command.js';
 
 export const HELP = `lupin — send CI evidence to a Lupin install.
 
@@ -16,6 +17,8 @@ Usage:
   lupin test --format <junit|playwright-json|ctrf|jest|vitest|pytest|mochawesome> --report <path> [--branch <b>] [--commit <sha>] -- <command…>
   lupin shard --total <n> --index <i> [--as-of <time>] (-- <files…> | --files-from <path>)
   lupin gate --branch <b> --commit <sha> [--pr <number>] [--post] [--allow-no-tests]
+  lupin verdict --branch <b> --commit <sha> [--base <ref>] [--project <id>|--all-projects]
+                [--changed-files <json|file|->] [--wait 15m] [--post] [--json]
   lupin diff-guard [--base <ref>] [--commit <sha>] [--pr <number>] [--dry-run] [--fail-on-findings]
   lupin impact [--base <ref>] [--format text|paths|json]
   lupin deploy --environment <name> --status success|failure [--sha <sha>] [--id <id>] [--url <url>]
@@ -44,6 +47,10 @@ deleted tests, added skips, removed or loosened assertions, lowered thresholds, 
 cannot fail, added retries. It sends kinds, paths and line numbers, never a line of source;
 --dry-run sends nothing. The base defaults to LUPIN_BASE, then origin/$GITHUB_BASE_REF.
 
+\`verdict\` answers whether this branch can merge: the gate, the test impact and the flakiness
+of the head, under the project's \`health.branchVerdict\` policy. It reads the change from git
+when --changed-files is not given, posts nothing without --post, and exits 1 when a check fails.
+
 \`impact\` prints the tests to run first for this branch's change: the test files it touched and
 the tests named after the source files it touched, with the changed sources no test is named
 after. It reads git here and sends nothing, so it needs no token. --format paths prints one test
@@ -71,6 +78,7 @@ const COMMANDS: Readonly<Record<string, Command>> = {
   report,
   'diff-guard': diffGuard,
   impact,
+  verdict,
   'agent-config': agentConfig,
 };
 

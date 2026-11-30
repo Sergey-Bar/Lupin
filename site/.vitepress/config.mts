@@ -140,6 +140,7 @@ export default defineConfig({
           { text: 'Scheduled reports', link: '/guide/notifications' },
           { text: 'AI-written code', link: '/guide/ai-code' },
           { text: 'Change risk', link: '/guide/change-risk' },
+          { text: 'The branch verdict', link: '/guide/branch-verdict' },
           { text: 'Phases, pace and shape', link: '/guide/phases-and-pace' },
           { text: 'The briefing', link: '/guide/briefing' },
           { text: 'Agent quality', link: '/guide/agents' },

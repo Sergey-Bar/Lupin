@@ -43,18 +43,17 @@ export function isLoopbackHost(hostname: string): boolean {
 
 const PROJECT = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/iu;
 
-export function resolveTarget(
-  env: Readonly<Record<string, string | undefined>>,
-  projectFlag: string | undefined,
-): Target {
+interface Endpoint {
+  origin: URL;
+  token: string;
+  cloudflareAccess?: { clientId: string; clientSecret: string };
+}
+
+function resolveEndpoint(env: Readonly<Record<string, string | undefined>>): Endpoint {
   const raw = env['LUPIN_URL']?.trim() ?? '';
   const token = env['LUPIN_TOKEN']?.trim() ?? '';
-  const project = (projectFlag ?? env['LUPIN_PROJECT'] ?? '').trim();
   if (raw === '') throw usage('Set LUPIN_URL to the Lupin origin, e.g. https://lupin.example.com');
   if (!token.startsWith('lup_')) throw usage('Set LUPIN_TOKEN to an lup_ access token.');
-  if (!PROJECT.test(project)) {
-    throw usage('Name the project: --project <id> or LUPIN_PROJECT, its id from the dashboard.');
-  }
   let origin: URL;
   try {
     origin = new URL(raw);
@@ -80,10 +79,30 @@ export function resolveTarget(
     );
   }
   return clientId === ''
-    ? { origin, token, project }
-    : { origin, token, project, cloudflareAccess: { clientId, clientSecret } };
+    ? { origin, token }
+    : { origin, token, cloudflareAccess: { clientId, clientSecret } };
 }
 
+export function resolveTarget(
+  env: Readonly<Record<string, string | undefined>>,
+  projectFlag: string | undefined,
+): Target {
+  const endpoint = resolveEndpoint(env);
+  const project = (projectFlag ?? env['LUPIN_PROJECT'] ?? '').trim();
+  if (!PROJECT.test(project)) {
+    throw usage('Name the project: --project <id> or LUPIN_PROJECT, its id from the dashboard.');
+  }
+  return { ...endpoint, project };
+}
+
+/**
+ * The install's origin and token with no project, for the one aggregate route that has no
+ * project segment (`lupin verdict --all-projects`). `project` is empty and `projectUrl` must
+ * not be used with it; `send` reads only the origin and credentials.
+ */
+export function resolveOriginTarget(env: Readonly<Record<string, string | undefined>>): Target {
+  return { ...resolveEndpoint(env), project: '' };
+}
 /** `/api/v1/projects/<id><suffix>`, with the id encoded. */
 export function projectUrl(
   target: Target,
