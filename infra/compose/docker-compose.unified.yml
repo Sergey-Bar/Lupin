@@ -51,7 +51,7 @@ services:
     restart: unless-stopped
     mem_limit: 1g
     cpus: '1'
-    image: chrislusf/seaweedfs:4.54@sha256:4b42c212543a0acd4c0e675215ecdcaf62a186ef98def76c7e12701871222d15
+    image: chrislusf/seaweedfs:4.56@sha256:01e431db4f26c46be5c9a038e52931e7a067066b4d1fa3cbf08f720481f8466d
     environment:
       # The store's own credential, from the operator's environment rather than written
       # here: a literal in a committed compose file is a committed secret.
@@ -344,7 +344,7 @@ services:
     # site/guide/notifications.md), then add a Signal channel with the bridge URL
     # `http://signal:8080`. Not published: only the API reaches it, inside this network.
     profiles: ['signal']
-    image: bbernhard/signal-cli-rest-api:0.101@sha256:2cf09d66a86fdd210e42ee91662216364acc27da1163a8c44167a77ea3a6559a
+    image: bbernhard/signal-cli-rest-api:0.102@sha256:6b35b3527459aec9c459398de33f4f229239b3f17b0989d4bceb5191ad71fca9
     environment:
       MODE: native
     volumes:
@@ -363,7 +363,7 @@ services:
     # the API refuses to start one without a login and both CF_ACCESS_* settings. The token
     # comes from the Zero Trust dashboard and lives in .env, never in this file.
     profiles: ['cloudflare']
-    image: cloudflare/cloudflared:2026.11.1@sha256:e613aadbc2d9511785d2e67a86b0c8ac18dd63a3f9af0d06faf04cbfdcb35f2d
+    image: cloudflare/cloudflared:2026.12.0@sha256:cfe98613e211b393c5dd7dfd7adc4d302a16d87d7601b5f193edf343cc1e0254
     command: ['tunnel', '--no-autoupdate', 'run']
     environment:
       TUNNEL_TOKEN: ${TUNNEL_TOKEN:-}
