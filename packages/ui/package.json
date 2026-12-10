@@ -19,7 +19,7 @@
     "clsx": "^2.1.1",
     "lucide-react": "catalog:",
     "simple-icons": "catalog:",
-    "tailwind-merge": "^3.7.1"
+    "tailwind-merge": "^3.7.3"
   },
   "peerDependencies": {
     "react": ">=18.0.0 <20.0.0",

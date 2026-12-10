@@ -19,7 +19,7 @@
     "@lupin/runner-sdk": "workspace:*",
     "@lupin/shared-contracts": "workspace:*",
     "@playwright/test": "catalog:",
-    "@usebruno/cli": "4.3.0",
+    "@usebruno/cli": "4.4.0",
     "zod": "catalog:"
   },
   "devDependencies": {
