@@ -1,5 +1,5 @@
 import React from 'react';
-import { type PersonaId } from '../lib/persona.js';
+import { personaById, type PersonaId } from '../lib/personas.js';
 
 /**
  * Three ways to make the dashboard quieter, kept beside the theme and persisted per browser.
@@ -49,9 +49,12 @@ export function readPreferences(raw: string | null): Preferences {
         parsed['motion'] === 'reduced' || parsed['motion'] === 'full'
           ? parsed['motion']
           : defaults.motion,
-      // Focus mode and the QA roles were removed; a value an older build stored is ignored, so
-      // nobody is held in a mode or an order there is no longer a control for.
-      persona: null,
+      // A stored role is accepted only when this build still names it; a value from an
+      // older build is ignored rather than drawn as a persona that no longer exists.
+      persona:
+        typeof parsed['persona'] === 'string' && personaById(parsed['persona']) !== undefined
+          ? (parsed['persona'] as PersonaId)
+          : null,
     };
   } catch {
     return defaults;

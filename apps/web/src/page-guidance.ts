@@ -487,4 +487,13 @@ export const pageGuidance = {
     ],
     remember: 'Each value applies at the next sign-in, event or clean-up; no restart is needed.',
   },
+  'for-persona': {
+    purpose: "Read Home as one persona: the same page, with that person's order and shortcuts.",
+    steps: [
+      'Pick the persona that matches the work in front of you; the choice is kept per browser.',
+      'Read what needs you in that order; something broken still outranks something to watch.',
+      'Open a shortcut to the page that persona lives in.',
+    ],
+    remember: 'A persona changes the order and the shortcuts, never what the API returns.',
+  },
 } satisfies Record<ManifestRoute['id'], PageGuidance>;

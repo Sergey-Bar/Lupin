@@ -35,6 +35,7 @@ import {
 } from './routes/dashboard/github.js';
 import { Route as reportsRoute } from './routes/dashboard/reports.js';
 import { Route as nowRoute } from './routes/dashboard/now.js';
+import { Route as forPersonaRoute } from './routes/dashboard/for-persona.js';
 import { Route as metricRoute } from './routes/dashboard/metric.js';
 import {
   AgentsRoute,
@@ -61,6 +62,7 @@ import { SetupRoute } from './routes/dashboard/setup.js';
 
 const dashboardTree = dashboardRoute.addChildren([
   nowRoute,
+  forPersonaRoute,
   metricRoute,
   BriefingRoute,
   PortfolioRoute,

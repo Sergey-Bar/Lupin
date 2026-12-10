@@ -30,6 +30,7 @@ import { Delta, PageFrame, PageBody, PageHeader, Panel, Segmented } from './kit.
 import { ExportMenu } from './ExportMenu.js';
 import { StatusLine } from './StatusLine.js';
 import { greetingFor } from '../lib/focus.js';
+import { PersonaPicker } from './PersonaPicker.js';
 import { isNothingYet } from '../lib/nothing-yet.js';
 import { ReadFailed } from './ReadFailed.js';
 import { RiskSection } from './CockpitRisks.js';
@@ -134,6 +135,7 @@ export function CockpitPage({
         title={greetingFor((now ?? (() => new Date()))())}
         actions={
           <>
+            <PersonaPicker navigate={navigate} />
             <ExportMenu />
             <Segmented<HomeView>
               label="Home view"

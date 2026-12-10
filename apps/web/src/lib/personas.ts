@@ -12,6 +12,7 @@
  * metric rather than a persona view.
  */
 import type { PersonaDashboardReading } from '@lupin/shared-contracts';
+import type { AttentionItem } from './attention.js';
 
 export type PersonaId =
   'qa-engineer' | 'qa-lead' | 'sdet' | 'release-manager' | 'engineering-manager' | 'developer';
@@ -356,4 +357,54 @@ export const PERSONAS: readonly Persona[] = [
 /** The persona a stored or URL value names, or `undefined` for a stale value. */
 export function personaById(id: string): Persona | undefined {
   return PERSONAS.find((persona) => persona.id === id);
+}
+
+/**
+ * The item-id prefixes each attention rule reaches for. The ranker's item ids already carry
+ * these prefixes (`run-failed-1`, `health-p1`, …); this is the one place the two vocabularies
+ * meet, so a rule renamed in `attention.ts` has one table to update.
+ */
+const ATTENTION_PREFIXES: Record<AttentionRuleId, readonly string[]> = {
+  'run-failed': ['run-failed-'],
+  'run-stuck': ['run-stuck-'],
+  'repo-grade': ['health-'],
+  'delivery-failed': ['delivery-'],
+  'pull-risk': ['pull-'],
+  'pull-stuck': ['pull-'],
+  'self-check': ['self-check-'],
+};
+
+/**
+ * Reorder what needs a person, for the persona reading.
+ *
+ * Severity is the first key and is never overridden: something broken outranks something to
+ * watch whatever the persona. Within one severity the persona's `attention` order decides,
+ * and the original ranking breaks the tie. `null` keeps the order it was given.
+ */
+export function forPersona(
+  persona: PersonaId | null,
+  items: readonly AttentionItem[],
+): AttentionItem[] {
+  const chosen = persona === null ? undefined : personaById(persona);
+  if (chosen === undefined) return [...items];
+  const prefixes = chosen.attention.flatMap((rule) => ATTENTION_PREFIXES[rule]);
+  const rank = (item: AttentionItem) => {
+    const index = prefixes.findIndex((prefix) => item.id.startsWith(prefix));
+    return index < 0 ? prefixes.length : index;
+  };
+  const severity = (item: AttentionItem) => (item.severity === 'bad' ? 0 : 1);
+  return items
+    .map((item, index) => ({ item, index }))
+    .sort(
+      (left, right) =>
+        severity(left.item) - severity(right.item) ||
+        rank(left.item) - rank(right.item) ||
+        left.index - right.index,
+    )
+    .map(({ item }) => item);
+}
+
+/** The first three evidence links of a persona, as the Home shortcuts. */
+export function personaTools(persona: PersonaId): readonly PersonaEvidenceLink[] {
+  return (personaById(persona)?.evidence ?? []).slice(0, 3);
 }

@@ -81,6 +81,14 @@ export const routeManifest = [
     visible: false,
     section: 'now',
   },
+  // Home read as one persona; the address carries the choice, the selector points here.
+  {
+    id: 'for-persona',
+    path: '/dashboard/for/:persona',
+    label: 'Persona',
+    visible: false,
+    section: 'now',
+  },
   // The briefing in full, reached from Home's card; `?project=` narrows it to one repository.
   {
     id: 'briefing',

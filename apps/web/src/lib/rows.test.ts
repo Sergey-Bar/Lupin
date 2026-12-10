@@ -34,7 +34,7 @@ describe('rowsFor', () => {
   });
 
   it('leads a QA lead with health and delivery, keeping every row', () => {
-    expect(rowsFor('lead', items).map((row) => row.title)).toEqual([
+    expect(rowsFor('qa-lead', items).map((row) => row.title)).toEqual([
       'Health to watch',
       'Waiting on you',
       'Broke since yesterday',

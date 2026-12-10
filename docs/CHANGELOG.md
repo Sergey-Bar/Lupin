@@ -30,6 +30,10 @@
   An absent reading is `null` and named in `missing` with a reason, so a page never draws a
   missing number as zero. `FlakeCostSchema` now lives in the contract, and the reporting
   module's types are its inferred types.
+- The hidden `/dashboard/for/:persona` route and the Home "Viewing as" selector: the choice is
+  stored per browser and carried in the address, `/dashboard/now` stays the default, and an
+  unknown persona redirects home. The older three-role `lib/persona.ts` is folded into
+  `lib/personas.ts`, so one table names a persona and the attention order.
 - The source-level enum CHECK gate: `tests/integration/src/enum-source-constraints.test.ts`
   fails when a `text(..., { enum })` column has no `<table>_<column>_check` in the table's
   own `check(...)` list or in a committed migration, and `pnpm db:generate` runs it after

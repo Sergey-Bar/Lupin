@@ -4,6 +4,7 @@ import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { configure } from '@testing-library/dom';
 import { MemoryRouter, router } from './router.js';
+import { PREFERENCES_KEY } from './theme/preferences.js';
 
 /**
  * A render assertion with a 15s budget, on a machine also running 160 test files.
@@ -210,5 +211,19 @@ describe('router', { timeout: TEST_TIMEOUT_MS }, () => {
 describe('the application router', () => {
   it('runs every navigation as a view transition', () => {
     expect(router.options.defaultViewTransition).toBe(true);
+  });
+});
+
+describe('the persona route', () => {
+  it('opens Home as one persona from a shareable address', async () => {
+    mockAuthenticatedApi();
+    localStorage.setItem(PREFERENCES_KEY, JSON.stringify({ persona: null }));
+    render(<MemoryRouter initialEntries={['/dashboard/for/qa-lead']} />);
+    await waitFor(() => expect(screen.getByTestId('cockpit-page')).toBeInTheDocument(), {
+      timeout: RENDER_TIMEOUT_MS,
+    });
+    expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1);
+    expect(localStorage.getItem(PREFERENCES_KEY)).toContain('qa-lead');
+    localStorage.removeItem(PREFERENCES_KEY);
   });
 });
