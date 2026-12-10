@@ -95,6 +95,8 @@ Do this before code. Nothing here ships a feature.
 - **2.7 Accessibility and budget.** Axe clean, table captions, focus states, one primary button per screen, no glass beyond chrome, no page-frame animation, no-scroll on the four primary routes, and the rendering budget covers the persona routes. **Acceptance:** `test:render`, axe and `no-scroll` pass; the button rule test passes.
 - **2.8 Persona e2e.** One spec per persona with seeded fixtures (`tests/e2e/`), asserting the word, the reason, the numbers and the links. **Acceptance:** six green specs; each assert a reason, not only a colour.
 
+**Wave 2 status (2026-12-10):** 2.1 and 2.2 done. `apps/web/src/lib/personas.ts` is the six-persona table (questions, existing sources, attention order, landing, evidence), tested as a table and held to the route manifest. `packages/shared-contracts/src/schemas/persona-dashboard.ts` adds the versioned payload and `packages/reporting/src/persona-dashboard.ts` composes the seven readings without computing one; an absent reading is `null` and named in `missing` with a reason. `FlakeCostSchema` moved into the contract so the flake shape has one authority. 2.3–2.8 (the route, saved views, cockpit view, attention wiring, the page, e2e) remain.
+
 **Dependencies:** 2.2 depends on 0.3 and 1.4; 2.4 depends on 0.3; 2.7 depends on the design-system rules already in `AGENTS.md`.
 
 ### Wave 3 — The universal runner foundation (P0, product)

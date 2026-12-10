@@ -14,6 +14,7 @@ export * from './run-analysis.js';
 export * from './quality-pulse.js';
 export * from './self-checks.js';
 export * from './flake-cost.js';
+export * from './persona-dashboard.js';
 export * from './shard-plan.js';
 export * from './dora.js';
 export * from './flow.js';

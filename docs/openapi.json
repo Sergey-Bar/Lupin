@@ -18291,6 +18291,59 @@
         "required": ["key", "dimension", "title", "findings", "gain", "helpUri"],
         "additionalProperties": false
       },
+      "FlakeCostSchema": {
+        "type": "object",
+        "properties": {
+          "testKey": { "type": "string" },
+          "title": { "type": "string" },
+          "observations": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+          "flakyScore": { "type": "number", "minimum": 0, "maximum": 1 },
+          "flakyResults": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+          "flips": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+          "evidence": {
+            "type": "object",
+            "properties": {
+              "retryPasses": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+              "sameCommit": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+              "crossCommitFlips": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 }
+            },
+            "required": ["retryPasses", "sameCommit", "crossCommitFlips"],
+            "additionalProperties": false
+          },
+          "autoEligible": { "type": "boolean" },
+          "retriesSpent": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+          "wastedMs": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+          "blockedRuns": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+          "decisiveFailures": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+          "decisivePasses": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 }
+        },
+        "required": [
+          "testKey",
+          "title",
+          "observations",
+          "flakyScore",
+          "flakyResults",
+          "flips",
+          "evidence",
+          "autoEligible",
+          "retriesSpent",
+          "wastedMs",
+          "blockedRuns",
+          "decisiveFailures",
+          "decisivePasses"
+        ],
+        "additionalProperties": false
+      },
+      "FlakeEvidenceSchema": {
+        "type": "object",
+        "properties": {
+          "retryPasses": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+          "sameCommit": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+          "crossCommitFlips": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 }
+        },
+        "required": ["retryPasses", "sameCommit", "crossCommitFlips"],
+        "additionalProperties": false
+      },
       "FlakyTestSchema": {
         "type": "object",
         "properties": {
@@ -24037,6 +24090,10 @@
         ],
         "additionalProperties": false
       },
+      "ObservationStatusSchema": {
+        "type": "string",
+        "enum": ["passed", "failed", "flaky", "timed_out", "skipped"]
+      },
       "OnboardingSchema": {
         "type": "object",
         "properties": {
@@ -24232,6 +24289,1150 @@
           "admin",
           "admin:all"
         ]
+      },
+      "PersonaDashboardMissingSchema": {
+        "type": "object",
+        "properties": {
+          "reading": {
+            "type": "string",
+            "enum": [
+              "cockpit",
+              "readiness",
+              "pulse",
+              "flakeCost",
+              "changeRisk",
+              "repoHealth",
+              "testEffectiveness"
+            ]
+          },
+          "reason": { "type": "string", "minLength": 1 }
+        },
+        "required": ["reading", "reason"],
+        "additionalProperties": false
+      },
+      "PersonaDashboardReadingSchema": {
+        "type": "string",
+        "enum": [
+          "cockpit",
+          "readiness",
+          "pulse",
+          "flakeCost",
+          "changeRisk",
+          "repoHealth",
+          "testEffectiveness"
+        ]
+      },
+      "PersonaDashboardSchema": {
+        "type": "object",
+        "properties": {
+          "version": { "type": "number", "const": 1 },
+          "projectId": { "type": ["string", "null"] },
+          "generatedAt": { "type": "string" },
+          "cockpit": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "projectId": { "type": "string", "minLength": 1 },
+                  "projectName": { "type": "string", "minLength": 1 },
+                  "branch": { "type": "string", "minLength": 1 },
+                  "window": { "type": "string", "enum": ["7d", "release"] },
+                  "generatedAt": {
+                    "type": "string",
+                    "format": "date-time",
+                    "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                  },
+                  "since": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "format": "date-time",
+                        "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                      },
+                      { "type": "null" }
+                    ]
+                  },
+                  "headline": { "type": "string", "minLength": 1 },
+                  "overall": {
+                    "type": "object",
+                    "properties": {
+                      "score": {
+                        "anyOf": [
+                          { "type": "number", "minimum": 0, "maximum": 100 },
+                          { "type": "null" }
+                        ]
+                      },
+                      "letter": {
+                        "anyOf": [
+                          { "type": "string", "enum": ["A+", "A", "B", "C", "D", "F"] },
+                          { "type": "null" }
+                        ]
+                      },
+                      "baseline": {
+                        "anyOf": [
+                          { "type": "number", "minimum": 0, "maximum": 100 },
+                          { "type": "null" }
+                        ]
+                      },
+                      "delta": { "type": ["number", "null"] },
+                      "status": {
+                        "type": "string",
+                        "enum": [
+                          "improved",
+                          "worse",
+                          "flat",
+                          "not_measured",
+                          "no_baseline",
+                          "formula_changed"
+                        ]
+                      },
+                      "drivers": {
+                        "readOnly": true,
+                        "maxItems": 3,
+                        "type": "array",
+                        "items": {
+                          "type": "object",
+                          "properties": {
+                            "kind": {
+                              "type": "string",
+                              "enum": ["pull_request", "run", "commit", "unknown"]
+                            },
+                            "ref": {
+                              "anyOf": [{ "type": "string", "minLength": 1 }, { "type": "null" }]
+                            },
+                            "label": { "type": "string", "minLength": 1 },
+                            "url": {
+                              "anyOf": [{ "type": "string", "format": "uri" }, { "type": "null" }]
+                            },
+                            "candidate": { "type": "boolean" },
+                            "change": { "type": ["number", "null"] },
+                            "at": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                  "format": "date-time",
+                                  "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                                },
+                                { "type": "null" }
+                              ]
+                            }
+                          },
+                          "required": ["kind", "ref", "label", "url", "candidate", "change", "at"],
+                          "additionalProperties": false
+                        }
+                      }
+                    },
+                    "required": ["score", "letter", "baseline", "delta", "status", "drivers"],
+                    "additionalProperties": false
+                  },
+                  "formulaBreak": {
+                    "anyOf": [
+                      {
+                        "type": "object",
+                        "properties": {
+                          "at": {
+                            "type": "string",
+                            "format": "date-time",
+                            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                          },
+                          "from": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                          "to": { "type": "integer", "minimum": 1, "maximum": 9007199254740991 }
+                        },
+                        "required": ["at", "from", "to"],
+                        "additionalProperties": false
+                      },
+                      { "type": "null" }
+                    ]
+                  },
+                  "metrics": {
+                    "readOnly": true,
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "enum": [
+                            "security",
+                            "tests",
+                            "code-quality",
+                            "dependencies",
+                            "coverage",
+                            "flaky-tests",
+                            "run-pass-rate"
+                          ]
+                        },
+                        "label": { "type": "string", "minLength": 1 },
+                        "unit": { "type": "string", "enum": ["score", "percent", "count"] },
+                        "higherIsBetter": { "type": "boolean" },
+                        "value": { "type": ["number", "null"] },
+                        "baseline": { "type": ["number", "null"] },
+                        "delta": { "type": ["number", "null"] },
+                        "status": {
+                          "type": "string",
+                          "enum": [
+                            "improved",
+                            "worse",
+                            "flat",
+                            "not_measured",
+                            "no_baseline",
+                            "formula_changed"
+                          ]
+                        },
+                        "series": {
+                          "readOnly": true,
+                          "maxItems": 30,
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "at": {
+                                "type": "string",
+                                "format": "date-time",
+                                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                              },
+                              "value": { "type": "number" }
+                            },
+                            "required": ["at", "value"],
+                            "additionalProperties": false
+                          }
+                        },
+                        "drivers": {
+                          "readOnly": true,
+                          "maxItems": 3,
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "kind": {
+                                "type": "string",
+                                "enum": ["pull_request", "run", "commit", "unknown"]
+                              },
+                              "ref": {
+                                "anyOf": [{ "type": "string", "minLength": 1 }, { "type": "null" }]
+                              },
+                              "label": { "type": "string", "minLength": 1 },
+                              "url": {
+                                "anyOf": [{ "type": "string", "format": "uri" }, { "type": "null" }]
+                              },
+                              "candidate": { "type": "boolean" },
+                              "change": { "type": ["number", "null"] },
+                              "at": {
+                                "anyOf": [
+                                  {
+                                    "type": "string",
+                                    "format": "date-time",
+                                    "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                                  },
+                                  { "type": "null" }
+                                ]
+                              }
+                            },
+                            "required": [
+                              "kind",
+                              "ref",
+                              "label",
+                              "url",
+                              "candidate",
+                              "change",
+                              "at"
+                            ],
+                            "additionalProperties": false
+                          }
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "label",
+                        "unit",
+                        "higherIsBetter",
+                        "value",
+                        "baseline",
+                        "delta",
+                        "status",
+                        "series",
+                        "drivers"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "pace": {
+                    "readOnly": true,
+                    "minItems": 12,
+                    "maxItems": 12,
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "weekStart": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
+                        "partial": { "type": "boolean" },
+                        "merged": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                        "linesChanged": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 9007199254740991
+                        },
+                        "aiAuthored": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 9007199254740991
+                        },
+                        "unattributed": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 9007199254740991
+                        },
+                        "aiShare": {
+                          "anyOf": [
+                            { "type": "number", "minimum": 0, "maximum": 100 },
+                            { "type": "null" }
+                          ]
+                        },
+                        "score": {
+                          "anyOf": [
+                            { "type": "number", "minimum": 0, "maximum": 100 },
+                            { "type": "null" }
+                          ]
+                        },
+                        "formulaVersion": {
+                          "anyOf": [
+                            { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                            { "type": "null" }
+                          ]
+                        }
+                      },
+                      "required": [
+                        "weekStart",
+                        "partial",
+                        "merged",
+                        "linesChanged",
+                        "aiAuthored",
+                        "unattributed",
+                        "aiShare",
+                        "score",
+                        "formulaVersion"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "risks": {
+                    "type": "object",
+                    "properties": {
+                      "total": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                      "items": {
+                        "readOnly": true,
+                        "maxItems": 10,
+                        "type": "array",
+                        "items": {
+                          "type": "object",
+                          "properties": {
+                            "kind": {
+                              "type": "string",
+                              "enum": [
+                                "large_change_without_tests",
+                                "merged_without_human_approval",
+                                "ai_change_awaiting_human"
+                              ]
+                            },
+                            "number": {
+                              "type": "integer",
+                              "minimum": 1,
+                              "maximum": 9007199254740991
+                            },
+                            "title": { "type": "string", "minLength": 1 },
+                            "url": {
+                              "anyOf": [{ "type": "string", "format": "uri" }, { "type": "null" }]
+                            },
+                            "detail": { "type": "string", "minLength": 1 },
+                            "at": {
+                              "type": "string",
+                              "format": "date-time",
+                              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                            }
+                          },
+                          "required": ["kind", "number", "title", "url", "detail", "at"],
+                          "additionalProperties": false
+                        }
+                      }
+                    },
+                    "required": ["total", "items"],
+                    "additionalProperties": false
+                  },
+                  "repository": {
+                    "anyOf": [
+                      {
+                        "type": "object",
+                        "properties": {
+                          "owner": { "type": "string", "minLength": 1 },
+                          "repo": { "type": "string", "minLength": 1 }
+                        },
+                        "required": ["owner", "repo"],
+                        "additionalProperties": false
+                      },
+                      { "type": "null" }
+                    ]
+                  }
+                },
+                "required": [
+                  "projectId",
+                  "projectName",
+                  "branch",
+                  "window",
+                  "generatedAt",
+                  "since",
+                  "headline",
+                  "overall",
+                  "formulaBreak",
+                  "metrics",
+                  "pace",
+                  "risks",
+                  "repository"
+                ],
+                "additionalProperties": false
+              },
+              { "type": "null" }
+            ]
+          },
+          "readiness": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "projectId": { "type": "string", "minLength": 1 },
+                  "verdict": { "type": "string", "enum": ["go", "caution", "no-go"] },
+                  "reasons": {
+                    "minItems": 1,
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string",
+                          "enum": [
+                            "gate",
+                            "pass-rate",
+                            "flaky",
+                            "coverage",
+                            "quarantine",
+                            "activity"
+                          ]
+                        },
+                        "level": {
+                          "type": "string",
+                          "enum": ["go", "caution", "no-go", "unknown"]
+                        },
+                        "message": { "type": "string", "minLength": 1 },
+                        "evidence": { "type": "string", "minLength": 1 }
+                      },
+                      "required": ["code", "level", "message", "evidence"],
+                      "additionalProperties": false
+                    }
+                  },
+                  "evaluatedAt": { "type": "string", "minLength": 1 }
+                },
+                "required": ["projectId", "verdict", "reasons", "evaluatedAt"],
+                "additionalProperties": false
+              },
+              { "type": "null" }
+            ]
+          },
+          "pulse": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "projectId": { "type": "string" },
+                  "evaluatedAt": { "type": "string" },
+                  "windowDays": { "type": "integer", "minimum": 1, "maximum": 9007199254740991 },
+                  "direction": {
+                    "type": "string",
+                    "enum": ["better", "worse", "steady", "unknown"]
+                  },
+                  "confidence": { "type": "string", "enum": ["low", "medium", "high"] },
+                  "cause": {
+                    "anyOf": [
+                      {
+                        "type": "object",
+                        "properties": {
+                          "vital": {
+                            "type": "string",
+                            "enum": [
+                              "gate",
+                              "pass-rate",
+                              "failing-tests",
+                              "flaky-rate",
+                              "coverage",
+                              "ai-change-failure-rate",
+                              "ai-revert-rate",
+                              "ai-diff-coverage"
+                            ]
+                          },
+                          "text": { "type": "string" }
+                        },
+                        "required": ["vital", "text"],
+                        "additionalProperties": false
+                      },
+                      { "type": "null" }
+                    ]
+                  },
+                  "sentence": { "type": "string" },
+                  "vitals": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "enum": [
+                            "gate",
+                            "pass-rate",
+                            "failing-tests",
+                            "flaky-rate",
+                            "coverage",
+                            "ai-change-failure-rate",
+                            "ai-revert-rate",
+                            "ai-diff-coverage"
+                          ]
+                        },
+                        "label": { "type": "string" },
+                        "unit": { "type": "string", "enum": ["percent", "count", "status"] },
+                        "current": { "type": ["number", "null"] },
+                        "previous": { "type": ["number", "null"] },
+                        "delta": { "type": ["number", "null"] },
+                        "direction": {
+                          "type": "string",
+                          "enum": ["better", "worse", "steady", "unknown"]
+                        },
+                        "ai": { "type": "boolean" }
+                      },
+                      "required": [
+                        "id",
+                        "label",
+                        "unit",
+                        "current",
+                        "previous",
+                        "delta",
+                        "direction",
+                        "ai"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "alsoMoved": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "vital": {
+                          "type": "string",
+                          "enum": [
+                            "gate",
+                            "pass-rate",
+                            "failing-tests",
+                            "flaky-rate",
+                            "coverage",
+                            "ai-change-failure-rate",
+                            "ai-revert-rate",
+                            "ai-diff-coverage"
+                          ]
+                        },
+                        "text": { "type": "string" }
+                      },
+                      "required": ["vital", "text"],
+                      "additionalProperties": false
+                    }
+                  }
+                },
+                "required": [
+                  "projectId",
+                  "evaluatedAt",
+                  "windowDays",
+                  "direction",
+                  "confidence",
+                  "cause",
+                  "sentence",
+                  "vitals",
+                  "alsoMoved"
+                ],
+                "additionalProperties": false
+              },
+              { "type": "null" }
+            ]
+          },
+          "flakeCost": {
+            "anyOf": [
+              {
+                "readOnly": true,
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "testKey": { "type": "string" },
+                    "title": { "type": "string" },
+                    "observations": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 9007199254740991
+                    },
+                    "flakyScore": { "type": "number", "minimum": 0, "maximum": 1 },
+                    "flakyResults": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 9007199254740991
+                    },
+                    "flips": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                    "evidence": {
+                      "type": "object",
+                      "properties": {
+                        "retryPasses": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 9007199254740991
+                        },
+                        "sameCommit": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 9007199254740991
+                        },
+                        "crossCommitFlips": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 9007199254740991
+                        }
+                      },
+                      "required": ["retryPasses", "sameCommit", "crossCommitFlips"],
+                      "additionalProperties": false
+                    },
+                    "autoEligible": { "type": "boolean" },
+                    "retriesSpent": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 9007199254740991
+                    },
+                    "wastedMs": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                    "blockedRuns": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                    "decisiveFailures": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 9007199254740991
+                    },
+                    "decisivePasses": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 9007199254740991
+                    }
+                  },
+                  "required": [
+                    "testKey",
+                    "title",
+                    "observations",
+                    "flakyScore",
+                    "flakyResults",
+                    "flips",
+                    "evidence",
+                    "autoEligible",
+                    "retriesSpent",
+                    "wastedMs",
+                    "blockedRuns",
+                    "decisiveFailures",
+                    "decisivePasses"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              { "type": "null" }
+            ]
+          },
+          "changeRisk": {
+            "anyOf": [
+              {
+                "readOnly": true,
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "level": {
+                      "type": "string",
+                      "enum": ["low", "medium", "unknown", "high", "critical"]
+                    },
+                    "score": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                    "version": { "type": "string", "minLength": 1 },
+                    "factors": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "enum": [
+                              "ai-authorship",
+                              "size",
+                              "no-tests-touched",
+                              "diff-coverage",
+                              "new-findings",
+                              "failed-tests",
+                              "unexcused-flaky",
+                              "no-human-approval",
+                              "eval-regression",
+                              "blast-radius",
+                              "test-tampering",
+                              "skipped-phases",
+                              "attribution",
+                              "tests",
+                              "findings",
+                              "tampering",
+                              "evals"
+                            ]
+                          },
+                          "kind": { "type": "string", "enum": ["risk", "missing"] },
+                          "points": {
+                            "type": "integer",
+                            "minimum": 0,
+                            "maximum": 9007199254740991
+                          },
+                          "detail": { "type": "string", "minLength": 1, "maxLength": 300 },
+                          "evidence": {
+                            "anyOf": [
+                              { "type": "string", "minLength": 1, "maxLength": 500 },
+                              { "type": "null" }
+                            ]
+                          }
+                        },
+                        "required": ["id", "kind", "points", "detail", "evidence"],
+                        "additionalProperties": false
+                      }
+                    },
+                    "missing": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "enum": [
+                          "attribution",
+                          "tests",
+                          "diff-coverage",
+                          "findings",
+                          "tampering",
+                          "evals"
+                        ]
+                      }
+                    }
+                  },
+                  "required": ["level", "score", "version", "factors", "missing"],
+                  "additionalProperties": false
+                }
+              },
+              { "type": "null" }
+            ]
+          },
+          "repoHealth": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "score": {
+                    "anyOf": [
+                      { "type": "number", "minimum": 0, "maximum": 100 },
+                      { "type": "null" }
+                    ]
+                  },
+                  "letter": {
+                    "anyOf": [
+                      { "type": "string", "enum": ["A+", "A", "B", "C", "D", "F"] },
+                      { "type": "null" }
+                    ]
+                  },
+                  "incomplete": { "type": "boolean" },
+                  "incompleteReason": {
+                    "anyOf": [{ "type": "string", "minLength": 1 }, { "type": "null" }]
+                  },
+                  "cappedBy": {
+                    "anyOf": [
+                      {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "enum": [
+                              "security",
+                              "tests",
+                              "code-quality",
+                              "dependencies",
+                              "coverage",
+                              "supply-chain",
+                              "runtime",
+                              "delivery",
+                              "ai-governance",
+                              "test-effectiveness",
+                              "agent-quality",
+                              "accessibility"
+                            ]
+                          },
+                          {
+                            "type": "string",
+                            "enum": [
+                              "open-secret",
+                              "fixable-critical-vulnerability",
+                              "failing-tests"
+                            ]
+                          }
+                        ]
+                      },
+                      { "type": "null" }
+                    ]
+                  },
+                  "cappingValue": {
+                    "anyOf": [
+                      { "type": "number", "minimum": 0, "maximum": 100 },
+                      { "type": "null" }
+                    ]
+                  },
+                  "limiter": {
+                    "anyOf": [{ "type": "string", "minLength": 1 }, { "type": "null" }]
+                  },
+                  "dimensions": {
+                    "readOnly": true,
+                    "minItems": 12,
+                    "maxItems": 12,
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "dimension": {
+                          "type": "string",
+                          "enum": [
+                            "security",
+                            "tests",
+                            "code-quality",
+                            "dependencies",
+                            "coverage",
+                            "supply-chain",
+                            "runtime",
+                            "delivery",
+                            "ai-governance",
+                            "test-effectiveness",
+                            "agent-quality",
+                            "accessibility"
+                          ]
+                        },
+                        "measured": { "type": "boolean" },
+                        "score": {
+                          "anyOf": [
+                            { "type": "number", "minimum": 0, "maximum": 100 },
+                            { "type": "null" }
+                          ]
+                        },
+                        "letter": {
+                          "anyOf": [
+                            { "type": "string", "enum": ["A+", "A", "B", "C", "D", "F"] },
+                            { "type": "null" }
+                          ]
+                        },
+                        "weight": { "type": "number", "minimum": 0 },
+                        "tools": {
+                          "readOnly": true,
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "name": { "type": "string", "minLength": 1, "maxLength": 100 },
+                              "version": {
+                                "anyOf": [
+                                  { "type": "string", "minLength": 1, "maxLength": 100 },
+                                  { "type": "null" }
+                                ]
+                              }
+                            },
+                            "required": ["name", "version"],
+                            "additionalProperties": false
+                          }
+                        },
+                        "openFindings": {
+                          "type": "object",
+                          "propertyNames": {
+                            "type": "string",
+                            "enum": ["critical", "high", "medium", "low", "info"]
+                          },
+                          "additionalProperties": {
+                            "type": "integer",
+                            "minimum": 0,
+                            "maximum": 9007199254740991
+                          },
+                          "required": ["critical", "high", "medium", "low", "info"]
+                        },
+                        "summary": {
+                          "readOnly": true,
+                          "type": "array",
+                          "items": { "type": "string", "minLength": 1 }
+                        }
+                      },
+                      "required": [
+                        "dimension",
+                        "measured",
+                        "score",
+                        "letter",
+                        "weight",
+                        "tools",
+                        "openFindings",
+                        "summary"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "gates": {
+                    "readOnly": true,
+                    "minItems": 3,
+                    "maxItems": 3,
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "enum": ["open-secret", "fixable-critical-vulnerability", "failing-tests"]
+                        },
+                        "tripped": { "type": "boolean" },
+                        "enabled": { "type": "boolean" },
+                        "statement": { "type": "string", "minLength": 1 }
+                      },
+                      "required": ["id", "tripped", "enabled", "statement"],
+                      "additionalProperties": false
+                    }
+                  },
+                  "fixNext": {
+                    "readOnly": true,
+                    "maxItems": 5,
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "key": { "type": "string", "minLength": 1 },
+                        "dimension": {
+                          "type": "string",
+                          "enum": [
+                            "security",
+                            "tests",
+                            "code-quality",
+                            "dependencies",
+                            "coverage",
+                            "supply-chain",
+                            "runtime",
+                            "delivery",
+                            "ai-governance",
+                            "test-effectiveness",
+                            "agent-quality",
+                            "accessibility"
+                          ]
+                        },
+                        "title": { "type": "string", "minLength": 1 },
+                        "findings": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 9007199254740991
+                        },
+                        "gain": { "type": "number", "minimum": 0, "maximum": 100 },
+                        "helpUri": { "type": ["string", "null"] }
+                      },
+                      "required": ["key", "dimension", "title", "findings", "gain", "helpUri"],
+                      "additionalProperties": false
+                    }
+                  }
+                },
+                "required": [
+                  "score",
+                  "letter",
+                  "incomplete",
+                  "incompleteReason",
+                  "cappedBy",
+                  "cappingValue",
+                  "limiter",
+                  "dimensions",
+                  "gates",
+                  "fixNext"
+                ],
+                "additionalProperties": false
+              },
+              { "type": "null" }
+            ]
+          },
+          "testEffectiveness": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "enum": [
+                      "delivery",
+                      "flow",
+                      "supply-chain",
+                      "test-effectiveness",
+                      "ai-code",
+                      "agent-quality"
+                    ]
+                  },
+                  "title": { "type": "string", "minLength": 1, "maxLength": 200 },
+                  "dimension": {
+                    "type": "string",
+                    "enum": [
+                      "security",
+                      "tests",
+                      "code-quality",
+                      "dependencies",
+                      "coverage",
+                      "supply-chain",
+                      "runtime",
+                      "delivery",
+                      "ai-governance",
+                      "test-effectiveness",
+                      "agent-quality",
+                      "accessibility"
+                    ]
+                  },
+                  "evaluatedAt": {
+                    "type": "string",
+                    "format": "date-time",
+                    "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                  },
+                  "windowDays": { "type": "integer", "minimum": 1, "maximum": 366 },
+                  "status": {
+                    "type": "string",
+                    "enum": ["pass", "fail", "insufficient", "not_configured"]
+                  },
+                  "score": {
+                    "anyOf": [
+                      { "type": "number", "minimum": 0, "maximum": 100 },
+                      { "type": "null" }
+                    ]
+                  },
+                  "cappedBy": {
+                    "anyOf": [{ "type": "string", "minLength": 1 }, { "type": "null" }]
+                  },
+                  "metrics": {
+                    "readOnly": true,
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "key": { "type": "string", "minLength": 1, "maxLength": 100 },
+                        "label": { "type": "string", "minLength": 1, "maxLength": 200 },
+                        "value": { "type": ["number", "null"] },
+                        "unit": {
+                          "type": "string",
+                          "enum": [
+                            "count",
+                            "percent",
+                            "ratio",
+                            "ms",
+                            "hours",
+                            "days",
+                            "per-day",
+                            "per-week",
+                            "usd",
+                            "tokens",
+                            "score"
+                          ]
+                        },
+                        "direction": {
+                          "type": "string",
+                          "enum": ["higher-better", "lower-better"]
+                        },
+                        "target": { "type": ["number", "null"] },
+                        "trend": { "type": ["number", "null"] },
+                        "sampleSize": {
+                          "anyOf": [
+                            { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                            { "type": "null" }
+                          ]
+                        },
+                        "band": {
+                          "anyOf": [
+                            { "type": "string", "minLength": 1, "maxLength": 50 },
+                            { "type": "null" }
+                          ]
+                        },
+                        "status": {
+                          "type": "string",
+                          "enum": ["good", "warn", "bad", "insufficient", "not_configured"]
+                        },
+                        "summary": { "type": "string", "minLength": 1, "maxLength": 500 }
+                      },
+                      "required": [
+                        "key",
+                        "label",
+                        "value",
+                        "unit",
+                        "direction",
+                        "target",
+                        "trend",
+                        "sampleSize",
+                        "band",
+                        "status",
+                        "summary"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "reasons": {
+                    "readOnly": true,
+                    "type": "array",
+                    "items": { "type": "string", "minLength": 1 }
+                  }
+                },
+                "required": [
+                  "id",
+                  "title",
+                  "dimension",
+                  "evaluatedAt",
+                  "windowDays",
+                  "status",
+                  "score",
+                  "cappedBy",
+                  "metrics",
+                  "reasons"
+                ],
+                "additionalProperties": false
+              },
+              { "type": "null" }
+            ]
+          },
+          "missing": {
+            "readOnly": true,
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "reading": {
+                  "type": "string",
+                  "enum": [
+                    "cockpit",
+                    "readiness",
+                    "pulse",
+                    "flakeCost",
+                    "changeRisk",
+                    "repoHealth",
+                    "testEffectiveness"
+                  ]
+                },
+                "reason": { "type": "string", "minLength": 1 }
+              },
+              "required": ["reading", "reason"],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": [
+          "version",
+          "projectId",
+          "generatedAt",
+          "cockpit",
+          "readiness",
+          "pulse",
+          "flakeCost",
+          "changeRisk",
+          "repoHealth",
+          "testEffectiveness",
+          "missing"
+        ],
+        "additionalProperties": false
       },
       "PhaseBandEntrySchema": {
         "type": "object",

@@ -34,7 +34,9 @@
  * could hide a real regression that arrived on top of an old flake. FLAKE-4 is that rule.
  */
 
-export type ObservationStatus = 'passed' | 'failed' | 'flaky' | 'timed_out' | 'skipped';
+import type { FlakeCost, FlakeEvidence, ObservationStatus } from '@lupin/shared-contracts';
+
+export type { FlakeCost, FlakeEvidence, ObservationStatus } from '@lupin/shared-contracts';
 
 export interface FlakeObservation {
   testKey: string;
@@ -51,40 +53,7 @@ export interface FlakeObservation {
   runBlocked: boolean;
 }
 
-/** Where the disagreement came from; see the module comment. */
-export interface FlakeEvidence {
-  /** `flaky` results: failed, then passed on a retry within one run. */
-  retryPasses: number;
-  /** Commits on which the test both passed and failed decisively. */
-  sameCommit: number;
-  /** Flips between consecutive decisive results on different (or unknown) commits. */
-  crossCommitFlips: number;
-}
-
-export interface FlakeCost {
-  testKey: string;
-  title: string;
-  observations: number;
-  /** `(flaky + flips) / observations`, 0–1, to three places. */
-  flakyScore: number;
-  /** The two terms of the score. */
-  flakyResults: number;
-  flips: number;
-  evidence: FlakeEvidence;
-  /**
-   * Whether automation may act on this test: retry or same-commit evidence, at least one
-   * decisive pass, and a latest decisive result that is not a failure.
-   */
-  autoEligible: boolean;
-  retriesSpent: number;
-  /** Time spent on attempts beyond the first, in whole milliseconds. */
-  wastedMs: number;
-  /** Distinct blocked runs in which this test did not cleanly pass. */
-  blockedRuns: number;
-  decisiveFailures: number;
-  decisivePasses: number;
-}
-
+/** Where the disagreement came from; see the module comment. The contract carries the shape. */
 export interface QuarantineSuggestion {
   testKey: string;
   title: string;

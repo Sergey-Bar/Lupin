@@ -1,9 +1,11 @@
 import { describe, expect, it } from 'vitest';
+import { PersonaDashboardSchema } from '@lupin/shared-contracts';
 import {
   ATTENTION_RULES,
   EVIDENCE_SOURCES,
   PERSONAS,
   PERSONA_METRIC_IDS,
+  SOURCE_READINGS,
   personaById,
 } from './personas.js';
 import { routeManifest } from '../route-manifest.js';
@@ -66,6 +68,25 @@ describe('the six QA personas', () => {
       expect(new Set(persona.attention).size, persona.id).toBe(persona.attention.length);
       for (const rule of persona.attention) {
         expect(declaredRules.has(rule), `${persona.id}/${rule}`).toBe(true);
+      }
+    }
+  });
+
+  it('every question is answered by a dashboard reading or a declared detail page', () => {
+    for (const persona of PERSONAS) {
+      for (const question of persona.questions) {
+        const reading = SOURCE_READINGS[question.source];
+        if (reading !== undefined) {
+          expect(
+            PersonaDashboardSchema.shape[reading],
+            `${persona.id}/${question.id} names a payload field the schema does not have`,
+          ).toBeDefined();
+        } else {
+          expect(
+            declaredPaths.has(question.evidence),
+            `${persona.id}/${question.id} has no payload field and no detail page`,
+          ).toBe(true);
+        }
       }
     }
   });

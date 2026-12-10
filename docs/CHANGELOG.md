@@ -25,6 +25,11 @@
   questions they open Lupin with, the existing metrics that answer them, the attention rules
   that rank their work, the landing page and the evidence links. It adds no formula; every
   source and route in the table is one that already ships, and a table test holds it there.
+- `PersonaDashboardSchema` (version 1) and `buildPersonaDashboard`: cockpit, readiness, pulse,
+  flake cost, change risk, repository health and test effectiveness in one versioned object.
+  An absent reading is `null` and named in `missing` with a reason, so a page never draws a
+  missing number as zero. `FlakeCostSchema` now lives in the contract, and the reporting
+  module's types are its inferred types.
 - The source-level enum CHECK gate: `tests/integration/src/enum-source-constraints.test.ts`
   fails when a `text(..., { enum })` column has no `<table>_<column>_check` in the table's
   own `check(...)` list or in a committed migration, and `pnpm db:generate` runs it after

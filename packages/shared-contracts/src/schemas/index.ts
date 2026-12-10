@@ -75,6 +75,8 @@ export * from './github.js';
 export * from './pagination.js';
 export * from './run-analysis.js';
 export * from './quality-pulse.js';
+export * from './flake-cost.js';
+export * from './persona-dashboard.js';
 export * from './self-checks.js';
 export * from './ai-code.js';
 export * from './agent-quality.js';

@@ -11,6 +11,7 @@
  * answered from that list it does not belong in the table, because the fix would be a new
  * metric rather than a persona view.
  */
+import type { PersonaDashboardReading } from '@lupin/shared-contracts';
 
 export type PersonaId =
   'qa-engineer' | 'qa-lead' | 'sdet' | 'release-manager' | 'engineering-manager' | 'developer';
@@ -37,6 +38,23 @@ export const EVIDENCE_SOURCES = [
 ] as const;
 
 export type EvidenceSource = (typeof EVIDENCE_SOURCES)[number];
+
+/**
+ * The sources the persona dashboard payload carries, and the reading that answers each.
+ *
+ * A source absent from this map is not in the payload; its question is answered by the
+ * detail page named on the question itself. The table test asserts one of the two is true
+ * for every question, so a question cannot be added without an answer.
+ */
+export const SOURCE_READINGS: Partial<Record<EvidenceSource, PersonaDashboardReading>> = {
+  cockpit: 'cockpit',
+  readiness: 'readiness',
+  'quality-pulse': 'pulse',
+  'flake-cost': 'flakeCost',
+  'change-risk': 'changeRisk',
+  'repo-health': 'repoHealth',
+  'test-effectiveness-scorecard': 'testEffectiveness',
+};
 
 /**
  * An attention rule the existing ranker already applies, named so a persona can order it.
