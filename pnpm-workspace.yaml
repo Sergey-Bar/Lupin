@@ -232,7 +232,20 @@ overrides:
   # Added 2026-11-04. Review by 2026-12-04: drop each when its parents take the fix.
   'glob@>=9.0.0 <14.0.2': ^14.0.2
   # GHSA-g3hv-75wg-m249, described above. Added 2026-11-04. Review by 2026-12-04.
-  'minimatch@<11.0.1': ^11.0.1
+  # GHSA-g3hv-75wg-m249 (described above) plus GHSA-cf2h-pxjq-68xw, GHSA-c859-jr93-m5j4 and
+  # GHSA-hqmv-qgp3-jx75. Raised to ^11.0.8 on 2026-12-10. Review by 2027-01-10.
+  'minimatch@<11.0.8': ^11.0.8
+  # GHSA-ghv9-86vm-4v8m (critical), GHSA-m6qr-m48x-3xhh and GHSA-w3gc-668g-rf8f (high):
+  # cross-spawn command injection on Windows. Added 2026-12-10. Review by 2027-01-10.
+  'cross-spawn@>=7.0.0 <7.1.1': ^7.1.1
+  # GHSA-4x64-245j-54h4, GHSA-2xp8-p559-r942 and GHSA-9j36-46c5-8qff (moderate):
+  # css-what parsing. Added 2026-12-10. Review by 2027-01-10.
+  'css-what@>=2.0.0 <8.1.0': ^8.1.0
+  # GHSA-qxr8-q827-836c and GHSA-c6wh-w8c3-cv3g (moderate): glob resource exhaustion.
+  # Added 2026-12-10. Review by 2027-01-10.
+  'glob@<=14.0.5': ^14.0.6
+  # GHSA-37g9-w4hg-h9qr (high): ws memory exhaustion. Added 2026-12-10. Review by 2027-01-10.
+  'ws@>=8.0.0 <8.23.0': ^8.23.0
   # Removed 2026-10-21: `uuid@<11.1.1: ^11.1.1`, through storybook. Storybook 10 no longer
   # depends on `uuid`, so nothing in the tree resolves it and the override matched nothing.
 

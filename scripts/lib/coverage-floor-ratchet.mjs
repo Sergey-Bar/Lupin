@@ -226,3 +226,105 @@ export function readFileAtRef(root, ref, file) {
     return null;
   }
 }
+
+/**
+ * Per-file floors (plan 1796021458635 task 1.2).
+ *
+ * A package aggregate can stay flat while one critical file loses its tests: the file that
+ * dropped and a file that gained hide each other. These floors are keyed by repository path
+ * and compared against the same package summary, so a regression in a tracked file is a
+ * finding even when the package is at or above its own floor.
+ *
+ * @param {Record<string, Record<string, unknown>>} floors relative file path to metric floors
+ * @param {Map<string, Record<string, unknown> | null>} measured the summary entry for
+ *   each file, or `null` when the file is not in the package summary
+ * @returns {string[]}
+ */
+export function perFileFindings(floors, measured) {
+  /** @type {string[]} */
+  const findings = [];
+  for (const [file, metricFloors] of Object.entries(floors)) {
+    const summary = measured.get(file);
+    if (summary === undefined || summary === null) {
+      findings.push(
+        `${file}: tracked by a per-file floor but not in the coverage summary. A file that ` +
+          'was deleted or renamed is a lowering, and a file the report cannot find is not ' +
+          'being measured at all.',
+      );
+      continue;
+    }
+    for (const [metric, minimum] of Object.entries(metricFloors)) {
+      findings.push(...metricFinding(file, metric, minimum, summary));
+    }
+  }
+  return findings;
+}
+
+/**
+ * One metric of one file, as findings. Split out of `perFileFindings` because the four
+ * branches it needs put the loop over the ceiling this repository ratchets at.
+ *
+ * @param {string} file
+ * @param {string} metric
+ * @param {unknown} minimum
+ * @param {Record<string, unknown>} summary
+ * @returns {string[]}
+ */
+function metricFinding(file, metric, minimum, summary) {
+  if (isAnnotation(metric)) return [];
+  if (typeof minimum !== 'number') {
+    return [
+      `${file}: the ${metric} per-file floor is not a number. A metric that stops being a ` +
+        'number stops being a floor.',
+    ];
+  }
+  if (minimum === 0) {
+    return [
+      `${file}: the ${metric} per-file floor is 0, which no measurement can breach. Record ` +
+        'the real value; a floor that cannot fail is not a floor.',
+    ];
+  }
+  const actual = /** @type {{ pct?: number } | undefined} */ (summary[metric])?.pct;
+  if (typeof actual !== 'number') {
+    return [`${file}: ${metric} is missing from the coverage summary`];
+  }
+  if (actual < minimum) {
+    return [
+      `${file}: ${metric} ${actual} < ${minimum} (per-file floor; the package aggregate ` +
+        'may still be at or above its floor)',
+    ];
+  }
+  return [];
+}
+
+/**
+ * Every way a per-file floor can be weakened, as a list of findings.
+ *
+ * @param {{ files?: Record<string, Record<string, unknown>> } | null} before the base
+ *   commit's baseline
+ * @param {{ files?: Record<string, Record<string, unknown>> }} after the current baseline
+ * @returns {string[]}
+ */
+export function loweredFileFloors(before, after) {
+  if (before === null) return [];
+  const previous = before.files;
+  if (previous === undefined || previous === null || typeof previous !== 'object') return [];
+  const current = after.files;
+  if (current === undefined || current === null || typeof current !== 'object') {
+    return Object.keys(previous).map(removedFileFinding);
+  }
+  return Object.entries(previous).flatMap(([file, metricFloors]) => {
+    const now = current[file];
+    if (now === undefined) return [removedFileFinding(file)];
+    return compareRenamed(`file ${file}`, metricFloors, now);
+  });
+}
+
+/** @param {string} file */
+function removedFileFinding(file) {
+  return (
+    `${file}: removed from the per-file coverage floors. Deleting a file's floor is a ` +
+    'lowering: a regression in that file would no longer be caught even when the package ' +
+    'aggregate stays flat.'
+  );
+}

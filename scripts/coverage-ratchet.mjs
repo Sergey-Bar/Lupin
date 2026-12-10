@@ -24,13 +24,27 @@ import { collectCoverageInputs } from './write-coverage-provenance.mjs';
 import {
   baseBaseline,
   defaultBaseRef,
+  loweredFileFloors,
   loweredFloors,
+  perFileFindings,
   readFileAtRef,
 } from './lib/coverage-floor-ratchet.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const baselinePath = path.join(root, 'docs/quality/coverage-baseline.json');
 const baseline = JSON.parse(readFileSync(baselinePath, 'utf8'));
+
+/**
+ * The reserved key that holds per-file floors (plan 1796021458635 task 1.2).
+ *
+ * It lives in the same file as the package floors because the gate, the ratchet and the
+ * reader must all agree on one record; a second file is editable in the same commit and
+ * would be lowered in the same keystroke. It is not a package, so every package-set check
+ * below filters it out by name.
+ */
+const FILE_FLOORS_KEY = 'files';
+const fileFloors = baseline[FILE_FLOORS_KEY] ?? {};
+const packageNames = Object.keys(baseline).filter((name) => name !== FILE_FLOORS_KEY);
 
 /** Directories that are never workspace members. */
 const IGNORED_DIRECTORIES = new Set([
@@ -112,9 +126,7 @@ const table = [];
 
 /** The gate fails when either side names something the other does not. */
 const missingFromBaseline = workspacePackages.filter((relativePath) => !(relativePath in baseline));
-const missingFromWorkspace = Object.keys(baseline).filter(
-  (name) => !workspacePackages.includes(name),
-);
+const missingFromWorkspace = packageNames.filter((name) => !workspacePackages.includes(name));
 
 for (const relativePath of missingFromBaseline) {
   failures.push(
@@ -230,6 +242,94 @@ for (const relativePath of workspacePackages) {
   });
 }
 
+// Per-file floors (plan 1796021458635 task 1.2).
+//
+// A package aggregate is an average, and an average can hide the one file that matters:
+// a critical module losing its tests while a new, well-covered file lands looks flat. The
+// tracked files are the ones named in the plan; a regression in one of them fails here even
+// when every package floor above still passes.
+/** @type {Map<string, Record<string, unknown> | null>} */
+const measuredFiles = new Map();
+/** @type {Array<{ file: string, floor: string, actual: string }>} */
+const perFileTable = [];
+
+if (fileFloors === null || typeof fileFloors !== 'object' || Array.isArray(fileFloors)) {
+  failures.push(
+    `${FILE_FLOORS_KEY}: the per-file block must be an object keyed by repository path`,
+  );
+} else {
+  /** @type {Map<string, Record<string, unknown> | null>} */
+  const summaries = new Map();
+  /** @param {string} packagePath @returns {Record<string, unknown> | null} */
+  function summaryOf(packagePath) {
+    if (summaries.has(packagePath)) return summaries.get(packagePath) ?? null;
+    const summaryPath = path.join(root, packagePath, 'coverage', 'coverage-summary.json');
+    try {
+      const parsed = JSON.parse(readFileSync(summaryPath, 'utf8'));
+      summaries.set(packagePath, parsed);
+      return parsed;
+    } catch {
+      // A missing or unreadable summary is not "no floor needed"; the per-file finding
+      // below says the file is not in the summary this run.
+      summaries.set(packagePath, null);
+      return null;
+    }
+  }
+  /**
+   * The summary entry for one file, matched on the tail of the path so an absolute key and
+   * a relative key both resolve. `null` when the file is not in this package's report.
+   *
+   * @param {Record<string, unknown>} summary
+   * @param {string} file
+   * @returns {Record<string, unknown> | null}
+   */
+  function entryFor(summary, file) {
+    const normalized = file.replaceAll('\\', '/');
+    for (const [key, value] of Object.entries(summary)) {
+      if (key === 'total') continue;
+      const candidate = key.replaceAll('\\', '/');
+      if (candidate === normalized || candidate.endsWith(`/${normalized}`)) {
+        return /** @type {Record<string, unknown>} */ (value);
+      }
+    }
+    return null;
+  }
+  for (const file of Object.keys(fileFloors)) {
+    const floors = /** @type {Record<string, unknown>} */ (fileFloors[file]);
+    if (Object.keys(floors).length === 0) {
+      failures.push(`${file}: per-file floor declares no metric, so it checks nothing`);
+      continue;
+    }
+    const owner = workspacePackages
+      .filter((candidate) => file === candidate || file.startsWith(`${candidate}/`))
+      .sort((left, right) => right.length - left.length)[0];
+    if (owner === undefined) {
+      failures.push(
+        `${file}: tracked by a per-file floor but no workspace package owns it. A file the ` +
+          'ratchet cannot locate is not measured.',
+      );
+      continue;
+    }
+    const summary = summaryOf(owner);
+    const entry = summary === null ? null : entryFor(summary, file);
+    measuredFiles.set(file, entry);
+    if (entry !== null) {
+      perFileTable.push({
+        file,
+        floor: METRIC_ORDER.filter((metric) => metric in floors)
+          .map((metric) => `${metric} ${floors[metric]}`)
+          .join(' · '),
+        actual: METRIC_ORDER.filter((metric) => metric in floors)
+          .map(
+            (metric) => `${metric} ${/** @type {{ pct?: number }} */ (entry[metric])?.pct ?? '—'}`,
+          )
+          .join(' · '),
+      });
+    }
+  }
+  failures.push(...perFileFindings(fileFloors, measuredFiles));
+}
+
 if (failures.length > 0) {
   console.error('Coverage ratchet failed');
   for (const failure of failures) console.error(`- ${failure}`);
@@ -290,17 +390,27 @@ const renamed = existsSync(renamesPath)
       JSON.parse(readFileSync(renamesPath, 'utf8')).renamed ?? {}
     )
   : {};
-const floorFindings = loweredFloors(baseFloors, baseline, renamed);
+const packageBaseline = Object.fromEntries(
+  Object.entries(baseline).filter(([name]) => name !== FILE_FLOORS_KEY),
+);
+const basePackageFloors =
+  baseFloors === null
+    ? null
+    : Object.fromEntries(Object.entries(baseFloors).filter(([name]) => name !== FILE_FLOORS_KEY));
+const floorFindings = loweredFloors(basePackageFloors, packageBaseline, renamed);
+const fileFloorFindings = loweredFileFloors(baseFloors, baseline);
+const allFloorFindings = [...floorFindings, ...fileFloorFindings];
 
-if (floorFindings.length > 0) {
+if (allFloorFindings.length > 0) {
   console.error('Coverage ratchet failed: a recorded floor was weakened');
-  for (const finding of floorFindings) console.error(`- ${finding}`);
-  writeSummary('failed', floorFindings);
+  for (const finding of allFloorFindings) console.error(`- ${finding}`);
+  writeSummary('failed', allFloorFindings);
   process.exit(1);
 }
 
 console.log('Coverage ratchet passed');
 console.log(`  ratcheted:  ${checked.length} package(s)`);
+console.log(`  per-file:   ${perFileTable.length} file floor(s)`);
 console.log(`  derived from the workspace: ${workspacePackages.length} package(s) with tests`);
 console.log(`  floors:     ${baseReason}${floorFindings.length === 0 ? ', none weakened' : ''}`);
 if (baseFloors === null) {
@@ -348,6 +458,18 @@ function writeSummary(verdict, failureList) {
     '| --- | --- | --- |',
     ...table.map((row) => `| \`${row.name}\` | ${row.floor} | ${row.actual} |`),
   ];
+  if (perFileTable.length > 0) {
+    lines.push(
+      '',
+      '#### Per-file floors',
+      '',
+      'A tracked file that regresses fails here even when its package stays above its own floor.',
+      '',
+      '| File | Floor (s / b / f / l) | Measured |',
+      '| --- | --- | --- |',
+      ...perFileTable.map((row) => `| \`${row.file}\` | ${row.floor} | ${row.actual} |`),
+    );
+  }
   if (notConfigured.length > 0) {
     lines.push(
       '',

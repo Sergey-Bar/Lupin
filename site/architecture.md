@@ -67,7 +67,7 @@ The client in `apps/runner/src/client.ts` is the only one the runner binary uses
 A second HTTP client for the same protocol once lived in `packages/runner-sdk`
 along with its own passing test suite, imported by nothing — which is the shape
 that lets a protocol change land in one and silently miss the other.
-`pnpm docs:dead-exports` now fails on an export with no consumer.
+`pnpm docs:check` now fails on an export with no consumer.
 
 ## The model gateway
 

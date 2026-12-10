@@ -188,5 +188,283 @@
     "branches": 91.4,
     "functions": 93.3,
     "lines": 100
+  },
+  "files": {
+    "apps/api/src/services/vault-secrets.ts": {
+      "statements": 100,
+      "branches": 97,
+      "functions": 100,
+      "lines": 100
+    },
+    "apps/api/src/repositories/drizzle-run-repository.ts": {
+      "statements": 91,
+      "branches": 87,
+      "functions": 91,
+      "lines": 93
+    },
+    "apps/api/src/execution/drizzle-execution-store.ts": {
+      "statements": 96,
+      "branches": 86,
+      "functions": 99,
+      "lines": 97
+    },
+    "apps/runner/src/api-run.ts": {
+      "statements": 100,
+      "branches": 79,
+      "functions": 100,
+      "lines": 100
+    },
+    "apps/runner/src/execution-router.ts": {
+      "statements": 98,
+      "branches": 98,
+      "functions": 100,
+      "lines": 100
+    },
+    "apps/runner/src/execution.ts": {
+      "statements": 91,
+      "branches": 89,
+      "functions": 86,
+      "lines": 92
+    },
+    "apps/runner/src/k6-execution.ts": {
+      "statements": 97,
+      "branches": 91,
+      "functions": 97,
+      "lines": 98
+    },
+    "apps/runner/src/zap-execution.ts": {
+      "statements": 95,
+      "branches": 88,
+      "functions": 90,
+      "lines": 97
+    },
+    "packages/reporting/src/branch-verdict.ts": {
+      "statements": 98,
+      "branches": 98,
+      "functions": 100,
+      "lines": 100
+    },
+    "packages/reporting/src/quality-pulse.ts": {
+      "statements": 100,
+      "branches": 100,
+      "functions": 100,
+      "lines": 100
+    },
+    "packages/reporter/src/adapters/allure-results.ts": {
+      "statements": 98,
+      "branches": 93,
+      "functions": 100,
+      "lines": 98
+    },
+    "packages/reporter/src/adapters/axe.ts": {
+      "statements": 100,
+      "branches": 100,
+      "functions": 100,
+      "lines": 100
+    },
+    "packages/reporter/src/adapters/certificate-identity.ts": {
+      "statements": 98,
+      "branches": 98,
+      "functions": 100,
+      "lines": 100
+    },
+    "packages/reporter/src/adapters/coverage.ts": {
+      "statements": 94,
+      "branches": 83,
+      "functions": 100,
+      "lines": 99
+    },
+    "packages/reporter/src/adapters/ctrf-json.ts": {
+      "statements": 89,
+      "branches": 72,
+      "functions": 92,
+      "lines": 100
+    },
+    "packages/reporter/src/adapters/cucumber-json.ts": {
+      "statements": 96,
+      "branches": 85,
+      "functions": 100,
+      "lines": 100
+    },
+    "packages/reporter/src/adapters/cvss.ts": {
+      "statements": 100,
+      "branches": 100,
+      "functions": 100,
+      "lines": 100
+    },
+    "packages/reporter/src/adapters/evals.ts": {
+      "statements": 100,
+      "branches": 100,
+      "functions": 100,
+      "lines": 100
+    },
+    "packages/reporter/src/adapters/go-test-json.ts": {
+      "statements": 98,
+      "branches": 85,
+      "functions": 100,
+      "lines": 100
+    },
+    "packages/reporter/src/adapters/health-metrics.ts": {
+      "statements": 95,
+      "branches": 80,
+      "functions": 100,
+      "lines": 95
+    },
+    "packages/reporter/src/adapters/jest-json.ts": {
+      "statements": 95,
+      "branches": 83,
+      "functions": 100,
+      "lines": 100
+    },
+    "packages/reporter/src/adapters/json-fields.ts": {
+      "statements": 100,
+      "branches": 100,
+      "functions": 100,
+      "lines": 100
+    },
+    "packages/reporter/src/adapters/junit-xml.ts": {
+      "statements": 98,
+      "branches": 97,
+      "functions": 100,
+      "lines": 98
+    },
+    "packages/reporter/src/adapters/k6-json.ts": {
+      "statements": 100,
+      "branches": 90,
+      "functions": 100,
+      "lines": 100
+    },
+    "packages/reporter/src/adapters/legacy-upload.ts": {
+      "statements": 100,
+      "branches": 92,
+      "functions": 100,
+      "lines": 100
+    },
+    "packages/reporter/src/adapters/lighthouse-json.ts": {
+      "statements": 95,
+      "branches": 88,
+      "functions": 100,
+      "lines": 100
+    },
+    "packages/reporter/src/adapters/line-coverage.ts": {
+      "statements": 100,
+      "branches": 100,
+      "functions": 100,
+      "lines": 100
+    },
+    "packages/reporter/src/adapters/mochawesome-json.ts": {
+      "statements": 94,
+      "branches": 73,
+      "functions": 100,
+      "lines": 97
+    },
+    "packages/reporter/src/adapters/mutation.ts": {
+      "statements": 100,
+      "branches": 100,
+      "functions": 100,
+      "lines": 100
+    },
+    "packages/reporter/src/adapters/newman-json.ts": {
+      "statements": 87,
+      "branches": 75,
+      "functions": 88,
+      "lines": 90
+    },
+    "packages/reporter/src/adapters/nunit-xml.ts": {
+      "statements": 97,
+      "branches": 72,
+      "functions": 100,
+      "lines": 100
+    },
+    "packages/reporter/src/adapters/otlp-genai.ts": {
+      "statements": 100,
+      "branches": 100,
+      "functions": 100,
+      "lines": 100
+    },
+    "packages/reporter/src/adapters/playwright-json.ts": {
+      "statements": 98,
+      "branches": 86,
+      "functions": 100,
+      "lines": 100
+    },
+    "packages/reporter/src/adapters/provenance.ts": {
+      "statements": 100,
+      "branches": 100,
+      "functions": 100,
+      "lines": 100
+    },
+    "packages/reporter/src/adapters/pytest-json.ts": {
+      "statements": 97,
+      "branches": 77,
+      "functions": 100,
+      "lines": 100
+    },
+    "packages/reporter/src/adapters/robot-xml.ts": {
+      "statements": 95,
+      "branches": 82,
+      "functions": 100,
+      "lines": 100
+    },
+    "packages/reporter/src/adapters/sarif.ts": {
+      "statements": 95,
+      "branches": 86,
+      "functions": 92,
+      "lines": 97
+    },
+    "packages/reporter/src/adapters/sbom.ts": {
+      "statements": 100,
+      "branches": 100,
+      "functions": 100,
+      "lines": 100
+    },
+    "packages/reporter/src/adapters/skillspector.ts": {
+      "statements": 100,
+      "branches": 100,
+      "functions": 100,
+      "lines": 100
+    },
+    "packages/reporter/src/adapters/test-results-json.ts": {
+      "statements": 100,
+      "branches": 92,
+      "functions": 100,
+      "lines": 100
+    },
+    "packages/reporter/src/adapters/trx-xml.ts": {
+      "statements": 91,
+      "branches": 83,
+      "functions": 81,
+      "lines": 95
+    },
+    "packages/reporter/src/adapters/vex.ts": {
+      "statements": 100,
+      "branches": 100,
+      "functions": 100,
+      "lines": 100
+    },
+    "packages/reporter/src/adapters/vitest-json.ts": {
+      "statements": 100,
+      "branches": 100,
+      "functions": 100,
+      "lines": 100
+    },
+    "packages/reporter/src/adapters/xml-tree.ts": {
+      "statements": 91,
+      "branches": 90,
+      "functions": 100,
+      "lines": 92
+    },
+    "packages/reporter/src/adapters/xunit-xml.ts": {
+      "statements": 96,
+      "branches": 61,
+      "functions": 100,
+      "lines": 100
+    },
+    "packages/reporter/src/adapters/zap-xml.ts": {
+      "statements": 100,
+      "branches": 100,
+      "functions": 100,
+      "lines": 100
+    }
   }
 }

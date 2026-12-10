@@ -12,6 +12,7 @@
   "scripts": {
     "build": "tsc -p tsconfig.build.json",
     "typecheck": "tsc --noEmit",
+    "lint": "eslint --max-warnings=0 src/",
     "test": "vitest run --coverage && node ../../scripts/write-coverage-provenance.mjs"
   },
   "dependencies": {

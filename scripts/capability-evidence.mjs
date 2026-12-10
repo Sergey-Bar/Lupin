@@ -11,6 +11,8 @@ import { evaluateRegister, runCommands } from './lib/capability-evidence.mjs';
  *              database and no network, so it is cheap enough for every pull request.
  *   --run      also executes each row's command (once per distinct command). Slow;
  *              meant for a person or the nightly lane, not for a pull request.
+ *   --strict   implies --run, and additionally fails a `real` row whose command reports
+ *              `not_configured`: a capability cannot be real while its gate did not run.
  *   --json     machine-readable report.
  *   --root <dir> / --register <path>   check a fixture instead of this repository.
  *
@@ -29,19 +31,21 @@ function flagValue(flag) {
 const root = path.resolve(flagValue('--root') ?? defaultRoot);
 const registerPath =
   flagValue('--register') ?? path.join(root, 'docs', 'migration', 'capability-register.md');
-const execute = process.argv.includes('--run');
+const strict = process.argv.includes('--strict');
+const execute = process.argv.includes('--run') || strict;
 
 let report = evaluateRegister({ root, registerText: readFileSync(registerPath, 'utf8') });
 if (report.rows.length === 0) {
   console.error('capability:evidence: no register rows were parsed - the table shape changed');
   process.exit(1);
 }
-if (execute) report = runCommands(report, { root });
+if (execute) report = runCommands(report, { root, strict });
 
 const unverified = report.rows.filter((row) => row.verdict !== 'verified');
+const mode = strict ? 'strict' : execute ? 'run' : 'static';
 
 if (process.argv.includes('--json')) {
-  console.log(JSON.stringify({ mode: execute ? 'run' : 'static', ...report }, null, 2));
+  console.log(JSON.stringify({ mode, ...report }, null, 2));
 } else {
   for (const row of unverified) {
     console.error(`unverified ${row.id} (asserts \`${row.status}\`)`);
@@ -49,7 +53,7 @@ if (process.argv.includes('--json')) {
   }
   const verified = report.rows.length - unverified.length;
   console.log(
-    `capability:evidence (${execute ? 'commands executed' : 'static'}): ` +
+    `capability:evidence (${mode}): ` +
       `${String(report.rows.length)} row(s), ${String(verified)} verified, ${String(unverified.length)} unverified.` +
       (execute ? '' : ' Commands were resolved, not run; `--run` executes them.'),
   );

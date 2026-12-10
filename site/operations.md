@@ -72,15 +72,15 @@ sentence: it fails when a migration exists on disk for a wave whose gating row i
 
 ## What the gates mean
 
-| Command                  | What it is                                                      |
-| ------------------------ | --------------------------------------------------------------- |
-| `pnpm verify`            | The whole chain. Thirteen steps.                                |
-| `pnpm verify:local`      | The same chain, scanners recorded `not_configured`.             |
-| `pnpm coverage:ratchet`  | Coverage floors; fails on a regression, never on a lower floor. |
-| `pnpm docs:check`        | No document cites a file that does not exist.                   |
-| `pnpm docs:dead-exports` | No package exports something nothing uses.                      |
-| `pnpm security:static`   | semgrep and gitleaks. Exits non-zero if it cannot scan.         |
-| `pnpm test:render`       | `pr-reporting` until a baseline is recorded on real hardware.   |
+| Command                 | What it is                                                            |
+| ----------------------- | --------------------------------------------------------------------- |
+| `pnpm verify`           | The whole chain. Thirteen steps.                                      |
+| `pnpm verify:local`     | The same chain, scanners recorded `not_configured`.                   |
+| `pnpm coverage:ratchet` | Coverage floors; fails on a regression, never on a lower floor.       |
+| `pnpm docs:check`       | No document cites a file that does not exist.                         |
+| `pnpm docs:check`       | No package exports something nothing uses, among the docs assertions. |
+| `pnpm security:static`  | semgrep and gitleaks. Exits non-zero if it cannot scan.               |
+| `pnpm test:render`      | `pr-reporting` until a baseline is recorded on real hardware.         |
 
 ## Known limits
 

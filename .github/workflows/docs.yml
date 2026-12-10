@@ -77,7 +77,6 @@ jobs:
         # — so running it here fails if the committed pages have drifted.
         run: |
           pnpm docs:check
-          pnpm docs:dead-exports
 
       - name: Generate the status pages
         # The capabilities, findings, and coverage pages are generated from

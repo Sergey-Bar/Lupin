@@ -14,6 +14,24 @@
 
 A qualification is not a substitute for a status. Split a capability when its pieces have different truth values.
 
+## Support-level vocabulary
+
+A tool is described to a reader with one of five support levels, declared per tool in
+`docs/quality/tool-matrix.md` (Wave 0.4 of plan 1796021458635). The register's status above says
+whether the capability exists; the support level says what a person may expect it to do.
+
+- `execute` — the runner runs the tool from a recipe and maps its report; evidence is a recipe, the
+  mapping, and a recorded run.
+- `ingest` — Lupin parses a report the tool produced elsewhere; evidence is an adapter and a
+  fixture test.
+- `detect` — the project scan recognises the tool and its configuration; evidence is a catalog row
+  and its detection test.
+- `recommend` — Toolbox suggests the tool with a reason and evidence.
+- `deferred` — a recorded decision not to support it yet, with the explicit refusal the API returns.
+
+A tool may be several of the first four at once; `deferred` is exclusive. A level is never claimed
+from an adapter alone: an adapter reads someone else's report, which is `ingest` and not `execute`.
+
 ## Register
 
 | ID                             | Capability                                                                                          | Status   | Qualification                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      | Evidence                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        | Command                                                                                                                                                                                                                                                                                                                                                                                                   | Target phase      |

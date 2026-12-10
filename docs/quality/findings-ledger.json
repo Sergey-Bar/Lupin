@@ -8853,6 +8853,82 @@
       "confirmedBy": "kilo:read-the-code",
       "removalCondition": "`/dashboard/now` is a route in `rendering-budget.spec.ts` and has ceilings in `rendering-budget.json` recorded by `pnpm render:baseline` on the reference install, and `pnpm test:render` compares it on every pull request.",
       "band": "Minor"
+    },
+    {
+      "id": "MNT-209",
+      "title": "Root `pnpm lint` exhausts a 6 GB heap and exits 134 on a normal host",
+      "band": "Blocker",
+      "provenance": "hand",
+      "status": "fixed",
+      "wave": "W1.1",
+      "summary": "Confirmed on 2026-12-10 (Windows, Node 24.21.0, 20 logical CPUs, 31.7 GB RAM) at `ec577937`: `pnpm lint` ran one ESLint process over the whole tree with `--max-old-space-size=6144` and died with `FATAL ERROR: Ineffective mark-compacts near heap limit` after 86.4 s at 6.12 GB, exit 134. The host has 4.6x the heap's RAM, so the ceiling was smaller than the tree's lint working set, not a starved machine. **What the row did not say, and what the fix found:** every app and package already had a `lint` script and `turbo.json` already declared a `lint` task, so the root script was bypassing a working per-package path; the three `tools/` packages had no `lint` script, so switching to Turborepo without adding one would have silently stopped linting the CLI, the migration tool and the Playwright reporter. The fix is task 1.1 of plan 1796021458635: `lint` is now `turbo run lint --concurrency=4` followed by one bounded pass (`--max-old-space-size=2048`) over the non-package trees (`scripts`, `tests`, `local`, `site`, `.config`, the root config files), and the three tools packages gained `eslint --max-warnings=0 src/`. Measured after the change on the same host: `pnpm lint` exits 0 in 66.7 s with 32/32 Turborepo tasks, and the root pass alone exits 0 under the 2 GB heap in 6.3 s. No rule was disabled. **Not closed by this row:** peak RSS was not sampled (the heap cap and the split are the recorded measurement), and no CI run was observed here.",
+      "evidence": [
+        {
+          "path": "package.json",
+          "asserts": "The `lint` script is `turbo run lint --concurrency=4 && node --max-old-space-size=2048 node_modules/eslint/bin/eslint.js --max-warnings=0 scripts tests local site .config playwright.config.ts vitest.config.ts eslint.config.js`; no whole-tree run with a 6 GB cap remains."
+        },
+        {
+          "path": "turbo.json",
+          "asserts": "The `lint` task is declared, so the first half of the root script fans out to every workspace that has a `lint` script rather than holding every package's type-aware program in one process."
+        },
+        {
+          "path": "tools/migrate-cli/package.json",
+          "asserts": "The tools packages gained `eslint --max-warnings=0 src/`, so moving to Turborepo did not drop the CLI, migration tool and Playwright reporter from lint."
+        },
+        {
+          "path": "docs/quality/baseline-2026-12-10.md",
+          "asserts": "The Wave 0 baseline records the OOM as the red that Wave 1.1 had to clear; the reading is the before, and the after is the measured 66.7 s / exit 0 recorded here."
+        }
+      ],
+      "confirmedOn": "2026-12-10",
+      "confirmedBy": "Wave 0.2 baseline: the command was run on this host and the OOM was observed; see docs/quality/baseline-2026-12-10.md.",
+      "removalCondition": "`pnpm lint` exits 0 on a normal developer host and in CI, and the pull request records the measured peak RSS or the per-package split that made it fit."
+    },
+    {
+      "id": "MNT-210",
+      "title": "The mutation ratchet is red for `packages/shared-contracts` (89.69 < 93.54)",
+      "band": "Major",
+      "provenance": "hand",
+      "status": "open",
+      "wave": "W7.1",
+      "summary": "On 2026-12-10 `pnpm mutation:ratchet` failed with `packages/shared-contracts: mutation score 89.69 < 93.54`, reading the committed `packages/shared-contracts/reports/mutation/mutation.json`. The floor in `docs/quality/mutation-baseline.json` is 93.54, measured 2026-11-04, so either the report is stale relative to the code or the score regressed since; the gate cannot tell those apart and both require action. `mutation:ratchet` is `nightly` in `scripts/gate-tooling.json`, so it does not block a pull request, but it blocks the program's definition of done (scorecard strict and a recorded nightly). The fix is to rerun `pnpm mutation` for the package, then restore the score with tests if the drop is real; the floor is never lowered. Not closed: no mutation run was performed in Wave 0.",
+      "evidence": [
+        {
+          "path": "docs/quality/mutation-baseline.json",
+          "asserts": "`packages/shared-contracts` records a floor of 93.54 measured 2026-11-04; the observed 89.69 is below it."
+        },
+        {
+          "path": "packages/shared-contracts/reports/mutation/mutation.json",
+          "asserts": "The report the ratchet reads exists and carries the 89.69 score."
+        }
+      ],
+      "confirmedOn": "2026-12-10",
+      "confirmedBy": "Wave 0.2 baseline: `pnpm mutation:ratchet` was run and failed with this reading; see docs/quality/baseline-2026-12-10.md.",
+      "owner": "The repository owner, through Wave 7.1 of plan 1796021458635.",
+      "removalCondition": "`pnpm mutation:ratchet` passes with `packages/shared-contracts` at or above 93.54 from a fresh `pnpm mutation` run."
+    },
+    {
+      "id": "MNT-211",
+      "title": "Dependency policy records 26 resolved-version drifts and 14 overrides past their review date",
+      "band": "Major",
+      "provenance": "hand",
+      "status": "open",
+      "wave": "W5.3",
+      "summary": "On 2026-12-10 `pnpm deps:policy` failed with two lists. Twenty-six dependencies resolve to versions different from `docs/quality/dependency-baseline.json` (for example eslint 10.14.0 to 10.15.0, hono 4.13.17 to 4.13.19, vite 8.3.7 to 8.3.8), and fourteen overrides in `pnpm-workspace.yaml` are past their recorded review date (2026-11-21 and 2026-12-04 against today 2026-12-10). `deps:policy` is `pr-reporting` in `scripts/gate-tooling.json`, so it does not block a merge, but the recorded baseline and the review dates are stale, which is the condition the gate exists to show. The fix is a deliberate dependency review: record each new resolved version after reading its changelog, and re-review or remove each override. Not closed: no version or override was changed in Wave 0, and `pnpm audit` is a separate check.",
+      "evidence": [
+        {
+          "path": "docs/quality/dependency-baseline.json",
+          "asserts": "The baseline records the reviewed version per dependency, and 26 of them differ from what the tree resolves."
+        },
+        {
+          "path": "pnpm-workspace.yaml",
+          "asserts": "The overrides carry review dates, and 14 of them are earlier than 2026-12-10."
+        }
+      ],
+      "confirmedOn": "2026-12-10",
+      "confirmedBy": "Wave 0.2 baseline: `pnpm deps:policy` was run and exited non-zero with both lists; see docs/quality/baseline-2026-12-10.md.",
+      "owner": "The repository owner, through the next dependency review (Wave 5.3 of plan 1796021458635).",
+      "removalCondition": "`pnpm deps:policy` exits 0: every resolved version is recorded, and every override carries a review date in the future."
     }
   ]
 }

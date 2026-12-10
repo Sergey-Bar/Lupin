@@ -420,3 +420,46 @@ test('every row of the shipped capability register is verified statically', () =
     .map((row) => `${row.id}: ${row.reasons.join(' | ')}`);
   assert.deepEqual(broken, []);
 });
+
+test('strict mode: a real row whose command reports not_configured is unverified', () => {
+  const { root, cleanup } = fixture();
+  try {
+    const register = registerOf(
+      rowOf({ id: 'a.gate', command: '`pnpm docs:check`', evidence: '`package.json`' }),
+    );
+    const report = evaluateRegister({ root, registerText: register });
+    const exec = () => ({
+      status: 0,
+      output: 'security:static: not_configured: semgrep is not installed',
+    });
+
+    const ordinary = runCommands(report, { root, exec });
+    assert.equal(ordinary.rows[0].verdict, 'verified');
+
+    const strict = runCommands(report, { root, exec, strict: true });
+    assert.equal(strict.rows[0].verdict, 'unverified');
+    assert.match(strict.rows[0].reasons.join('\n'), /not_configured/);
+  } finally {
+    cleanup();
+  }
+});
+
+test('the CLI --strict flag runs a real row and fails it on a not_configured gate', () => {
+  const { root, put, cleanup } = fixture();
+  try {
+    put('x.mjs', "console.log('security:static: not_configured: semgrep is not installed');\n");
+    put(
+      'register.md',
+      registerOf(rowOf({ id: 'a.gate', command: '`pnpm docs:check`', evidence: '`package.json`' })),
+    );
+    const base = [cli, '--root', root, '--register', path.join(root, 'register.md')];
+    const staticRun = spawnSync(process.execPath, base, { encoding: 'utf8' });
+    assert.equal(staticRun.status, 0, staticRun.stdout + staticRun.stderr);
+
+    const strict = spawnSync(process.execPath, [...base, '--strict'], { encoding: 'utf8' });
+    assert.equal(strict.status, 1, strict.stdout + strict.stderr);
+    assert.match(strict.stdout + strict.stderr, /not_configured/);
+  } finally {
+    cleanup();
+  }
+});

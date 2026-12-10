@@ -97,13 +97,15 @@ test('the collector reaches the documents, or every detector below passes on not
 test('every declared assertion has a detector', () => {
   assert.equal(
     ASSERTIONS.length,
-    9,
+    10,
     'roadmap E4 names seven, the eighth is `coverage-floors`, added on 2026-10-02 and ' +
       "recorded in this file's header because `AGENTS.md` quoted a floor table that was wrong " +
       'in every row, and the ninth is `verify-steps`, added on 2026-10-03 because `verify` has ' +
       'grown 12 → 13 → 14 → 15 → 16 steps across this history and three documents state the ' +
       'count independently, none of them derived. The v3.0 plan, written against the tree, put it ' +
-      'at 15. A tenth is another decision to record, not a number to bump.',
+      'at 15. The tenth is `hand-counts`, added on 2026-12-10 because `AGENTS.md` said three ' +
+      'read-only personas while four carry `edit: deny`. A new assertion is another decision to ' +
+      'record, not a number to bump.',
   );
   assert.deepEqual(
     unimplemented(),
@@ -343,6 +345,36 @@ test('each detector fires on the shape of claim it exists to catch', () => {
     ),
     [],
     'a budget is a limit recorded in scripts/gate-tooling.json, not a count read out of package.json',
+  );
+
+  const personaCount = environment.counts.get('personas') ?? 0;
+  const readOnlyCount = environment.counts.get('read-only-personas') ?? 0;
+  assert.deepEqual(
+    findingsFor(
+      'hand-counts',
+      'AGENTS.md',
+      `The ${String(personaCount)} personas in \`.kilo/agent/\`.`,
+    ),
+    [],
+    'the count in prose and the directory behind it agree',
+  );
+  assert.equal(
+    findingsFor(
+      'hand-counts',
+      'AGENTS.md',
+      `The ${String(personaCount + 1)} personas in \`.kilo/agent/\`.`,
+    ).length,
+    1,
+    'a persona count that drifts from the directory is a finding',
+  );
+  assert.equal(
+    findingsFor(
+      'hand-counts',
+      'AGENTS.md',
+      `The ${String(readOnlyCount + 1)} read-only ones carry \`permission: edit: deny\`.`,
+    ).length,
+    1,
+    'the read-only sentence had drifted from three to four before this assertion existed',
   );
 });
 

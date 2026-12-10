@@ -662,12 +662,13 @@ export function execCommand(command, root) {
  * evidence is gone proves nothing about it.
  *
  * @param {Report} report
- * @param {{ root: string, exec?: (command: string) => { status: number, output: string } }} options
+ * @param {{ root: string, exec?: (command: string) => { status: number, output: string }, strict?: boolean }} options
  * @returns {Report}
  */
 export function runCommands(report, options) {
   const exec =
     options.exec ?? ((/** @type {string} */ command) => execCommand(command, options.root));
+  const strict = options.strict === true;
   /** @type {Map<string, { status: number, output: string }>} */
   const outcomes = new Map();
   for (const row of report.rows) {
@@ -681,11 +682,24 @@ export function runCommands(report, options) {
       if (row.verdict !== 'verified') return row;
       const reasons = row.commands.flatMap((command) => {
         const outcome = outcomes.get(command);
-        if (outcome === undefined || outcome.status === 0) return [];
+        if (outcome === undefined) return [];
         const tail = outcome.output.trim().split(/\r?\n/).slice(-3).join(' / ');
-        return [
-          `command \`${command}\` exited ${String(outcome.status)}${tail ? `: ${tail}` : ''}`,
-        ];
+        if (outcome.status !== 0) {
+          return [
+            `command \`${command}\` exited ${String(outcome.status)}${tail ? `: ${tail}` : ''}`,
+          ];
+        }
+        // Strict mode is the authority the plan asks for (task 1.4): a row may not say
+        // `real` while its command answered `not_configured`. A gate can exit 0 and report
+        // that it did not scan — `LUPIN_HOST_SCANNERS=unavailable` makes the static
+        // scanners do exactly that — so a zero exit is not evidence the capability ran.
+        if (strict && row.status === 'real' && /not_configured/i.test(outcome.output)) {
+          return [
+            `command \`${command}\` reported not_configured${tail ? `: ${tail}` : ''}; a real ` +
+              'row cannot rest on a command that did not run its check',
+          ];
+        }
+        return [];
       });
       return {
         ...row,

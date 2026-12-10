@@ -70,6 +70,7 @@
  * @property {Set<string>} adrNumbers
  * @property {Map<string, string>} coverageFloors
  * @property {number | null} verifySteps
+ * @property {Map<string, number>} counts
  * @property {(relative: string) => boolean} fileExists
  */
 
@@ -246,6 +247,12 @@ export const ASSERTIONS = [
     id: 'verify-steps',
     rule: 'a step count quoted for `pnpm verify` is the one `package.json` chains',
     check: checkVerifySteps,
+    gap: '',
+  },
+  {
+    id: 'hand-counts',
+    rule: 'a count of personas, skills, categories, profiles, fonts or read-only agents is the one the tree has',
+    check: checkHandCounts,
     gap: '',
   },
 ];
@@ -702,7 +709,174 @@ function checkVerifySteps(env) {
   });
 }
 
+// ── 10. Hand-written counts ─────────────────────────────────────────────────
+
+/**
+ * The counts a document states about the tree, and the noun that makes each a claim.
+ *
+ * These are the numbers `AGENTS.md` most often reasons from: how many personas and skills
+ * exist, how many review categories map to them, how many profiles, fonts and read-only
+ * agents there are. Each is one `readdir` or one JSON parse away, so a hand-typed copy is
+ * a copy of something that moves — and the three-read-only sentence in this repository had
+ * already drifted to four while the file still said three.
+ */
+const COUNT_CLAIMS = [
+  { pattern: /\b([\w-]+)\s+personas\b/gi, key: 'personas', noun: 'personas' },
+  { pattern: /\b([\w-]+)\s+project skills\b/gi, key: 'skills', noun: 'project skills' },
+  {
+    pattern: /\b([\w-]+)\s+review categories\b/gi,
+    key: 'review-categories',
+    noun: 'review categories',
+  },
+  {
+    pattern: /\b([\w-]+)\s+deployment profiles\b/gi,
+    key: 'profiles',
+    noun: 'deployment profiles',
+  },
+  { pattern: /\b([\w-]+)\s+font binaries\b/gi, key: 'font-binaries', noun: 'font binaries' },
+  {
+    pattern: /\b([\w-]+)\s+read-only ones\b/gi,
+    key: 'read-only-personas',
+    noun: 'read-only personas',
+  },
+  { pattern: /\b([\w-]+)\s+authored\b/gi, key: 'authored-skills', noun: 'authored skills' },
+  { pattern: /\b([\w-]+)\s+vendored\b/gi, key: 'vendored-skills', noun: 'vendored skills' },
+];
+
+const NUMBER_WORDS = new Map(
+  [
+    'zero',
+    'one',
+    'two',
+    'three',
+    'four',
+    'five',
+    'six',
+    'seven',
+    'eight',
+    'nine',
+    'ten',
+    'eleven',
+    'twelve',
+    'thirteen',
+    'fourteen',
+    'fifteen',
+    'sixteen',
+    'seventeen',
+    'eighteen',
+    'nineteen',
+    'twenty',
+  ].map((word, index) => /** @type {[string, number]} */ ([word, index])),
+);
+
+/** A number word, a digit, or a hyphenated `twenty-one`; `null` when it is not a count. */
+/** @param {string} word @returns {number | null} */
+function numberOf(word) {
+  const value = word.toLowerCase();
+  if (/^\d+$/.test(value)) return Number(value);
+  if (NUMBER_WORDS.has(value)) return NUMBER_WORDS.get(value) ?? null;
+  const parts = value.split('-');
+  if (parts.length === 2 && NUMBER_WORDS.has(parts[0]) && NUMBER_WORDS.has(parts[1])) {
+    // The map already holds each word's value, so `twenty-one` is 20 + 1, not 20 * 10 + 1.
+    return (NUMBER_WORDS.get(parts[0]) ?? 0) + (NUMBER_WORDS.get(parts[1]) ?? 0);
+  }
+  return null;
+}
+
+/** @param {DriftEnvironment} env @returns {string[]} */
+function checkHandCounts(env) {
+  return eachLine(env, (document, line) => {
+    // Emphasis around a number (`**sixteen** vendored`) is markdown, not part of the
+    // claim, and a detector that reported those lines would be reporting its own regex.
+    const clean = line.replace(/\*\*/g, '');
+    // A backticked run is quoted text: `AGENTS.md` records that a hand-written list once
+    // said `4 authored, 4 vendored`, and that sentence is the history of a defect, not a
+    // fresh claim. The same rule the quote and strike-through stripper applies, narrowed to
+    // the spans this detector could match.
+    const codeSpans = [...clean.matchAll(/`[^`]*`/g)].map((match) => [
+      match.index ?? 0,
+      (match.index ?? 0) + match[0].length,
+    ]);
+    const findings = [];
+    for (const claim of COUNT_CLAIMS) {
+      for (const match of clean.matchAll(claim.pattern)) {
+        const at = match.index ?? 0;
+        if (codeSpans.some(([start, end]) => at >= start && at < end)) continue;
+        const stated = numberOf(match[1] ?? '');
+        const real = env.counts.get(claim.key);
+        if (stated === null || real === undefined || stated === real) continue;
+        findings.push(
+          `${document.path}: says ${match[0]}, and the tree has ${String(real)} ${claim.noun}. ` +
+            'A count printed in prose is a copy, and the directory or file it describes moves.',
+        );
+      }
+    }
+    return findings;
+  });
+}
+
 // ── Deriving the truth ──────────────────────────────────────────────────────
+
+/**
+ * The counts prose quotes, derived from the tree rather than from a list beside it.
+ *
+ * @param {(relative: string) => string} read
+ * @param {() => string[]} files
+ * @returns {Map<string, number>}
+ */
+function deriveCounts(read, files) {
+  const all = files();
+  /** @type {Map<string, number>} */
+  const counts = new Map();
+  const agentFiles = all.filter((file) => /^\.kilo\/agent\/[^/]+\.md$/.test(file));
+  counts.set('personas', agentFiles.length);
+  counts.set(
+    'read-only-personas',
+    agentFiles.filter((file) => /permission:\s*\n\s*edit:\s*deny/.test(read(file))).length,
+  );
+
+  const skills = all.filter((file) => /^\.kilo\/skills\/[^/]+\/SKILL\.md$/.test(file));
+  counts.set('skills', skills.length);
+  const lock = read('.kilo/skills-lock.json');
+  if (lock !== '') {
+    try {
+      const parsed = JSON.parse(lock);
+      const vendored =
+        parsed.skills !== null && typeof parsed.skills === 'object'
+          ? Object.keys(parsed.skills).length
+          : 0;
+      counts.set('vendored-skills', vendored);
+      counts.set('authored-skills', skills.length - vendored);
+    } catch {
+      // A lock that does not parse is not evidence for either count; the detector skips
+      // the claim rather than reporting a number nothing derived.
+    }
+  }
+
+  const rules = read('.github/review-rules/rules.json');
+  if (rules !== '') {
+    try {
+      const parsed = JSON.parse(rules);
+      counts.set('review-categories', Object.keys(parsed.categories ?? {}).length);
+    } catch {
+      // Same rule as the lock: no derived count, no claim to check against it.
+    }
+  }
+
+  const profiles = /export const PROFILES = \[([^\]]*)\]/.exec(
+    read('packages/config/src/profiles.ts'),
+  );
+  if (profiles !== null) {
+    counts.set('profiles', (profiles[1]?.match(/'[^']+'/g) ?? []).length);
+  }
+
+  counts.set(
+    'font-binaries',
+    all.filter((file) => /^packages\/ui\/src\/assets\/fonts\/[^/]+\.(woff2?|ttf|otf)$/.test(file))
+      .length,
+  );
+  return counts;
+}
 
 /**
  * Gathers the facts the detectors compare against, from the code rather than from
@@ -725,6 +899,7 @@ export function collectDriftEnvironment(root, read, files, rootScripts, register
     adrNumbers: deriveAdrNumbers(files),
     coverageFloors: deriveCoverageFloors(read),
     verifySteps: deriveVerifySteps(read),
+    counts: deriveCounts(read, files),
     // A prefix test, so `[packages/config](packages/config)` — how a document
     // points at a package — resolves. A file list knows only files, and a document
     // pointing at a directory is not a broken link.
@@ -774,6 +949,8 @@ function deriveCoverageFloors(read) {
   const baseline = read('docs/quality/coverage-baseline.json');
   if (baseline === '') return floors;
   for (const [pkg, recorded] of Object.entries(JSON.parse(baseline))) {
+    // The reserved per-file block is not a package; its values are file-path objects.
+    if (pkg === 'files') continue;
     if (typeof recorded !== 'object' || recorded === null) continue;
     const tuple = ['statements', 'branches', 'functions', 'lines'].map((metric) => {
       const value = recorded[metric];

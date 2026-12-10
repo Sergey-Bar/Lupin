@@ -1,0 +1,109 @@
+# Program reconciliation — Wave 0.1
+
+**Written:** 2026-12-10, from `main` at `ec577937` (5.2.0).
+**Purpose:** reconcile `.kilo/plans/1795712849115-lupin-7-ten-out-of-ten-plan.md` (plan A) and
+`.kilo/plans/1795843673452-lupin-7-local-qa-release.md` (plan B) with
+`.kilo/plans/1796021458635-lupin-production-10-10-plan.md` (plan C) and the capability register,
+before any Wave 1 code. Where plan C and an older plan disagree, plan C wins for the product goal;
+the older plans remain the history of how the gates got here.
+
+**Status vocabulary:** `done` — the artefact exists and the gate that proves it passes; `open` —
+carried into exactly one task of plan C; `partial` — the shape landed but a listed part did not;
+`superseded` — deliberately replaced, with the replacement named; `blockedExternal` — the harness
+exists and only a reference-install run can close it.
+
+## Plan A — "Lupin 7: a 10/10 app that keeps watch" (1795712849115)
+
+Plan A's own Progress section records tasks 1–19 done and task 20 open. The rows below keep that
+reading and name the current evidence, or say what moved.
+
+| Task                                                                 | Status  | Evidence / note                                                                                                       | Carried to                                            |
+| -------------------------------------------------------------------- | ------- | --------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------- |
+| A1 scorecard                                                         | done    | `docs/quality/scorecard.json`, `scripts/scorecard.mjs`; `pnpm scorecard` runs                                         | —                                                     |
+| A2 drift and two coverage values                                     | done    | `pnpm findings:check` passes; `backend.coverage-standard` is counted and passes                                       | —                                                     |
+| A3 run status and audit in one transaction                           | done    | scorecard `backend.run-status-atomic` passes                                                                          | —                                                     |
+| A4 complexity split, ceiling 12 → 10                                 | done    | `docs/quality/complexity-baseline.json`; ceiling 10; `pnpm complexity` passes at 129 offenders                        | scorecard `frontend.complexity` (fails on 129) → C7.1 |
+| A5 one cursor page + Idempotency-Key                                 | done    | scorecard `backend.pagination-contract` and `backend.idempotent-creates` pass                                         | —                                                     |
+| A6 query budgets, execution store measured                           | done    | scorecard `backend.query-budget` and `backend.execution-store-covered` pass                                           | —                                                     |
+| A7 image CVE, signing, healthcheck, read-only runner, nightly backup | done    | scorecard criteria `infra.*` are counted and pass                                                                     | —                                                     |
+| A8 metrics and alert rules                                           | done    | `apps/api/src/observability/metrics.ts`, `infra/observability/alerts.yml`                                             | —                                                     |
+| A9 toolchain majors and mutation spike                               | done    | mutation baselines for five packages; ledger `MNT-90` debt names the upstream patch                                   | app mutation `MNT-205` → C7.1                         |
+| A10 Jira/Signal 429, MCP tests, Jira guide                           | done    | scorecard `integrations.*` are counted and pass                                                                       | —                                                     |
+| A11 eight report formats                                             | done    | scorecard `integrations.dotnet-formats`, `bdd-formats`, `more-formats` pass                                           | —                                                     |
+| A12 runner presets, ZAP producer, live logs, rerun                   | partial | `apps/runner/src/zap-execution.ts` and `rerun-selection.ts` exist; live logs remain `MNT-207`; no ZAP run is recorded | live logs → C3.6; recorded ZAP run → C4.6             |
+| A13 failure analyzer                                                 | done    | `packages/reporting/src/run-analysis.ts`; writer for correlations remains ledger `C-6`                                | —                                                     |
+| A14 quality pulse                                                    | done    | `packages/reporting/src/quality-pulse.ts`                                                                             | —                                                     |
+| A15 pulse on Home, timeline, notice, briefing, budget                | partial | Home pulse is mounted in `apps/web/src/components/Cockpit.tsx`; Home's rendering ceiling is `PERF-2`                  | C2.7 and C7.1                                         |
+| A16 self-checks                                                      | done    | `packages/reporting/src/self-checks.ts`                                                                               | —                                                     |
+| A17 shared states, split components, glossary, bundle budget         | done    | scorecard `frontend.shared-states`, `ux.glossary`, `frontend.bundle-budget` pass                                      | —                                                     |
+| A18 timed usability, UI-1                                            | done    | scorecard `ux.task-scenarios` and `ux.route-states` pass                                                              | —                                                     |
+| A19 doctor, upload snippet, demo, five-minute guide                  | done    | scorecard `setup.*` are counted and pass                                                                              | —                                                     |
+| A20 rescore and graduate the scorecard                               | open    | `pnpm scorecard` is still `pr-reporting`; frontend 8.0                                                                | C1.6, C7.1                                            |
+
+**Blocked outside the code, unchanged:** `DEP-5` (PostgreSQL 18), `RUNTIME-1` (Node 26), `BK-2`
+(ZAP), `MNT-205` (app mutation), `PERF-2` (Home rendering ceiling). Each is `blockedExternal` in
+the scorecard and stays open until a recorded reference run.
+
+## Plan B — "a local QA release that answers one question" (1795843673452)
+
+Most of plan B landed. The rows below mark what moved, what is open, and the two places plan C
+replaces a plan B decision.
+
+| Task                                       | Status     | Evidence / note                                                                                                                                                                                             | Carried to       |
+| ------------------------------------------ | ---------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------- |
+| B-W0.1 static baseline                     | superseded | replaced by the Wave 0.2 baseline in `docs/quality/baseline-2026-12-10.md`                                                                                                                                  | C0.2             |
+| B-W0.2 database-backed suites              | open       | `pnpm test:e2e`, `test:e2e:profiles` and `layout-fit` need a throwaway PostgreSQL; Docker is present, no run is recorded here                                                                               | C0.2, C5.1, C7.5 |
+| B-W0.3 record `not_configured`             | done       | ledger `BK-2` and the scorecard's `blockedExternal` rows                                                                                                                                                    | —                |
+| B-1.1 one local-mode authority             | done       | `localOnly` in `packages/config/src/config.ts`; `apps/api/src/startup-policy.ts` refuses the configured integrations                                                                                        | —                |
+| B-1.2 navigation tells the truth           | done       | `localHidden` in `apps/web/src/route-manifest.ts`                                                                                                                                                           | —                |
+| B-1.3 host runner the install can start    | partial    | `--with-runner` is in `infra/release/start.sh` and `start.ps1`; `scripts/lib/release-bundle.mjs` does not include a `runner/` folder; guide exists                                                          | C5.1             |
+| B-1.4 setup registers the local repository | open       | no `LUPIN_REPO_PATH` handling in `apps/web`; `SetupWizard.tsx` only prints the CLI hint                                                                                                                     | C5.1             |
+| B-2.1 campaign contract and verdict        | done       | `packages/shared-contracts/src/schemas/campaign.ts`, `packages/reporting/src/campaign.ts`                                                                                                                   | —                |
+| B-2.2 persistence                          | done       | `packages/db/drizzle/0067_run_campaigns.sql`; `run_campaigns` rows in `docs/quality/tenancy-scope.json`                                                                                                     | —                |
+| B-2.3 campaign API                         | done       | `apps/api/src/routes/campaigns.ts`; authz rows are current                                                                                                                                                  | —                |
+| B-2.4 campaign web                         | done       | `apps/web/src/routes/dashboard/runner-page.tsx`, `ConfirmCampaign.tsx`, `campaign-page.tsx`                                                                                                                 | —                |
+| B-3.1 one quality report model             | done       | `packages/reporting/src/quality-report.ts`                                                                                                                                                                  | —                |
+| B-3.2 three renderings                     | done       | `report-html.ts`, `report-csv.ts`, `report-json.ts`                                                                                                                                                         | —                |
+| B-3.3 routes and export UI                 | done       | `apps/api/src/routes/report.ts`; `apps/web/src/components/ExportMenu.tsx`                                                                                                                                   | —                |
+| B-4.1 Instrument tokens                    | superseded | the shipped identity is the later one in `packages/ui/src/tokens/theme.css` (Lupin violet, design language v2 in `AGENTS.md`), not the amber Instrument                                                     | —                |
+| B-4.2 frame and core journeys              | done       | `SideNav.tsx`, `kit.tsx`, `Hero` in `@lupin/ui`                                                                                                                                                             | —                |
+| B-4.3 state matrix UI-1 (b)                | partial    | `docs/quality/state-matrix.json` is generated from the manifest and decided by `tests/e2e/accessibility/routes.spec.ts`; the node:test that fails when the matrix and the manifest disagree was never added | C2.7             |
+| B-4.4 re-measure                           | partial    | rendering budget is recorded and `pr-blocking`; Home remains `PERF-2`; bundle budget gate exists                                                                                                            | C2.7, C7.1       |
+| B-5 release 7.0.0                          | superseded | plan C ships waves as minors and makes the 10/10 gate the next major (7.0.0 confirmed at C Wave 7); the root remains 5.2.0 until then                                                                       | C8 / C7.4        |
+
+**Plan B's two deliberate reversals:** the Instrument identity (B-4.1) was superseded by the
+shipped design language rather than carried; and the local-only enforcement (B-1.1) stays in the
+tree while plan C adds persona views over the same `viewer`/`operator`/`admin` surface, so the
+solo-first decision is not widened into a second permission system (plan C decision 2).
+
+## Plan C — Wave 0 artefacts
+
+| Task                                | Status             | Artefact                                                                                            |
+| ----------------------------------- | ------------------ | --------------------------------------------------------------------------------------------------- |
+| C0.1 reconciliation                 | done               | this file                                                                                           |
+| C0.2 reference baseline             | done for this host | `docs/quality/baseline-2026-12-10.md`; database-backed and browser suites recorded `not_configured` |
+| C0.3 source-of-truth map            | done               | `docs/quality/source-of-truth-map.md`                                                               |
+| C0.4 tool matrix and support levels | done               | `docs/quality/tool-matrix.md`; vocabulary added to `docs/migration/capability-register.md`          |
+
+## What plan C carries, and where
+
+Every open or partial row above maps to exactly one plan C task group, so no item is counted twice:
+
+| Open item                                                                                          | Plan C task           |
+| -------------------------------------------------------------------------------------------------- | --------------------- |
+| Root lint OOM (measured in the baseline)                                                           | C1.1                  |
+| Aggregate coverage hides a weak module                                                             | C1.2                  |
+| Enum shipped without a CHECK                                                                       | C1.3                  |
+| Capability status hand-asserted                                                                    | C1.4, C7.2            |
+| Hand-maintained AGENTS numbers                                                                     | C1.5, C6.2            |
+| Reporting-only gates never graduate                                                                | C1.6, C6.3            |
+| Dead state, stale stash, `: gone` branches                                                         | C1.7, C6.5            |
+| QA personas and their dashboard                                                                    | C2.1–C2.8             |
+| Per-job isolation, backends, recipes, executor, SDK, logs, scheduling                              | C3.1–C3.7             |
+| Tool breadth: browser, unit, API, load, security, a11y, visual, mobile, essentials                 | C4.1–C4.10            |
+| Install/upgrade/backup/restore, SLOs, security, scale, observability, DR                           | C5.1–C5.6             |
+| Fast verify, generated truth, gate cap, onboarding, janitor                                        | C6.1–C6.5             |
+| Scorecard strict, register evidence, docs, release, acceptance run                                 | C7.1–C7.5             |
+| Plan A residual: 129 complexity offenders, `MNT-205`, `PERF-2`                                     | C7.1                  |
+| Plan A residual: live logs and recorded ZAP run                                                    | C3.6, C4.6            |
+| Plan B residual: runner in the bundle, setup repo detection, state-matrix gate, DB-backed baseline | C5.1, C2.7, C0.2/C7.5 |

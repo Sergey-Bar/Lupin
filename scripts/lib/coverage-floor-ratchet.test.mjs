@@ -1,6 +1,11 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { baseBaseline, loweredFloors } from './coverage-floor-ratchet.mjs';
+import {
+  baseBaseline,
+  loweredFileFloors,
+  loweredFloors,
+  perFileFindings,
+} from './coverage-floor-ratchet.mjs';
 
 const BASELINE = {
   'packages/shared-contracts': { statements: 99, branches: 97, functions: 97, lines: 99 },
@@ -196,4 +201,91 @@ test('the rename map is only read for names that disappeared from the baseline',
   const findings = loweredFloors(before, after, { 'tools/old-cli': 'tools/new-cli' });
   assert.equal(findings.length, 1);
   assert.match(findings[0], /statements floor lowered from 96 to 10/);
+});
+
+// --- Per-file floors (plan 1796021458635 task 1.2) ---
+
+const FILE_FLOORS = {
+  'packages/reporting/src/branch-verdict.ts': {
+    statements: 98,
+    branches: 98,
+    functions: 100,
+    lines: 100,
+  },
+};
+
+test('a per-file floor that is met reports nothing', () => {
+  const measured = new Map([
+    [
+      'packages/reporting/src/branch-verdict.ts',
+      {
+        statements: { pct: 98.81 },
+        branches: { pct: 98.66 },
+        functions: { pct: 100 },
+        lines: { pct: 100 },
+      },
+    ],
+  ]);
+  assert.deepEqual(perFileFindings(FILE_FLOORS, measured), []);
+});
+
+test('a per-file regression names the file, even when the package aggregate would hide it', () => {
+  const measured = new Map([
+    [
+      'packages/reporting/src/branch-verdict.ts',
+      {
+        statements: { pct: 97.9 },
+        branches: { pct: 98.66 },
+        functions: { pct: 100 },
+        lines: { pct: 100 },
+      },
+    ],
+  ]);
+  const findings = perFileFindings(FILE_FLOORS, measured);
+  assert.equal(findings.length, 1);
+  assert.match(findings[0], /branch-verdict\.ts/);
+  assert.match(findings[0], /statements 97\.9 < 98/);
+  assert.match(findings[0], /package aggregate/);
+});
+
+test('a tracked file that leaves the coverage summary is a finding', () => {
+  const findings = perFileFindings(FILE_FLOORS, new Map());
+  assert.equal(findings.length, 1);
+  assert.match(findings[0], /not in the coverage summary/);
+});
+
+test('a zero per-file floor is a finding, like a zero package floor', () => {
+  const floors = { 'apps/runner/src/execution.ts': { branches: 0 } };
+  const measured = new Map([['apps/runner/src/execution.ts', { branches: { pct: 0 } }]]);
+  const findings = perFileFindings(floors, measured);
+  assert.equal(findings.length, 1);
+  assert.match(findings[0], /floor is 0/);
+});
+
+test('a lowered per-file floor is a finding', () => {
+  const before = { files: FILE_FLOORS };
+  const after = {
+    files: {
+      'packages/reporting/src/branch-verdict.ts': {
+        statements: 90,
+        branches: 98,
+        functions: 100,
+        lines: 100,
+      },
+    },
+  };
+  const findings = loweredFileFloors(before, after);
+  assert.equal(findings.length, 1);
+  assert.match(findings[0], /statements floor lowered from 98 to 90/);
+});
+
+test('a removed per-file floor is a finding, and adding one is not', () => {
+  assert.equal(loweredFileFloors({ files: {} }, { files: FILE_FLOORS }).length, 0);
+  const removed = loweredFileFloors({ files: FILE_FLOORS }, { files: {} });
+  assert.equal(removed.length, 1);
+  assert.match(removed[0], /removed from the per-file coverage floors/);
+});
+
+test('no base commit means nothing to have lowered, per file too', () => {
+  assert.deepEqual(loweredFileFloors(null, { files: FILE_FLOORS }), []);
 });

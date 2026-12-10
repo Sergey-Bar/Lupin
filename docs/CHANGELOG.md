@@ -2,6 +2,50 @@
 
 > Historical release claims are not current product truth. Current capability status is `docs/migration/capability-register.md`.
 
+## Unreleased
+
+### Added
+
+- Per-file coverage floors in `docs/quality/coverage-baseline.json` and
+  `scripts/coverage-ratchet.mjs`: 46 critical files (the vault, the workspace-scoped
+  repositories, the runner execution paths, the reporting verdicts and every reporter adapter)
+  now ratchet individually, so a regression in one file fails even when the package aggregate
+  is flat. A removed file floor or a lowered one fails the same gate.
+- `pnpm capability:evidence --strict`: implies `--run` and fails a `real` row whose command
+  reports `not_configured`, so a capability cannot be real while its gate did not run.
+- A tenth `docs:check` assertion, `hand-counts`: persona, skill, review-category, profile, font
+  and read-only-agent counts in prose must equal the directory or file behind them. It parses
+  hyphenated numbers (`twenty-one`), ignores a count inside backticks because that is a quoted
+  historical claim, and is held to the agents whose frontmatter actually carries `edit: deny`.
+- `pnpm janitor` (`scripts/janitor.mjs`): report-only by default, with `--apply` the explicit
+  consent. It names stale merged branches, `: gone` branches, old stashes, orphan worktree
+  registrations and dead state directories; it never removes the current branch, `main`,
+  `master`, a branch checked out in a worktree, or an unmerged branch.
+- The persona model (`apps/web/src/lib/personas.ts`): six QA personas, each with the three
+  questions they open Lupin with, the existing metrics that answer them, the attention rules
+  that rank their work, the landing page and the evidence links. It adds no formula; every
+  source and route in the table is one that already ships, and a table test holds it there.
+- The source-level enum CHECK gate: `tests/integration/src/enum-source-constraints.test.ts`
+  fails when a `text(..., { enum })` column has no `<table>_<column>_check` in the table's
+  own `check(...)` list or in a committed migration, and `pnpm db:generate` runs it after
+  the generator. The database assertion in `enum-constraints.test.ts` still runs in `pnpm test`.
+
+### Changed
+
+- Root `pnpm lint` is now `turbo run lint --concurrency=4` plus one bounded pass
+  (`--max-old-space-size=2048`) over the non-package trees, and the three `tools/` packages
+  have their own lint scripts. It exits 0 on a normal developer host instead of exhausting a
+  6 GB heap (ledger MNT-209). No rule was disabled.
+- `docs:dead-exports` is no longer a separate gate: its assertion is the sixth file in
+  `pnpm docs:check`, and the `docs` workflow runs one step instead of two. The gate count fell
+  by one and no check was weakened.
+- `pnpm audit --audit-level=high` is clean again: five patch overrides (cross-spawn, css-what,
+  glob, minimatch, ws) close one critical, four high and seven moderate advisories. Each
+  override names its advisory and carries a 2027-01-10 review date.
+- Wave 0 provenance is committed: `docs/quality/program-reconciliation.md`,
+  `docs/quality/baseline-2026-12-10.md`, `docs/quality/source-of-truth-map.md` and
+  `docs/quality/tool-matrix.md`; Wave 1.6 adds `docs/quality/gate-inventory.md`.
+
 ## 5.2.0 - 2026-11-29 - the branch verdict
 
 One answer to "can this branch merge?", built from evidence that already existed separately:

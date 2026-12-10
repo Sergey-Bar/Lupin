@@ -102,8 +102,8 @@ jobs:
         run: pnpm scorecard
       # Not here, because another job already runs them and a check that runs twice
       # is minutes spent to learn nothing new (`scripts/lib/gate-duplication.mjs`):
-      # `db:check` is the `migration-report` job; `docs:check` and `docs:dead-exports`
-      # are files in the `scripts/lib/*.test.mjs` glob the `integration` job runs; and
+      # `db:check` is the `migration-report` job; `docs:check` is a file in the
+      # `scripts/lib/*.test.mjs` glob the `integration` job runs; and
       # the licence check and `pnpm audit` are the first steps of `security:verify`.
 
   compose-boot:
