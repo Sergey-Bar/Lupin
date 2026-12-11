@@ -118,6 +118,40 @@ function firstThingActions(
   ];
 }
 
+/** What's next, Netflix-style: the rest in titled rows of one-action cards. */
+function NextRows({
+  rows,
+  more,
+  navigate,
+}: {
+  rows: ReturnType<typeof rowsFor>;
+  more: number;
+  navigate: (to: string) => void;
+}): React.ReactElement | null {
+  if (rows.length === 0 && more <= 0) return null;
+  return (
+    <div data-testid="now-rows" data-chrome="secondary" className="flex flex-col gap-6">
+      {rows.map((row) => (
+        <Row key={row.id} title={row.title}>
+          {row.items.map((item) => (
+            <ActionCard
+              key={item.id}
+              tone={item.severity === 'bad' ? 'bad' : 'warn'}
+              title={item.title}
+              fact={`${item.detail} · ${ago(item.at)}`}
+              action={item.action.label}
+              onAct={() => navigate(item.action.to)}
+            />
+          ))}
+        </Row>
+      ))}
+      {more > 0 ? (
+        <p className="text-sm text-fg-muted">{String(more)} more on the area pages.</p>
+      ) : null}
+    </div>
+  );
+}
+
 export function AttentionSection({
   sources,
   navigate,
@@ -164,7 +198,6 @@ export function AttentionSection({
   }
   const focus = focusOf(forPersona(persona, state.items));
   const rows = rowsFor(persona, [...focus.next, ...focus.hidden]);
-  const more = state.total > state.items.length;
   // An empty marker, so the page still says it has loaded; nothing is drawn or announced.
   if (underVerdict && focus.first === undefined)
     return <div data-testid="now-page" className="hidden" />;
@@ -195,30 +228,7 @@ export function AttentionSection({
             navigate={navigate}
             {...(sources.retryRun === undefined ? {} : { retryRun: sources.retryRun })}
           />
-          {/* What's next, Netflix-style: the rest in titled rows of one-action cards. */}
-          {rows.length === 0 && !more ? null : (
-            <div data-testid="now-rows" data-chrome="secondary" className="flex flex-col gap-6">
-              {rows.map((row) => (
-                <Row key={row.id} title={row.title}>
-                  {row.items.map((item) => (
-                    <ActionCard
-                      key={item.id}
-                      tone={item.severity === 'bad' ? 'bad' : 'warn'}
-                      title={item.title}
-                      fact={`${item.detail} · ${ago(item.at)}`}
-                      action={item.action.label}
-                      onAct={() => navigate(item.action.to)}
-                    />
-                  ))}
-                </Row>
-              ))}
-              {more ? (
-                <p className="text-sm text-fg-muted">
-                  {String(state.total - state.items.length)} more on the area pages.
-                </p>
-              ) : null}
-            </div>
-          )}
+          <NextRows rows={rows} more={state.total - state.items.length} navigate={navigate} />
         </>
       )}
       {state.partial ? (

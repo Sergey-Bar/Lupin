@@ -96,6 +96,37 @@ export function Dashboard({
     </ProjectGate>
   );
 }
+/** The release-readiness band above Health's highlights, when readiness was read. */
+function readinessHero(
+  band: ReturnType<typeof heroVerdict> | undefined,
+  projectName: string,
+): React.ReactNode {
+  if (band === undefined) return undefined;
+  return (
+    <div data-testid="readiness-hero">
+      <Hero
+        headingLevel={2}
+        verdict={band.verdict}
+        word={band.word}
+        reason={band.reason}
+        eyebrow={`Release readiness · ${projectName} · last 7 days`}
+      />
+    </div>
+  );
+}
+
+/** A resource's value once it is ready, else nothing. */
+function readyValue<T>(resource: Resource<T>): T | null {
+  return resource.status === 'ready' ? resource.value : null;
+}
+
+/** What the list says when it is empty: clear, or incomplete because a read failed. */
+function clearLine(incomplete: boolean, projectName: string): string {
+  return incomplete
+    ? 'The assessment is incomplete; some data could not be read.'
+    : `No issues found for ${projectName} in the available data.`;
+}
+
 function DashboardBody({
   qa,
   api,
@@ -158,38 +189,20 @@ function DashboardBody({
           </span>
         }
         verdict={summary.headline}
-        hero={
-          band === undefined ? undefined : (
-            <div data-testid="readiness-hero">
-              <Hero
-                headingLevel={2}
-                verdict={band.verdict}
-                word={band.word}
-                reason={band.reason}
-                eyebrow={`Release readiness · ${project.name} · last 7 days`}
-              />
-            </div>
-          )
-        }
+        hero={readinessHero(band, project.name)}
         highlights={
           <Highlights
-            items={healthHighlights(
-              snapshot.value,
-              trend.status === 'ready' ? trend.value : null,
-              Number(days),
-              project.id,
-            )}
+            items={healthHighlights(snapshot.value, readyValue(trend), Number(days), project.id)}
           />
         }
         items={healthItems(summary, band?.reason)}
         navigate={navigate}
-        clear={
+        clear={clearLine(
           readiness.status === 'error' ||
-          insights.status !== 'ready' ||
-          snapshot.value.gaps.failure !== null
-            ? 'The assessment is incomplete; some data could not be read.'
-            : `No issues found for ${project.name} in the available data.`
-        }
+            insights.status !== 'ready' ||
+            snapshot.value.gaps.failure !== null,
+          project.name,
+        )}
         actions={
           <>
             {switcher}

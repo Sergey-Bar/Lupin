@@ -30,31 +30,30 @@ function slug(heading) {
  * @returns {string[]}
  */
 export function runbookProblems(alerts, read) {
-  const problems = [];
-  const blocks = alerts.split(/\n\s+- alert: /u).slice(1);
-  for (const block of blocks) {
-    const name = /^(\w+)/u.exec(block)?.[1] ?? '(unnamed)';
-    const reference = /runbook:\s*(\S+)/u.exec(block)?.[1];
-    if (reference === undefined) {
-      problems.push(`${name}: has no runbook annotation`);
-      continue;
-    }
-    const [file, anchor] = reference.split('#');
-    const text = file === undefined ? null : read(file);
-    if (text === null) {
-      problems.push(`${name}: names a runbook that does not exist (${String(file)})`);
-      continue;
-    }
-    if (anchor === undefined || anchor === '') {
-      problems.push(`${name}: names no section in ${String(file)}`);
-      continue;
-    }
-    const headings = [...text.matchAll(/^## (.+)$/gmu)].map((match) => slug(match[1] ?? ''));
-    if (!headings.includes(anchor)) {
-      problems.push(`${name}: ${String(file)} has no section #${anchor}`);
-    }
-  }
-  return problems;
+  return alerts
+    .split(/\n\s+- alert: /u)
+    .slice(1)
+    .map((block) => blockProblem(block, read))
+    .filter((problem) => problem !== null);
+}
+
+/**
+ * What is wrong with one alert's runbook reference, or null when it resolves.
+ *
+ * @param {string} block one alert's YAML
+ * @param {(relative: string) => string | null} read a runbook's text, or null when absent
+ * @returns {string | null}
+ */
+function blockProblem(block, read) {
+  const name = /^(\w+)/u.exec(block)?.[1] ?? '(unnamed)';
+  const reference = /runbook:\s*(\S+)/u.exec(block)?.[1];
+  if (reference === undefined) return `${name}: has no runbook annotation`;
+  const [file, anchor] = reference.split('#');
+  const text = file === undefined ? null : read(file);
+  if (text === null) return `${name}: names a runbook that does not exist (${String(file)})`;
+  if (anchor === undefined || anchor === '') return `${name}: names no section in ${String(file)}`;
+  const headings = [...text.matchAll(/^## (.+)$/gmu)].map((match) => slug(match[1] ?? ''));
+  return headings.includes(anchor) ? null : `${name}: ${String(file)} has no section #${anchor}`;
 }
 
 /**

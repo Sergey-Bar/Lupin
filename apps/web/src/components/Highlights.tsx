@@ -47,6 +47,21 @@ export function changeSentence(comparison: Comparison | undefined, days: number)
   return `${direction} ${comparison.format(Math.abs(comparison.delta))} from the previous ${String(days)} days.`;
 }
 
+/**
+ * What a card says about one figure of the window: its change when it was measured; else, when
+ * runs happened, why there is no number (`unmeasured`); else that there was no run at all.
+ */
+export function windowSentence(
+  measured: boolean,
+  ran: boolean,
+  unmeasured: string,
+  comparison: Comparison | undefined,
+  days: number,
+): string {
+  if (measured) return changeSentence(comparison, days);
+  return ran ? unmeasured : `No runs in the last ${String(days)} days.`;
+}
+
 /** Bars by day, the latest in full colour and the rest quieter, as the Health app draws them. */
 function Bars({ points, label }: { points: readonly number[]; label: string }): React.ReactElement {
   const max = Math.max(...points, 1);

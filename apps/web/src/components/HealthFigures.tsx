@@ -10,7 +10,7 @@ import {
 } from '../lib/insights.js';
 import type { AnalyticsTrend, QaGapsResponse, QaScore, RepoScan } from '../lib/qa.js';
 import { Delta, Kpi } from './kit.js';
-import { changeSentence, trendSeries, type Highlight } from './Highlights.js';
+import { trendSeries, windowSentence, type Highlight } from './Highlights.js';
 
 /**
  * Health's figures: the highlights above the list, and the six figures in the fold. Apart from
@@ -153,7 +153,6 @@ export function healthHighlights(
   const score = snapshot.score.value;
   const current = trend?.current ?? null;
   const ran = current !== null && current.runs > 0;
-  const quiet = `No runs in the last ${String(days)} days.`;
   return [
     {
       id: 'score',
@@ -175,12 +174,13 @@ export function healthHighlights(
       href: '/dashboard/analytics',
       value: current?.passRate == null ? null : current.passRate.toFixed(1),
       unit: '%',
-      sentence:
-        current?.passRate == null
-          ? ran
-            ? 'No run reached a verdict.'
-            : quiet
-          : changeSentence(find('passRate'), days),
+      sentence: windowSentence(
+        current?.passRate != null,
+        ran,
+        'No run reached a verdict.',
+        find('passRate'),
+        days,
+      ),
       chart: { kind: 'line', points: trendSeries(trend, 'passRate'), label: 'Pass rate by day' },
     },
     {
@@ -190,7 +190,7 @@ export function healthHighlights(
       tone: 'text-chart-2',
       href: '/dashboard/runs',
       value: ran ? String(current.runs) : null,
-      sentence: ran ? changeSentence(find('runs'), days) : quiet,
+      sentence: windowSentence(ran, ran, '', find('runs'), days),
       chart: { kind: 'bars', points: trendSeries(trend, 'runs'), label: 'Runs by day' },
     },
     {
@@ -200,7 +200,7 @@ export function healthHighlights(
       tone: 'text-chart-flaky',
       href: `/dashboard/flaky/${projectId}`,
       value: ran ? String(current.flakyTests) : null,
-      sentence: ran ? changeSentence(find('flakyTests'), days) : quiet,
+      sentence: windowSentence(ran, ran, '', find('flakyTests'), days),
       chart: { kind: 'bars', points: trendSeries(trend, 'flaky'), label: 'Flaky runs by day' },
     },
   ];

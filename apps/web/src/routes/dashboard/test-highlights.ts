@@ -1,5 +1,5 @@
 import { CircleAlert, CircleCheck, ListChecks, Timer } from '@lupin/ui';
-import { changeSentence, trendSeries, type Highlight } from '../../components/Highlights.js';
+import { trendSeries, windowSentence, type Highlight } from '../../components/Highlights.js';
 import { compareWindows, formatDuration } from '../../lib/insights.js';
 import type { AnalyticsTrend } from '../../lib/qa.js';
 
@@ -12,7 +12,6 @@ export function testHighlights(trend: AnalyticsTrend, days: number): Highlight[]
   const find = (key: string) => comparisons.find((entry) => entry.key === key);
   const { current } = trend;
   const ran = current.runs > 0;
-  const quiet = `No runs in the last ${String(days)} days.`;
   return [
     {
       id: 'pass-rate',
@@ -22,12 +21,13 @@ export function testHighlights(trend: AnalyticsTrend, days: number): Highlight[]
       href: '/dashboard/analytics',
       value: current.passRate === null ? null : current.passRate.toFixed(1),
       unit: '%',
-      sentence:
-        current.passRate === null
-          ? ran
-            ? 'No run reached a verdict.'
-            : quiet
-          : changeSentence(find('passRate'), days),
+      sentence: windowSentence(
+        current.passRate !== null,
+        ran,
+        'No run reached a verdict.',
+        find('passRate'),
+        days,
+      ),
       chart: { kind: 'line', points: trendSeries(trend, 'passRate'), label: 'Pass rate by day' },
     },
     {
@@ -37,7 +37,7 @@ export function testHighlights(trend: AnalyticsTrend, days: number): Highlight[]
       tone: 'text-chart-2',
       href: '/dashboard/runs',
       value: ran ? String(current.tests) : null,
-      sentence: ran ? changeSentence(find('tests'), days) : quiet,
+      sentence: windowSentence(ran, ran, '', find('tests'), days),
       chart: { kind: 'bars', points: trendSeries(trend, 'tests'), label: 'Tests run by day' },
     },
     {
@@ -47,7 +47,7 @@ export function testHighlights(trend: AnalyticsTrend, days: number): Highlight[]
       tone: 'text-chart-fail',
       href: '/dashboard/analytics',
       value: ran ? String(current.testsFailed) : null,
-      sentence: ran ? changeSentence(find('testsFailed'), days) : quiet,
+      sentence: windowSentence(ran, ran, '', find('testsFailed'), days),
       chart: {
         kind: 'bars',
         points: trendSeries(trend, 'testsFailed'),
@@ -61,12 +61,13 @@ export function testHighlights(trend: AnalyticsTrend, days: number): Highlight[]
       tone: 'text-chart-1',
       href: '/dashboard/analytics',
       value: current.avgDurationMs === null ? null : formatDuration(current.avgDurationMs),
-      sentence:
-        current.avgDurationMs === null
-          ? ran
-            ? 'No run reported its duration.'
-            : quiet
-          : changeSentence(find('avgDurationMs'), days),
+      sentence: windowSentence(
+        current.avgDurationMs !== null,
+        ran,
+        'No run reported its duration.',
+        find('avgDurationMs'),
+        days,
+      ),
       chart: {
         kind: 'line',
         points: trendSeries(trend, 'avgDurationMs'),

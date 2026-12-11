@@ -345,6 +345,11 @@ function Finished({
   );
 }
 
+/** A setup nobody has started opens on the welcome, once. */
+function needsWelcome(steps: ReadonlyArray<{ state: string }>, greeted: boolean): boolean {
+  return !greeted && steps.every((step) => step.state === 'todo');
+}
+
 function Wizard({ clients, who }: { clients: SetupClients; who: WhoAmI }): React.ReactElement {
   const toast = useToast();
   const [version, setVersion] = React.useState(0);
@@ -384,8 +389,7 @@ function Wizard({ clients, who }: { clients: SetupClients; who: WhoAmI }): React
   }
   const { done, total } = onboarding.value;
   const steps = inOrder(onboarding.value.steps);
-  const fresh = steps.every((step) => step.state === 'todo');
-  if (fresh && !greeted) {
+  if (needsWelcome(steps, greeted)) {
     return (
       <Welcome
         onStart={() => {

@@ -25,6 +25,23 @@ export interface ContainerOptions {
   readonly docker?: string;
 }
 
+/** The resource limits as docker flags; a limit not given adds nothing. */
+function limitArgs(limits: BackendRunRequest['limits']): string[] {
+  const args: string[] = [];
+  if (limits?.cpus !== undefined) args.push('--cpus', String(limits.cpus));
+  if (limits?.memoryMb !== undefined) args.push('--memory', `${String(limits.memoryMb)}m`);
+  if (limits?.pids !== undefined) args.push('--pids-limit', String(limits.pids));
+  return args;
+}
+
+/** One mount as a `--volume` value; a mount over the root filesystem is refused. */
+function volumeArg(mount: BackendRunRequest['mounts'][number]): string {
+  if (mount.target === '/' || mount.target === '') {
+    throw new RunnerConfigurationError('A container mount may not replace the root filesystem');
+  }
+  return `${mount.source}:${mount.target}${mount.readOnly ? ':ro' : ''}`;
+}
+
 /**
  * The argv for one isolated run.
  *
@@ -65,19 +82,8 @@ export function containerArgs(
     '--tmpfs',
     '/tmp:rw,noexec,nosuid,size=64m',
   ];
-  if (request.limits?.cpus !== undefined) args.push('--cpus', String(request.limits.cpus));
-  if (request.limits?.memoryMb !== undefined) {
-    args.push('--memory', `${String(request.limits.memoryMb)}m`);
-  }
-  if (request.limits?.pids !== undefined) {
-    args.push('--pids-limit', String(request.limits.pids));
-  }
-  for (const mount of request.mounts) {
-    if (mount.target === '/' || mount.target === '') {
-      throw new RunnerConfigurationError('A container mount may not replace the root filesystem');
-    }
-    args.push('--volume', `${mount.source}:${mount.target}${mount.readOnly ? ':ro' : ''}`);
-  }
+  args.push(...limitArgs(request.limits));
+  for (const mount of request.mounts) args.push('--volume', volumeArg(mount));
   for (const [key, value] of Object.entries(request.env)) {
     args.push('--env', `${key}=${value}`);
   }

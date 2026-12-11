@@ -249,6 +249,38 @@ const TONE_MARK: Partial<Record<string, 'good' | 'warn' | 'bad'>> = {
 };
 
 /**
+ * A Kpi's value: a number as the display numeral, counting up when it is whole; a reading in
+ * words ("not measured") is a state, not a figure, so it is said at reading size and the
+ * display numeral never cuts it to "not m…".
+ */
+function KpiFigure({
+  value,
+  unit,
+  hero,
+}: {
+  value: string;
+  unit: string | undefined;
+  hero: boolean;
+}): React.ReactElement {
+  if (!/\d/u.test(value) && value.length > 6) {
+    return <span className="py-1 text-base text-fg-muted">{value}</span>;
+  }
+  return (
+    <span
+      className={cn(
+        'truncate tabular-nums tracking-tight',
+        hero
+          ? 'text-3xl font-semibold sm:text-4xl xl:text-5xl'
+          : 'text-2xl font-semibold sm:text-3xl',
+      )}
+      title={unit === undefined ? value : `${value} ${unit}`}
+    >
+      <CountUp value={/^\d{1,9}$/u.test(value) ? Number(value) : value} />
+    </span>
+  );
+}
+
+/**
  * One figure: a label, a large value, an optional sparkline, and the delta beneath it.
  *
  * Compact on a phone — a smaller figure and one line of footer — so six of them sit in two
@@ -296,24 +328,7 @@ export function Kpi({
       <div className="mt-0.5 flex items-end justify-between gap-2 sm:mt-1">
         {/* The figure is ink; a verdict colour is the mark beside the label, never the number. */}
         <div className={cn('flex min-w-0 items-baseline gap-1', mark === undefined && tone)}>
-          {/\d/u.test(value) || value.length <= 6 ? (
-            <span
-              className={cn(
-                'truncate tabular-nums tracking-tight',
-                hero
-                  ? 'text-3xl font-semibold sm:text-4xl xl:text-5xl'
-                  : 'text-2xl font-semibold sm:text-3xl',
-              )}
-              title={unit === undefined ? value : `${value} ${unit}`}
-            >
-              {/* A whole number counts up to itself when it changes; anything else is drawn as-is. */}
-              <CountUp value={/^\d{1,9}$/u.test(value) ? Number(value) : value} />
-            </span>
-          ) : (
-            // A missing reading in words ("not measured") is a state, not a figure: said at
-            // reading size, so the display numeral never cuts it to "not m…".
-            <span className="py-1 text-base text-fg-muted">{value}</span>
-          )}
+          <KpiFigure value={value} unit={unit} hero={hero} />
           {unit === undefined ? null : <span className="text-sm text-fg-muted">{unit}</span>}
         </div>
         {spark === undefined ? null : <div className="hidden shrink-0 2xl:block">{spark}</div>}
