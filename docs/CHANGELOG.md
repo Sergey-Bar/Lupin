@@ -55,6 +55,10 @@
   Docker containers and proved non-root, a read-only root, no network, two workspaces that
   could not read each other, and a deadline that stopped the container. The register row moved
   from `missing` to `real` on that recorded run.
+- The tool recipe catalog: `ToolRecipeSchema` declares a tool's backend, digest-pinned image,
+  argv, environment allowlist, mounts, report format, timeout, network policy, support level and
+  evidence; a starter catalog covers k6, ZAP and Alpine on the digests this repository already
+  uses. A tag is refused outside solo mode, and a row is added without an executor branch.
 - The source-level enum CHECK gate: `tests/integration/src/enum-source-constraints.test.ts`
   fails when a `text(..., { enum })` column has no `<table>_<column>_check` in the table's
   own `check(...)` list or in a committed migration, and `pnpm db:generate` runs it after
