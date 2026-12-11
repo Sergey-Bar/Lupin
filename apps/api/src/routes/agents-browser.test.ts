@@ -143,21 +143,25 @@ describe('the other browser actions and the other domains', () => {
     }
   });
 
-  it('keeps mobile, and the unconfigured security.scan, at the SDK’s 501, byte for byte', async () => {
+  it('keeps mobile at the SDK 501 and names the recipe security would need', async () => {
     const { agents, registry } = compose();
-    // security.run and security.generate carry a reason (agents-security.test.ts covers them).
-    const pairs = [
-      ...['generate', 'run', 'scan'].map((action) => ['mobile', action] as const),
-      ['security', 'scan'] as const,
-    ];
-    for (const [domain, action] of pairs) {
-      const response = await post(agents)(`/api/v1/agents/${domain}/${action}`, {});
-      const dispatched = await registry.dispatch(domain, action, {});
+    for (const action of ['generate', 'run', 'scan']) {
+      const response = await post(agents)(`/api/v1/agents/mobile/${action}`, {});
+      const dispatched = await registry.dispatch('mobile', action, {});
       if (dispatched.ok) throw new Error('dispatched');
-      const problem = toAgentProblem(dispatched.failure);
       expect(response.status).toBe(501);
-      expect(await response.json()).toEqual(problem.body);
+      expect(await response.json()).toEqual(toAgentProblem(dispatched.failure).body);
     }
+
+    // `security` has a planned recipe but no adapter in this composition, so the 501 names
+    // the recipe instead of stopping at "no adapter" (task 3.5).
+    const response = await post(agents)('/api/v1/agents/security/scan', {});
+    const dispatched = await registry.dispatch('security', 'scan', {});
+    if (dispatched.ok) throw new Error('dispatched');
+    const body = (await response.json()) as Record<string, unknown>;
+    expect(response.status).toBe(501);
+    expect(body).toMatchObject(toAgentProblem(dispatched.failure).body);
+    expect(String(body['reason'])).toContain('zap-baseline');
   });
 });
 

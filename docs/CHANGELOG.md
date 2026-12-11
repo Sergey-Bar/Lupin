@@ -63,6 +63,9 @@
   backend, writes the logs and `result.json`, and returns the report as an artifact for the
   existing upload adapters. A declared report that does not arrive is `infra_failed`; an
   exit-code tool is passed or failed with no invented tests.
+- A `501` for an unconfigured browser, API, load or security pair now names the recipe it would
+  need and the recipes the install carries; `mobile` keeps the SDK's body exactly because its
+  recipe is deferred.
 - The source-level enum CHECK gate: `tests/integration/src/enum-source-constraints.test.ts`
   fails when a `text(..., { enum })` column has no `<table>_<column>_check` in the table's
   own `check(...)` list or in a committed migration, and `pnpm db:generate` runs it after

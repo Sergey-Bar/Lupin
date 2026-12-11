@@ -6,7 +6,12 @@ import {
   type ToolFailure,
   type ToolRegistry,
 } from '@lupin/tool-sdk';
-import { AGENT_DOMAINS, createAgentCatalog, type AgentCatalog } from './agent-registry.js';
+import {
+  AGENT_DOMAINS,
+  createAgentCatalog,
+  recipeHint,
+  type AgentCatalog,
+} from './agent-registry.js';
 
 /**
  * The agent routes: a thin HTTP face over the tool-sdk registry.
@@ -106,10 +111,12 @@ function refusal(c: Context, failure: ToolFailure, catalog: AgentCatalog): Respo
     failure.kind === 'configuration'
       ? catalog.reasonFor(failure.domain, failure.action)
       : undefined;
-  return c.json(
-    reason === undefined ? problem.body : withReason(problem.body, reason),
-    problem.httpStatus,
-  );
+  const hint =
+    reason === undefined && failure.kind === 'configuration' && !catalog.available(failure.domain)
+      ? recipeHint(failure.domain, failure.action)
+      : null;
+  const body = reason === undefined ? problem.body : withReason(problem.body, reason);
+  return c.json(hint === null ? body : withReason(body, hint), problem.httpStatus);
 }
 
 function answer(c: Context, value: unknown): Response {
