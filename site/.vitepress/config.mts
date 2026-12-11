@@ -116,6 +116,8 @@ export default defineConfig({
   // to overwrite a page without one, so a hand-written page is a conflict rather
   // than something a build overwrites.
   srcDir: '.',
+  // github-dark's comment grey (#6a737d) is 3.9:1 on the code block; this pair's is not.
+  markdown: { theme: { light: 'github-light', dark: 'github-dark-high-contrast' } },
   themeConfig: {
     socialLinks: [{ icon: 'github', link: githubUrl, ariaLabel: 'Lupin on GitHub' }],
     nav: [

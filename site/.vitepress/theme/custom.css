@@ -195,9 +195,12 @@ html:not([data-theme='light']) {
   color: var(--lupin-on-fill);
 }
 
-/* On the home the hero's button is the one solid primary, so the nav's copy of it is outlined. */
+/* On the home the hero's button is the one solid primary, so the nav's copy of it is outlined.
+   The `home` class lands on the nav bar only after hydration; `.is-home` is in the server HTML. */
 .VPNavBar.home .VPNavBarMenuLink:last-child,
-.VPNavBar.home .VPNavBarMenuLink:last-child:hover {
+.VPNavBar.home .VPNavBarMenuLink:last-child:hover,
+.Layout:has(.VPContent.is-home) .VPNavBarMenuLink:last-child,
+.Layout:has(.VPContent.is-home) .VPNavBarMenuLink:last-child:hover {
   background: transparent;
   color: var(--lupin-accent);
 }
