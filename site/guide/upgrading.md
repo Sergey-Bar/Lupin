@@ -12,7 +12,7 @@ rewrite history and it does not run a migration from an older branch.
 
 1. Back up the database and the artifact volume. A backup that has not been restored is a file,
    not a backup.
-2. Note the running image digests (`docker compose ps --format '{{.Image}}'`).
+2. Note the running image digests (<code v-pre>docker compose ps --format '{{.Image}}'</code>).
 3. Read the release notes and `CHANGELOG.md` for the version you are moving to.
 
 ## Upgrade

@@ -1,6 +1,6 @@
 ---
 title: What is not covered
-description: The honest gap list: what Lupin does not do, what is deferred, and what needs a recorded reference run before it may be claimed.
+description: 'The honest gap list: what Lupin does not do, what is deferred, and what needs a recorded reference run before it may be claimed.'
 ---
 
 # What is not covered
