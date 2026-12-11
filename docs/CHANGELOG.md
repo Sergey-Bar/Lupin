@@ -38,6 +38,9 @@
   scorecard beside the grade, dimensions and findings. `/dashboard/repo/:projectId/overview`
   redirects there and `repo360Path` returns the canonical address; the GitHub repository
   detail keeps its own address because it shows open work, not a second quality reader.
+- Every cockpit metric prints where its number came from, over which window, and when it was
+  last read (`MetricProvenance`). A missing value still renders an em dash and the status
+  sentence, never a zero.
 - The source-level enum CHECK gate: `tests/integration/src/enum-source-constraints.test.ts`
   fails when a `text(..., { enum })` column has no `<table>_<column>_check` in the table's
   own `check(...)` list or in a committed migration, and `pnpm db:generate` runs it after
