@@ -158,6 +158,8 @@ const DEDICATED_SPECS = [
   'site-shots/capture.spec.ts',
   // The documentation site's home, against its own `vitepress preview` (`pnpm site:e2e`).
   'site/home.spec.ts',
+  // The guide pages, same project and same server as the home.
+  'site/guide.spec.ts',
 ];
 
 /** Normalized so the comparison is a suffix match on any platform's separator. */
