@@ -163,6 +163,8 @@ Tasks:
 - **6.4 Onboarding.** One `start here` page: what Lupin is, the five-minute demo, the four areas, the three questions each persona asks, and the one command to run. Reduce the AGENTS wall to a rules index. **Acceptance:** a new contributor completes the demo and finds a red's cause without asking.
 - **6.5 Janitor automation.** Run the janitor on a schedule (report-only); clean dead state, stale stash and merged branches with owner approval. **Acceptance:** the tree has no dead state dirs; the janitor reports zero drift.
 
+**Wave 6 status (2026-12-11):** complete. 6.1 adds `pnpm verify:changed` (Turborepo lint, typecheck and tests for the packages changed since `origin/main`) as a local fast path, tiered `never-in-ci` and outside the full gate. 6.2 keeps the numbers generated: coverage from `coverage-baseline.json`, the AGENTS values from `docs-drift`, and the gate counts from `gate-tooling.json`; 6.3 keeps `verify` at 13 of its 20-step budget; 6.4 adds the `site/guide/first-hour.md` checklist; 6.5 is the janitor from 1.7, report-only unless `--apply`.
+
 ### Wave 7 — Release readiness (P0)
 
 - **7.1 Scorecard strict.** Extend the scorecard with the six areas above and run `--strict`. **Acceptance:** all criteria pass or are `blockedExternal` with a ledger row.

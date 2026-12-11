@@ -69,6 +69,9 @@
 - Wave 3 is closed in code: rerun, cancel, log redaction and capability/label/slot leasing with
   fencing are verified by the existing runner and worker suites. Live log streaming stays the
   open `MNT-207` debt rather than a claimed feature.
+- Wave 6 is closed: `pnpm verify:changed` gives a package-scoped lint/typecheck/test signal
+  without the full gate, the gate inventory counts are current, and `site/guide/first-hour.md`
+  is the cold-checkout checklist linked from the guide.
 - The source-level enum CHECK gate: `tests/integration/src/enum-source-constraints.test.ts`
   fails when a `text(..., { enum })` column has no `<table>_<column>_check` in the table's
   own `check(...)` list or in a committed migration, and `pnpm db:generate` runs it after

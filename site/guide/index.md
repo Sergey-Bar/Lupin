@@ -40,6 +40,7 @@ for short definitions with examples.
 
 ## Go deeper
 
-Building from source? Use the [developer quickstart](getting-started.md). You can also read
+Building from source? Use the [developer quickstart](getting-started.md) or the
+[first-hour checklist](first-hour.md). You can also read
 [how the repository tests itself](testing-strategy.md), [how it is maintained](maintenance.md),
 and [the console's design language](design-language.md).
