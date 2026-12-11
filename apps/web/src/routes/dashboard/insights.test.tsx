@@ -142,6 +142,17 @@ describe('the insights page', () => {
     expect(within(highlights).getByRole('img', { name: 'Tests run by day' })).toBeTruthy();
   });
 
+  it('says a window with no run as no run, on every card, and draws no number', () => {
+    const trend = makeTrend({
+      current: { runs: 0, tests: 0, testsFailed: 0, avgDurationMs: null, passRate: null },
+    });
+    const cards = testHighlights(trend, 7);
+    expect(cards.map((card) => card.value)).toEqual([null, null, null, null]);
+    expect(new Set(cards.map((card) => card.sentence))).toEqual(
+      new Set(['No runs in the last 7 days.']),
+    );
+  });
+
   it('says a run that reported no duration is not the same as no run at all', () => {
     const trend = makeTrend({ current: { runs: 6, avgDurationMs: null, passRate: null } });
     const cards = testHighlights(trend, 14);
