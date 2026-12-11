@@ -153,6 +153,9 @@ const DEDICATED_SPECS = [
   // beside the suite's server, which is minutes of wall clock, and it has a required job of its
   // own (`Profile matrix`), so riding in the `product` run as well would run it twice.
   PROFILE_MATRIX_SPEC,
+  // The site's product shots photograph an app somebody already started and seeded; they
+  // belong to `playwright.site.config.ts` (`pnpm site:shots`) and to no run of this file.
+  'site-shots/capture.spec.ts',
 ];
 
 /** Normalized so the comparison is a suffix match on any platform's separator. */
