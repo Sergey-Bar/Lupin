@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { withBase } from 'vitepress';
-import { computed, ref } from 'vue';
+import { computed, nextTick, ref } from 'vue';
 import manifest from '../../public/shots/manifest.json';
 import { githubUrl } from '../locales';
 import type { HomeCopy } from './home-copy';
@@ -13,11 +13,10 @@ const props = defineProps<{ copy: HomeCopy }>();
 /**
  * The attributes for a string the locale did not translate, or (no key) a sample that is
  * always English: `lang="en"` so it is read and hyphenated as English, and `dir="ltr"` inside
- * a right-to-left page so its punctuation lands at the end.
+ * a right-to-left page so its punctuation lands at the end. A section whose heading is English
+ * is laid out left to right as a whole, so heading and body share one edge; its body strings
+ * keep their own keys, for a locale that translates the heading alone.
  */
-// A section whose heading is English is laid out left to right as a whole, so its heading and
-// body share one edge; its body strings still carry their own keys, for a locale that
-// translates the heading alone.
 function en(key?: keyof HomeCopy): { lang?: string; dir?: string } {
   if (props.copy.lang === 'en' || (key !== undefined && !props.copy.fallback.includes(key))) {
     return {};
@@ -35,7 +34,7 @@ const scenes = computed(() =>
  * only carrier: the verdict is a word, and each number has its word beside it.
  */
 const sample = {
-  eyebrow: 'Release 2.4.0 · release/2.4',
+  eyebrow: 'Example · Release 2.4.0 · release/2.4',
   word: 'No-go',
   reason: '2 browser tests fail on release/2.4, and the gate allows none.',
   facts: [
@@ -71,15 +70,21 @@ const quickStart = [
   },
 ];
 
-/** What the last copy did, in the page's one polite live region. */
+/**
+ * What the last copy did, in the page's one polite live region. Emptied first and set on the
+ * next tick, so copying the same command twice changes the region twice and is announced twice.
+ */
 const copyStatus = ref('');
 async function copyCommand(step: (typeof quickStart)[number]): Promise<void> {
+  let message = `Copied: ${step.title}`;
   try {
     await navigator.clipboard.writeText(step.command);
-    copyStatus.value = `Copied: ${step.title}`;
   } catch {
-    copyStatus.value = `Copy failed — select the text: ${step.title}`;
+    message = `Copy failed — select the text: ${step.title}`;
   }
+  copyStatus.value = '';
+  await nextTick();
+  copyStatus.value = message;
 }
 </script>
 

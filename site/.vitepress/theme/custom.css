@@ -196,8 +196,8 @@ html:not([data-theme='light']) {
 }
 
 /* On the home the hero's button is the one solid primary, so the nav's copy of it is outlined. */
-html:has(.lupin-home) .VPNavBarMenuLink:last-child,
-html:has(.lupin-home) .VPNavBarMenuLink:last-child:hover {
+.VPNavBar.home .VPNavBarMenuLink:last-child,
+.VPNavBar.home .VPNavBarMenuLink:last-child:hover {
   background: transparent;
   color: var(--lupin-accent);
 }

@@ -71,3 +71,45 @@ for (const theme of THEMES) {
     }
   });
 }
+
+// The site's picker can disagree with the system. The shots follow the picker once the page is
+// mounted, so this fails if `ProductShot.vue` stops swapping on `isDark`.
+test.describe('a stored light theme on a dark system', () => {
+  test.use({ colorScheme: 'dark' });
+  test('shows the light shots', async ({ page }) => {
+    await page.addInitScript(() => {
+      window.localStorage.setItem('lupin-site-theme', 'light');
+    });
+    await page.goto('/');
+    await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
+    const images = page.locator('main img');
+    await expect(images).toHaveCount(3);
+    for (const image of await images.all()) {
+      await image.scrollIntoViewIfNeeded();
+      await expect
+        .poll(() => image.evaluate((img: HTMLImageElement) => img.currentSrc))
+        .toMatch(/-light\.png$/);
+    }
+  });
+});
+
+test('copying the same command twice announces it twice', async ({ page, context }) => {
+  await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+  await page.goto('/');
+  const region = page.locator('#get-started [aria-live="polite"]');
+  await region.evaluate((element) => {
+    const record: string[] = [];
+    Object.assign(window, { announced: record });
+    new MutationObserver(() => {
+      const text = element.textContent?.trim() ?? '';
+      if (text !== '') record.push(text);
+    }).observe(element, { childList: true, characterData: true, subtree: true });
+  });
+  const announced = () =>
+    page.evaluate(() => (window as unknown as { announced: string[] }).announced.length);
+  const button = page.getByRole('button', { name: 'Copy the Start Lupin command' });
+  await button.click();
+  await expect.poll(announced).toBe(1);
+  await button.click();
+  await expect.poll(announced).toBe(2);
+});

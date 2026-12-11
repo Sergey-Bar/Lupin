@@ -86,6 +86,7 @@ export default defineConfig({
   // unknown at-rule; the type scale (`--text-*`) lives only there. The site has no Tailwind, so
   // each `@theme` block is read as the `:root` rule it means, and the site reads the product's
   // own scale rather than a copy of it.
+  // Guarded by site/tests/theme-step.test.mjs (the sources) and site:doctor check 8 (the build).
   vite: {
     css: {
       postcss: {

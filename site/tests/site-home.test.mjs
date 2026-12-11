@@ -34,7 +34,7 @@ test('every image has a written description', async () => {
 test('the hero shows a release decision a reader can read, not a decoration', () => {
   assert.match(template, /<StatusBand\b[^>]*aria-label="[^"]*[Ee]xample[^"]*"/su);
   // Colour is never the only carrier: the verdict is a word, and the numbers are words too.
-  for (const word of ['No-go', 'failing', 'flaky', 'passed', 'See what is blocking']) {
+  for (const word of ['Example ·', 'No-go', 'failing', 'flaky', 'passed', 'See what is blocking']) {
     assert.match(home, new RegExp(word, 'u'), word);
   }
   assert.match(home, /\/guide\/branch-verdict/u);
@@ -74,16 +74,19 @@ test('home motion is token-timed arrival only, and stops under reduced motion', 
   assert.doesNotMatch(homeCss, /backdrop-filter/u);
 });
 
-test('the page is minimal: at most five sections, and a lead under twenty words', () => {
+test('the page is minimal: at most five sections, and a lead under twenty words', async () => {
   const sections = template.match(/<section\b/gu) ?? [];
   assert.ok(sections.length <= 5, `${sections.length} sections`);
-  const lead = /class="lupin-lead[^"]*"[^>]*>([\s\S]*?)<\/p>/u.exec(template)?.[1] ?? '';
-  const words = lead
-    .replace(/<[^>]+>/gu, ' ')
-    .trim()
-    .split(/\s+/u)
-    .filter(Boolean);
-  assert.ok(words.length > 0 && words.length < 20, `${words.length} words in the lead`);
+  assert.match(template, /class="lupin-lead[^"]*"[^>]*>\{\{ copy\.lead \}\}<\/p>/u);
+  // The lead is copy, so it is counted in every language the home is drawn in.
+  const { homeCopy } = await homeCopyModule();
+  const { translations } = await import(new URL('../.vitepress/locales.ts', import.meta.url).href);
+  const long = translations
+    .map(({ lang }) => [lang, homeCopy(lang).lead.trim().split(/\s+/u).filter(Boolean).length])
+    // Vietnamese spaces syllables, not words, so its count is a cap on growth, not a word count.
+    .filter(([lang, words]) => words === 0 || words >= (lang === 'vi' ? 33 : 20))
+    .map(([lang, words]) => `${lang}: ${words} words`);
+  assert.deepEqual(long, [], 'leads of twenty words or more');
 });
 
 test('no step or capability paragraph runs past one short line', () => {

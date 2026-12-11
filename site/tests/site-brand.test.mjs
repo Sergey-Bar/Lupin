@@ -42,7 +42,7 @@ test('the site theme defaults to the system preference', () => {
   assert.match(layout, /ref<SiteTheme>\('system'\)/);
   assert.match(
     layout,
-    /apply\(saved === 'dark' \|\| saved === 'system' \? saved : 'system', false\)/,
+    /apply\(saved === 'light' \|\| saved === 'dark' \|\| saved === 'system' \? saved : 'system', false\)/,
   );
   // A cleared preference (another tab removed the key) falls back the same way.
   assert.match(layout, /event\.newValue === null\) \{\s*apply\('system', false\)/);

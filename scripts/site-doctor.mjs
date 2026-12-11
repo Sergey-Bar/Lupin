@@ -687,13 +687,49 @@ function checkImageAlts(pages) {
   return problems;
 }
 
+/**
+ * The built stylesheets carry the product's type scale, as plain custom properties.
+ *
+ * The scale (`--text-*`) is declared only inside Tailwind `@theme` blocks, which a browser drops;
+ * `site/.vitepress/config.mts` reads each block as `:root`. Without that step every
+ * `clamp(var(--text-*), …)` heading on the site falls back to the inherited 16px, and the
+ * minifier keeps the dropped `@theme` block, so both halves are asserted: no `@theme` left, and
+ * `--text-5xl:` present. Reads `site/dist`, so it runs with the DOM half.
+ *
+ * @returns {string[]}
+ */
+function checkBuiltTypeScale() {
+  const assets = path.join('site', 'dist', 'assets');
+  const css = existsSync(path.join(ROOT, assets))
+    ? readdirSync(path.join(ROOT, assets))
+        .filter((file) => file.endsWith('.css'))
+        .map((file) => read(path.join(assets, file)))
+        .join('\n')
+    : '';
+  const problems = [];
+  if (/@theme\b/.test(css)) {
+    problems.push(
+      'the built site CSS still holds a `@theme` block, which a browser drops: the `@theme` step in `site/.vitepress/config.mts` did not run.',
+    );
+  }
+  if (!css.includes('--text-5xl:')) {
+    problems.push(
+      'the built site CSS has no `--text-5xl:`, so the product type scale did not reach the site.',
+    );
+  }
+  return problems;
+}
+
 /** @param {Array<{ file: string, html: string }> | null} pages
  * @returns {Check} */
 function checkImages(pages) {
   // Two halves in two functions, because one function doing both scored over the
   // complexity ceiling. The `GAP` decision is the only thing that needs to see both,
   // which is why the composition lives here rather than in either half.
-  const problems = [...checkSitePalette(), ...(pages === null ? [] : checkImageAlts(pages))];
+  const problems = [
+    ...checkSitePalette(),
+    ...(pages === null ? [] : [...checkImageAlts(pages), ...checkBuiltTypeScale()]),
+  ];
 
   if (pages === null) {
     if (problems.length > 0) {
@@ -712,7 +748,7 @@ function checkImages(pages) {
     name: CHECK_8_NAME,
     outcome: problems.length === 0 ? 'pass' : 'fail',
     problems,
-    note: `every stylesheet under ${SITE_THEME_DIR} has no literal colour: the palette is the product's.`,
+    note: `every stylesheet under ${SITE_THEME_DIR} has no literal colour: the palette is the product's, and the built CSS carries its type scale.`,
   };
 }
 

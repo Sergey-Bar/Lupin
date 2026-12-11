@@ -36,7 +36,7 @@ onMounted(() => {
   } catch {
     /* Keep the picker usable when storage is unavailable. */
   }
-  apply(saved === 'dark' || saved === 'system' ? saved : 'system', false);
+  apply(saved === 'light' || saved === 'dark' || saved === 'system' ? saved : 'system', false);
   window.addEventListener('storage', onSavedThemeChange);
 });
 
