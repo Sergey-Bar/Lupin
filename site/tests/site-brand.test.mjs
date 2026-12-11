@@ -59,6 +59,20 @@ test('headings use the display face', () => {
   assert.match(custom, /\.vp-doc h1\s*\{[^}]*var\(--lupin-font-display\)/s);
 });
 
+test('heading sizes are ladder tokens at both ends of the clamp', () => {
+  const sizes = [
+    ...read('.vitepress/theme/lupin.css').matchAll(
+      /(?:\.lupin-hero h1|\.lupin-closing h2)\s*\{[^}]*?font-size:([^;]+);/gs,
+    ),
+    ...read('.vitepress/theme/custom.css').matchAll(/\.vp-doc h1\s*\{[^}]*?font-size:([^;]+);/gs),
+  ].map((m) => m[1]);
+  assert.ok(sizes.length >= 3, 'hero, section and doc h1 sizes found');
+  for (const size of sizes) {
+    assert.match(size, /var\(--text-/, size);
+    assert.doesNotMatch(size, /\d(px|rem)\b/, size);
+  }
+});
+
 test('no uppercase transform in the site theme', () => {
   const dir = `${site}.vitepress/theme/`;
   for (const file of readdirSync(dir).filter((f) => /\.(css|vue)$/.test(f))) {

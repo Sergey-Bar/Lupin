@@ -182,7 +182,6 @@ body {
 }
 .lupin-hero h1 {
   font-family: var(--lupin-font-display);
-  font-size: clamp(38px, 4.4vw, 68px);
   line-height: 1.07;
   font-weight: var(--text-5xl--font-weight);
   letter-spacing: var(--text-5xl--letter-spacing);
@@ -294,7 +293,7 @@ body {
 .lupin-section h2,
 .lupin-closing h2 {
   font-family: var(--lupin-font-display);
-  font-size: clamp(30px, 3.5vw, 48px);
+  font-size: clamp(var(--text-3xl), 3.5vw, var(--text-4xl));
   line-height: 1.15;
   font-weight: var(--text-4xl--font-weight);
   letter-spacing: var(--text-4xl--letter-spacing);
@@ -737,7 +736,7 @@ body {
   border-block-end: 1px solid var(--site-border);
 }
 .lupin-hero h1 {
-  font-size: clamp(44px, 5.2vw, 104px);
+  font-size: clamp(var(--text-4xl), 4.4vw, var(--text-5xl));
 }
 .lupin-lead {
   max-width: 44rem;

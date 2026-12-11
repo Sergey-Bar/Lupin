@@ -156,7 +156,7 @@ html:not([data-theme='light']) {
  * and whose size comes from a value two files own.
  */
 .vp-doc h1 {
-  font-size: clamp(2.25rem, 4vw, 3.5rem);
+  font-size: clamp(var(--text-3xl), 4vw, var(--text-4xl));
   line-height: 1.08;
   font-family: var(--lupin-font-display);
   letter-spacing: var(--text-5xl--letter-spacing);
