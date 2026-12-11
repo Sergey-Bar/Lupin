@@ -756,6 +756,11 @@ function checkBuiltTypeScale() {
       'the built site CSS has no `--text-5xl:`, so the product type scale did not reach the site.',
     );
   }
+  if (!css.includes('--animate-reveal:') || !css.includes('@keyframes lupin-reveal')) {
+    problems.push(
+      'the built site CSS lacks `--animate-reveal` or `@keyframes lupin-reveal`, so the home reveal would not run.',
+    );
+  }
   return problems;
 }
 

@@ -13,6 +13,7 @@ export function revealOnce(root: HTMLElement): () => void {
     for (const section of sections) section.dataset.revealed = '';
     return () => {};
   }
+  // Hidden at mount, not at first paint: the server-rendered page shows in full, then hides below the fold.
   const html = document.documentElement;
   const observer = new IntersectionObserver((entries) => {
     for (const entry of entries) {

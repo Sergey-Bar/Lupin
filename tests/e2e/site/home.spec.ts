@@ -136,9 +136,18 @@ async function expectEverySectionRevealed(page: Page): Promise<void> {
     .toBe(true);
 }
 
+/** After hydration the last section, far below the fold, is hidden and not yet revealed. */
+async function expectClosingHidden(page: Page): Promise<void> {
+  await expect(page.locator('html')).toHaveClass(/js-reveal/);
+  const closing = page.locator('[data-reveal]').last();
+  await expect(closing).not.toHaveAttribute('data-revealed', '');
+  expect(await closing.evaluate((el) => getComputedStyle(el).opacity)).toBe('0');
+}
+
 test('each section reveals once it has scrolled into view', async ({ page }) => {
   await page.goto('/');
   expect(await revealed(page)).toHaveLength(4);
+  await expectClosingHidden(page);
   await expectEverySectionRevealed(page);
 });
 
@@ -146,6 +155,8 @@ test.describe('reduced motion', () => {
   test.use({ reducedMotion: 'reduce' });
   test('shows every section on load, without scrolling', async ({ page }) => {
     await page.goto('/');
+    // `revealOnce` marks everything revealed at mount under reduced motion: wait for hydration.
+    await expect.poll(async () => (await revealed(page)).every((s) => s.revealed)).toBe(true);
     const sections = await revealed(page);
     expect(sections).toHaveLength(4);
     expect(sections.every((s) => s.opacity === '1')).toBe(true);
@@ -162,5 +173,6 @@ test('the home reveals again after navigating away and back', async ({ page }) =
   await page.locator('a.VPSocialLink, .VPNavBarTitle a').first().click();
   await expect(page).toHaveURL(/\/$/);
   await expect(page.locator('[data-reveal]')).toHaveCount(4);
+  await expectClosingHidden(page);
   await expectEverySectionRevealed(page);
 });
