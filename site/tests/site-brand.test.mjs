@@ -19,6 +19,8 @@ test('the preview image exists and is resolved against the deploy base', () => {
   // A project page lives under /<repo>/, and a crawler does not resolve a relative URL.
   assert.match(config, /og-image\.png/);
   assert.match(config, /SITE_URL/);
+  // The alt describes the card as drawn: the example verdict, not an older line.
+  assert.match(config, /property: 'og:image:alt',\s*content:\s*'[^']*No-go[^']*'/);
 });
 
 test('the nav draws the wordmark the product draws: the name, then a full stop in the accent', () => {

@@ -35,7 +35,8 @@ export default defineConfig({
       'meta',
       {
         property: 'og:image:alt',
-        content: 'The Lupin wordmark and the line "Know what broke. Know whether to ship."',
+        content:
+          'The Lupin wordmark, the line "AI writes the code. Lupin keeps it shippable.", and an example release status: No-go, with 2 failing, 1 flaky and 312 passed.',
       },
     ],
     ['meta', { name: 'twitter:card', content: 'summary_large_image' }],

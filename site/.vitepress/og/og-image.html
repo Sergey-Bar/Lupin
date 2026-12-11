@@ -4,7 +4,7 @@
 
   Drawn from the product's own tokens and fonts rather than a design file, so the card cannot
   drift from the palette: there is no colour in this file, only var(--lupin-*). Rebuild it with
-  `node site/.vitepress/og/render.mjs` after a change to the wordmark, the line or the tokens.
+  `node site/.vitepress/og/render.mjs` after a change to the wordmark, the headline, the example status band or the tokens.
 -->
 <html lang="en" data-theme="dark" class="dark">
   <head>
@@ -100,7 +100,9 @@
   </head>
   <body>
     <div class="wordmark">Lupin<span class="dot">.</span></div>
-    <h1>AI writes the code.<br /><span>Lupin keeps it shippable.</span></h1>
+    <h1>
+      AI writes the code.<br /><span>Lupin keeps<br />it shippable.</span>
+    </h1>
     <div class="band">
       <p class="eyebrow">Example · Release 2.4.0 · release/2.4</p>
       <div class="verdict"><span class="mark"></span>No-go</div>
