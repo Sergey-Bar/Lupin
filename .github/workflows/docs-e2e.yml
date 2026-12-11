@@ -1,0 +1,52 @@
+name: Docs browser checks
+
+# `site:e2e` (tier `pr-reporting`, scripts/gate-tooling.json) in front of a change. It has a job
+# of its own so its install, second docs build and browser run cannot spend the deploy job's
+# timeout, and a red run here is reported and never stops a publish.
+on:
+  pull_request:
+    paths:
+      - 'site/**'
+      - 'tests/e2e/site/**'
+      - 'playwright.site.config.ts'
+      - '.github/workflows/docs-e2e.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: docs-e2e-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  NODE_VERSION: 24.x
+
+jobs:
+  site-e2e:
+    name: Check the documentation site in a browser
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    # Reporting, not required: a red run is read, it does not block a merge.
+    continue-on-error: true
+    steps:
+      - name: Check out source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+
+      - name: Set up pnpm
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115
+
+      - name: Set up Node
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: pnpm
+
+      - name: Install
+        run: pnpm install --frozen-lockfile
+
+      - name: Install Chromium
+        run: pnpm exec playwright install --with-deps chromium
+
+      - name: Check the site in a browser
+        run: pnpm site:e2e

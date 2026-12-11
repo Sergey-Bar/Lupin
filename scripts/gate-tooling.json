@@ -229,7 +229,7 @@
     },
     "site:e2e": {
       "requires": [],
-      "why": "**`pr-reporting`: the documentation home at three widths, in both themes, in English and the two right-to-left locales.** The `site` project of `playwright.site.config.ts` builds the docs and serves them with `vitepress preview` on port 5190 through its own `webServer`, so it needs no running stack. The tool is Playwright: a devDependency, with Chromium from `playwright install`, which the docs workflow runs before it, which is why `requires` is empty. Reporting rather than blocking until it has a record of runs on the CI runner; the docs workflow runs it with `continue-on-error` after the Pages artifact is uploaded, so a red run never stops a publish."
+      "why": "**`pr-reporting`: the documentation home at three widths, in both themes, in English and the two right-to-left locales.** The `site` project of `playwright.site.config.ts` builds the docs and serves them with `vitepress preview` on port 5190 through its own `webServer`, so it needs no running stack. The tool is Playwright: a devDependency, with Chromium from `playwright install`, which the Docs browser checks workflow (`docs-e2e.yml`) installs before it, which is why `requires` is empty. Reporting rather than blocking until it has a record of runs on the CI runner; that workflow runs on pull requests touching the site, in a job of its own with `continue-on-error`, so a red run never stops a publish or spends the deploy job's timeout."
     },
     "render:baseline": {
       "requires": [],
