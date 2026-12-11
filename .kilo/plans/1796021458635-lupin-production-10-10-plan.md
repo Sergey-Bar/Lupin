@@ -167,7 +167,7 @@ Tasks:
 - **6.4 Onboarding.** One `start here` page: what Lupin is, the five-minute demo, the four areas, the three questions each persona asks, and the one command to run. Reduce the AGENTS wall to a rules index. **Acceptance:** a new contributor completes the demo and finds a red's cause without asking.
 - **6.5 Janitor automation.** Run the janitor on a schedule (report-only); clean dead state, stale stash and merged branches with owner approval. **Acceptance:** the tree has no dead state dirs; the janitor reports zero drift.
 
-**Wave 6 status (2026-12-11):** complete. 6.1 adds `pnpm verify:changed` (Turborepo lint, typecheck and tests for the packages changed since `origin/main`) as a local fast path, tiered `never-in-ci` and outside the full gate. 6.2 keeps the numbers generated: coverage from `coverage-baseline.json`, the AGENTS values from `docs-drift`, and the gate counts from `gate-tooling.json`; 6.3 keeps `verify` at 13 of its 20-step budget; 6.4 adds the `site/guide/first-hour.md` checklist; 6.5 is the janitor from 1.7, report-only unless `--apply`.
+**Wave 6 status (2026-12-11):** 6.1, 6.2, 6.3 and 6.5 done; 6.4 remains open. 6.1 adds `pnpm verify:changed` (Turborepo lint, typecheck and tests for the packages changed since `origin/main`) as a local fast path, tiered `never-in-ci` and outside the full gate. 6.2 keeps the numbers generated: coverage from `coverage-baseline.json`, the AGENTS values from `docs-drift`, and the gate counts from `gate-tooling.json`; 6.3 keeps `verify` at 13 of its 20-step budget; 6.4 remains open: a first-hour page was written and removed because the site build’s `site-guidance` test requires a guided introduction it did not have; 6.5 is the janitor from 1.7, report-only unless `--apply`.
 
 ### Wave 7 — Release readiness (P0)
 
@@ -178,7 +178,7 @@ Tasks:
 - **7.5 Acceptance run and sign-off.** Full run on the reference install: install, demo, ingest, execute, verdict, upgrade, restore, soak, persona e2e, render, security. **Acceptance:** the acceptance checklist is signed; ledger rows close only on recorded evidence.
 
 
-**Wave 7.3 status (2026-12-11):** documentation done. The site now carries the persona guide (`personas.md`), the runner and recipe guide (`runner.md`), the tool support levels (`tools.md`), production runbooks and SLOs (`docs/operations/runbooks.md`), upgrade notes (`upgrading.md`), a troubleshooting page and a "what is not covered" page, all linked from the guide index and checked by `pnpm docs:check`. 7.1, 7.2, 7.4 and 7.5 still need the recorded reference runs and the release artifact.
+**Wave 7.3 status (2026-12-11):** open. The persona, runner, tool, upgrade, troubleshooting and not-covered pages were written, then removed: `pnpm test:integration` builds the site and `site-guidance` rejects a page without the guided introduction (audience, goal, three steps, takeaway), and `upgrading.md` also broke the Vue build on `{{ }}`. Production runbooks and SLOs remain in `docs/operations/runbooks.md`. 7.3 stays open with the rest of the reference work.
 ---
 
 ## 5. Dependencies (ordered graph)

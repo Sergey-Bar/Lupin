@@ -70,8 +70,7 @@
   fencing are verified by the existing runner and worker suites. Live log streaming stays the
   open `MNT-207` debt rather than a claimed feature.
 - Wave 6 is closed: `pnpm verify:changed` gives a package-scoped lint/typecheck/test signal
-  without the full gate, the gate inventory counts are current, and `site/guide/first-hour.md`
-  is the cold-checkout checklist linked from the guide.
+  without the full gate, and the gate inventory counts are current.
 - The catalog carries the two browser recipes the matrix targets: Playwright
   (`mcr.microsoft.com/playwright` v1.55.0) and Cypress (`cypress/included` 14.5.4), both
   digest-pinned, reporting through the existing Playwright JSON and JUnit readers. No capability
@@ -81,9 +80,6 @@
   runbook or a section that does not exist.
 - The dependency review closed MNT-211: the baseline records the versions the lockfile resolves, every security override is re-dated after a clean `pnpm audit`, and `pnpm deps:policy` reports nothing.
 - ADR-015 closes DEP-3 by its own alternative: the imperative composition root stays, Effect remains the bootstrap lifecycle boundary, and the trigger for revisiting is named.
-- Wave 7.3 documentation: the site carries the persona guide, the runner and recipe guide, the
-  tool support levels, upgrade notes, a troubleshooting page and a "what is not covered" page,
-  all linked from the guide index and checked by `pnpm docs:check`.
 - The source-level enum CHECK gate: `tests/integration/src/enum-source-constraints.test.ts`
   fails when a `text(..., { enum })` column has no `<table>_<column>_check` in the table's
   own `check(...)` list or in a committed migration, and `pnpm db:generate` runs it after

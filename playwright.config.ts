@@ -153,21 +153,22 @@ const DEDICATED_SPECS = [
   // beside the suite's server, which is minutes of wall clock, and it has a required job of its
   // own (`Profile matrix`), so riding in the `product` run as well would run it twice.
   PROFILE_MATRIX_SPEC,
-  // The site's product shots photograph an app somebody already started and seeded; they
-  // belong to `playwright.site.config.ts` (`pnpm site:shots`) and to no run of this file.
-  'site-shots/capture.spec.ts',
-  // The documentation site's home, against its own `vitepress preview` (`pnpm site:e2e`).
-  'site/home.spec.ts',
-  // The guide pages, same project and same server as the home.
-  'site/guide.spec.ts',
 ];
+
+// Whole directories owned by `playwright.site.config.ts`, so a new site spec cannot leak into
+// `product`: the documentation site against its own `vitepress preview` (`pnpm site:e2e`), and
+// the product shots, which photograph an app somebody already started (`pnpm site:shots`).
+const DEDICATED_DIRS = ['/e2e/site/', '/e2e/site-shots/'];
 
 /** Normalized so the comparison is a suffix match on any platform's separator. */
 const baseNameOf = (file: string): string => file.replaceAll('\\', '/');
 
 const isDedicated = (file: string): boolean => {
   const normalized = baseNameOf(file);
-  return DEDICATED_SPECS.some((name) => normalized.endsWith(name));
+  return (
+    DEDICATED_SPECS.some((name) => normalized.endsWith(name)) ||
+    DEDICATED_DIRS.some((dir) => normalized.includes(dir))
+  );
 };
 
 const productSpecFiles = specFiles.filter((file) => !isDedicated(file));

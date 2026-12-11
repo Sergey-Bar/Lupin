@@ -14,7 +14,7 @@
     "format": "prettier --no-error-on-unmatched-pattern \"**/*.{ts,tsx,mts,cts,js,mjs,cjs,vue,html}\" \"**/*.{json,yaml,yml,md,css}\" \".github/workflows/*.{yml,yaml}\" --write",
     "format:check": "prettier --no-error-on-unmatched-pattern \"**/*.{ts,tsx,mts,cts,js,mjs,cjs,vue,html}\" \"**/*.{json,yaml,yml,md,css}\" \".github/workflows/*.{yml,yaml}\" --check",
     "build": "turbo run build",
-    "test": "turbo run test",
+    "test": "turbo run test --concurrency=4",
     "coverage:ratchet": "node ./scripts/coverage-ratchet.mjs",
     "mutation": "node ./scripts/mutation.mjs",
     "mutation:ratchet": "node ./scripts/mutation-ratchet.mjs",

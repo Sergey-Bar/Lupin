@@ -11,7 +11,7 @@ import {
   type ExecutionStatus,
 } from './execution.js';
 import { artifactKind } from './artifact-kind.js';
-import type { BackendMount, ExecutionBackend } from './backends/backend.js';
+import type { ExecutionBackend } from './backends/backend.js';
 
 /**
  * The generic recipe executor (plan task 3.4).
