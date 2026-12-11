@@ -142,6 +142,18 @@ describe('the insights page', () => {
     expect(within(highlights).getByRole('img', { name: 'Tests run by day' })).toBeTruthy();
   });
 
+  it('holds the highlights back while the daily rollup has not caught up with the runs', async () => {
+    window.history.replaceState(null, '', '/');
+    // The band reads the runs live; the rollup behind the cards refreshes every few minutes.
+    // Until it has, "no runs" on a card would contradict the runs counted above it.
+    const stale = makeTrend({
+      current: { runs: 0, tests: 0, testsFailed: 0, avgDurationMs: null, passRate: null },
+    });
+    renderInsights(makeQa({ getTrend: vi.fn(async () => stale) }));
+    expect(await screen.findByText('Everything else')).toBeTruthy();
+    expect(screen.queryByTestId('highlights')).toBeNull();
+  });
+
   it('drops only the highlights and the daily chart when the trend cannot be read', async () => {
     window.history.replaceState(null, '', '/');
     renderInsights(

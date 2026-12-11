@@ -88,15 +88,22 @@ const VERDICT_TONE = {
   'no-go': 'text-danger',
 } as const;
 
-/** The Tests highlights, once this project's trend is read. */
+/**
+ * The Tests highlights, once this project's trend is read. The trend is a rollup refreshed every
+ * few minutes while `liveRuns` is counted now, so a rollup that still reads no run under live
+ * runs is held back rather than shown saying "no runs" beneath a band that counts them.
+ */
 function TrendHighlights({
   trend,
   days,
+  liveRuns,
 }: {
   trend: Resource<AnalyticsTrend>;
   days: string;
+  liveRuns: number;
 }): React.ReactElement | null {
   if (trend.status !== 'ready') return null;
+  if (trend.value.current.runs === 0 && liveRuns > 0) return null;
   return <Highlights items={testHighlights(trend.value, Number(days))} />;
 }
 
@@ -187,7 +194,7 @@ function InsightsBody({
             eyebrow={`Tests · last ${days} days`}
           />
         }
-        highlights={<TrendHighlights trend={trend} days={days} />}
+        highlights={<TrendHighlights trend={trend} days={days} liveRuns={insights.value.runs} />}
         items={items}
         navigate={navigate}
         clear={`Every test in ${project.name} is steady.`}
