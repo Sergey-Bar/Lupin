@@ -220,7 +220,7 @@ function GitHubAppPanel({
               spellCheck={false}
               autoComplete="off"
               onChange={(event) => setPrivateKey(event.target.value)}
-              className="font-mono text-xs"
+              className="tabular-nums text-xs"
             />
             <div className="flex flex-wrap gap-2">
               <Button type="submit" variant="outline">
@@ -340,7 +340,7 @@ function DeleteForm({
   return (
     <form
       aria-label={`Delete ${project.name}`}
-      className="grid gap-2 rounded-md border border-danger p-3"
+      className="grid gap-2 rounded-xl border border-danger p-3"
       onSubmit={(event) => {
         event.preventDefault();
         void run(
@@ -699,6 +699,10 @@ export function QualityGatesSettingsPage({
                 ) : gates.status === 'error' ? (
                   <p role="alert" className="text-sm text-danger">
                     {gates.message}
+                  </p>
+                ) : gates.value.length === 0 ? (
+                  <p data-testid="gates-empty" className="text-sm text-fg-muted">
+                    No gate yet. Add one to set the pass rate a release needs.
                   </p>
                 ) : (
                   <ul aria-label="Quality gates" className="grid">

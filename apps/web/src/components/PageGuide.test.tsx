@@ -1,12 +1,16 @@
 import React from 'react';
 import { afterEach, describe, expect, it } from 'vitest';
-import { cleanup, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render as baseRender, screen, within } from '@testing-library/react';
+import { ThemeProvider } from '../theme/ThemeProvider.js';
 import userEvent from '@testing-library/user-event';
 import { PageGuide } from './PageGuide.js';
 import { routeManifest } from '../route-manifest.js';
 import { pageGuidance } from '../page-guidance.js';
 
 afterEach(cleanup);
+
+/** The corner carries the appearance switch, which reads the theme. */
+const render = (ui: React.ReactElement) => baseRender(ui, { wrapper: ThemeProvider });
 
 describe('contextual page guidance', () => {
   it('covers every registered screen, including parameterized detail pages', () => {
@@ -40,6 +44,24 @@ describe('contextual page guidance', () => {
     expect(remember).not.toMatch(/approved[^.]*final/i);
     expect(remember).toMatch(/released/i);
     expect(remember).toMatch(/reject[^.]*final/i);
+  });
+
+  it('puts one quiet theme button in the corner: no toggle, a press moves Light, Dark, Auto', () => {
+    localStorage.setItem('lupin-theme', 'light');
+    render(<PageGuide pathname="/dashboard/runs" />);
+    const corner = screen.getByTestId('page-corner');
+    expect(within(corner).getByText('How to use Runs')).toBeTruthy();
+    // No segmented control: one button, named for what it is now and what a press does.
+    expect(within(corner).queryByRole('group', { name: 'Appearance' })).toBeNull();
+    const button = within(corner).getByRole('button', { name: /^Theme: Light/u });
+    expect(button).not.toHaveAttribute('aria-pressed');
+    fireEvent.click(button);
+    expect(localStorage.getItem('lupin-theme')).toBe('dark');
+    expect(document.documentElement).toHaveAttribute('data-theme', 'dark');
+    fireEvent.click(within(corner).getByRole('button', { name: /^Theme: Dark/u }));
+    expect(localStorage.getItem('lupin-theme')).toBe('system');
+    fireEvent.click(within(corner).getByRole('button', { name: /^Theme: Auto/u }));
+    expect(localStorage.getItem('lupin-theme')).toBe('light');
   });
 
   it('does not display unrelated guidance on an unknown path', () => {

@@ -1,16 +1,7 @@
 import type { ReactNode } from 'react';
 import { ThemePicker } from './ThemePicker.js';
 import React from 'react';
-import {
-  PALETTE_OPTIONS,
-  Select,
-  isPalette,
-  Monitor,
-  Sparkles,
-  Layers,
-  Activity,
-  Sun,
-} from '@lupin/ui';
+import { PALETTE_OPTIONS, Select, isPalette } from '@lupin/ui';
 import { PageBody, PageFrame, PageHeader, Panel, Segmented } from './kit.js';
 import { useTheme } from '../theme/ThemeProvider.js';
 import { usePreferences } from '../theme/preferences.js';
@@ -46,11 +37,7 @@ export function SettingsAppearancePage({
   const { preferences, update } = usePreferences();
   return (
     <PageFrame data-testid="settings-appearance-page" className="gap-4 sm:gap-6">
-      <PageHeader
-        visibleTitle
-        title="Settings"
-        subtitle="Projects, integrations and preferences. Everything in one place."
-      />
+      <PageHeader title="Settings" />
       <PageBody className="grid auto-rows-min gap-5 xl:grid-cols-2">
         {navigation}
         {setup === undefined ? null : (
@@ -58,20 +45,10 @@ export function SettingsAppearancePage({
             <SetupChecklist source={setup} />
           </div>
         )}
-        <div className="flex items-center gap-4 rounded-lg border border-border bg-surface-raised p-6 xl:col-span-2">
-          <Sparkles size={28} aria-hidden="true" className="text-accent" />
-          <div>
-            <h2 className="font-display text-2xl font-semibold">Make Lupin yours</h2>
-            <p className="mt-1 text-sm text-fg-muted">
-              Appearance, comfort and focus. Your workspace, your way.
-            </p>
-          </div>
-        </div>
+        <h2 className="mt-4 text-xl font-semibold tracking-tight xl:col-span-2">Appearance</h2>
         <Panel title="Theme" action={<ThemePicker value={theme} onChange={setTheme} />}>
-          <Monitor size={24} aria-hidden="true" className="mb-4 text-accent" />
           <p className="max-w-measure text-sm text-fg-muted">
-            The plane and the type. System follows what your operating system is set to, and changes
-            with it.
+            Auto follows your device and changes with it.
           </p>
         </Panel>
 
@@ -93,10 +70,8 @@ export function SettingsAppearancePage({
             />
           }
         >
-          <Sun size={20} aria-hidden="true" className="mb-3 text-accent" />
           <p className="max-w-measure text-sm text-fg-muted">
-            Lupin&rsquo;s own colours, or one of the OpenCode themes. A palette is a dark theme, so
-            it holds the dark plane while it is on.
+            Lupin&rsquo;s own colours, or an OpenCode theme. Every palette is dark.
           </p>
         </Panel>
 
@@ -114,10 +89,8 @@ export function SettingsAppearancePage({
             />
           }
         >
-          <Layers size={20} aria-hidden="true" className="mb-3 text-accent" />
           <p className="max-w-measure text-sm text-fg-muted">
-            Compact scales the whole layout down one step, to fit more on a smaller screen without
-            scrolling.
+            Compact fits more on a small screen.
           </p>
         </Panel>
 
@@ -135,10 +108,8 @@ export function SettingsAppearancePage({
             />
           }
         >
-          <Activity size={20} aria-hidden="true" className="mb-3 text-accent" />
           <p className="max-w-measure text-sm text-fg-muted">
-            Reduced holds movement to its floor, for when animation is distracting. It starts from
-            your system setting and you can override it here.
+            Reduced keeps animation to a minimum. It starts from your device setting.
           </p>
         </Panel>
       </PageBody>

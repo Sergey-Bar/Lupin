@@ -20,8 +20,13 @@ import { expectOnePrimary } from '../../test-utils.js';
  * rendered on its own — a failure nobody can read. `MemoryRouter` from `router.ts`
  * is not usable here because it renders the route tree and **ignores children**.
  */
-function renderRunsPage(api: ApiClient): void {
-  const rootRoute = createRootRoute({ component: () => <RunsListPage api={api} /> });
+function renderRunsPage(
+  api: ApiClient,
+  projects: () => Promise<ReadonlyArray<{ id: string; name: string }>> = () => Promise.resolve([]),
+): void {
+  const rootRoute = createRootRoute({
+    component: () => <RunsListPage api={api} projects={projects} />,
+  });
   const router = createRouter({ routeTree: rootRoute });
   router.update({ history: createMemoryHistory({ initialEntries: ['/dashboard/runs'] }) });
   render(<RouterProvider router={router} />);
@@ -328,6 +333,14 @@ describe('RunsListPage', () => {
     expect(row).toHaveTextContent('No tests reported');
     expect(screen.queryByRole('columnheader', { name: 'Project' })).toBeNull();
     expect(screen.queryByRole('columnheader', { name: 'Duration' })).toBeNull();
+  });
+
+  it("names a run's project, not its id", async () => {
+    renderRunsPage(makeApi({ getRuns: vi.fn().mockResolvedValue([passedRun]) }), () =>
+      Promise.resolve([{ id: 'lupin', name: 'Storefront' }]),
+    );
+    const row = await screen.findByTestId('run-row-run-abc12345');
+    await waitFor(() => expect(row).toHaveTextContent('Storefront'));
   });
 
   it('keeps a column some runs report, and dashes the runs that do not', async () => {

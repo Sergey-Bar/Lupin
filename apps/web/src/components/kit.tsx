@@ -8,10 +8,9 @@ import {
   ChevronRight,
   Copy,
   CountUp,
-  INDICATOR_ACTIVE_ATTRIBUTE,
   Minus,
+  StatusDot,
   cn,
-  useSlidingIndicator,
 } from '@lupin/ui';
 import type { Verdict } from '../lib/insights.js';
 
@@ -133,51 +132,27 @@ export function PageHeader({
   title,
   subtitle,
   actions,
-  visibleTitle = false,
 }: {
   title: string;
   subtitle?: React.ReactNode;
   actions?: React.ReactNode;
-  /** Shown, not hidden: for a title that is content (Home's greeting), not a tab's name. */
-  visibleTitle?: boolean;
 }): React.ReactElement {
-  // One row: the context or the shown title at the start, the page's controls at the end, and
-  // `pe-12` kept clear for the page guide's icon, which `PageContent` draws on this row.
-  const row = 'flex min-h-10 shrink-0 flex-wrap items-center justify-between gap-x-3 gap-y-2 pe-12';
-  const controls =
-    actions === undefined ? null : (
-      <div className="flex max-w-full flex-wrap items-center gap-2">{actions}</div>
-    );
-  if (visibleTitle) {
-    return (
-      <header className="contents">
-        <div data-page-toolbar="" className={row}>
-          <h1 className="text-2xl font-semibold tracking-tight text-balance">{title}</h1>
-          {controls}
-        </div>
-        {subtitle === undefined ? null : (
-          <div className="-mt-2 max-w-measure text-sm text-fg-muted">{subtitle}</div>
-        )}
-      </header>
-    );
-  }
+  // Every screen opens on its large title, as iOS does: the title and the page's controls on
+  // one row, `sm:pe-40` kept clear for the page corner (search, the appearance switch and the
+  // guide's book, which `PageContent` draws on this row), and the context under it. On a phone
+  // the corner takes the top row and the title sits under it (`pt-12`), as an iOS nav bar does.
+  const row =
+    'flex min-h-10 shrink-0 flex-wrap items-center justify-between gap-x-3 gap-y-2 pt-12 sm:pt-0 sm:pe-40';
   return (
     <header className="contents">
-      <h1 className="sr-only">{title}</h1>
-      {subtitle === undefined && actions === undefined ? null : (
-        <div data-page-toolbar="" className={row}>
-          {subtitle === undefined ? (
-            <span />
-          ) : (
-            <div
-              className="min-w-0 max-w-measure truncate text-sm text-fg-muted"
-              title={typeof subtitle === 'string' ? subtitle : undefined}
-            >
-              {subtitle}
-            </div>
-          )}
-          {controls}
-        </div>
+      <div data-page-toolbar="" className={row}>
+        <h1 className="font-display text-3xl font-bold tracking-tight text-balance">{title}</h1>
+        {actions === undefined ? null : (
+          <div className="flex max-w-full flex-wrap items-center gap-2">{actions}</div>
+        )}
+      </div>
+      {subtitle === undefined ? null : (
+        <div className="-mt-2 max-w-measure text-sm text-fg-muted">{subtitle}</div>
       )}
     </header>
   );
@@ -207,13 +182,13 @@ export function Panel({
       className={cn(
         // Panels are solid: the glass budget is the chrome's and the overlays'. A panel is
         // content, and a translucent one nested in another composites twice for no legibility.
-        'flex min-h-0 min-w-0 flex-col rounded-lg border border-border bg-surface-raised shadow-elevation-1 p-4 sm:p-5',
+        'flex min-h-0 min-w-0 flex-col rounded-2xl surface-pane p-5 sm:p-6',
         className,
       )}
       {...props}
     >
       <div className="mb-3 flex shrink-0 items-center justify-between gap-2">
-        <h2 id={id} className="text-sm font-medium text-fg">
+        <h2 id={id} className="text-sm font-semibold tracking-tight text-fg">
           {title}
         </h2>
         {action}
@@ -267,6 +242,12 @@ export function Delta({
   );
 }
 
+const TONE_MARK: Partial<Record<string, 'good' | 'warn' | 'bad'>> = {
+  'text-success': 'good',
+  'text-warning': 'warn',
+  'text-danger': 'bad',
+};
+
 /**
  * One figure: a label, a large value, an optional sparkline, and the delta beneath it.
  *
@@ -296,43 +277,54 @@ export function Kpi({
    */
   hero?: boolean;
 }): React.ReactElement {
+  const mark = tone === undefined ? undefined : TONE_MARK[tone];
   return (
     <div
       className={cn(
-        'flex min-w-0 flex-col justify-between rounded-lg border bg-surface px-4 py-3 sm:px-5 sm:py-4',
+        'flex min-w-0 flex-col justify-between rounded-2xl surface-pane px-4 py-3 sm:px-5 sm:py-4',
         hero ? 'border-border-strong' : 'border-border',
       )}
       data-hero={hero ? '' : undefined}
       {...props}
     >
-      <div className="truncate text-xs font-medium text-fg-muted" title={label}>
-        {label}
+      <div className="flex min-w-0 items-center gap-2 text-xs font-medium text-fg-muted">
+        {mark === undefined ? null : <StatusDot status={mark} />}
+        <span className="truncate" title={label}>
+          {label}
+        </span>
       </div>
       <div className="mt-0.5 flex items-end justify-between gap-2 sm:mt-1">
-        <div className={cn('flex min-w-0 items-baseline gap-1', tone)}>
-          <span
-            className={cn(
-              'truncate tabular-nums tracking-tight',
-              hero
-                ? 'text-3xl font-semibold sm:text-4xl xl:text-5xl'
-                : 'text-2xl font-semibold sm:text-3xl',
-            )}
-            title={unit === undefined ? value : `${value} ${unit}`}
-          >
-            {/* A whole number counts up to itself when it changes; anything else is drawn as-is. */}
-            <CountUp value={/^\d{1,9}$/u.test(value) ? Number(value) : value} />
-          </span>
+        {/* The figure is ink; a verdict colour is the mark beside the label, never the number. */}
+        <div className={cn('flex min-w-0 items-baseline gap-1', mark === undefined && tone)}>
+          {/\d/u.test(value) || value.length <= 6 ? (
+            <span
+              className={cn(
+                'truncate tabular-nums tracking-tight',
+                hero
+                  ? 'text-3xl font-semibold sm:text-4xl xl:text-5xl'
+                  : 'text-2xl font-semibold sm:text-3xl',
+              )}
+              title={unit === undefined ? value : `${value} ${unit}`}
+            >
+              {/* A whole number counts up to itself when it changes; anything else is drawn as-is. */}
+              <CountUp value={/^\d{1,9}$/u.test(value) ? Number(value) : value} />
+            </span>
+          ) : (
+            // A missing reading in words ("not measured") is a state, not a figure: said at
+            // reading size, so the display numeral never cuts it to "not m…".
+            <span className="py-1 text-base text-fg-muted">{value}</span>
+          )}
           {unit === undefined ? null : <span className="text-sm text-fg-muted">{unit}</span>}
         </div>
         {spark === undefined ? null : <div className="hidden shrink-0 2xl:block">{spark}</div>}
       </div>
       {/*
         The footer is a node (a delta, a sentence), so its tooltip is read from what it
-        rendered: a narrow tile truncates it, and the title is how the rest stays readable.
+        rendered: a narrow tile wraps it to two lines (a phone has no hover), and the title keeps the rest.
       */}
       <div
         ref={(element) => titleFromText(element)}
-        className="mt-0.5 min-h-4 truncate text-xs text-fg-muted sm:mt-1"
+        className="mt-0.5 min-h-4 line-clamp-2 text-xs text-fg-muted sm:mt-1"
       >
         {footer}
       </div>
@@ -448,7 +440,7 @@ export function PagerControls<T>({
       </span>
       <button
         type="button"
-        className="inline-flex h-11 w-11 items-center justify-center rounded-lg text-fg-muted hover:bg-surface-muted hover:text-fg disabled:cursor-not-allowed disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-border-focus"
+        className="inline-flex h-11 w-11 items-center justify-center rounded-lg text-fg-muted hover:bg-fg/8 hover:text-fg disabled:cursor-not-allowed disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-border-focus"
         onClick={pager.previous}
         disabled={pager.page === 0}
         aria-label={`Previous ${label} page`}
@@ -457,7 +449,7 @@ export function PagerControls<T>({
       </button>
       <button
         type="button"
-        className="inline-flex h-11 w-11 items-center justify-center rounded-lg text-fg-muted hover:bg-surface-muted hover:text-fg disabled:cursor-not-allowed disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-border-focus"
+        className="inline-flex h-11 w-11 items-center justify-center rounded-lg text-fg-muted hover:bg-fg/8 hover:text-fg disabled:cursor-not-allowed disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-border-focus"
         onClick={pager.next}
         disabled={pager.page >= pager.pages - 1}
         aria-label={`Next ${label} page`}
@@ -485,33 +477,31 @@ export function Segmented<T extends string>({
   value: T;
   onChange: (value: T) => void;
 }): React.ReactElement {
-  const rowRef = useSlidingIndicator<HTMLDivElement>(value);
+  const rowRef = React.useRef<HTMLDivElement>(null);
   useSegmentWheel(rowRef, options, value, onChange);
   return (
     <div
       ref={rowRef}
       role="group"
       aria-label={label}
-      className="relative inline-flex rounded-lg border border-border bg-surface-muted p-0.5"
+      className="relative inline-flex rounded-full bg-fg/8 p-1 inset-ring inset-ring-fg/6"
     >
       {options.map((option) => (
         <button
           key={option.value}
           type="button"
           aria-pressed={option.value === value}
-          {...(option.value === value ? { [INDICATOR_ACTIVE_ATTRIBUTE]: 'true' } : {})}
           onClick={() => onChange(option.value)}
           className={cn(
-            'min-h-11 whitespace-nowrap rounded-md px-3 text-xs font-medium transition-colors duration-100 motion-reduce:transition-none active:scale-press sm:px-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-border-focus',
+            'min-h-9 whitespace-nowrap rounded-full px-3.5 text-xs font-medium transition-colors duration-100 motion-reduce:transition-none active:scale-press sm:px-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-border-focus',
             option.value === value
-              ? 'bg-surface text-fg ring-1 ring-border'
+              ? 'bg-surface-raised text-fg shadow-elevation-1 inset-ring inset-ring-fg/10'
               : 'text-fg-muted hover:text-fg',
           )}
         >
           {option.label}
         </button>
       ))}
-      <span aria-hidden="true" className="indicator" />
     </div>
   );
 }
@@ -583,7 +573,7 @@ export function CopyButton({ text, label }: { text: string; label: string }): Re
       aria-label={copied ? `Copied ${label}` : `Copy ${label}`}
       title={copied ? 'Copied' : `Copy: ${text}`}
       onClick={() => void copy()}
-      className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-lg text-fg-muted hover:bg-surface-muted hover:text-fg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-border-focus"
+      className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-lg text-fg-muted hover:bg-fg/8 hover:text-fg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-border-focus"
     >
       {copied ? (
         <Check size={14} aria-hidden="true" className="text-success" />

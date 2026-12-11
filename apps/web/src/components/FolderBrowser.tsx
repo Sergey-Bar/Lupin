@@ -112,7 +112,7 @@ export function FolderBrowser({
           ) : (
             <div
               aria-label="Folders"
-              className="max-h-64 space-y-1 overflow-y-auto rounded-lg border border-border p-2"
+              className="max-h-64 space-y-1 overflow-y-auto rounded-xl bg-fg/5 p-2"
             >
               {listing?.folders.length === 0 ? (
                 <p className="p-3 text-sm text-fg-muted">
@@ -124,7 +124,7 @@ export function FolderBrowser({
                   type="button"
                   key={folder.path}
                   onClick={() => setPath(folder.path)}
-                  className="flex w-full items-center gap-3 rounded-md px-3 py-2 text-start text-sm hover:bg-surface-raised focus-visible:outline-2 focus-visible:outline-border-focus"
+                  className="flex w-full items-center gap-3 rounded-md px-3 py-2 text-start text-sm hover:bg-fg/8 focus-visible:outline-2 focus-visible:outline-border-focus"
                 >
                   <FolderOpen size={18} aria-hidden="true" className="shrink-0 text-accent" />
                   <Bdi>{folder.name}</Bdi>

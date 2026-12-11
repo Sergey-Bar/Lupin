@@ -216,10 +216,24 @@ describe('the digest areas and the top actions', () => {
     expect(model.areas).toEqual([
       { tone: 'bad', text: 'DORA: 1 of 2 failing — billing 41' },
       { tone: 'good', text: 'AI code: 2 passing, lowest billing 70' },
-      { tone: 'neutral', text: 'Agent quality: not measured yet' },
+      { tone: 'neutral', text: 'Not measured yet: Agent quality' },
     ]);
     // A failing area makes the report amber even with nothing else to say.
     expect(model.status).toBe('caution');
+  });
+
+  it('says every unmeasured area on one line, not one line each', () => {
+    const empty = (label: string) => ({
+      label,
+      cards: [{ ...pass('x', 1), status: 'insufficient' as const }],
+    });
+    const model = composeReport({
+      ...BASE,
+      areas: [empty('DORA'), empty('AI code'), empty('Agent quality')],
+    });
+    expect(model.areas).toEqual([
+      { tone: 'neutral', text: 'Not measured yet: DORA, AI code, Agent quality' },
+    ]);
   });
 
   it('lists the top three actions: the biggest fixes, then failing reasons, lowest score first', () => {
@@ -245,7 +259,7 @@ describe('the digest areas and the top actions', () => {
     const plain = renderPlain(composeReport(DIGEST), 2_000);
     expect(plain).toContain('Top actions:\n1. billing: Rotate the leaked token (+12.0 pts)');
     expect(plain.indexOf('Top actions:')).toBeLessThan(plain.indexOf('🔴 DORA'));
-    expect(plain).toContain('• Agent quality: not measured yet');
+    expect(plain).toContain('• Not measured yet: Agent quality');
     const noAreas = composeReport({ ...BASE, areas: [{ label: 'DORA', cards: [] }] });
     expect(noAreas.areas).toEqual([]);
     expect(renderPlain(noAreas)).not.toContain('Top actions');

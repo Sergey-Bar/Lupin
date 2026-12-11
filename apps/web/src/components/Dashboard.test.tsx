@@ -191,11 +191,13 @@ function qaWithScore(overrides: Partial<QaClient> = {}): QaClient {
 }
 
 describe('the dashboard', () => {
-  it('shows how the product is doing, open on the page, for the project it is about', async () => {
+  it('folds everything past the verdict and the list behind one "Everything else"', async () => {
     const cockpit = vi.fn(async () => cockpitFixture());
     renderDashboard(qaWithScore(), makeApi(), undefined, cockpit);
-    // Open, not folded: a lead should not have to click to see past three items.
-    const details = await screen.findByRole('region', { name: 'Everything else' });
+    // Minimal first screen: the verdict, what needs you, one button. Charts are one click away.
+    const details = await screen.findByTestId('area-details');
+    expect(details).not.toHaveAttribute('open');
+    expect(within(details).getByText('Everything else')).toBeTruthy();
     const numbers = await within(details).findByTestId('cockpit-numbers');
     expect(await within(numbers).findByTestId('cockpit-status')).toHaveTextContent('74');
     expect(cockpit).toHaveBeenCalledWith(
@@ -230,31 +232,46 @@ describe('the dashboard', () => {
 
   it('draws at most one solid primary button on the screen', async () => {
     renderDashboard(qaWithScore());
-    await screen.findByTestId('readiness-verdict');
+    await screen.findByTestId('readiness-hero');
     expect(expectOnePrimary(document.body).length).toBeLessThanOrEqual(1);
   });
 
-  it('leads with the verdict, then what is wrong beside what is good', async () => {
+  it('leads with the verdict, says each finding once, and keeps what is good in the fold', async () => {
     renderDashboard(qaWithScore());
-    const verdict = await screen.findByTestId('readiness-verdict');
-    expect(verdict).toHaveTextContent('Caution');
-    const wrong = await screen.findByTestId('findings-wrong');
-    const items = within(wrong).getAllByRole('listitem');
-    // The readiness reason first, then the week's bad news, then the gap queue by worth.
-    expect(items[0]).toHaveTextContent('2% of tests were flaky');
-    expect(items[1]).toHaveTextContent('1 new flaky test');
-    expect(items[2]).toHaveTextContent('Add two');
-    expect(within(items[2] as HTMLElement).getByRole('link')).toHaveAttribute(
-      'href',
-      '/dashboard/gaps/project-1',
+    const word = await screen.findByRole('heading', { level: 2, name: 'Caution' });
+    expect(word.closest('[data-testid="readiness-hero"]')).not.toBeNull();
+    // Said once: the details below do not draw the verdict a second time.
+    expect(screen.queryByTestId('readiness-verdict')).toBeNull();
+    // What is wrong is the list under the verdict; the fold does not list it a second time.
+    expect(await screen.findAllByText('1 new flaky test')).toHaveLength(1);
+    expect(screen.queryByTestId('findings-wrong')).toBeNull();
+    expect(await screen.findByTestId('findings-good')).toHaveTextContent(
+      'The latest quality gate passed',
     );
-    expect(screen.getByTestId('findings-good')).toHaveTextContent('The latest quality gate passed');
     // The verdict sits above the detail in document order.
     const figures = screen.getByRole('region', { name: 'Key figures' });
+    expect(word.compareDocumentPosition(figures) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+  it('shows the highlights between the verdict and the list: score ring, pass rate, runs, flaky', async () => {
+    renderDashboard(qaWithScore(), makeApi({ getQuarantine: vi.fn(async () => []) }));
+    const highlights = await screen.findByTestId('highlights');
+    expect(within(highlights).getByRole('heading', { level: 2, name: 'Highlights' })).toBeTruthy();
+    const score = within(highlights).getByTestId('highlight-score');
+    expect(score).toHaveTextContent('72');
+    expect(within(score).getByRole('img', { name: 'Health score, 72 of 100' })).toBeTruthy();
+    expect(score).toHaveTextContent('Limited by security.');
+    const pass = within(highlights).getByTestId('highlight-pass-rate');
+    expect(pass).toHaveTextContent('90.0');
+    expect(pass).toHaveTextContent('Up 10.0% from the previous 14 days.');
+    expect(within(highlights).getByTestId('highlight-runs')).toHaveTextContent('12');
+    expect(within(highlights).getByTestId('highlight-flaky')).toBeTruthy();
+    // Above the list, so the numbers come first and the work follows.
+    const list = screen.getByRole('list', { name: /what to do/iu });
     expect(
-      verdict.compareDocumentPosition(figures) & Node.DOCUMENT_POSITION_FOLLOWING,
+      highlights.compareDocumentPosition(list) & Node.DOCUMENT_POSITION_FOLLOWING,
     ).toBeTruthy();
   });
+
   it('reports the six figures, each with its change against the window before', async () => {
     renderDashboard(qaWithScore(), makeApi({ getQuarantine: vi.fn(async () => []) }));
     await waitFor(() => expect(screen.getByTestId('kpi-health')).toHaveTextContent('72'));

@@ -131,7 +131,7 @@ export function ProjectQuarantine({
                       >
                         {entry.testTitle}
                       </a>
-                      <span className="block font-mono text-xs text-fg-muted">
+                      <span className="block tabular-nums text-xs text-fg-muted">
                         {entry.stableId ?? entry.testFile}
                       </span>
                     </TableCell>

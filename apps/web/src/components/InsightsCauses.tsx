@@ -259,8 +259,10 @@ function ClusterList({
         {clusters.clusters.map((cluster) => (
           <li key={cluster.signature} data-testid="failure-cluster" className="group">
             <p className="flex items-baseline justify-between gap-2">
-              <span className="min-w-0 truncate font-mono text-xs" title={cluster.sampleMessage}>
-                {cluster.errorType === null
+              <span className="min-w-0 truncate text-sm" title={cluster.sampleMessage}>
+                {/* A JUnit message often already starts with its type; say it once. */}
+                {cluster.errorType === null ||
+                cluster.sampleMessage.startsWith(`${cluster.errorType}:`)
                   ? cluster.sampleMessage
                   : `${cluster.errorType}: ${cluster.sampleMessage}`}
               </span>

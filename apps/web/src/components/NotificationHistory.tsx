@@ -49,7 +49,7 @@ export function History({ deliveries }: { deliveries: DeliverySummary[] }): Reac
               <TableCell>
                 <Badge variant={STATUS_VARIANT[delivery.status]}>{delivery.status}</Badge>
               </TableCell>
-              <TableCell className="hidden font-mono text-xs sm:table-cell">
+              <TableCell className="hidden tabular-nums text-xs sm:table-cell">
                 {delivery.errorCode ?? ''}
               </TableCell>
               <TableCell>

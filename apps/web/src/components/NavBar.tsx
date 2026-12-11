@@ -1,3 +1,4 @@
+import { createPortal } from 'react-dom';
 import React from 'react';
 import { Link, useRouterState } from '@tanstack/react-router';
 import {
@@ -53,7 +54,7 @@ export function NavBar(): React.ReactElement {
     <nav
       data-testid="nav-bar"
       aria-label="Primary navigation"
-      className="relative flex h-14 shrink-0 items-center gap-x-3 border-b border-border surface-translucent px-4 sm:px-6 lg:hidden"
+      className="relative flex h-[calc(3.5rem+env(safe-area-inset-top))] shrink-0 items-center gap-x-3 border-b border-border surface-translucent px-4 pt-[env(safe-area-inset-top)] sm:px-6 lg:hidden"
     >
       <button
         ref={opener}
@@ -61,7 +62,7 @@ export function NavBar(): React.ReactElement {
         aria-label="Open navigation"
         aria-expanded={open}
         onClick={() => setOpen(true)}
-        className="inline-flex h-11 w-11 items-center justify-center rounded-md text-fg-muted hover:bg-surface-raised hover:text-fg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-border-focus"
+        className="inline-flex h-11 w-11 items-center justify-center rounded-md text-fg-muted hover:bg-fg/8 hover:text-fg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-border-focus"
       >
         <Menu size={20} aria-hidden="true" />
       </button>
@@ -73,7 +74,9 @@ export function NavBar(): React.ReactElement {
       >
         {SECTIONS.find((section) => section.id === current)?.label}
       </span>
-      {open ? <Drawer onClose={close} /> : null}
+      {/* Portalled: the bar is frosted, and a `backdrop-filter` would make it the containing
+          block of the drawer's `position: fixed`, clipping the sheet to the bar's height. */}
+      {open ? createPortal(<Drawer onClose={close} />, document.body) : null}
     </nav>
   );
 }
@@ -124,7 +127,7 @@ function Drawer({ onClose }: { onClose: () => void }): React.ReactElement {
         role="dialog"
         aria-modal="true"
         aria-label="Navigation"
-        className="absolute inset-y-0 start-0 flex w-72 max-w-[85vw] flex-col border-e border-border surface-translucent shadow-elevation-3 animate-fade-in"
+        className="absolute inset-y-0 start-0 flex w-72 max-w-[85vw] flex-col rounded-e-3xl surface-translucent shadow-elevation-3 animate-fade-in"
       >
         <div className="flex h-14 shrink-0 items-center justify-between ps-5 pe-2">
           <Wordmark decorative />
@@ -132,7 +135,7 @@ function Drawer({ onClose }: { onClose: () => void }): React.ReactElement {
             type="button"
             aria-label="Close navigation"
             onClick={onClose}
-            className="inline-flex h-11 w-11 items-center justify-center rounded-md text-fg-muted hover:bg-surface-raised hover:text-fg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-border-focus"
+            className="inline-flex h-11 w-11 items-center justify-center rounded-md text-fg-muted hover:bg-fg/8 hover:text-fg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-border-focus"
           >
             <X size={18} aria-hidden="true" />
           </button>

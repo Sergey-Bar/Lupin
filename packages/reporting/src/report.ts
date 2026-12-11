@@ -165,7 +165,7 @@ function worstCard(cards: readonly ReportCard[]): ReportCard | undefined {
   return [...cards].sort((a, b) => rank(a) - rank(b) || (a.score ?? 101) - (b.score ?? 101))[0];
 }
 
-/** "DORA: 1 of 3 failing — checkout 42", or `not measured yet` when no card was measured. */
+/** "DORA: 1 of 3 failing — checkout 42", or a neutral `not measured yet` line when no card was. */
 export function areaLine(area: ReportArea): ReportLine {
   const measured = area.cards.filter((card) => card.status === 'pass' || card.status === 'fail');
   const worst = worstCard(measured);
@@ -213,10 +213,23 @@ export function composeReport(input: ReportInput): ReportModel {
     .map((line, order) => ({ line, order }))
     .sort((a, b) => TONE_RANK[a.line.tone] - TONE_RANK[b.line.tone] || a.order - b.order)
     .map(({ line }) => line);
-  const areas = (input.areas ?? [])
+  const areaLines = (input.areas ?? [])
     .filter((area) => area.cards.length > 0)
     .slice(0, MAX_AREAS)
-    .map(areaLine);
+    .map((area) => ({ label: area.label, line: areaLine(area) }));
+  // Every unmeasured area on one line: three "not measured yet" lines read as filler.
+  const unmeasured = areaLines.filter(({ line }) => line.tone === 'neutral');
+  const areas = [
+    ...areaLines.filter(({ line }) => line.tone !== 'neutral').map(({ line }) => line),
+    ...(unmeasured.length === 0
+      ? []
+      : [
+          {
+            tone: 'neutral' as const,
+            text: `Not measured yet: ${unmeasured.map(({ label }) => label).join(', ')}`,
+          },
+        ]),
+  ];
   const cockpit =
     input.cockpit === undefined
       ? null

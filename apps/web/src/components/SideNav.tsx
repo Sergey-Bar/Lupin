@@ -198,7 +198,7 @@ export function SideNav({
   projects?: ScopeProjects;
 }): React.ReactElement {
   const { path, section } = useCurrentPage();
-  const [collapsed, setCollapsed] = React.useState(() => read(SIDEBAR_KEY) !== 'expanded');
+  const [collapsed, setCollapsed] = React.useState(() => read(SIDEBAR_KEY) === 'collapsed');
   const settingsMode = section === 'settings';
   React.useEffect(() => {
     if (section !== null && section !== 'settings') write(SIDEBAR_RETURN_KEY, path);
@@ -214,7 +214,7 @@ export function SideNav({
       data-collapsed={collapsed ? 'true' : 'false'}
       data-mode={settingsMode ? 'settings' : 'app'}
       className={cn(
-        'sticky top-0 hidden h-dvh shrink-0 flex-col border-e border-border surface-translucent transition-[width] duration-150 motion-reduce:transition-none lg:flex',
+        'sticky top-3 my-3 ms-3 hidden h-[calc(100dvh-1.5rem)] shrink-0 flex-col rounded-3xl surface-pane transition-[width] duration-150 motion-reduce:transition-none lg:flex',
         collapsed ? 'w-14' : 'w-60',
       )}
     >
@@ -275,7 +275,7 @@ function SetupChip({
         to="/dashboard/setup"
         aria-label={`Finish setup, ${done} of ${total} done`}
         className={cn(
-          'grid gap-1.5 rounded-md border border-border px-3 py-2 text-sm text-fg transition-colors duration-100 hover:bg-surface-raised motion-reduce:transition-none',
+          'grid gap-1.5 rounded-xl bg-fg/5 px-3 py-2 text-sm text-fg transition-colors duration-100 hover:bg-fg/8 motion-reduce:transition-none',
           FOCUS,
         )}
       >
@@ -313,7 +313,7 @@ function SideHeader({
         aria-expanded={!collapsed}
         aria-label={label}
         title={label}
-        className="inline-flex h-9 w-9 items-center justify-center rounded-md text-fg-muted transition-colors duration-100 hover:bg-surface-raised hover:text-fg motion-reduce:transition-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-border-focus"
+        className="inline-flex h-9 w-9 items-center justify-center rounded-md text-fg-muted transition-colors duration-100 hover:bg-fg/6 hover:text-fg motion-reduce:transition-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-border-focus"
       >
         {collapsed ? (
           <PanelLeftOpen size={16} aria-hidden="true" />
@@ -345,7 +345,7 @@ function SettingsFoot({
         aria-label="Settings"
         title="Settings"
         className={cn(
-          'inline-flex h-11 w-11 items-center justify-center rounded-md text-fg-muted transition-colors duration-100 hover:bg-surface-raised hover:text-fg motion-reduce:transition-none',
+          'inline-flex h-11 w-11 items-center justify-center rounded-md text-fg-muted transition-colors duration-100 hover:bg-fg/6 hover:text-fg motion-reduce:transition-none',
           FOCUS,
         )}
       >
@@ -450,7 +450,7 @@ function RoleReadFailed({
         aria-label={sentence}
         title={collapsed ? sentence : undefined}
         className={cn(
-          'inline-flex items-center gap-2 rounded-md text-start text-xs text-warning transition-colors duration-100 hover:bg-surface-raised motion-reduce:transition-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-border-focus',
+          'inline-flex items-center gap-2 rounded-md text-start text-xs text-warning transition-colors duration-100 hover:bg-fg/6 motion-reduce:transition-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-border-focus',
           collapsed ? 'h-11 w-11 justify-center' : 'w-full px-2 py-1.5',
         )}
       >
@@ -501,7 +501,7 @@ function ScopeSwitcher({
           onClick={onExpand}
           aria-label={`Project scope: ${name}. Open the sidebar to change it`}
           title={`Project scope: ${name}`}
-          className="relative inline-flex h-9 w-9 items-center justify-center rounded-md text-fg-muted transition-colors duration-100 hover:bg-surface-raised hover:text-fg motion-reduce:transition-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-border-focus"
+          className="relative inline-flex h-9 w-9 items-center justify-center rounded-md text-fg-muted transition-colors duration-100 hover:bg-fg/6 hover:text-fg motion-reduce:transition-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-border-focus"
         >
           <Layers size={16} aria-hidden="true" />
           {chosen === undefined ? null : (
@@ -550,10 +550,32 @@ function AppList({
   className?: string | undefined;
   onNavigate?: (() => void) | undefined;
 }): React.ReactElement {
-  const [open, setOpen] = React.useState<SectionId[]>(readOpenGroups);
+  // The place you are in opens by itself when you arrive, and folds like any other on a click.
+  const [open, setOpen] = React.useState<SectionId[]>(() => {
+    const stored = readOpenGroups();
+    return section === null || stored.includes(section) ? stored : [...stored, section];
+  });
+  React.useEffect(() => {
+    if (section === null) return;
+    setOpen((current) => (current.includes(section) ? current : [...current, section]));
+  }, [section]);
   const [flyout, setFlyout] = React.useState<SectionId | null>(null);
+  // A flyout is a popover: a press anywhere outside the sidebar puts it away.
+  React.useEffect(() => {
+    if (flyout === null) return undefined;
+    const away = (event: PointerEvent) => {
+      if (
+        !(event.target instanceof Element) ||
+        event.target.closest('[data-side-nav-list]') === null
+      ) {
+        setFlyout(null);
+      }
+    };
+    document.addEventListener('pointerdown', away);
+    return () => document.removeEventListener('pointerdown', away);
+  }, [flyout]);
   const keys = useListKeys<HTMLElement>();
-  const isOpen = (id: SectionId) => id === section || open.includes(id);
+  const isOpen = (id: SectionId) => open.includes(id);
   const flip = (id: SectionId) => {
     if (collapsed) {
       setFlyout((current) => (current === id ? null : id));
@@ -567,6 +589,7 @@ function AppList({
     <nav
       ref={keys}
       aria-label="Sidebar"
+      data-side-nav-list=""
       className={cn('min-h-0 flex-1 overflow-y-auto pb-4 pt-2', className)}
     >
       <ul className="flex flex-col gap-0.5">
@@ -645,8 +668,8 @@ function PlaceLink({
           collapsed ? 'relative justify-center' : 'px-2',
           'flex min-h-9 w-full items-center gap-2.5 rounded-md text-sm transition-colors duration-100 motion-reduce:transition-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-border-focus',
           current
-            ? 'bg-surface-muted font-semibold text-fg'
-            : 'font-medium text-fg-muted hover:bg-surface-raised hover:text-fg',
+            ? 'bg-fg/10 font-semibold text-fg'
+            : 'font-medium text-fg-muted hover:bg-fg/6 hover:text-fg',
         )}
       >
         <Icon size={16} aria-hidden="true" className={current ? 'text-accent' : undefined} />
@@ -727,9 +750,7 @@ function PlaceGroup({
         className={cn(
           collapsed ? 'relative justify-center' : 'px-2',
           'flex min-h-9 w-full items-center gap-2.5 rounded-md text-sm transition-colors duration-100 motion-reduce:transition-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-border-focus',
-          here
-            ? 'font-semibold text-fg'
-            : 'font-medium text-fg-muted hover:bg-surface-raised hover:text-fg',
+          here ? 'font-semibold text-fg' : 'font-medium text-fg-muted hover:bg-fg/6 hover:text-fg',
         )}
       >
         <Icon size={16} aria-hidden="true" className={here ? 'text-accent' : undefined} />
@@ -757,7 +778,7 @@ function PlaceGroup({
           className={cn(
             'flex flex-col gap-0.5',
             collapsed
-              ? 'absolute start-full top-0 z-popover ms-2 w-56 rounded-lg border border-border surface-translucent p-2 shadow-elevation-3 animate-fade-in'
+              ? 'absolute start-full top-0 z-popover ms-2 w-56 rounded-2xl surface-translucent p-2 shadow-elevation-3 animate-fade-in'
               : 'mt-0.5 border-s border-border ms-4 ps-2',
           )}
         >
@@ -806,7 +827,7 @@ function SettingsList({
         aria-label={collapsed ? 'Back to Lupin' : undefined}
         className={cn(
           collapsed ? 'justify-center' : 'px-2',
-          'mb-3 flex min-h-9 items-center gap-2 rounded-md text-sm font-medium text-fg-muted transition-colors duration-100 hover:bg-surface-raised hover:text-fg motion-reduce:transition-none',
+          'mb-3 flex min-h-9 items-center gap-2 rounded-md text-sm font-medium text-fg-muted transition-colors duration-100 hover:bg-fg/6 hover:text-fg motion-reduce:transition-none',
           FOCUS,
         )}
       >
@@ -860,13 +881,12 @@ function PageLink({
       aria-current={current ? 'page' : undefined}
       {...(onNavigate === undefined ? {} : { onClick: onNavigate })}
       className={cn(
-        'relative flex min-h-8 items-center rounded-md px-2 text-sm transition-colors duration-100 motion-reduce:transition-none',
+        'relative flex min-h-9 items-center rounded-md px-2 text-sm transition-colors duration-100 motion-reduce:transition-none',
         FOCUS,
-        // The page you are on: a short accent bar on the leading edge, so the list reads at a
-        // glance and not only by a fill.
+        // The page you are on: a filled row and a heavier weight, never colour alone.
         current
-          ? 'bg-surface-muted font-semibold text-fg before:absolute before:start-0 before:top-1.5 before:bottom-1.5 before:w-0.5 before:rounded-full before:bg-accent'
-          : 'font-medium text-fg-muted hover:bg-surface-raised hover:text-fg',
+          ? 'bg-fg/10 font-semibold text-fg'
+          : 'font-medium text-fg-muted hover:bg-fg/6 hover:text-fg',
       )}
     >
       <NavigationIcon id={page.id} />

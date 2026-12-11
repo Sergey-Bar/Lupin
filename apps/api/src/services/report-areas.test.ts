@@ -83,8 +83,7 @@ describe('loadReportAreas', () => {
     expect(text).toContain(
       'Top actions:\n1. checkout: 1 critical vulnerability with a fix available is open.',
     );
-    expect(text).toContain('DORA: not measured yet');
-    expect(text).toContain('AI code: not measured yet');
+    expect(text).toContain('Not measured yet: DORA, AI code');
     expect(text).not.toContain('Agent quality');
   });
 

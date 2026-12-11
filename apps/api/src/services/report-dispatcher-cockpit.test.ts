@@ -364,7 +364,7 @@ describe('the report with the cockpit', () => {
     await deliverTo(db, options, telegram, { telegram: adapter });
     expect(calls[0]?.request.operation).toBe('sendMessage');
     expect((calls[0]?.request.input as { text: string }).text).toContain(
-      'Nothing was measured in the last 7 days.',
+      'No quality score was recorded in the last 7 days.',
     );
   });
 

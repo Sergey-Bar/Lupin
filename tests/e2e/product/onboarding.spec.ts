@@ -42,6 +42,13 @@ test.describe('onboarding', () => {
     // Walk every step from wherever setup resumed, checking each one, skipping what is open.
     const finished = page.getByTestId('setup-finished');
     const heading = page.locator('#setup-step-title');
+    // A fresh install opens on the welcome first; a resumed one goes straight to its step.
+    const start = page.getByRole('button', { name: 'Get started' });
+    await expect(heading.or(finished).or(start)).toBeVisible({ timeout: 15_000 });
+    if (await start.isVisible()) {
+      await expectAccessible(page, 'setup welcome');
+      await start.click();
+    }
     const seen: string[] = [];
     for (let guard = 0; guard < 8; guard += 1) {
       // Either the next step or the end: wait for one, rather than racing the render.

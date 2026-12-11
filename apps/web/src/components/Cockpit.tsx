@@ -29,7 +29,6 @@ import { AttentionSection, type NowSources } from './Now.js';
 import { Delta, PageFrame, PageBody, PageHeader, Panel, Segmented } from './kit.js';
 import { ExportMenu } from './ExportMenu.js';
 import { StatusLine } from './StatusLine.js';
-import { greetingFor } from '../lib/focus.js';
 import { isNothingYet } from '../lib/nothing-yet.js';
 import { ReadFailed } from './ReadFailed.js';
 import { RiskSection } from './CockpitRisks.js';
@@ -130,8 +129,7 @@ export function CockpitPage({
   return (
     <PageFrame data-testid="cockpit-page" className="gap-4 sm:gap-6">
       <PageHeader
-        visibleTitle
-        title={greetingFor((now ?? (() => new Date()))())}
+        title="Home"
         actions={
           <>
             <ExportMenu />
@@ -382,7 +380,7 @@ function CockpitReading({
       <div
         role="alert"
         data-testid="cockpit-error"
-        className="flex flex-col items-start gap-3 rounded-lg border border-border bg-surface p-5"
+        className="flex flex-col items-start gap-3 rounded-2xl surface-pane p-5 sm:p-6"
       >
         {nothingYet ? (
           <>
@@ -487,7 +485,7 @@ function MetricCard({
   return (
     <li
       data-testid={`cockpit-metric-${metric.id}`}
-      className="flex flex-col gap-2 rounded-lg border border-border bg-surface p-4"
+      className="flex flex-col gap-2 rounded-2xl surface-pane p-5 sm:p-6"
     >
       <div className="flex items-start justify-between gap-2">
         <h3 className="text-sm font-medium">

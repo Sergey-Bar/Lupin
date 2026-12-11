@@ -301,8 +301,12 @@ function reportMeasurements(
  */
 async function measureGlass(page: Page): Promise<{ surfaces: number; depth: number }> {
   return page.evaluate(() => {
+    // The pane material draws its blur on `::before` (so a fixed menu inside a pane is not
+    // trapped by it), and a pseudo-element is not in `querySelectorAll('*')`: read both.
     const isGlass = (element: Element): boolean =>
-      getComputedStyle(element).backdropFilter !== 'none';
+      [null, '::before', '::after'].some(
+        (pseudo) => getComputedStyle(element, pseudo).backdropFilter !== 'none',
+      );
     let surfaces = 0;
     let depth = 0;
     for (const element of document.querySelectorAll('*')) {

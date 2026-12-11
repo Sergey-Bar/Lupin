@@ -20,7 +20,7 @@ export interface WordmarkProps extends Omit<HTMLAttributes<HTMLSpanElement>, 'ch
 }
 
 /**
- * The product's name, set as type: "Lupin." in Geist, semibold, tight tracking, with the
+ * The product's name, set as type: "Lupin." in the product face, semibold, tight tracking, with the
  * full stop in the accent. Lupin has no logo mark. This component is the brand, and the
  * site's nav and footer draw the same shape.
  *

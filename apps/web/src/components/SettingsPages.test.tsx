@@ -286,6 +286,20 @@ describe('Settings → Quality gates', () => {
     await expectNoBlockingAxeViolations(container);
   });
 
+  it('says plainly that there is no gate yet, rather than showing an empty box', async () => {
+    render(
+      <ToastProvider>
+        <QualityGatesSettingsPage
+          health={health({ role: 'admin' })}
+          client={settingsClient({ listGates: vi.fn(async () => []) })}
+        />
+      </ToastProvider>,
+    );
+    expect(await screen.findByTestId('gates-empty')).toHaveTextContent(
+      'No gate yet. Add one to set the pass rate a release needs.',
+    );
+  });
+
   it('changes a threshold, refusing one out of range, and removes and adds gates', async () => {
     const user = userEvent.setup();
     const { client } = gatesPage();

@@ -244,7 +244,7 @@ function SuiteComparison({
           <ul className="space-y-0.5">
             {significant.map((change) => (
               <li key={change.caseId} className="flex justify-between gap-2">
-                <span className="font-mono text-xs">{change.caseId}</span>
+                <span className="tabular-nums text-xs">{change.caseId}</span>
                 <span className="tabular-nums text-xs text-danger">
                   {percent(change.baselinePassRate)}{' '}
                   <span aria-hidden="true" className="inline-block rtl:-scale-x-100">
@@ -295,7 +295,7 @@ function RecentRuns({
         <TableBody>
           {runs.map((run) => (
             <TableRow key={run.id} data-testid={`eval-run-${run.id}`}>
-              <TableCell className="font-mono text-xs">{run.suite}</TableCell>
+              <TableCell className="tabular-nums text-xs">{run.suite}</TableCell>
               <TableCell
                 numeric
               >{`${String(run.totals.passed)} / ${String(run.totals.attempts)}`}</TableCell>
@@ -342,7 +342,7 @@ function RunDrawer({
     >
       <DrawerContent data-testid="eval-run-drawer">
         <DrawerHeader>
-          <DrawerTitle id="eval-run-title" className="break-all font-mono text-base">
+          <DrawerTitle id="eval-run-title" className="break-all tabular-nums text-base">
             {`Eval run ${runId}`}
           </DrawerTitle>
         </DrawerHeader>
@@ -374,7 +374,7 @@ function RunDetail({ run }: { run: EvalRunDetail }): React.ReactElement {
       <ul className="divide-y divide-border" aria-label="Cases">
         {run.cases.map((entry) => (
           <li key={entry.caseId} className="py-2" data-testid={`case-${entry.caseId}`}>
-            <p className="font-mono text-xs">{entry.label === '' ? entry.caseId : entry.label}</p>
+            <p className="text-xs">{entry.label === '' ? entry.caseId : entry.label}</p>
             <ul className="mt-1 space-y-0.5 text-xs text-fg-muted">
               {entry.attempts.map((attempt) => (
                 <li key={attempt.epoch}>
@@ -428,7 +428,7 @@ function RuntimeTable({
       <TableBody>
         {rows.map((row) => (
           <TableRow key={row.key} data-testid={`runtime-${row.key}`}>
-            <TableCell className="font-mono text-xs">{row.key}</TableCell>
+            <TableCell className="tabular-nums text-xs">{row.key}</TableCell>
             <TableCell numeric>{row.current.runs}</TableCell>
             <TableCell numeric>
               {orNone(row.current.costPerRunUsd, (value) => formatMetricValue(value, 'usd'))}
@@ -519,9 +519,9 @@ function Loops({ loops }: { loops: AgentRuntimeReport['runtime']['loops'] }): Re
         <ul className="mt-1 space-y-0.5 text-sm">
           {loops.map((loop) => (
             <li key={`${loop.traceId}-${loop.toolArgsHash}`}>
-              <span className="font-mono text-xs">{loop.agent}</span>
+              <span className="tabular-nums text-xs">{loop.agent}</span>
               {` called ${loop.toolName} ${String(loop.count)} times with the same arguments`}
-              <span className="ms-1 font-mono text-xs text-fg-muted">{`trace ${loop.traceId}`}</span>
+              <span className="ms-1 tabular-nums text-xs text-fg-muted">{`trace ${loop.traceId}`}</span>
             </li>
           ))}
         </ul>
@@ -582,7 +582,7 @@ function McpTable({ list }: { list: McpServerList }): React.ReactElement {
               {server.pinned ? 'Pinned' : 'Not pinned'}
             </Badge>
           </div>
-          <p className="break-all font-mono text-xs text-fg-muted">{serverSource(server)}</p>
+          <p className="break-all tabular-nums text-xs text-fg-muted">{serverSource(server)}</p>
           <p className="text-xs text-fg-muted">
             {`${server.configPath} · env: ${server.envKeys.length === 0 ? 'none' : server.envKeys.join(', ')}`}
           </p>

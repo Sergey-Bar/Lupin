@@ -1,5 +1,5 @@
 import React from 'react';
-import { Button, ButtonLink, cn } from '@lupin/ui';
+import { Button, ButtonLink, StatusDot } from '@lupin/ui';
 
 /**
  * One big number, one sentence, one action.
@@ -28,17 +28,12 @@ export function StatusLine({
     <section
       aria-label="Status"
       data-testid={testId}
-      className="flex flex-col gap-4 rounded-lg border border-border bg-surface p-5 sm:flex-row sm:items-center sm:justify-between sm:p-6"
+      className="flex flex-col gap-4 rounded-2xl surface-pane p-5 sm:flex-row sm:items-center sm:justify-between sm:p-6"
     >
-      <div className="flex items-baseline gap-4">
-        <span
-          className={cn(
-            'text-6xl font-semibold tabular-nums tracking-tight',
-            tone === 'good' ? 'text-success' : tone === 'bad' ? 'text-danger' : 'text-warning',
-          )}
-        >
-          {value}
-        </span>
+      <div className="flex items-center gap-4">
+        {/* The value is ink, as on every status band; the colour is the mark alone. */}
+        <StatusDot status={tone === 'caution' ? 'warn' : tone} className="h-3 w-3" />
+        <span className="text-6xl font-semibold tabular-nums tracking-tight text-fg">{value}</span>
         <span className="text-base text-fg-muted">{sentence}</span>
       </div>
       {action === undefined ? null : action.href !== undefined ? (

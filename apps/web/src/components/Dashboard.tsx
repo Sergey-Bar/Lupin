@@ -1,6 +1,6 @@
 import React from 'react';
 import { Link } from '@tanstack/react-router';
-import { Hero, Sparkline, cn } from '@lupin/ui';
+import { Hero, cn } from '@lupin/ui';
 import { heroVerdict } from '../lib/hero.js';
 import {
   PASS_RATE_FLOOR,
@@ -10,11 +10,10 @@ import {
 } from '@lupin/shared-contracts';
 import { useResource, type Resource } from '../hooks/useResource.js';
 import { repoHealthPath } from '../route-manifest.js';
-import type { ApiClient, QuarantineEntry } from '../lib/api.js';
+import type { ApiClient } from '../lib/api.js';
 import {
   compareWindows,
   formatDelta,
-  formatDuration,
   formatPercent,
   orDash,
   tally,
@@ -33,7 +32,6 @@ import type {
 } from '../lib/qa.js';
 import {
   Delta,
-  Kpi,
   PageFrame,
   PageBody,
   PageHeader,
@@ -46,6 +44,8 @@ import {
 import { ProjectGate } from './ProjectGate.js';
 import { CockpitNumbers } from './Cockpit.js';
 import type { CockpitClient } from '../lib/cockpit-client.js';
+import { Highlights } from './Highlights.js';
+import { band, Figures, healthHighlights, type Reading, type Snapshot } from './HealthFigures.js';
 import { FindingsColumns, VerdictHero } from './Readiness.js';
 import { healthItems, summarizeHealth, type HealthSummary } from '../lib/health-summary.js';
 import { AreaPage } from './AreaPage.js';
@@ -64,16 +64,6 @@ import { useUrlChoice } from '../hooks/useUrlChoice.js';
  * the one conclusion a failure must never support. The trend is a separate resource
  * because changing the window must not refetch the score.
  */
-interface Reading<T> {
-  value: T | null;
-  failure: string | null;
-}
-interface Snapshot {
-  score: Reading<QaScore>;
-  gaps: Reading<QaGapsResponse>;
-  scan: Reading<RepoScan>;
-  quarantine: Reading<QuarantineEntry[]>;
-}
 const WINDOWS = [
   { value: '7', label: '7 days' },
   { value: '14', label: '14 days' },
@@ -170,14 +160,26 @@ function DashboardBody({
         verdict={summary.headline}
         hero={
           band === undefined ? undefined : (
-            <Hero
-              headingLevel={2}
-              verdict={band.verdict}
-              word={band.word}
-              reason={band.reason}
-              eyebrow={`Release readiness · ${project.name} · last 7 days`}
-            />
+            <div data-testid="readiness-hero">
+              <Hero
+                headingLevel={2}
+                verdict={band.verdict}
+                word={band.word}
+                reason={band.reason}
+                eyebrow={`Release readiness · ${project.name} · last 7 days`}
+              />
+            </div>
           )
+        }
+        highlights={
+          <Highlights
+            items={healthHighlights(
+              snapshot.value,
+              trend.status === 'ready' ? trend.value : null,
+              Number(days),
+              project.id,
+            )}
+          />
         }
         items={healthItems(summary, band?.reason)}
         navigate={navigate}
@@ -199,7 +201,6 @@ function DashboardBody({
             />
           </>
         }
-        detailsOpen
         detailsTitle="Everything else"
         details={
           <div data-testid="dashboard">
@@ -213,7 +214,6 @@ function DashboardBody({
   return (
     <PageFrame data-testid="dashboard" className="gap-4 sm:gap-6">
       <PageHeader
-        visibleTitle
         title="Health"
         subtitle={
           <span data-testid="dashboard-subject">
@@ -225,7 +225,7 @@ function DashboardBody({
             <a
               href={repoHealthPath(project.id)}
               data-testid="dashboard-repo-health"
-              className="inline-flex min-h-11 items-center rounded-md border border-border-strong px-3 text-sm text-fg no-underline hover:bg-surface-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-border-focus"
+              className="inline-flex min-h-11 items-center rounded-full border-border-strong px-3 text-sm text-fg no-underline hover:bg-fg/8 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-border-focus"
             >
               Repository health
             </a>
@@ -392,117 +392,6 @@ function DashboardGrid({
     </>
   );
 }
-function band(value: number): 'good' | 'warn' | 'bad' {
-  if (value >= 0.6) return 'good';
-  if (value >= 0.3) return 'warn';
-  return 'bad';
-}
-const TONE = { good: 'text-success', warn: 'text-warning', bad: 'text-danger' } as const;
-function deltaFooter(comparison: Comparison | undefined): React.ReactNode {
-  if (comparison === undefined || comparison.delta === null) return 'no earlier window to compare';
-  return (
-    <>
-      <Delta
-        text={formatDelta(comparison)}
-        verdict={comparison.verdict}
-        rising={comparison.delta === 0 ? null : comparison.delta > 0}
-      />{' '}
-      vs previous window
-    </>
-  );
-}
-/**
- * A day-by-day sparkline for one figure, or nothing when fewer than two days have a value —
- * one point has no shape, and a flat line drawn from it would claim a trend.
- */
-function spark(
-  trend: AnalyticsTrend | null,
-  key: 'passRate' | 'runs' | 'avgDurationMs',
-  label: string,
-  tone: string,
-): React.ReactNode {
-  const points = (trend?.buckets ?? [])
-    .map((bucket) => bucket[key])
-    .filter((value): value is number => value !== null);
-  if (points.length < 2) return undefined;
-  return <Sparkline points={points} label={label} tone={tone} />;
-}
-function Figures({
-  snapshot,
-  trend,
-  comparisons,
-}: {
-  snapshot: Snapshot;
-  trend: AnalyticsTrend | null;
-  comparisons: Comparison[];
-}): React.ReactElement {
-  const find = (key: string) => comparisons.find((entry) => entry.key === key);
-  const score = snapshot.score.value;
-  const scan = snapshot.scan.value;
-  const current = trend?.current ?? null;
-  // Weighted capabilities only: mobile and test management are optional, and counting them
-  // would tell a web service it is missing a device lab.
-  const counted = scan?.capabilities.filter((entry) => entry.weight > 0) ?? [];
-  const covered = counted.filter((entry) => entry.covered).length;
-  return (
-    <section
-      aria-label="Key figures"
-      className="grid shrink-0 grid-cols-2 gap-2 sm:grid-cols-3 sm:gap-3 lg:grid-cols-6"
-    >
-      <Kpi
-        data-testid="kpi-health"
-        label="QA health"
-        value={score === null ? '—' : score.total.toFixed(0)}
-        unit="/ 100"
-        tone={score === null ? undefined : TONE[band(score.total / 100)]}
-        footer={
-          score === null
-            ? 'score unread'
-            : `limited by ${score.cappedBy} at ${score.cappingValue.toFixed(2)}`
-        }
-      />
-      <Kpi
-        data-testid="kpi-pass-rate"
-        label="Pass rate · this project"
-        value={orDash(current?.passRate ?? null, (value) => value.toFixed(1))}
-        {...(current?.passRate == null ? {} : { unit: '%' })}
-        footer={deltaFooter(find('passRate'))}
-        spark={spark(trend, 'passRate', 'Pass rate by day', 'text-chart-line')}
-      />
-      <Kpi
-        data-testid="kpi-runs"
-        label="Runs · this project"
-        value={current === null ? '—' : String(current.runs)}
-        footer={deltaFooter(find('runs'))}
-        spark={spark(trend, 'runs', 'Runs by day', 'text-chart-1')}
-      />
-      <Kpi
-        data-testid="kpi-duration"
-        label="Avg duration · this project"
-        value={orDash(current?.avgDurationMs ?? null, formatDuration)}
-        footer={deltaFooter(find('avgDurationMs'))}
-        spark={spark(trend, 'avgDurationMs', 'Average duration by day', 'text-chart-2')}
-      />
-      <Kpi
-        data-testid="kpi-flaky"
-        label="Flaky tests · this project"
-        value={current === null ? '—' : String(current.flakyTests)}
-        footer={deltaFooter(find('flakyTests'))}
-      />
-      <Kpi
-        data-testid="kpi-maturity"
-        label="QA maturity"
-        value={scan === null ? '—' : String(scan.maturity)}
-        unit="%"
-        footer={
-          scan === null
-            ? 'repository unscanned'
-            : `${String(covered)} of ${String(counted.length)} capabilities`
-        }
-      />
-    </section>
-  );
-}
 function BeforeNow({
   comparisons,
   trend,
@@ -631,7 +520,7 @@ function Matrix({
             data-testid="matrix-limiter"
             className="mt-2 max-w-measure truncate text-xs text-fg-muted"
           >
-            Blocking: <span className="font-mono text-fg">{score.cappedBy}</span> at{' '}
+            Blocking: <span className="tabular-nums text-fg">{score.cappedBy}</span> at{' '}
             <span className="tabular-nums">{score.cappingValue.toFixed(2)}</span> — closing it moves
             the total most.
           </p>
@@ -716,10 +605,10 @@ function NextActions({
                   to="/dashboard/gaps/$projectId"
                   params={{ projectId }}
                   title={gap.cheapestClosure}
-                  className="block min-w-0 rounded-lg px-2 py-1.5 no-underline hover:bg-surface-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-border-focus"
+                  className="block min-w-0 rounded-lg px-2 py-1.5 no-underline hover:bg-fg/8 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-border-focus"
                 >
                   <div className="flex items-baseline justify-between gap-2">
-                    <span className="truncate font-mono text-sm">{gap.cell}</span>
+                    <span className="truncate tabular-nums text-sm">{gap.cell}</span>
                     <span className="shrink-0 tabular-nums text-xs text-success">
                       +{(gap.potential * 100).toFixed(0)} pts
                     </span>
@@ -735,7 +624,7 @@ function NextActions({
                 <Link
                   to="/dashboard/toolbox"
                   title={entry.reason}
-                  className="block min-w-0 rounded-lg px-2 py-1.5 no-underline hover:bg-surface-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-border-focus"
+                  className="block min-w-0 rounded-lg px-2 py-1.5 no-underline hover:bg-fg/8 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-border-focus"
                 >
                   <div className="flex items-baseline justify-between gap-2">
                     <span className="truncate text-sm">Add {entry.name}</span>
@@ -883,12 +772,17 @@ function DashboardDense({
 }): React.ReactElement {
   return (
     <>
-      <VerdictHero
-        summary={readiness.status === 'ready' ? summary : null}
-        failure={readiness.status === 'error' ? readiness.message : null}
-      />
+      {/* The status band above already says the verdict; here it only stands in while the
+          readiness is unread, so the page never says "No-go" twice. */}
+      {readiness.status === 'ready' && summary !== null ? null : (
+        <VerdictHero
+          summary={null}
+          failure={readiness.status === 'error' ? readiness.message : null}
+        />
+      )}
       {summary === null || snapshot.status === 'loading' ? null : (
-        <FindingsColumns summary={summary} />
+        // With the snapshot read, the page is an area page whose list above is what is wrong.
+        <FindingsColumns summary={summary} goodOnly={snapshot.status === 'ready'} />
       )}
       {snapshot.status === 'ready' ? (
         <DashboardGrid

@@ -221,17 +221,20 @@ function CapabilityTile({ entry }: { entry: CapabilityEntry }): React.ReactEleme
       data-testid={`capability-${entry.capability}`}
       data-covered={entry.covered}
       className={cn(
-        'flex min-h-0 min-w-0 flex-col justify-center gap-0.5 overflow-hidden rounded-lg border px-2.5 py-1.5 sm:gap-1 sm:p-3',
-        state === 'missing' ? 'border-dashed border-warning' : 'border-border',
+        // A quiet tint: the mark beside the name says covered, missing or optional, so the
+        // border no longer has to shout it twenty times.
+        'flex min-h-0 min-w-0 flex-col justify-center gap-0.5 overflow-hidden rounded-xl px-2.5 py-1.5 sm:gap-1 sm:p-3',
+        state === 'covered' ? 'bg-fg/8' : 'bg-fg/4',
       )}
     >
-      <span className="flex min-w-0 items-center gap-1.5 text-xs sm:text-sm">
+      <span className="flex min-w-0 items-start gap-1.5 text-xs leading-snug sm:text-sm">
         <KindIcon
           kind={entry.capability}
           size={14}
-          className={cn('shrink-0', CAPABILITY_ICON_TONE[state])}
+          className={cn('mt-0.5 shrink-0', CAPABILITY_ICON_TONE[state])}
         />
-        <span className="truncate" title={CAPABILITY_LABELS[entry.capability]}>
+        {/* The name is the tile: it wraps between words (never inside one), not behind a hover. */}
+        <span className="line-clamp-2 min-w-0 flex-1 hyphens-auto">
           {CAPABILITY_LABELS[entry.capability]}
         </span>
         <CapabilityMark state={state} />
@@ -253,7 +256,7 @@ function Capabilities({ scan }: { scan: RepoScan }): React.ReactElement {
             Sixteen tiles that share the panel's height, so the grid fits whatever height
             the layout gives it: four rows on a wide screen, eight on a phone.
           */}
-      <ul className="grid min-h-0 flex-1 auto-rows-fr grid-cols-3 gap-1.5 sm:grid-cols-4 sm:gap-2 xl:grid-cols-5">
+      <ul className="grid min-h-0 flex-1 auto-rows-fr grid-cols-2 gap-1.5 sm:grid-cols-3 sm:gap-2 2xl:grid-cols-4">
         {scan.capabilities.map((entry) => (
           <CapabilityTile key={entry.capability} entry={entry} />
         ))}
@@ -288,7 +291,7 @@ function Reports({
                   {report.kind}
                 </Badge>
               </div>
-              <div className="truncate ps-4 font-mono text-xs text-fg-muted" title={report.path}>
+              <div className="truncate ps-4 tabular-nums text-xs text-fg-muted" title={report.path}>
                 {report.path}
               </div>
             </li>

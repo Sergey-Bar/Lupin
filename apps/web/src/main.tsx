@@ -4,6 +4,8 @@ import { RouterProvider } from '@tanstack/react-router';
 import * as Sentry from '@sentry/react';
 import { Alert, AlertDescription, AlertTitle, Button, Container, Stack } from '@lupin/ui';
 import { router } from './router.js';
+import { BootSplash } from './components/BootSplash.js';
+import { syncThemeColor } from './theme/theme-color.js';
 import { buildBrowserSentryOptions } from './observability/sentry.js';
 import './index.css';
 
@@ -16,6 +18,8 @@ const sentryOptions = buildBrowserSentryOptions(router, {
 if (sentryOptions) {
   Sentry.init(sentryOptions);
 }
+
+syncThemeColor();
 
 const rootElement = document.getElementById('root');
 if (!rootElement) throw new Error('Root element not found');
@@ -45,6 +49,7 @@ ReactDOM.createRoot(rootElement).render(
       )}
     >
       <RouterProvider router={router} />
+      <BootSplash />
     </Sentry.ErrorBoundary>
   </React.StrictMode>,
 );

@@ -1,0 +1,14 @@
+{
+  "name": "Lupin",
+  "short_name": "Lupin",
+  "description": "Whether a release is safe to ship, from your tests.",
+  "start_url": "/dashboard/now",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#0052A8",
+  "theme_color": "#0052A8",
+  "icons": [
+    { "src": "/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ]
+}

@@ -42,7 +42,7 @@ export function ProjectGate({
   if (registry.status === 'loading') {
     return (
       <PageFrame data-testid="project-gate-loading">
-        <PageHeader visibleTitle title={title} />
+        <PageHeader title={title} />
         <Quiet>Reading the registry…</Quiet>
       </PageFrame>
     );
@@ -53,7 +53,7 @@ export function ProjectGate({
     if (isNothingYet(registry.message)) return <Onboarding title={title} />;
     return (
       <PageFrame>
-        <PageHeader visibleTitle title={title} />
+        <PageHeader title={title} />
         <EmptyState
           headingLevel={2}
           data-testid="project-gate-error"
@@ -67,7 +67,7 @@ export function ProjectGate({
                   <summary className="cursor-pointer rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-border-focus">
                     Technical details
                   </summary>
-                  <p className="mt-1 font-mono">{registry.detail}</p>
+                  <p className="mt-1 tabular-nums">{registry.detail}</p>
                 </details>
               )}
             </div>
@@ -82,7 +82,7 @@ export function ProjectGate({
     if (projects.length === 0 && projectId === undefined) return <Onboarding title={title} />;
     return (
       <PageFrame>
-        <PageHeader visibleTitle title={title} />
+        <PageHeader title={title} />
         <EmptyState
           headingLevel={2}
           title="Project not found"
@@ -155,9 +155,9 @@ function Onboarding({ title }: { title: string }): React.ReactElement {
   const canConnect = role === 'operator' || role === 'admin';
   return (
     <PageFrame data-testid="onboarding">
-      <PageHeader visibleTitle title={title} subtitle="No project is connected yet." />
+      <PageHeader title={title} subtitle="No project is connected yet." />
       <div className="flex flex-1 items-center justify-center rounded-lg bg-ambient">
-        <div className="grid max-w-measure gap-4 rounded-lg border border-border bg-surface-raised p-8">
+        <div className="grid max-w-measure gap-4 rounded-2xl surface-pane p-6 sm:p-8">
           <h2 className="text-xl font-semibold">Connect your first repository</h2>
           <p className="text-pretty text-sm text-fg-muted">
             Lupin scans a repository for its tests, coverage and reports, and this screen fills in.

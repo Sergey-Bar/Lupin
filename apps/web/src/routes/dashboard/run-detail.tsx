@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { createRoute } from '@tanstack/react-router';
-import { ArrowRight, Badge, Button, EmptyState, LiveDot, Status } from '@lupin/ui';
+import { ArrowRight, Badge, Button, ChevronLeft, EmptyState, LiveDot, Status } from '@lupin/ui';
 import type { CockpitWindow } from '@lupin/shared-contracts';
 import { Route as dashboardRoute } from '../dashboard.js';
 import { useRunDetail } from '../../hooks/useDashboard.js';
@@ -279,27 +279,26 @@ function RunHeader({
       <div className="min-w-0">
         <a
           href="/dashboard/runs"
-          className="inline-flex min-h-11 items-center rounded-sm text-sm text-fg underline decoration-border-strong underline-offset-4 hover:decoration-fg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-border-focus"
+          className="-ms-1.5 inline-flex min-h-11 items-center gap-0.5 rounded-full pe-2 text-sm font-medium text-accent hover:opacity-80 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-border-focus"
         >
-          <span aria-hidden="true" className="inline-block rtl:-scale-x-100">
-            ←
-          </span>{' '}
+          {/* The iOS back button: a chevron and the name of where it goes. */}
+          <ChevronLeft size={20} aria-hidden="true" />
           Runs
         </a>
-        <h1 className="mt-1 text-3xl font-semibold tracking-tight">
-          Run <span className="font-mono">{run.id.slice(0, 8)}</span>
+        <h1 className="mt-1 font-display text-3xl font-bold tracking-tight tabular-nums">
+          Run {run.id.slice(0, 8)}
         </h1>
         <div
           className="mt-1 flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 text-sm text-fg-muted"
           style={{ viewTransitionName: runTransitionName(run.id) }}
         >
           {run.branch || run.commit ? (
-            <span data-testid="run-ref" className="truncate font-mono text-fg">
+            <span data-testid="run-ref" className="truncate font-medium text-fg">
               <Bdi>{[run.branch, run.commit?.slice(0, 7)].filter(Boolean).join(' · ')}</Bdi>
             </span>
           ) : null}
-          {run.suite ? <span className="truncate font-mono text-fg">{run.suite}</span> : null}
-          <span data-testid="run-id" className="truncate font-mono text-xs">
+          {run.suite ? <span className="truncate text-fg">{run.suite}</span> : null}
+          <span data-testid="run-id" className="truncate text-xs tabular-nums select-all">
             {run.id}
           </span>
           {run.retryOfRunId ? (

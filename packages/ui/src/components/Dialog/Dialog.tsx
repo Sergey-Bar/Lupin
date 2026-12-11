@@ -257,7 +257,7 @@ export function DialogClose({
       title={label}
       onClick={close}
       className={cn(
-        'absolute end-2 top-2 inline-flex h-11 w-11 items-center justify-center rounded-full text-fg-muted transition-colors hover:bg-surface-muted hover:text-fg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-border-focus',
+        'absolute end-2 top-2 inline-flex h-11 w-11 items-center justify-center rounded-full text-fg-muted transition-colors hover:bg-fg/8 hover:text-fg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-border-focus',
         className,
       )}
     >

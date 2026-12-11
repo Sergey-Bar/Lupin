@@ -23,7 +23,7 @@ function SignoffLine({ signoff }: { signoff: ReleaseSignoff }): React.ReactEleme
         {signoff.decision === 'ship' ? 'Ship' : 'Hold'}
       </Badge>
       {signoff.override ? <Badge variant="danger">Override</Badge> : null}
-      <span className="font-mono text-xs">{signoff.commit.slice(0, 7)}</span>
+      <span className="tabular-nums text-xs">{signoff.commit.slice(0, 7)}</span>
       <span className="text-fg-muted">
         by {signoff.actor} against a {VERDICT_WORD[signoff.verdict]} verdict: {signoff.reason}
       </span>

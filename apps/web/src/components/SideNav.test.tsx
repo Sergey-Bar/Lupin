@@ -290,14 +290,39 @@ describe('SideNav, app mode', () => {
     );
   });
 
-  it('marks the page you are on, by aria-current and an accent bar, not by colour alone', async () => {
+  it('marks the page you are on, by aria-current and a filled row, not by colour alone', async () => {
     renderAt('/dashboard/runs');
     const nav = await screen.findByRole('navigation', { name: 'Sidebar' });
     const current = within(nav)
       .getAllByRole('link')
       .filter((link) => link.getAttribute('aria-current') === 'page');
     expect(current.map((link) => link.textContent)).toEqual(['All runs']);
-    expect(current[0]).toHaveClass('font-semibold', 'before:start-0', 'before:bg-accent');
+    // A filled row and a heavier weight, as an iPadOS sidebar marks its selection; no bar down
+    // one side of a rounded row.
+    expect(current[0]).toHaveClass('font-semibold', 'bg-fg/10');
+    expect(current[0].className).not.toMatch(/before:bg-accent/u);
+  });
+
+  it('folds the group you are in when its name is clicked, and opens it again', async () => {
+    renderAt('/dashboard/runs');
+    const nav = await screen.findByRole('navigation', { name: 'Sidebar' });
+    const runs = within(nav).getByRole('button', { name: 'Runs' });
+    expect(runs).toHaveAttribute('aria-expanded', 'true');
+    fireEvent.click(runs);
+    expect(runs).toHaveAttribute('aria-expanded', 'false');
+    expect(screen.queryByRole('list', { name: 'Runs pages' })).toBeNull();
+    fireEvent.click(runs);
+    expect(runs).toHaveAttribute('aria-expanded', 'true');
+  });
+
+  it('closes the rail flyout on a click anywhere outside it', async () => {
+    localStorage.setItem(SIDEBAR_KEY, 'collapsed');
+    renderAt('/dashboard/now');
+    const nav = await screen.findByRole('navigation', { name: 'Sidebar' });
+    fireEvent.click(within(nav).getByRole('button', { name: 'Health' }));
+    await screen.findByRole('list', { name: 'Health pages' });
+    fireEvent.pointerDown(document.body);
+    await waitFor(() => expect(screen.queryByRole('list', { name: 'Health pages' })).toBeNull());
   });
 
   it('opens a group at its first page from the group itself', async () => {
@@ -321,18 +346,25 @@ describe('SideNav, app mode', () => {
     expect(document.activeElement).toBe(runs);
   });
 
-  it('starts as an icon rail, each place named for hover and for a screen reader', async () => {
+  it('starts open, every place named in words, until the reader chooses the rail', async () => {
     localStorage.removeItem(SIDEBAR_KEY);
     renderAt('/dashboard/now');
     const nav = await screen.findByRole('navigation', { name: 'Sidebar' });
     const aside = nav.closest('aside') as HTMLElement;
-    expect(aside).toHaveAttribute('data-collapsed', 'true');
-    expect(aside).toHaveClass('w-14');
+    expect(aside).toHaveAttribute('data-collapsed', 'false');
+    expect(aside).toHaveClass('w-60');
+  });
+
+  it('names each place for hover and for a screen reader on the rail', async () => {
+    localStorage.setItem(SIDEBAR_KEY, 'collapsed');
+    renderAt('/dashboard/now');
+    const nav = await screen.findByRole('navigation', { name: 'Sidebar' });
+    expect(nav.closest('aside')).toHaveClass('w-14');
     expect(within(nav).getByRole('button', { name: 'Runs' })).toHaveAttribute('title', 'Runs');
   });
 
   it('opens a place as a flyout from the rail, and closes it on Escape', async () => {
-    localStorage.removeItem(SIDEBAR_KEY);
+    localStorage.setItem(SIDEBAR_KEY, 'collapsed');
     renderAt('/dashboard/now');
     const nav = await screen.findByRole('navigation', { name: 'Sidebar' });
     fireEvent.click(within(nav).getByRole('button', { name: 'Health' }));
@@ -342,18 +374,18 @@ describe('SideNav, app mode', () => {
     await waitFor(() => expect(screen.queryByRole('list', { name: 'Health pages' })).toBeNull());
   });
 
-  it('expands and collapses from one button, and remembers the choice', async () => {
+  it('collapses and expands from one button, and remembers the choice', async () => {
     localStorage.removeItem(SIDEBAR_KEY);
     renderAt('/dashboard/now');
-    const toggle = await screen.findByRole('button', { name: 'Expand sidebar' });
-    expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    const toggle = await screen.findByRole('button', { name: 'Collapse sidebar' });
+    expect(toggle).toHaveAttribute('aria-expanded', 'true');
     fireEvent.click(toggle);
     const aside = screen.getByTestId('side-nav');
-    expect(aside).toHaveAttribute('data-collapsed', 'false');
-    expect(localStorage.getItem(SIDEBAR_KEY)).toBe('expanded');
-    fireEvent.click(screen.getByRole('button', { name: 'Collapse sidebar' }));
     expect(aside).toHaveAttribute('data-collapsed', 'true');
     expect(localStorage.getItem(SIDEBAR_KEY)).toBe('collapsed');
+    fireEvent.click(screen.getByRole('button', { name: 'Expand sidebar' }));
+    expect(aside).toHaveAttribute('data-collapsed', 'false');
+    expect(localStorage.getItem(SIDEBAR_KEY)).toBe('expanded');
   });
 
   it('draws Settings as one icon with a name, not a labelled row', async () => {
@@ -367,7 +399,8 @@ describe('SideNav, app mode', () => {
   it('stays in place while the page scrolls, and scrolls its own list when it is long', async () => {
     renderAt('/dashboard/now');
     const nav = await screen.findByRole('navigation', { name: 'Sidebar' });
-    expect(nav.closest('aside')).toHaveClass('sticky', 'top-0', 'h-dvh');
+    // A floating pane, inset from the window's edges like an iPadOS sidebar.
+    expect(nav.closest('aside')).toHaveClass('sticky', 'top-3', 'h-[calc(100dvh-1.5rem)]');
     expect(nav).toHaveClass('overflow-y-auto');
   });
 
@@ -376,11 +409,11 @@ describe('SideNav, app mode', () => {
     expect(await screen.findByTestId('side-nav')).toHaveClass('hidden', 'lg:flex');
   });
 
-  it('carries the wordmark, and no theme control', async () => {
+  it('carries the wordmark, and leaves the appearance switch to the page corner', async () => {
     renderAt('/dashboard/now');
     const aside = await screen.findByTestId('side-nav');
     expect(within(aside).getByTestId('side-wordmark')).toHaveTextContent('Lupin.');
-    expect(within(aside).queryByTestId('theme-toggle')).toBeNull();
+    expect(within(aside).queryByRole('group', { name: 'Appearance' })).toBeNull();
   });
 
   it('adds no headings, so the page keeps its own outline', async () => {
@@ -420,7 +453,7 @@ describe('SideNav, app mode', () => {
   });
 
   it('follows a page from the rail flyout, and closes the flyout as it goes', async () => {
-    localStorage.removeItem(SIDEBAR_KEY);
+    localStorage.setItem(SIDEBAR_KEY, 'collapsed');
     const { router } = renderAt('/dashboard/now');
     const nav = await screen.findByRole('navigation', { name: 'Sidebar' });
     fireEvent.click(within(nav).getByRole('button', { name: 'Runs' }));
@@ -474,8 +507,8 @@ describe('SideNav, app mode', () => {
     try {
       renderAt('/dashboard/runs');
       const again = await screen.findByRole('navigation', { name: 'Sidebar' });
-      // A refused storage is the rail, and opening a place still works for this page.
-      expect(screen.getByTestId('side-nav')).toHaveAttribute('data-collapsed', 'true');
+      // A refused storage is the open sidebar, and opening a place still works for this page.
+      expect(screen.getByTestId('side-nav')).toHaveAttribute('data-collapsed', 'false');
       fireEvent.click(within(again).getByRole('button', { name: 'Tests' }));
       expect(await screen.findByRole('list', { name: 'Tests pages' })).toBeInTheDocument();
     } finally {

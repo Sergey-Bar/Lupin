@@ -118,7 +118,7 @@ export function TestEvidence({ tests }: { tests: Run['tests'] }) {
             <span className="shrink-0 font-semibold text-danger">
               {group.tests.length} {group.tests.length === 1 ? 'test' : 'tests'}
             </span>
-            <span className="min-w-0 truncate font-mono text-fg">{group.message}</span>
+            <span className="min-w-0 truncate text-fg">{group.message}</span>
           </h3>
           <TestRows tests={group.tests} />
         </section>
@@ -191,7 +191,7 @@ function TestRows({ tests }: { tests: Run['tests'] }) {
           key={test.id}
           id={testAnchor(test.id)}
           data-testid={`test-${test.id}`}
-          className="rounded-md border border-border-default bg-surface-sunken p-4"
+          className="rounded-xl bg-fg/5 p-4"
         >
           <summary className="cursor-pointer">
             <span className="inline-flex flex-wrap items-baseline gap-x-3">
@@ -212,7 +212,7 @@ function TestRows({ tests }: { tests: Run['tests'] }) {
           {test.error ? (
             <div
               data-testid={`test-error-${test.id}`}
-              className="mt-3 rounded-md border border-danger p-3 text-sm"
+              className="mt-3 rounded-xl border border-danger p-3 text-sm"
             >
               <div className="font-semibold text-danger">{test.error.code}</div>
               <div>{test.error.message}</div>
@@ -379,7 +379,7 @@ export function RunVerdict({
     <section
       aria-label="What failed"
       data-testid="run-what-failed"
-      className="shrink-0 rounded-lg border border-border bg-surface px-5 py-4"
+      className="shrink-0 rounded-2xl surface-pane px-4 py-3 sm:px-5 sm:py-4"
     >
       <h2 className="inline-flex items-center gap-2 text-lg font-semibold text-danger">
         <StatusDot status="bad" />
@@ -404,7 +404,7 @@ export function RunVerdict({
                 </p>
               ) : null}
               {test.file ? (
-                <p className="truncate font-mono text-xs text-fg-muted" title={test.file}>
+                <p className="truncate tabular-nums text-xs text-fg-muted" title={test.file}>
                   {test.file}
                 </p>
               ) : null}
@@ -425,7 +425,7 @@ export function RunVerdict({
       ) : null}
       {run.error ? (
         <p className="mt-2 text-sm text-fg">
-          <span className="font-mono text-danger">{run.error.code}</span> {run.error.message}
+          <span className="tabular-nums text-danger">{run.error.code}</span> {run.error.message}
         </p>
       ) : null}
     </section>

@@ -16,6 +16,85 @@ import { SETUP_LATER_KEY, putOffSetup as putOff } from '../lib/first-run.js';
 
 export { SETUP_LATER_KEY };
 
+/** Set once the welcome has been passed, so a returning reader goes straight to their step. */
+export const SETUP_WELCOMED_KEY = 'lupin-setup-welcomed';
+
+function welcomed(): boolean {
+  try {
+    return localStorage.getItem(SETUP_WELCOMED_KEY) === '1';
+  } catch {
+    return false;
+  }
+}
+
+function rememberWelcomed(): void {
+  try {
+    localStorage.setItem(SETUP_WELCOMED_KEY, '1');
+  } catch {
+    // Private mode: the welcome shows again next visit, which is harmless.
+  }
+}
+
+/** The short name under each bar of the stepper: what the step is, in one word or two. */
+const STEP_LABEL: Record<OnboardingStepId, string> = {
+  repository: 'Repository',
+  runner: 'Runner',
+  project: 'First run',
+  done: 'Done',
+};
+
+/** The welcome's three steps: the work, not the closing "Done". */
+const WELCOME_STEPS = [
+  {
+    title: 'Connect a repository',
+    line: 'Lupin finds your test commands. Your code is not changed.',
+  },
+  { title: 'Check the runner', line: 'The runner runs those commands on this machine.' },
+  { title: 'See your first result', line: 'Start one run and Home shows whether you can ship.' },
+] as const;
+
+/**
+ * The first thing a fresh install sees: what is ahead, how long it takes, and one way in. Only
+ * when nothing is done or skipped yet, and once per browser.
+ */
+function Welcome({ onStart }: { onStart: () => void }): React.ReactElement {
+  return (
+    <section
+      data-testid="setup-welcome"
+      aria-labelledby="setup-welcome-title"
+      className="grid gap-6 rounded-2xl surface-pane p-6 sm:p-8 animate-reveal"
+    >
+      <h2 id="setup-welcome-title" className="text-xl font-semibold text-fg">
+        Three steps to your first result
+      </h2>
+      <ol className="grid gap-4">
+        {WELCOME_STEPS.map((step, index) => (
+          <li key={step.title} className="flex items-start gap-4">
+            <span
+              aria-hidden
+              className="flex size-8 shrink-0 items-center justify-center rounded-full bg-primary/12 text-sm font-semibold tabular-nums text-primary"
+            >
+              {index + 1}
+            </span>
+            <span className="grid gap-0.5">
+              <span className="text-base font-medium text-fg">{step.title}</span>
+              <span className="text-sm text-fg-muted">{step.line}</span>
+            </span>
+          </li>
+        ))}
+      </ol>
+      <p className="text-sm text-fg-muted">
+        About two minutes. Skip any step and come back to it later.
+      </p>
+      <div>
+        <Button type="button" className="min-h-11 px-6" onClick={onStart}>
+          Get started
+        </Button>
+      </div>
+    </section>
+  );
+}
+
 /**
  * First-run setup: four steps from an empty install to a first run, without a terminal.
  *
@@ -41,7 +120,7 @@ const STEP_COPY: Record<OnboardingStepId, { title: string; why: string }> = {
   },
   runner: {
     title: 'Check the runner',
-    why: 'The runner is the process that executes the commands on this machine. It is registered, so check its health and open it.',
+    why: 'The runner executes your test commands on this machine. Open it and check it is healthy.',
   },
   project: {
     title: 'Open a project',
@@ -103,6 +182,14 @@ function Stepper({
                       : 'bg-surface-muted group-hover:bg-border-strong'
                 }`}
               />
+              <span
+                aria-hidden
+                className={`mt-2 block truncate text-start text-xs ${
+                  here ? 'font-medium text-fg' : 'text-fg-muted'
+                }`}
+              >
+                {STEP_LABEL[step.id]}
+              </span>
               <span className="sr-only">
                 {STEP_COPY[step.id].title}
                 {done ? ', done' : step.state === 'skipped' ? ', skipped' : ', to do'}
@@ -184,16 +271,12 @@ function StepBody({
     case 'runner':
       return (
         <div className="grid gap-3">
-          <p className="text-sm text-fg">
-            The runner is registered with this install and executes commands on this machine. Check
-            that it is healthy, then open it to see the repository's commands.
-          </p>
           <div>
             <ButtonLink href="/dashboard/runner">Open the runner</ButtonLink>
           </div>
           <p className="text-sm text-fg-muted">
             Started without a runner? Stop Lupin and run{' '}
-            <code className="font-mono text-xs">./start.sh --with-runner --repo PATH</code>, then
+            <code className="tabular-nums text-xs">./start.sh --with-runner --repo PATH</code>, then
             reload this page.
           </p>
         </div>
@@ -224,6 +307,13 @@ function Finished({
   return (
     <Panel title="Setup">
       <div className="grid gap-4" data-testid="setup-finished">
+        {left.length === 0 ? (
+          <CircleCheck
+            data-testid="setup-check"
+            aria-hidden
+            className="size-12 text-success animate-zoom-in-95"
+          />
+        ) : null}
         <h2 ref={heading} tabIndex={-1} className="text-xl font-semibold text-fg outline-none">
           {left.length === 0 ? "You're set up" : "You're ready to go"}
         </h2>
@@ -263,6 +353,7 @@ function Wizard({ clients, who }: { clients: SetupClients; who: WhoAmI }): React
     [clients.settings, version],
   );
   const [current, setCurrent] = React.useState<number | null>(null);
+  const [greeted, setGreeted] = React.useState(welcomed);
   const heading = React.useRef<HTMLHeadingElement>(null);
   const moved = React.useRef(false);
 
@@ -293,6 +384,18 @@ function Wizard({ clients, who }: { clients: SetupClients; who: WhoAmI }): React
   }
   const { done, total } = onboarding.value;
   const steps = inOrder(onboarding.value.steps);
+  const fresh = steps.every((step) => step.state === 'todo');
+  if (fresh && !greeted) {
+    return (
+      <Welcome
+        onStart={() => {
+          rememberWelcomed();
+          moved.current = true;
+          setGreeted(true);
+        }}
+      />
+    );
+  }
   const go = (index: number) => {
     moved.current = true;
     setCurrent(Math.max(0, Math.min(index, steps.length)));
@@ -329,13 +432,12 @@ function Wizard({ clients, who }: { clients: SetupClients; who: WhoAmI }): React
   return (
     <div className="grid gap-5">
       <div className="grid gap-1">
+        {/* The stepper shows where you are; the words say only how much is done. */}
         <div className="flex items-baseline justify-between gap-3 text-xs text-fg-muted">
-          <span>
-            Step {current + 1} of {steps.length}
+          <span className="font-medium text-fg">
+            Step {Math.min(current + 1, steps.length)} of {steps.length}
           </span>
-          <span data-testid="setup-progress">
-            {done} of {total} done
-          </span>
+          <span data-testid="setup-progress">{done} done</span>
         </div>
         <div
           role="progressbar"
@@ -349,7 +451,7 @@ function Wizard({ clients, who }: { clients: SetupClients; who: WhoAmI }): React
       </div>
       <section
         aria-labelledby="setup-step-title"
-        className="grid content-start gap-4 rounded-lg border border-border bg-surface p-5 sm:p-6 animate-fade-in"
+        className="grid content-start gap-4 rounded-2xl surface-pane p-5 sm:p-6 animate-fade-in"
         key={step.id}
       >
         <div className="grid gap-1">
@@ -422,9 +524,9 @@ export function SetupPage({ clients }: { clients: SetupClients }): React.ReactEl
         </a>
       </header>
       <div className="grid gap-1">
-        <h1 className="text-2xl font-semibold text-fg">Set up Lupin</h1>
-        <p className="text-sm text-fg-muted">
-          From an empty install to your first run. Skip anything and come back later.
+        <h1 className="text-3xl font-semibold tracking-tight text-fg">Set up Lupin</h1>
+        <p className="text-base text-fg-muted">
+          Lupin reads your tests and tells you whether a release is safe to ship.
         </p>
       </div>
       <AccessGate health={clients.health}>

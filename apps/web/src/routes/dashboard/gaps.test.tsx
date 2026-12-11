@@ -121,6 +121,20 @@ describe('the registers', () => {
     expect(row?.textContent).toContain('0.30');
   });
 
+  it.each([
+    ['hollow', HollowPage, { getHollow: vi.fn().mockResolvedValue({ ...HOLLOW, cells: [] }) }],
+    ['flaky', FlakyPage, { getFlaky: vi.fn().mockResolvedValue({ ...FLAKY, cells: [] }) }],
+  ] as const)(
+    'draws no empty %s table: it says the register is empty, and both things that can mean',
+    async (_kind, Page, overrides) => {
+      render(<Page api={client(overrides)} projectId="p" />);
+      expect(await screen.findByRole('heading', { name: 'Nothing in the register' })).toBeTruthy();
+      // Honest, not reassuring: an empty register is not proof that every test is fine.
+      expect(screen.getByText(/or no run has produced the evidence yet/u)).toBeTruthy();
+      expect(screen.queryByRole('table')).toBeNull();
+    },
+  );
+
   it('reports structural findings, and says so plainly when there are none', async () => {
     const { unmount } = render(<StructurePage api={client()} projectId="p" />);
     await waitFor(() =>

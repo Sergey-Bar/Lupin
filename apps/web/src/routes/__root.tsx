@@ -116,6 +116,7 @@ function RootComponent() {
                   <main
                     id="main"
                     tabIndex={-1}
+                    data-page-transition=""
                     className="flex min-h-0 min-w-0 flex-1 flex-col overflow-y-auto p-4 outline-none sm:px-6 sm:py-6"
                   >
                     <PageContent health={health} pathname={pathname}>
@@ -129,12 +130,11 @@ function RootComponent() {
                       )}
                     </PageContent>
                   </main>
-                  <GlobalCommandPalette persistent />
                   <BottomTabBar />
                 </div>
               </div>
             )}
-            {isFullScreen(pathname) ? <GlobalCommandPalette /> : null}
+            <GlobalCommandPalette />
             <Shortcuts />
           </CopilotProvider>
         </ToastProvider>

@@ -37,7 +37,7 @@ export const ErrorState = forwardRef<HTMLDivElement, ErrorStateProps>(
       role="alert"
       data-testid={testId}
       className={cn(
-        'flex w-full flex-col items-start gap-2 rounded-lg border border-border-default bg-bg-elevated p-4 text-start animate-fade-in',
+        'flex w-full flex-col items-start gap-2 rounded-2xl border border-border-default bg-bg-elevated p-4 text-start animate-fade-in',
         className,
       )}
       {...props}
@@ -47,7 +47,7 @@ export const ErrorState = forwardRef<HTMLDivElement, ErrorStateProps>(
       {detail === undefined || detail === '' ? null : (
         <details className="text-xs text-text-secondary">
           <summary className="cursor-pointer">Technical details</summary>
-          <pre className="mt-1 whitespace-pre-wrap break-words font-mono">{detail}</pre>
+          <pre className="mt-1 whitespace-pre-wrap break-words tabular-nums">{detail}</pre>
         </details>
       )}
       {action === undefined ? null : <div className="mt-1">{action}</div>}

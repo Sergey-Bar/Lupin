@@ -28,6 +28,8 @@ import { Responsive } from '../../components/responsive.js';
 import { useResource } from '../../hooks/useResource.js';
 import { defaultApiClient, type ApiClient } from '../../lib/api.js';
 import { formatDuration, orDash, shortDate } from '../../lib/insights.js';
+import { Highlights } from '../../components/Highlights.js';
+import { testHighlights } from './test-highlights.js';
 import { createQaClient, type QaClient } from '../../lib/qa-client.js';
 import { testHistoryPath } from '../../route-manifest.js';
 import type {
@@ -113,7 +115,10 @@ function InsightsBody({
     () => qa.getReadiness(project.id, 7),
     [qa, project.id],
   );
-  const trend = useResource<AnalyticsTrend>(() => qa.getTrend(Number(days)), [qa, days]);
+  const trend = useResource<AnalyticsTrend>(
+    () => qa.getTrend(Number(days), project.id),
+    [qa, days, project.id],
+  );
   if (insights.status === 'ready') {
     const items = testItems(insights.value, api);
     const testsHero = areaHero(
@@ -150,6 +155,11 @@ function InsightsBody({
             eyebrow={`Tests · last ${days} days`}
           />
         }
+        highlights={
+          trend.status === 'ready' ? (
+            <Highlights items={testHighlights(trend.value, Number(days))} />
+          ) : undefined
+        }
         items={items}
         navigate={navigate}
         clear={`Every test in ${project.name} is steady.`}
@@ -159,7 +169,6 @@ function InsightsBody({
             <Segmented label="Window" options={WINDOWS} value={days} onChange={setDays} />
           </>
         }
-        detailsOpen
         detailsTitle="Everything else"
         details={
           <div data-testid="insights-page" className="flex flex-col gap-4">

@@ -48,7 +48,7 @@ DefinitionListTerm.displayName = 'DefinitionListTerm';
 /**
  * One value. Renders as `<dd>`.
  *
- * `font-mono tabular-nums`, because the values in this product are figures, digests,
+ * ` tabular-nums`, because the values in this product are figures, digests,
  * paths and durations — and a duration or a count in a proportional face is a figure that
  * shifts sideways as it updates. A caller whose value is a sentence passes
  * `className="font-sans"` rather than the primitive gaining a `mono` prop, because that is
@@ -65,7 +65,7 @@ export const DefinitionListDetail = forwardRef<HTMLElement, React.ComponentProps
   ({ className, ...props }, ref) => (
     <dd
       ref={ref}
-      className={cn('font-mono text-sm tabular-nums text-pretty text-fg', className)}
+      className={cn('text-sm tabular-nums text-pretty text-fg', className)}
       {...props}
     />
   ),

@@ -88,7 +88,7 @@ function AreaDetails({
   return (
     <details data-testid="area-details" data-chrome="secondary" className="group">
       <summary className="cursor-pointer select-none rounded-md py-2 text-sm text-fg-muted hover:text-fg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-border-focus">
-        Details
+        {title}
       </summary>
       <div className="mt-4 flex flex-col gap-4">{details}</div>
     </details>
@@ -107,6 +107,7 @@ export function AreaPage({
   actions,
   subtitle,
   hero,
+  highlights,
 }: {
   title: string;
   verdict: string;
@@ -127,6 +128,8 @@ export function AreaPage({
   subtitle?: React.ReactNode;
   /** The page's one verdict, full width above everything (kit v2 `Hero`). */
   hero?: React.ReactNode;
+  /** The key figures with their charts, between the verdict and the list. */
+  highlights?: React.ReactNode;
 }): React.ReactElement {
   const key = `lupin-area-${title.toLowerCase()}`;
   const [lastVisit] = React.useState<string | null>(() => localStorage.getItem(key));
@@ -186,7 +189,6 @@ export function AreaPage({
   return (
     <PageFrame data-testid={`area-${title.toLowerCase()}`}>
       <PageHeader
-        visibleTitle
         title={title}
         {...(actions === undefined ? {} : { actions })}
         {...(subtitle === undefined ? {} : { subtitle })}
@@ -200,6 +202,7 @@ export function AreaPage({
           finish={finish}
           announce={announce}
         />
+        {highlights}
         {/* With a hero the verdict is already said, at display size; once is enough. */}
         {hero !== undefined ? null : (
           <p data-testid="area-verdict" className="text-lg text-fg-muted">
@@ -419,19 +422,24 @@ function Row({
       onAnimationEnd={leaving ? onDone : undefined}
       className={cn(
         leaving ? 'animate-fade-out' : 'animate-fade-in',
-        'flex flex-col gap-3 rounded-lg border border-border bg-surface p-4 sm:flex-row sm:items-center sm:justify-between',
+        'flex flex-col gap-3 rounded-2xl surface-pane p-5 sm:p-6 sm:flex-row sm:items-center sm:justify-between',
         primary && 'p-6',
         className,
       )}
     >
       <div className="min-w-0">
-        <p className="flex items-center gap-2">
+        {/* The dot and the title share a line; the tone word is for a screen reader, so the
+            severity is never colour alone and no label sits above the title. */}
+        <p
+          className={cn(
+            'flex items-center gap-2 font-medium text-fg',
+            primary ? 'text-xl' : 'text-sm',
+          )}
+        >
           <StatusDot status={entry.tone === 'warn' ? 'warn' : entry.tone} />
-          <span className="text-xs font-medium text-fg-muted">{TONE_WORD[entry.tone]}</span>
+          <span className="sr-only">{TONE_WORD[entry.tone]}: </span>
+          <span className="line-clamp-2 min-w-0">{entry.title}</span>
           {fresh ? <Badge variant="outline">new</Badge> : null}
-        </p>
-        <p className={cn('mt-1 line-clamp-2 font-medium text-fg', primary ? 'text-xl' : 'text-sm')}>
-          {entry.title}
         </p>
         <p className="truncate text-sm text-fg-muted">{entry.detail}</p>
         {state.error === null ? null : (

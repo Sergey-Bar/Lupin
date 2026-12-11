@@ -326,6 +326,14 @@ describe('AttentionSection, as one focus', () => {
     expect(screen.getByTestId('now-rows')).toHaveAttribute('data-chrome', 'secondary');
   });
 
+  it('draws no empty rows list when the first thing is the only thing, so no gap is left behind', async () => {
+    // An empty list still took a slot in the page's flex column: Home showed 48px above the
+    // next pane where every other gap was 24px.
+    render(<AttentionSection sources={sources()} navigate={vi.fn()} now={() => NOW} />);
+    await screen.findByTestId('focus-first');
+    expect(screen.queryByTestId('now-rows')).toBeNull();
+  });
+
   it('lets the first thing wrap to two lines instead of cutting off the branch', async () => {
     render(<AttentionSection sources={sources()} navigate={vi.fn()} now={() => NOW} />);
     const first = await screen.findByTestId('focus-first');
@@ -393,7 +401,7 @@ describe('AttentionSection, as one focus', () => {
     localStorage.setItem(LAST_VISIT_KEY, '2026-10-25T10:00:00.000Z');
     render(<AttentionSection sources={sources()} navigate={vi.fn()} now={() => NOW} />);
     const sentence = await screen.findByTestId('focus-sentence');
-    expect(sentence).toHaveTextContent('One thing needs you. 1 is new since your last visit.');
+    expect(sentence).toHaveTextContent(/^One thing needs you\.$/u);
     // Said once: inside the card, not as a line above it with a second "Start here" label.
     expect(screen.getByTestId('focus-first')).toContainElement(sentence);
     expect(screen.queryByText('Start here')).toBeNull();
