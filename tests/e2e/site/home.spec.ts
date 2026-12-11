@@ -6,6 +6,7 @@
  * the window, one solid primary button, every product shot loaded in the reader's theme, and
  * the arrows turned round where the line reads right to left.
  */
+import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
 
 const ROUTES = ['/', '/he/', '/ar/'] as const;
@@ -182,5 +183,102 @@ test.describe('nothing stored, system dark', () => {
   test('the page is dark at domcontentloaded, before the picker mounts', async ({ page }) => {
     await page.goto('/', { waitUntil: 'domcontentloaded' });
     expect(await page.evaluate(() => document.documentElement.dataset.theme)).toBe('dark');
+  });
+});
+
+// Reduced motion shows every section, so contrast is measured on visible content, not on the
+// opacity-0 sections that reveal on scroll.
+for (const theme of THEMES) {
+  for (const route of ['/', '/he/'] as const) {
+    test.describe(`axe, ${theme}`, () => {
+      test.use({ colorScheme: theme, reducedMotion: 'reduce' });
+      test(`${route} has no violations`, async ({ page }) => {
+        await page.addInitScript((value) => {
+          window.localStorage.setItem('lupin-site-theme', value);
+        }, theme);
+        await page.setViewportSize({ width: 1440, height: 900 });
+        await page.goto(route);
+        await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
+        await expect.poll(async () => (await revealed(page)).every((s) => s.revealed)).toBe(true);
+        const results = await new AxeBuilder({ page }).analyze();
+        expect(
+          results.violations.map((v) => ({
+            id: v.id,
+            nodes: v.nodes.map((n) => n.target.join(' ')),
+          })),
+        ).toEqual([]);
+      });
+    });
+  }
+}
+
+// Measured, not budgeted: the ceilings only catch a gross regression. The numbers ride along as
+// annotations; `rendering-budget.json` stays the one budget authority.
+for (const width of [1440, 375] as const) {
+  test.describe('paint, dark', () => {
+    test.use({ colorScheme: 'dark' });
+    test(`the home's LCP and CLS at ${String(width)}px`, async ({ page }, testInfo) => {
+      await page.addInitScript(() => {
+        window.localStorage.setItem('lupin-site-theme', 'dark');
+        const w = window as unknown as { __cls: number; __shifts: unknown[] };
+        w.__cls = 0;
+        w.__shifts = [];
+        new PerformanceObserver((list) => {
+          for (const e of list.getEntries() as unknown as Array<{
+            value: number;
+            hadRecentInput: boolean;
+            sources?: Array<{ node?: Element }>;
+          }>) {
+            if (e.hadRecentInput) continue;
+            w.__cls += e.value;
+            w.__shifts.push({
+              value: e.value,
+              nodes: (e.sources ?? []).map((s) => (s.node as Element | undefined)?.className),
+            });
+          }
+        }).observe({ type: 'layout-shift', buffered: true });
+      });
+      await page.setViewportSize({ width, height: 900 });
+      // A fresh Chromium paints its first page ~2s late whatever the page is (measured on /guide/
+      // too): that is the browser starting, not the site. Let it finish before measuring.
+      await page.goto('/guide/');
+      await page.waitForTimeout(2500);
+      await page.goto('/', { waitUntil: 'load' });
+      await expect(page.locator('html')).toHaveClass(/js-reveal/);
+      await page.waitForTimeout(1000);
+      // The last LCP candidate, read before the scroll below ends the measurement.
+      const lcp = await page.evaluate(
+        () =>
+          new Promise<number>((resolve) => {
+            new PerformanceObserver((list) => {
+              resolve(list.getEntries().at(-1)?.startTime ?? 0);
+            }).observe({ type: 'largest-contentful-paint', buffered: true });
+          }),
+      );
+      await expectEverySectionRevealed(page);
+      await page.waitForTimeout(500);
+      const m = await page.evaluate(() => {
+        const w = window as unknown as { __cls: number; __shifts: unknown[] };
+        return { cls: w.__cls, shifts: w.__shifts };
+      });
+      testInfo.annotations.push(
+        { type: 'LCP ms', description: lcp.toFixed(0) },
+        { type: 'CLS', description: m.cls.toFixed(4) },
+        { type: 'shifts', description: JSON.stringify(m.shifts) },
+      );
+      expect(lcp, 'LCP in ms').toBeLessThan(4000);
+      expect(m.cls, `CLS ${JSON.stringify(m.shifts)}`).toBeLessThan(0.1);
+    });
+  });
+}
+
+// VitePress adds `home` to the nav bar only after hydration, so until then the nav's copy of the
+// primary was a second solid accent button, at first paint and under axe (white on near-white).
+test.describe('before hydration', () => {
+  test.use({ javaScriptEnabled: false });
+  test('the nav link is outlined, not a second solid primary', async ({ page }) => {
+    await page.goto('/');
+    const nav = page.locator('.VPNavBarMenuLink').last();
+    await expect(nav).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
   });
 });

@@ -6,6 +6,7 @@
  * sidebar item in the accent. The Hebrew locale has no translated guide pages, so `/he/` is read
  * for the right-to-left nav and sidebar only.
  */
+import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
 
 const WIDTHS = [1440, 375] as const;
@@ -75,3 +76,34 @@ test('/he/ nav and sidebar read right to left', async ({ page }) => {
   );
   expect(overflow).toBeLessThanOrEqual(0);
 });
+
+for (const theme of THEMES) {
+  test.describe(`axe, ${theme}`, () => {
+    test.use({ colorScheme: theme });
+    for (const route of ['/guide/first-verdict', '/he/']) {
+      test(`${route} has no violations`, async ({ page }) => {
+        await page.addInitScript((value) => {
+          window.localStorage.setItem('lupin-site-theme', value);
+        }, theme);
+        await page.setViewportSize({ width: 1440, height: 900 });
+        await page.goto(route);
+        await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
+        // The doc page's own markup, which the site cannot change: VitePress renders the footer as
+        // a second `contentinfo` beside the site's own footer (landmark-no-duplicate-contentinfo,
+        // landmark-unique: both footers go, axe reports the pair; the home, which has no doc
+        // footer, reads the site footer on its own) and a collapsible sidebar group as a button holding its caret button (nested-interactive).
+        const results = await new AxeBuilder({ page })
+          .exclude('.VPDocFooter')
+          .exclude('.lupin-footer')
+          .exclude('.VPSidebarItem.collapsible > .item[role="button"]')
+          .analyze();
+        expect(
+          results.violations.map((v) => ({
+            id: v.id,
+            nodes: v.nodes.map((n) => n.target.join(' ')),
+          })),
+        ).toEqual([]);
+      });
+    }
+  });
+}
