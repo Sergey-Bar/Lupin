@@ -31,7 +31,6 @@ import { ExportMenu } from './ExportMenu.js';
 import { StatusLine } from './StatusLine.js';
 import { greetingFor } from '../lib/focus.js';
 import { MetricProvenance } from './MetricProvenance.js';
-import { ago } from '../lib/health-view.js';
 import { PersonaPicker } from './PersonaPicker.js';
 import { isNothingYet } from '../lib/nothing-yet.js';
 import { ReadFailed } from './ReadFailed.js';

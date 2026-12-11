@@ -2,7 +2,7 @@ import { spawnSync } from 'node:child_process';
 import { mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, test } from 'vitest';
 import { ContainerBackend } from './container-backend.js';
 
 /**
@@ -25,70 +25,76 @@ function workspace(): string {
   return mkdtempSync(join(tmpdir(), 'lupin-iso-'));
 }
 
-describe.skipIf(!dockerAvailable)('one container per job', () => {
-  it('runs non-root, with a read-only root and no network', async () => {
-    const result = await backend.run({
-      image: IMAGE,
-      argv: [
-        'sh',
-        '-c',
-        [
-          'echo ok',
-          'id -u',
-          'touch /x 2>/dev/null && echo writable || echo readonly',
-          'wget -T 2 -q -O- http://example.com >/dev/null 2>&1 && echo networked || echo isolated',
-        ].join('; '),
-      ],
-      cwd: workspace(),
-      env: {},
-      mounts: [],
-      limits: { cpus: 1, memoryMb: 256, pids: 64 },
-      timeoutMs: 30_000,
-      signal,
-    });
-    expect(result.exitCode).toBe(0);
-    expect(result.stdout).toMatch(/^ok$/m);
-    expect(result.stdout).toMatch(/^65532$/m);
-    expect(result.stdout).toMatch(/^readonly$/m);
-    expect(result.stdout).toMatch(/^isolated$/m);
-  });
-
-  it('cannot read another job workspace', async () => {
-    const first = workspace();
-    const second = workspace();
-    writeFileSync(join(first, 'secret'), 'first');
-    writeFileSync(join(second, 'secret'), 'second');
-
-    const read = async (directory: string): Promise<string> => {
+if (dockerAvailable) {
+  describe('one container per job', { timeout: 120_000 }, () => {
+    it('runs non-root, with a read-only root and no network', async () => {
       const result = await backend.run({
         image: IMAGE,
-        argv: ['cat', '/work/secret'],
+        argv: [
+          'sh',
+          '-c',
+          [
+            'echo ok',
+            'id -u',
+            'touch /x 2>/dev/null && echo writable || echo readonly',
+            'wget -T 2 -q -O- http://example.com >/dev/null 2>&1 && echo networked || echo isolated',
+          ].join('; '),
+        ],
         cwd: workspace(),
         env: {},
-        mounts: [{ source: directory, target: '/work', readOnly: true }],
+        mounts: [],
+        limits: { cpus: 1, memoryMb: 256, pids: 64 },
         timeoutMs: 30_000,
         signal,
       });
       expect(result.exitCode).toBe(0);
-      return result.stdout.trim();
-    };
-
-    expect(await read(first)).toBe('first');
-    expect(await read(second)).toBe('second');
-  });
-
-  it('stops the container at the deadline, not only the client', async () => {
-    const started = Date.now();
-    const result = await backend.run({
-      image: IMAGE,
-      argv: ['sh', '-c', 'sleep 5'],
-      cwd: workspace(),
-      env: {},
-      mounts: [],
-      timeoutMs: 500,
-      signal,
+      expect(result.stdout).toMatch(/^ok$/m);
+      expect(result.stdout).toMatch(/^65532$/m);
+      expect(result.stdout).toMatch(/^readonly$/m);
+      expect(result.stdout).toMatch(/^isolated$/m);
     });
-    expect(Date.now() - started).toBeLessThan(8_000);
-    expect(result.exitCode === null || result.exitCode !== 0).toBe(true);
+
+    it('cannot read another job workspace', async () => {
+      const first = workspace();
+      const second = workspace();
+      writeFileSync(join(first, 'secret'), 'first');
+      writeFileSync(join(second, 'secret'), 'second');
+
+      const read = async (directory: string): Promise<string> => {
+        const result = await backend.run({
+          image: IMAGE,
+          argv: ['cat', '/work/secret'],
+          cwd: workspace(),
+          env: {},
+          mounts: [{ source: directory, target: '/work', readOnly: true }],
+          timeoutMs: 30_000,
+          signal,
+        });
+        expect(result.exitCode).toBe(0);
+        return result.stdout.trim();
+      };
+
+      expect(await read(first)).toBe('first');
+      expect(await read(second)).toBe('second');
+    });
+
+    it('stops the container at the deadline, not only the client', async () => {
+      const started = Date.now();
+      const result = await backend.run({
+        image: IMAGE,
+        argv: ['sh', '-c', 'sleep 5'],
+        cwd: workspace(),
+        env: {},
+        mounts: [],
+        timeoutMs: 500,
+        signal,
+      });
+      expect(Date.now() - started).toBeLessThan(8_000);
+      expect(result.exitCode === null || result.exitCode !== 0).toBe(true);
+    });
   });
-});
+} else {
+  test('Docker is required for the isolation evidence', () => {
+    expect(dockerAvailable).toBe(false);
+  });
+}

@@ -28,6 +28,7 @@ const read = (relativePath) =>
 const IGNORED_DIRECTORIES = new Set([
   '.artifacts',
   '.git',
+  '.claude',
   '.kilo',
   '.omo',
   '.sisyphus',

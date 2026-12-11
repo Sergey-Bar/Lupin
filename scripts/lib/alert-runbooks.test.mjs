@@ -14,6 +14,7 @@ import test from 'node:test';
 
 const root = path.resolve(import.meta.dirname, '../..');
 
+/** @param {string} heading */
 function slug(heading) {
   return heading
     .toLowerCase()
@@ -29,33 +30,37 @@ function slug(heading) {
  * @returns {string[]}
  */
 export function runbookProblems(alerts, read) {
-  const problems = [];
-  const blocks = alerts.split(/\n\s+- alert: /u).slice(1);
-  for (const block of blocks) {
-    const name = /^(\w+)/u.exec(block)?.[1] ?? '(unnamed)';
-    const reference = /runbook:\s*(\S+)/u.exec(block)?.[1];
-    if (reference === undefined) {
-      problems.push(`${name}: has no runbook annotation`);
-      continue;
-    }
-    const [file, anchor] = reference.split('#');
-    const text = file === undefined ? null : read(file);
-    if (text === null) {
-      problems.push(`${name}: names a runbook that does not exist (${String(file)})`);
-      continue;
-    }
-    if (anchor === undefined || anchor === '') {
-      problems.push(`${name}: names no section in ${String(file)}`);
-      continue;
-    }
-    const headings = [...text.matchAll(/^## (.+)$/gmu)].map((match) => slug(match[1] ?? ''));
-    if (!headings.includes(anchor)) {
-      problems.push(`${name}: ${String(file)} has no section #${anchor}`);
-    }
-  }
-  return problems;
+  return alerts
+    .split(/\n\s+- alert: /u)
+    .slice(1)
+    .flatMap((block) => problemsFor(block, read));
 }
 
+/**
+ * One alert block's problems. Split out of `runbookProblems` so the
+ * last one stays under the complexity ceiling this repository ratchets.
+ *
+ * @param {string} block the text after `- alert: `
+ * @param {(relative: string) => string | null} read
+ * @returns {string[]}
+ */
+function problemsFor(block, read) {
+  const name = /^(\w+)/u.exec(block)?.[1] ?? '(unnamed)';
+  const reference = /runbook:\s*(\S+)/u.exec(block)?.[1];
+  if (reference === undefined) return [`${name}: has no runbook annotation`];
+  const [file, anchor] = reference.split('#');
+  if (file === undefined) return [`${name}: names no runbook`];
+  const text = read(file);
+  if (text === null) {
+    return [`${name}: names a runbook that does not exist (${file})`];
+  }
+  if (anchor === undefined || anchor === '') {
+    return [`${name}: names no section in ${file}`];
+  }
+  const headings = [...text.matchAll(/^## (.+)$/gmu)].map((match) => slug(match[1] ?? ''));
+  return headings.includes(anchor) ? [] : [`${name}: ${file} has no section #${anchor}`];
+}
+/** @param {string} relative */
 function read(relative) {
   const file = path.join(root, relative);
   return existsSync(file) ? readFileSync(file, 'utf8') : null;
