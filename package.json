@@ -25,7 +25,7 @@
     "oci:build": "node ./scripts/oci-build.mjs",
     "oci:verify": "node ./scripts/oci-verify.mjs",
     "oci:smoke": "node ./scripts/oci-smoke.mjs",
-    "typecheck": "pnpm typecheck:scripts && pnpm typecheck:e2e && turbo run typecheck",
+    "typecheck": "pnpm typecheck:scripts && turbo run typecheck && pnpm typecheck:e2e",
     "typecheck:e2e": "tsc -p tsconfig.json --noEmit",
     "lint": "turbo run lint --concurrency=4 && node --max-old-space-size=2048 node_modules/eslint/bin/eslint.js --max-warnings=0 scripts tests local site .config playwright.config.ts vitest.config.ts eslint.config.js",
     "test:e2e": "playwright test",
