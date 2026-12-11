@@ -22,14 +22,12 @@ import {
 import { ProjectGate } from '../../components/ProjectGate.js';
 import { RecoveryPanel } from '../../components/InsightsRecovery.js';
 import { AreaPage, type AreaItem } from '../../components/AreaPage.js';
-import { DailyBars } from '../../components/DailyBars.js';
 import { headline } from '../../components/Readiness.js';
 import { Responsive } from '../../components/responsive.js';
-import { useResource, type Resource } from '../../hooks/useResource.js';
+import { useResource } from '../../hooks/useResource.js';
 import { defaultApiClient, type ApiClient } from '../../lib/api.js';
 import { formatDuration, orDash, shortDate } from '../../lib/insights.js';
-import { Highlights } from '../../components/Highlights.js';
-import { testHighlights } from './test-highlights.js';
+import { FailedPerDay, TrendHighlights } from './insights-trend.js';
 import { createQaClient, type QaClient } from '../../lib/qa-client.js';
 import { testHistoryPath } from '../../route-manifest.js';
 import type {
@@ -87,45 +85,6 @@ const VERDICT_TONE = {
   caution: 'text-warning',
   'no-go': 'text-danger',
 } as const;
-
-/**
- * The Tests highlights, once this project's trend is read. The trend is a rollup refreshed every
- * few minutes while `liveRuns` is counted now, so a rollup that still reads no run under live
- * runs is held back rather than shown saying "no runs" beneath a band that counts them.
- */
-function TrendHighlights({
-  trend,
-  days,
-  liveRuns,
-}: {
-  trend: Resource<AnalyticsTrend>;
-  days: string;
-  liveRuns: number;
-}): React.ReactElement | null {
-  if (trend.status !== 'ready') return null;
-  if (trend.value.current.runs === 0 && liveRuns > 0) return null;
-  return <Highlights items={testHighlights(trend.value, Number(days))} />;
-}
-
-/** Failed results per day, once the trend is read. */
-function FailedPerDay({
-  trend,
-  days,
-}: {
-  trend: Resource<AnalyticsTrend>;
-  days: string;
-}): React.ReactElement | null {
-  if (trend.status !== 'ready') return null;
-  return (
-    <Panel title={`Failed results per day · last ${days} days`} data-testid="flaky-trend">
-      <DailyBars
-        days={trend.value.buckets.map((bucket) => ({ date: bucket.date, value: bucket.failed }))}
-        label="Failed results per day"
-        tone="text-chart-fail"
-      />
-    </Panel>
-  );
-}
 
 function InsightsBody({
   qa,
