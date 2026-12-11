@@ -142,6 +142,21 @@ describe('the insights page', () => {
     expect(within(highlights).getByRole('img', { name: 'Tests run by day' })).toBeTruthy();
   });
 
+  it('drops only the highlights and the daily chart when the trend cannot be read', async () => {
+    window.history.replaceState(null, '', '/');
+    renderInsights(
+      makeQa({
+        getTrend: vi.fn(async () => {
+          throw new Error('trend unavailable');
+        }),
+      }),
+    );
+    // The page itself still opens: its fold is there, only the trend's two pieces are not.
+    expect(await screen.findByText('Everything else')).toBeTruthy();
+    expect(screen.queryByTestId('highlights')).toBeNull();
+    expect(screen.queryByTestId('flaky-trend')).toBeNull();
+  });
+
   it('says a window with no run as no run, on every card, and draws no number', () => {
     const trend = makeTrend({
       current: { runs: 0, tests: 0, testsFailed: 0, avgDurationMs: null, passRate: null },
