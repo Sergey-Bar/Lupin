@@ -73,6 +73,21 @@ test('heading sizes are ladder tokens at both ends of the clamp', () => {
   }
 });
 
+test('the site display steps continue the 1.2 ladder from the top token', () => {
+  const css = read('.vitepress/theme/lupin.css');
+  const steps = [...css.matchAll(/--site-text-(\w+):\s*([^;]+);/g)].map((m) => [m[1], m[2]]);
+  assert.deepEqual(steps, [
+    ['6xl', 'calc(var(--text-5xl) * 1.2)'],
+    ['7xl', 'calc(var(--text-5xl) * 1.44)'],
+    ['8xl', 'calc(var(--text-5xl) * 1.728)'],
+  ]);
+  assert.match(
+    css,
+    /\.lupin-hero h1\s*\{\s*font-size:\s*clamp\(var\(--text-4xl\), 6vw, var\(--site-text-8xl\)\)/,
+  );
+  assert.match(css, /font-size:\s*clamp\(var\(--text-3xl\), 4vw, var\(--site-text-6xl\)\)/);
+});
+
 test('no uppercase transform in the site theme', () => {
   const dir = `${site}.vitepress/theme/`;
   for (const file of readdirSync(dir).filter((f) => /\.(css|vue)$/.test(f))) {

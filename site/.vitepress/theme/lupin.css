@@ -11,6 +11,10 @@
  * one fixed step, and that choice is the only design decision this block makes.
  */
 :root {
+  /* These continue the app's 1.2 type ladder above --text-5xl, for the marketing page only. */
+  --site-text-6xl: calc(var(--text-5xl) * 1.2);
+  --site-text-7xl: calc(var(--text-5xl) * 1.44);
+  --site-text-8xl: calc(var(--text-5xl) * 1.728);
   --site-canvas: var(--lupin-surface-raised);
   --site-surface: var(--lupin-surface);
   --site-text: var(--lupin-fg);
@@ -182,7 +186,7 @@ body {
 }
 .lupin-hero h1 {
   font-family: var(--lupin-font-display);
-  line-height: 1.07;
+  line-height: var(--text-5xl--line-height);
   font-weight: var(--text-5xl--font-weight);
   letter-spacing: var(--text-5xl--letter-spacing);
   margin: 0;
@@ -293,10 +297,10 @@ body {
 .lupin-section h2,
 .lupin-closing h2 {
   font-family: var(--lupin-font-display);
-  font-size: clamp(var(--text-3xl), 3.5vw, var(--text-4xl));
-  line-height: 1.15;
-  font-weight: var(--text-4xl--font-weight);
-  letter-spacing: var(--text-4xl--letter-spacing);
+  font-size: clamp(var(--text-3xl), 4vw, var(--site-text-6xl));
+  line-height: var(--text-5xl--line-height);
+  font-weight: var(--text-5xl--font-weight);
+  letter-spacing: var(--text-5xl--letter-spacing);
   text-wrap: balance;
   margin: 0 0 20px;
 }
@@ -736,7 +740,7 @@ body {
   border-block-end: 1px solid var(--site-border);
 }
 .lupin-hero h1 {
-  font-size: clamp(var(--text-4xl), 4.4vw, var(--text-5xl));
+  font-size: clamp(var(--text-4xl), 6vw, var(--site-text-8xl));
 }
 .lupin-lead {
   max-width: 44rem;
