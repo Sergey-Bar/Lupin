@@ -44,6 +44,9 @@
 - The attention list is classified once: Home renders exactly `runsNeedingYou`'s two lists,
   and persona ordering lives in `attention.ts`. The Runs page and the sidebar count therefore
   cannot disagree about what needs you.
+- The persona route is in the route manifest, so the axe and no-scroll suites include it
+  automatically, and `tests/e2e/personas.spec.ts` has one test per persona, driven by the web
+  table. The six runs need the seeded database, so they are recorded, not claimed, here.
 - The source-level enum CHECK gate: `tests/integration/src/enum-source-constraints.test.ts`
   fails when a `text(..., { enum })` column has no `<table>_<column>_check` in the table's
   own `check(...)` list or in a committed migration, and `pnpm db:generate` runs it after
