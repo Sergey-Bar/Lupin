@@ -6,7 +6,7 @@
  * the window, one solid primary button, every product shot loaded in the reader's theme, and
  * the arrows turned round where the line reads right to left.
  */
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 
 const ROUTES = ['/', '/he/', '/ar/'] as const;
 const WIDTHS = [375, 768, 1440] as const;
@@ -112,4 +112,55 @@ test('copying the same command twice announces it twice', async ({ page, context
   await expect.poll(announced).toBe(1);
   await button.click();
   await expect.poll(announced).toBe(2);
+});
+
+const revealed = (page: Page) =>
+  page.evaluate(() =>
+    [...document.querySelectorAll<HTMLElement>('[data-reveal]')].map((section) => ({
+      revealed: section.hasAttribute('data-revealed'),
+      opacity: getComputedStyle(section).opacity,
+    })),
+  );
+
+async function expectEverySectionRevealed(page: Page): Promise<void> {
+  // Read the way a person does, a screen at a time: a jump skips the sections between.
+  await page.evaluate(async () => {
+    for (let y = 0; y < document.body.scrollHeight; y += window.innerHeight / 2) {
+      window.scrollTo(0, y);
+      await new Promise((resolve) => setTimeout(resolve, 50));
+    }
+    window.scrollTo(0, document.body.scrollHeight);
+  });
+  await expect
+    .poll(async () => (await revealed(page)).every((s) => s.revealed && s.opacity === '1'))
+    .toBe(true);
+}
+
+test('each section reveals once it has scrolled into view', async ({ page }) => {
+  await page.goto('/');
+  expect(await revealed(page)).toHaveLength(4);
+  await expectEverySectionRevealed(page);
+});
+
+test.describe('reduced motion', () => {
+  test.use({ reducedMotion: 'reduce' });
+  test('shows every section on load, without scrolling', async ({ page }) => {
+    await page.goto('/');
+    const sections = await revealed(page);
+    expect(sections).toHaveLength(4);
+    expect(sections.every((s) => s.opacity === '1')).toBe(true);
+    await expect(page.locator('html')).not.toHaveClass(/js-reveal/);
+  });
+});
+
+test('the home reveals again after navigating away and back', async ({ page }) => {
+  await page.goto('/');
+  await expectEverySectionRevealed(page);
+  await page.locator('a[href$="/guide/"]').first().click();
+  await expect(page).toHaveURL(/\/guide\/$/);
+  await expect(page.locator('[data-reveal]')).toHaveCount(0);
+  await page.locator('a.VPSocialLink, .VPNavBarTitle a').first().click();
+  await expect(page).toHaveURL(/\/$/);
+  await expect(page.locator('[data-reveal]')).toHaveCount(4);
+  await expectEverySectionRevealed(page);
 });

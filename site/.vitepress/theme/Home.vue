@@ -1,14 +1,24 @@
 <script setup lang="ts">
 import { withBase } from 'vitepress';
-import { computed, nextTick, ref } from 'vue';
+import { computed, nextTick, onMounted, onUnmounted, ref } from 'vue';
 import manifest from '../../public/shots/manifest.json';
 import { githubUrl } from '../locales';
 import type { HomeCopy } from './home-copy';
 import ProductShot from './ProductShot.vue';
+import { revealOnce } from './reveal';
 import StatusBand from './StatusBand.vue';
 
 /** One home for every locale: the copy is the only thing that changes (`home-copy.ts`). */
 const props = defineProps<{ copy: HomeCopy }>();
+
+const root = ref<HTMLElement | null>(null);
+let stopReveal = (): void => {};
+onMounted(() => {
+  if (root.value) stopReveal = revealOnce(root.value);
+});
+onUnmounted(() => {
+  stopReveal();
+});
 
 /**
  * The attributes for a string the locale did not translate, or (no key) a sample that is
@@ -89,7 +99,7 @@ async function copyCommand(step: (typeof quickStart)[number]): Promise<void> {
 </script>
 
 <template>
-  <main class="lupin-home">
+  <main ref="root" class="lupin-home">
     <section class="lupin-hero" aria-labelledby="hero-title">
       <div class="lupin-hero-copy">
         <p v-if="copy.note" class="lupin-locale-banner" role="note">
@@ -131,6 +141,7 @@ async function copyCommand(step: (typeof quickStart)[number]): Promise<void> {
 
     <section
       id="product"
+      data-reveal
       class="lupin-section"
       aria-labelledby="product-title"
       v-bind="en('productTitle')"
@@ -151,6 +162,7 @@ async function copyCommand(step: (typeof quickStart)[number]): Promise<void> {
 
     <section
       id="how-it-works"
+      data-reveal
       class="lupin-section"
       aria-labelledby="how-title"
       v-bind="en('howTitle')"
@@ -199,6 +211,7 @@ async function copyCommand(step: (typeof quickStart)[number]): Promise<void> {
 
     <section
       class="lupin-section lupin-honest"
+      data-reveal
       aria-labelledby="honest-title"
       v-bind="en('honestTitle')"
     >
@@ -213,7 +226,7 @@ async function copyCommand(step: (typeof quickStart)[number]): Promise<void> {
       </p>
     </section>
 
-    <section class="lupin-closing" aria-labelledby="closing-title">
+    <section class="lupin-closing" data-reveal aria-labelledby="closing-title">
       <p class="lupin-wordmark" lang="en" dir="ltr">Lupin<span aria-hidden="true">.</span></p>
       <h2 id="closing-title" v-bind="en('closingTitle')">
         {{ copy.closingTitle }}<br /><span>{{ copy.closingAccent }}</span>

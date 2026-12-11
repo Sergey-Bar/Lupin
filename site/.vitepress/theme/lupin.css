@@ -799,8 +799,24 @@ body {
 .lupin-capabilities article:hover {
   border-block-start-color: var(--site-accent);
 }
+/*
+ * Sections 2 to 5 reveal once, on the expressive tier (`--animate-reveal`). The hero is not one of
+ * them: it already arrives above, so it does not animate twice. Hidden only under `.js-reveal`,
+ * which `reveal.ts` sets, so no script and no hydration still shows the page.
+ */
+.js-reveal [data-reveal]:not([data-revealed]) {
+  opacity: 0;
+}
+[data-revealed] {
+  animation: var(--animate-reveal);
+}
 @media (prefers-reduced-motion: reduce) {
   .lupin-arrive {
+    animation: none;
+  }
+  .js-reveal [data-reveal]:not([data-revealed]),
+  [data-reveal] {
+    opacity: 1;
     animation: none;
   }
   .lupin-capabilities article,

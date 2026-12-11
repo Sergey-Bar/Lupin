@@ -74,6 +74,29 @@ test('home motion is token-timed arrival only, and stops under reduced motion', 
   assert.doesNotMatch(homeCss, /backdrop-filter/u);
 });
 
+test('each section reveals once on the expressive tier, hidden only when script runs', () => {
+  const homeCss = css.slice(
+    css.indexOf('/* home: motion */'),
+    css.indexOf('/* home: motion end */'),
+  );
+  const rules = [...homeCss.matchAll(/([^{}]*\[data-reveal[^{}]*)\{([^}]*)\}/gu)];
+  assert.ok(rules.length >= 2, 'reveal rules exist');
+  const revealed = rules.find(([, selector]) => /^\s*\[data-revealed\]\s*$/u.test(selector));
+  assert.match(revealed?.[2] ?? '', /animation:\s*var\(--animate-reveal\)/u);
+  for (const [, selector, body] of rules) {
+    assert.doesNotMatch(body, /\d+m?s\b|cubic-bezier|linear\(/u, 'no literal timing');
+    if (/:not\(\[data-revealed\]\)/u.test(selector)) {
+      assert.match(selector, /\.js-reveal/u, 'the hide rule is scoped under .js-reveal');
+    }
+  }
+  const reduced = homeCss.slice(homeCss.indexOf('@media (prefers-reduced-motion: reduce)'));
+  assert.match(reduced, /\[data-reveal\][^{]*\{[^}]*opacity:\s*1/u, 'reduced motion un-hides');
+  assert.match(reduced, /\[data-reveal\][^{]*\{[^}]*animation:\s*none/u);
+  // The hero already arrives with `.lupin-arrive`; it is not a reveal section.
+  assert.doesNotMatch(template.slice(0, template.indexOf('id="product"')), /data-reveal/u);
+  assert.equal((template.match(/\bdata-reveal\b/gu) ?? []).length, 4);
+});
+
 test('the page is minimal: at most five sections, and a lead under twenty words', async () => {
   const sections = template.match(/<section\b/gu) ?? [];
   assert.ok(sections.length <= 5, `${sections.length} sections`);
