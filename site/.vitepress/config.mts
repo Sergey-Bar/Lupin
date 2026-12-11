@@ -20,7 +20,7 @@ export default defineConfig({
     [
       'script',
       {},
-      `(function(){var mode='light';try{mode=localStorage.getItem('lupin-site-theme')||'light'}catch(e){}var dark=mode==='dark'||(mode==='system'&&matchMedia('(prefers-color-scheme: dark)').matches);document.documentElement.classList.toggle('dark',dark);document.documentElement.setAttribute('data-theme',dark?'dark':'light')})()`,
+      `(function(){var mode='system';try{var s=localStorage.getItem('lupin-site-theme');if(s==='light'||s==='dark')mode=s}catch(e){}var dark=mode==='dark'||(mode==='system'&&matchMedia('(prefers-color-scheme: dark)').matches);document.documentElement.classList.toggle('dark',dark);document.documentElement.setAttribute('data-theme',dark?'dark':'light')})()`,
     ],
     ['meta', { name: 'theme-color', content: '#FAFAF9', media: '(prefers-color-scheme: light)' }],
     ['meta', { name: 'theme-color', content: '#101114', media: '(prefers-color-scheme: dark)' }],

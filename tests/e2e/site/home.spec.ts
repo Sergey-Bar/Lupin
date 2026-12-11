@@ -176,3 +176,11 @@ test('the home reveals again after navigating away and back', async ({ page }) =
   await expectClosingHidden(page);
   await expectEverySectionRevealed(page);
 });
+
+test.describe('nothing stored, system dark', () => {
+  test.use({ colorScheme: 'dark' });
+  test('the page is dark at domcontentloaded, before the picker mounts', async ({ page }) => {
+    await page.goto('/', { waitUntil: 'domcontentloaded' });
+    expect(await page.evaluate(() => document.documentElement.dataset.theme)).toBe('dark');
+  });
+});
