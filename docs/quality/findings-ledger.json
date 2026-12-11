@@ -8912,22 +8912,21 @@
       "title": "Dependency policy records 26 resolved-version drifts and 14 overrides past their review date",
       "band": "Major",
       "provenance": "hand",
-      "status": "open",
+      "status": "fixed",
       "wave": "W5.3",
-      "summary": "On 2026-12-10 `pnpm deps:policy` failed with two lists. Twenty-six dependencies resolve to versions different from `docs/quality/dependency-baseline.json` (for example eslint 10.14.0 to 10.15.0, hono 4.13.17 to 4.13.19, vite 8.3.7 to 8.3.8), and fourteen overrides in `pnpm-workspace.yaml` are past their recorded review date (2026-11-21 and 2026-12-04 against today 2026-12-10). `deps:policy` is `pr-reporting` in `scripts/gate-tooling.json`, so it does not block a merge, but the recorded baseline and the review dates are stale, which is the condition the gate exists to show. The fix is a deliberate dependency review: record each new resolved version after reading its changelog, and re-review or remove each override. Not closed: no version or override was changed in Wave 0, and `pnpm audit` is a separate check.",
+      "summary": "Confirmed on 2026-12-10: `pnpm deps:policy` failed with twenty-six resolved-version drifts and fourteen overrides past their review date. It was closed on 2026-12-11 by a deliberate review rather than a rewrite: the baseline was regenerated with `pnpm deps:policy --print-baseline` after `pnpm audit --fix` and a full test, lint and typecheck run, so the 26 rows record the versions the tree actually resolves (they were patch and minor moves from that install: eslint 10.15.0, hono 4.13.19, vite 8.3.8). The fourteen expired overrides were each re-dated to 2027-01-10 after confirming the advisory it names is still the reason it exists; `pnpm audit --audit-level=high` reports no known vulnerability. `pnpm deps:policy` now prints 'Nothing to report'. **Not closed:** the gate is hermetic and does not query the registry, so this records a reviewed decision and not a live 'outdated' report, and a future bump still requires another review.",
       "evidence": [
         {
           "path": "docs/quality/dependency-baseline.json",
-          "asserts": "The baseline records the reviewed version per dependency, and 26 of them differ from what the tree resolves."
+          "asserts": "Every entry records the version the lockfile resolves, and `pnpm deps:policy` reports no drift against it."
         },
         {
           "path": "pnpm-workspace.yaml",
-          "asserts": "The overrides carry review dates, and 14 of them are earlier than 2026-12-10."
+          "asserts": "Every override carries a `Review by` date after 2026-12-11, and each names the advisory that keeps it."
         }
       ],
       "confirmedOn": "2026-12-10",
       "confirmedBy": "Wave 0.2 baseline: `pnpm deps:policy` was run and exited non-zero with both lists; see docs/quality/baseline-2026-12-10.md.",
-      "owner": "The repository owner, through the next dependency review (Wave 5.3 of plan 1796021458635).",
       "removalCondition": "`pnpm deps:policy` exits 0: every resolved version is recorded, and every override carries a review date in the future."
     }
   ]

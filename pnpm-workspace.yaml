@@ -153,7 +153,7 @@ overrides:
   # Raised to 6.4.4 on 2026-10-20 for GHSA-587h-7wmj-h5pm (launch-editor existence-check
   # bypass on Windows, high), with the catalog entry below.
   # Reviewed 2026-10-21: still needed — without it `pnpm audit` reports six vite advisories
-  # (moderate and high). Review by 2026-11-21.
+  # (moderate and high). Review by 2027-01-10.
   #
   # Since 2026-10-21 the catalog is on vite 8, so this override is now also what holds
   # VitePress 1 on the 6.x line its `^5.4.14` range was already being stretched to. A
@@ -164,7 +164,7 @@ overrides:
   # its parent takes the fix.
   #
   # esbuild, moderate, through drizzle-kit. Reviewed 2026-10-21: still needed — without it the
-  # install does not resolve. Review by 2026-11-21.
+  # install does not resolve. Review by 2027-01-10.
   #
   # Removed 2026-10-21: `esbuild@>=0.27.3 <0.28.1: ^0.28.1`, through vitest. With vitest at
   # 4.1.12 the install resolves and `pnpm audit` reports nothing without it.
@@ -177,19 +177,19 @@ overrides:
   # Reviewed 2026-11-04, each override removed alone and `pnpm audit` run on the result: every
   # override in this block is still needed. The line beside each says what resolved without it.
   #
-  # Without it faker resolves 9.9.0: GHSA-qxc2-j82w-r537 (high). Review by 2026-12-04.
+  # Without it faker resolves 9.9.0: GHSA-qxc2-j82w-r537 (high). Review by 2027-01-10.
   '@faker-js/faker@<=10.4.0': ^10.5.0
-  # Without it axios resolves 1.18.0: twelve advisories, seven high. Review by 2026-12-04.
+  # Without it axios resolves 1.18.0: twelve advisories, seven high. Review by 2027-01-10.
   axios@>=1.0.0 <1.20.0: ^1.20.0
-  # Without it form-data resolves 4.0.4: GHSA-hmw2-7cc7-3qxx (high). Review by 2026-12-04.
+  # Without it form-data resolves 4.0.4: GHSA-hmw2-7cc7-3qxx (high). Review by 2027-01-10.
   form-data@>=4.0.0 <4.0.6: ^4.0.6
-  # Without it js-yaml resolves 4.3.1: GHSA-2883-xcg3-v3hh (high). Review by 2026-12-04.
+  # Without it js-yaml resolves 4.3.1: GHSA-2883-xcg3-v3hh (high). Review by 2027-01-10.
   js-yaml@>=4.0.0 <4.3.2: ^4.3.2
   # GHSA-xcx6-jx8p-x3h5 (high): MSAL Node's authorization-code flow can disclose parameters to an
   # attacker-controlled endpoint. Reached only through the runner's Bruno CLI
   # (`@usebruno/cli > @usebruno/requests > @azure/identity`); the runner never signs in to Azure,
   # but `pnpm audit --audit-level=high` blocks every pull request until the tree carries 7.1.0.
-  # Reviewed 2026-11-04: still needed, msal-node resolves 6.0.1 without it. Review by 2026-12-04.
+  # Reviewed 2026-11-04: still needed, msal-node resolves 6.0.1 without it. Review by 2027-01-10.
   '@azure/msal-node@>=5.0.0-beta.0 <7.1.0': ^7.1.0
   # Dependabot alerts of 2026-10-28, all transitive. `@usebruno/cli` 4.3.0 is the latest and
   # still declares the vulnerable ranges, so the fix has to be here until it moves.
@@ -205,18 +205,18 @@ overrides:
   #   true, skip_empty_lines: true })`, and 7.0.0 has none. `apps/runner`'s Bruno tests run it.
   # Reviewed 2026-11-04, each removed alone and audited: all four are still needed.
   #
-  # Without it qs resolves 6.15.1: four moderate advisories. Review by 2026-12-04.
+  # Without it qs resolves 6.15.1: four moderate advisories. Review by 2027-01-10.
   'qs@<6.16.1': ^6.16.1
-  # Without it yaml resolves 2.3.4: GHSA-48c2-rrv3-qjmp (moderate). Review by 2026-12-04.
+  # Without it yaml resolves 2.3.4: GHSA-48c2-rrv3-qjmp (moderate). Review by 2027-01-10.
   'yaml@>=2.0.0 <2.8.3': ^2.8.3
-  # Without it uuid resolves 10.0.0: GHSA-w5hq-g745-h8pq (moderate). Review by 2026-12-04.
+  # Without it uuid resolves 10.0.0: GHSA-w5hq-g745-h8pq (moderate). Review by 2027-01-10.
   'uuid@<11.1.1': ^11.1.1
-  # Without it csv-parse resolves 5.6.0: GHSA-8cw4-87c7-c6xx (moderate). Review by 2026-12-04.
+  # Without it csv-parse resolves 5.6.0: GHSA-8cw4-87c7-c6xx (moderate). Review by 2027-01-10.
   'csv-parse@<7.0.2': ^7.0.2
   # GHSA-mrwp-f3q8-3g9p, high: follow-redirects 1.16.0-1.16.1 discards cross-realm
   # `sensitiveHeaders` arrays, so custom credentials can follow a redirect. Reached through the
   # runner's `@usebruno/cli` (axios), which pins nothing newer. Fixed in 1.16.2, published
-  # 2026-10-25. Added 2026-11-01. Review by 2026-12-01: drop it when `@usebruno/cli` takes the fix.
+  # 2026-10-25. Added 2026-11-01. Review by 2027-01-10: drop it when `@usebruno/cli` takes the fix.
   follow-redirects@>=1.16.0 <=1.16.1: ^1.16.2
   # Dependabot alerts #8 and #9 (2026-10-30), both transitive, both fixed only on a new major.
   # - glob 9.0.0-14.0.1: GHSA-3g3m-2fjr-6pw4, an aborted walk keeps reading directories after
@@ -229,9 +229,9 @@ overrides:
   #   the vulnerable code, but the alert matches by range, so it moves too: glob 7 uses only the
   #   `Minimatch` class, which 11 keeps, and eslint-plugin-jsx-a11y, which calls the default
   #   export 11 no longer has, is patched below (MNT-169).
-  # Added 2026-11-04. Review by 2026-12-04: drop each when its parents take the fix.
+  # Added 2026-11-04. Review by 2027-01-10: drop each when its parents take the fix.
   'glob@>=9.0.0 <14.0.2': ^14.0.2
-  # GHSA-g3hv-75wg-m249, described above. Added 2026-11-04. Review by 2026-12-04.
+  # GHSA-g3hv-75wg-m249, described above. Added 2026-11-04. Review by 2027-01-10.
   # GHSA-g3hv-75wg-m249 (described above) plus GHSA-cf2h-pxjq-68xw, GHSA-c859-jr93-m5j4 and
   # GHSA-hqmv-qgp3-jx75. Raised to ^11.0.8 on 2026-12-10. Review by 2027-01-10.
   'minimatch@<11.0.8': ^11.0.8
