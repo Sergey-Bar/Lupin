@@ -1,3 +1,4 @@
+import { fileURLToPath } from 'node:url';
 import { defineConfig } from 'vitepress';
 import { translations, githubUrl } from './locales';
 
@@ -89,6 +90,16 @@ export default defineConfig({
   // own scale rather than a copy of it.
   // Guarded by site/tests/theme-step.test.mjs (the sources) and site:doctor check 8 (the build).
   vite: {
+    resolve: {
+      alias: [
+        {
+          // VitePress's documented way to override an internal component (SiteDocFooter.vue
+          // is its doc footer with a `section` where VitePress has a second `contentinfo`).
+          find: /^.*\/VPDocFooter\.vue$/,
+          replacement: fileURLToPath(new URL('./theme/SiteDocFooter.vue', import.meta.url)),
+        },
+      ],
+    },
     css: {
       postcss: {
         plugins: [

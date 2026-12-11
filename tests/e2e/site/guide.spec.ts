@@ -88,10 +88,6 @@ for (const theme of THEMES) {
         await page.setViewportSize({ width: 1440, height: 900 });
         await page.goto(route);
         await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
-        // The doc footer's landmark role is changed on mount: wait for hydration.
-        if (route !== '/he/') {
-          await expect(page.locator('.VPDocFooter')).toHaveAttribute('role', 'none');
-        }
         const results = await new AxeBuilder({ page })
           // VitePress's collapsible sidebar group header is a button holding its caret button:
           // rule nested-interactive, in markup the site cannot change.
@@ -111,4 +107,43 @@ for (const theme of THEMES) {
 test('the lead card keeps acronyms capitalised', async ({ page }) => {
   await page.goto('/guide/first-verdict');
   await expect(page.locator('.page-journey__intro p')).toHaveText('For QA engineers and SDETs');
+});
+
+async function axeViolations(page: import('@playwright/test').Page) {
+  const results = await new AxeBuilder({ page })
+    // VitePress's collapsible sidebar group header is a button holding its caret button:
+    // rule nested-interactive, in markup the site cannot change.
+    .exclude('.VPSidebarItem.collapsible > .item[role="button"]')
+    .analyze();
+  return results.violations.map((v) => ({
+    id: v.id,
+    nodes: v.nodes.map((n) => n.target.join(' ')),
+  }));
+}
+
+// axe cannot drive a page with scripting off, so the server's HTML is served without its module
+// scripts (the inline theme script stays): what a crawler or screen reader sees before hydration.
+test('the server markup of /guide/first-verdict has no axe violations', async ({ page }) => {
+  await page.route('**/guide/first-verdict', async (route) => {
+    const response = await route.fetch();
+    const html = (await response.text()).replace(/<script type="module"[\s\S]*?<\/script>/g, '');
+    await route.fulfill({ response, body: html });
+  });
+  await page.goto('/guide/first-verdict');
+  expect(await page.locator('script[type="module"]').count(), 'module scripts').toBe(0);
+  expect(await page.locator('footer').count(), 'footer elements').toBe(1);
+  expect(await axeViolations(page)).toEqual([]);
+});
+
+test('after a client-side navigation there are no axe violations', async ({ page }) => {
+  await page.goto('/guide/');
+  await page.evaluate(() => Object.assign(window, { survivor: true }));
+  await page.locator('.VPSidebar a[href$="/guide/first-verdict"]').click();
+  await expect(page).toHaveURL(/first-verdict$/);
+  expect(await page.evaluate(() => (window as unknown as { survivor?: boolean }).survivor)).toBe(
+    true,
+  );
+  await expect(page.locator('.VPDocFooter')).toBeVisible();
+  expect(await page.locator('footer').count(), 'footer elements').toBe(1);
+  expect(await axeViolations(page)).toEqual([]);
 });
