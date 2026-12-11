@@ -108,7 +108,7 @@ const path = computed(() => paths[selected.value]);
 <template>
   <section id="start-here" class="start-here" aria-labelledby="start-here-title">
     <div class="start-here__heading">
-      <span>YOUR PERSONAL STARTING POINT</span>
+      <span>Your personal starting point</span>
       <h2 id="start-here-title">What brings you here?</h2>
       <p>Choose your goal. We’ll walk you through the next three steps.</p>
     </div>
@@ -165,7 +165,6 @@ const path = computed(() => paths[selected.value]);
 .start-here__outcome > span {
   font: 0.68rem var(--lupin-font-mono);
   letter-spacing: 0.1em;
-  text-transform: uppercase;
   color: var(--lupin-fg-muted);
 }
 .start-here__heading h2 {

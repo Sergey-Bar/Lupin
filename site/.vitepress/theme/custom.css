@@ -158,8 +158,9 @@ html:not([data-theme='light']) {
 .vp-doc h1 {
   font-size: clamp(2.25rem, 4vw, 3.5rem);
   line-height: 1.08;
-  letter-spacing: -0.04em;
-  font-weight: 700;
+  font-family: var(--lupin-font-display);
+  letter-spacing: var(--text-5xl--letter-spacing);
+  font-weight: var(--text-5xl--font-weight);
 }
 
 .vp-doc h2 {
@@ -567,6 +568,13 @@ html:not([data-theme='light']) {
 .vp-doc ul,
 .vp-doc ol {
   margin-block: 1.1rem;
+}
+/* Prose only: code, tables and the page's own components keep the full column. */
+.vp-doc > div > :is(p, ul, ol) {
+  max-inline-size: 68ch;
+}
+.vp-doc table {
+  font-variant-numeric: tabular-nums;
 }
 .vp-doc pre,
 .vp-doc [class*='language-'],

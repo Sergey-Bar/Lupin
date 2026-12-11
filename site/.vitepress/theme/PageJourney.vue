@@ -1,9 +1,15 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue';
-import { withBase } from 'vitepress';
+import { useData, withBase } from 'vitepress';
 import type { Journey } from './page-journeys';
 
 const props = defineProps<{ journey: Journey }>();
+const { page, frontmatter } = useData();
+const norm = (text: string) => text.trim().toLowerCase();
+// The journey's headline is dropped when it only repeats the page's h1.
+const showTitle = computed(
+  () => norm(props.journey.goal) !== norm(String(frontmatter.value.title ?? page.value.title)),
+);
 const selected = ref(0);
 const stage = computed(() => props.journey.stages[selected.value]);
 </script>
@@ -11,7 +17,7 @@ const stage = computed(() => props.journey.stages[selected.value]);
 <template>
   <section class="page-journey" aria-label="Understand this page">
     <div class="page-journey__intro">
-      <span>START WITH THE BIG PICTURE</span><strong>{{ journey.goal }}</strong>
+      <span>Start with the big picture</span><strong v-if="showTitle">{{ journey.goal }}</strong>
       <p>For {{ journey.audience.toLowerCase() }}</p>
     </div>
     <div class="page-journey__steps" role="group" aria-label="Explore the three steps">
@@ -42,7 +48,7 @@ const stage = computed(() => props.journey.stages[selected.value]);
       </button>
     </div>
     <div class="page-journey__detail" aria-live="polite">
-      <span>STEP 0{{ selected + 1 }}</span>
+      <span>Step 0{{ selected + 1 }}</span>
       <p :key="selected">{{ stage[1] }}</p>
     </div>
     <details>
@@ -81,8 +87,7 @@ const stage = computed(() => props.journey.stages[selected.value]);
 }
 .page-journey__intro > span,
 .page-journey__detail > span {
-  font: 0.63rem var(--lupin-font-mono);
-  letter-spacing: 0.1em;
+  font-size: var(--text-sm);
   color: var(--lupin-fg-muted);
 }
 .page-journey__intro > strong {

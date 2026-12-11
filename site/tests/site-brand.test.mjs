@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { URL, fileURLToPath } from 'node:url';
 import test from 'node:test';
 
@@ -46,4 +46,29 @@ test('the site theme defaults to the system preference', () => {
   );
   // A cleared preference (another tab removed the key) falls back the same way.
   assert.match(layout, /event\.newValue === null\) \{\s*apply\('system', false\)/);
+});
+
+test('headings use the display face', () => {
+  const lupin = read('.vitepress/theme/lupin.css');
+  const custom = read('.vitepress/theme/custom.css');
+  assert.match(lupin, /\.lupin-hero h1\s*\{[^}]*var\(--lupin-font-display\)/s);
+  assert.match(
+    lupin,
+    /\.lupin-section h2,\s*\.lupin-closing h2\s*\{[^}]*var\(--lupin-font-display\)/s,
+  );
+  assert.match(custom, /\.vp-doc h1\s*\{[^}]*var\(--lupin-font-display\)/s);
+});
+
+test('no uppercase transform in the site theme', () => {
+  const dir = `${site}.vitepress/theme/`;
+  for (const file of readdirSync(dir).filter((f) => /\.(css|vue)$/.test(f))) {
+    assert.doesNotMatch(readFileSync(`${dir}${file}`, 'utf8'), /text-transform:\s*uppercase/, file);
+  }
+});
+
+test('the journey title is skipped when it repeats the page title', () => {
+  const journey = read('.vitepress/theme/PageJourney.vue');
+  assert.match(journey, /useData\(\)/);
+  assert.match(journey, /<strong v-if="showTitle"/);
+  assert.match(journey, /showTitle\s*=\s*computed\([^]*norm\([^)]*goal\)\s*!==\s*norm\(/);
 });
