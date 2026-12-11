@@ -100,6 +100,45 @@ body {
 .VPNavBar .container {
   max-width: var(--site-width);
 }
+/* The nav bar is the one site surface admitted to the product's translucent material
+   (`surface-translucent`, same tokens). VitePress paints its own background on the bar and
+   on `.content-body`, so the bar's fill is !important and the inner one is cleared. Check 8
+   admits a backdrop-filter under `.VPNavBar` only. */
+.VPNavBar {
+  background-color: var(--lupin-surface-raised) !important;
+}
+.VPNavBar .content-body {
+  background-color: transparent !important;
+}
+@supports (backdrop-filter: blur(1px)) {
+  .VPNavBar {
+    background-color: color-mix(
+      in srgb,
+      var(--lupin-surface-raised) var(--lupin-translucent-opacity),
+      transparent
+    ) !important;
+    -webkit-backdrop-filter: blur(var(--lupin-translucent-blur)) saturate(180%);
+    backdrop-filter: blur(var(--lupin-translucent-blur)) saturate(180%);
+  }
+}
+@media (prefers-reduced-transparency: reduce) {
+  .VPNavBar {
+    background-color: var(--lupin-surface-raised) !important;
+    backdrop-filter: none;
+  }
+}
+@media (prefers-contrast: more) {
+  .VPNavBar {
+    background-color: var(--lupin-surface-raised) !important;
+    backdrop-filter: none;
+  }
+}
+@media (forced-colors: active) {
+  .VPNavBar {
+    background-color: Canvas !important;
+    backdrop-filter: none;
+  }
+}
 .language-dialog {
   border-radius: 8px !important;
 }

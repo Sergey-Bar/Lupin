@@ -539,6 +539,72 @@ function checkSitePalette() {
   for (const file of siteMotionSources()) {
     problems.push(...literalMotion(read(file), file));
   }
+  for (const file of siteMotionSources()) {
+    problems.push(...backdropFilterProblems(read(file), file));
+  }
+  return problems;
+}
+
+/**
+ * The only selectors in the site that may carry `backdrop-filter`: the nav bar is the one
+ * site surface admitted to the product's translucent material (`surface-translucent`).
+ */
+const TRANSLUCENT_SITE_SELECTORS = new Set(['.VPNavBar']);
+
+/**
+ * Every `backdrop-filter` in a stylesheet or component style that is not the nav bar's
+ * material: under another selector, outside `@supports`, or with a literal blur radius.
+ * `none` is the opaque fallback and is always fine; `::backdrop` is not this property.
+ *
+ * @param {string} source
+ * @param {string} label
+ * @returns {string[]}
+ */
+function backdropFilterProblems(source, label) {
+  const css = (
+    label.endsWith('.vue')
+      ? [...source.matchAll(/<style[^>]*>([\s\S]*?)<\/style>/g)].map((m) => m[1]).join('\n')
+      : source
+  ).replace(/\/\*[\s\S]*?\*\//g, '');
+  /** @type {string[]} */
+  const problems = [];
+  /** @type {string[]} */
+  const preludes = [];
+  let buffer = '';
+  for (const ch of css) {
+    if (ch === '{') {
+      preludes.push(buffer.trim());
+      buffer = '';
+    } else if (ch === '}' || ch === ';') {
+      const decl = /^(?:-webkit-)?backdrop-filter\s*:\s*([\s\S]*)$/.exec(buffer.trim());
+      if (decl !== null && (decl[1] ?? '').trim() !== 'none') {
+        const value = decl[1] ?? '';
+        const selector = [...preludes].reverse().find((p) => !p.startsWith('@')) ?? '';
+        const supported = preludes.some((p) =>
+          /^@supports\s*\(\s*(?:-webkit-)?backdrop-filter/.test(p),
+        );
+        const admitted = selector
+          .split(',')
+          .every((one) => TRANSLUCENT_SITE_SELECTORS.has(one.trim()));
+        const where = `\`${label}\` \`${selector}\``;
+        if (!admitted) {
+          problems.push(
+            `${where} has a backdrop-filter; only ${[...TRANSLUCENT_SITE_SELECTORS].join(', ')} is admitted.`,
+          );
+        } else if (!supported) {
+          problems.push(`${where} has a backdrop-filter outside an @supports block.`);
+        } else if (!value.includes('var(--lupin-translucent-blur)')) {
+          problems.push(
+            `${where} has a backdrop-filter that is not blur(var(--lupin-translucent-blur)).`,
+          );
+        }
+      }
+      buffer = '';
+      if (ch === '}') preludes.pop();
+    } else {
+      buffer += ch;
+    }
+  }
   return problems;
 }
 

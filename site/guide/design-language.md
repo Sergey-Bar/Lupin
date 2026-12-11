@@ -279,6 +279,8 @@ written — `theme.test.ts` fails on one anywhere else in the stylesheet, ESLint
 `backdrop-*` utility class, `theme-resolution.test.ts` limits the material to those eight
 files, and the rendering budget holds every primary route to a glass depth of 1.
 
+The public documentation site has one such surface of its own: its nav bar, written once in `site/.vitepress/theme/lupin.css` with the same tokens, and `pnpm site:doctor` check 8 fails on a `backdrop-filter` anywhere else in the site, outside `@supports`, or with a literal blur radius.
+
 The one primary button per screen is the brand blue running into its cyan partner
 (`bg-primary-gradient`), flat under forced colours and more contrast. Cyan is never text and
 never a status. A verdict band is the same flat card as every page surface: the verdict is on

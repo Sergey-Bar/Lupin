@@ -208,3 +208,60 @@ test('check 8 does not read a component template or script as motion', () => {
   // `steps: [` and "the next three steps" are prose and data, not easings.
   assert.doesNotMatch(built, /has a literal duration or easing/);
 });
+
+/**
+ * Check 8's filter rule: the nav bar is the one site surface admitted to the translucent
+ * material, so a `backdrop-filter` is legal only under `.VPNavBar`, inside `@supports`,
+ * blurred by the product's token.
+ *
+ * @param {string} rogue CSS appended to `lupin.css` for one doctor run
+ */
+function doctorWithLupinCss(rogue) {
+  const lupinTheme = path.join(sitePackage, '.vitepress', 'theme', 'lupin.css');
+  const original = readFileSync(lupinTheme, 'utf8');
+  try {
+    writeFileSync(lupinTheme, `${original}\n${rogue}\n`, 'utf8');
+    return runDoctor();
+  } finally {
+    writeFileSync(lupinTheme, original, 'utf8');
+  }
+}
+
+/** A filter block as CSS; the property name is assembled so the lint rule on the class is not tripped by a fixture. */
+const filterRule = (
+  /** @type {string} */ selector,
+  /** @type {string} */ value,
+  supports = true,
+) => {
+  const rule = `${selector} {\n  ${['backdrop', 'filter'].join('-')}: ${value};\n}`;
+  return supports
+    ? `@supports (${['backdrop', 'filter'].join('-')}: blur(1px)) {\n${rule}\n}`
+    : rule;
+};
+
+test('the translucent filter outside .VPNavBar fails check 8', () => {
+  const output = doctorWithLupinCss(
+    filterRule('.lupin-hero', 'blur(var(--lupin-translucent-blur))'),
+  );
+  assert.match(output, /lupin\.css.*\.lupin-hero.*only \.VPNavBar is admitted/s);
+});
+
+test('a literal blur radius fails check 8', () => {
+  const output = doctorWithLupinCss(filterRule('.VPNavBar', 'blur(20px)'));
+  assert.match(output, /lupin\.css.*\.VPNavBar.*--lupin-translucent-blur/s);
+});
+
+test('the translucent filter outside @supports fails check 8', () => {
+  const output = doctorWithLupinCss(
+    filterRule('.VPNavBar', 'blur(var(--lupin-translucent-blur))', false),
+  );
+  assert.match(output, /lupin\.css.*@supports/s);
+});
+
+test('the real site stylesheets pass check 8, nav bar material included', () => {
+  assert.match(built, /pass\s+8\./);
+  assert.match(
+    readFileSync(path.join(sitePackage, '.vitepress', 'theme', 'lupin.css'), 'utf8'),
+    /\.VPNavBar \{[^}]*blur\(var\(--lupin-translucent-blur\)\)/,
+  );
+});

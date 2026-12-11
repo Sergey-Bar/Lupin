@@ -53,7 +53,8 @@ test('home motion is token-timed arrival only, and stops under reduced motion', 
   );
   assert.doesNotMatch(homeCss, /\d+m?s\b(?![^(]*\))/u, 'no literal duration');
   assert.match(homeCss, /@media \(prefers-reduced-motion: reduce\)/u);
-  assert.doesNotMatch(css, /backdrop-filter/u);
+  // The nav bar is the one admitted material (site-doctor check 8); the home page has none.
+  assert.doesNotMatch(homeCss, /backdrop-filter/u);
 });
 
 test('the page is minimal: at most five sections, and a lead under twenty words', () => {
