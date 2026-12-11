@@ -79,6 +79,8 @@
 - Wave 5.2: every alert names a section in `docs/operations/runbooks.md`, which defines the
   SLIs and targets, and `scripts/lib/alert-runbooks.test.mjs` fails on an alert with no
   runbook or a section that does not exist.
+- The dependency review closed MNT-211: the baseline records the versions the lockfile resolves, every security override is re-dated after a clean `pnpm audit`, and `pnpm deps:policy` reports nothing.
+- ADR-015 closes DEP-3 by its own alternative: the imperative composition root stays, Effect remains the bootstrap lifecycle boundary, and the trigger for revisiting is named.
 - Wave 7.3 documentation: the site carries the persona guide, the runner and recipe guide, the
   tool support levels, upgrade notes, a troubleshooting page and a "what is not covered" page,
   all linked from the guide index and checked by `pnpm docs:check`.

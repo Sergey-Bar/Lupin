@@ -175,7 +175,7 @@
     "DEP-1": "fixed",
     "DEP-2": "fixed",
     "RUNTIME-1": "open",
-    "DEP-3": "open",
+    "DEP-3": "fixed",
     "DEP-4": "open",
     "DEP-5": "open",
     "RNR-1": "fixed",
