@@ -92,6 +92,8 @@ const SENTINELS: Record<string, string> = {
   // A branch name. Without a commit query the branch page asks for one, which is a state
   // that has to render and be legible; it never calls the API with an empty sha.
   branch: 'main',
+  // A real persona, so the persona route draws its Home rather than redirecting.
+  persona: 'qa-engineer',
 };
 
 /**
