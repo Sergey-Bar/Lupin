@@ -34,6 +34,10 @@
   stored per browser and carried in the address, `/dashboard/now` stays the default, and an
   unknown persona redirects home. The older three-role `lib/persona.ts` is folded into
   `lib/personas.ts`, so one table names a persona and the attention order.
+- Repository quality and health is one page: `/dashboard/repo/:projectId` now carries every
+  scorecard beside the grade, dimensions and findings. `/dashboard/repo/:projectId/overview`
+  redirects there and `repo360Path` returns the canonical address; the GitHub repository
+  detail keeps its own address because it shows open work, not a second quality reader.
 - The source-level enum CHECK gate: `tests/integration/src/enum-source-constraints.test.ts`
   fails when a `text(..., { enum })` column has no `<table>_<column>_check` in the table's
   own `check(...)` list or in a committed migration, and `pnpm db:generate` runs it after

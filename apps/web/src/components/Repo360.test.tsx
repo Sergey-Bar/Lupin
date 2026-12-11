@@ -27,7 +27,7 @@ import {
   serverRefusal,
   TEST_PROJECT,
 } from '../test-utils.js';
-import { Repo360Page, type Repo360Clients } from './Repo360.js';
+import { Repo360Page, RepoScorecardsSection, type Repo360Clients } from './Repo360.js';
 
 const SUPPLY_CARD = makeScorecard({
   id: 'supply-chain',
@@ -87,6 +87,12 @@ function renderPage(value: Repo360Clients = clients()) {
 }
 
 describe('Repository 360', () => {
+  it('renders the scorecards with their own reads for a page that does not hold them', async () => {
+    render(<RepoScorecardsSection clients={clients()} projectId={TEST_PROJECT.id} />);
+    const section = await screen.findByRole('region', { name: 'Scorecards' });
+    expect(await within(section).findByTestId('scorecard-test-effectiveness')).toBeInTheDocument();
+  });
+
   it('opens on the zoom bar: the portfolio, then this repository, each with its shape', async () => {
     const value = clients();
     const reading = (shape: 'good' | 'bad', reason: string) => ({

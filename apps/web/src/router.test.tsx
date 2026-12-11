@@ -227,3 +227,11 @@ describe('the persona route', () => {
     localStorage.removeItem(PREFERENCES_KEY);
   });
 });
+
+describe('the consolidated repository page', () => {
+  it('sends the old 360 address to the quality and health page', async () => {
+    mockAuthenticatedApi();
+    render(<MemoryRouter initialEntries={['/dashboard/repo/p1/overview']} />);
+    expect(await screen.findByRole('heading', { name: 'Repository health' })).toBeInTheDocument();
+  });
+});

@@ -700,17 +700,29 @@ export function branchPath(branch: string, commit: string): string {
   return `/dashboard/branches/${encodeURIComponent(branch)}?commit=${encodeURIComponent(commit)}`;
 }
 
+/** One repository's quality and health. The one address; the two older ones redirect here. */
 export function repoHealthPath(projectId: string): string {
   return `/dashboard/repo/${encodeURIComponent(projectId)}`;
 }
 
-/** One repository's GitHub overview: its grade, findings and open work. */
+/** One repository's GitHub overview: its grade, findings and open work on GitHub. */
 export function repoDetailPath(projectId: string): string {
   return `/dashboard/repos/${encodeURIComponent(projectId)}`;
 }
 
+/** The scorecard view of a repository: the same page, since task 2.4 consolidated them. */
 export function repo360Path(projectId: string): string {
-  return `${repoHealthPath(projectId)}/overview`;
+  return repoHealthPath(projectId);
+}
+
+/**
+ * The repository address consolidated into {@link repoHealthPath}, mapped so an old bookmark
+ * and an old link still open the page. The GitHub repository detail is a different page
+ * (open work on GitHub) and keeps its own address.
+ */
+export function legacyRepoPath(pathname: string): string | null {
+  const overview = /^\/dashboard\/repo\/([^/]+)\/overview\/?$/u.exec(pathname);
+  return overview === null ? null : `/dashboard/repo/${overview[1] ?? ''}`;
 }
 
 /**

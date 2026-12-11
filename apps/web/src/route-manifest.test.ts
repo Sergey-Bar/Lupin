@@ -6,6 +6,7 @@ import {
   metricPath,
   cockpitPath,
   repo360Path,
+  legacyRepoPath,
   reportPath,
   roleMeets,
   groupOf,
@@ -451,8 +452,11 @@ describe('route manifest', () => {
     ]) {
       expect(registered, `${path} is in the manifest but not the router`).toContain(path);
     }
-    expect(repo360Path('p 1')).toBe('/dashboard/repo/p%201/overview');
+    expect(repo360Path('p 1')).toBe('/dashboard/repo/p%201');
     expect(sectionOf(repo360Path('p 1'))).toBe('health');
+    expect(legacyRepoPath('/dashboard/repo/p%201/overview')).toBe('/dashboard/repo/p%201');
+    expect(legacyRepoPath('/dashboard/repo/p%201')).toBeNull();
+    expect(legacyRepoPath('/dashboard/repos/p%201')).toBeNull();
   });
 
   it('recognizes canonical run detail links without accepting arbitrary dashboard paths', () => {

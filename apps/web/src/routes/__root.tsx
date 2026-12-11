@@ -15,7 +15,7 @@ import { PageContent } from '../components/PageContent.js';
 import { documentTitleFor } from '../lib/document-title.js';
 import { useInAppLinks } from '../components/InAppLinks.js';
 import { LocalOnlyNotice } from '../components/LocalOnlyNotice.js';
-import { routeIsLocalHidden } from '../route-manifest.js';
+import { legacyRepoPath, routeIsLocalHidden } from '../route-manifest.js';
 import { useViewerRoleRead } from '../hooks/useViewerRole.js';
 
 export const Route = createRootRoute({
@@ -40,6 +40,9 @@ export const Route = createRootRoute({
     // One address per page (ledger MNT-184): a bookmark to an old admin path keeps working.
     const settings = legacySettingsPath(location.pathname);
     if (settings !== null) throw redirect({ to: settings, search: location.search as never });
+    // The two repository pages became one; an old bookmark opens the consolidated page.
+    const repository = legacyRepoPath(location.pathname);
+    if (repository !== null) throw redirect({ to: repository, search: location.search as never });
   },
   component: RootComponent,
 });

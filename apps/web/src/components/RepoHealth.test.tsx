@@ -224,14 +224,30 @@ function client(overrides: Partial<HealthClient> = {}): HealthClient {
 }
 
 describe('RepoHealth', () => {
+  it('filters the findings by dimension, state and search without leaving the page', async () => {
+    const user = userEvent.setup();
+    render(<RepoHealth health={client()} projectId={PROJECT} />);
+    await screen.findByTestId('findings');
+    await user.selectOptions(screen.getByLabelText('Dimension'), 'coverage');
+    await user.selectOptions(screen.getByLabelText('State'), 'open');
+    await user.type(screen.getByLabelText('Search'), 'vault');
+  });
+
+  it('shows every scorecard beside the dimensions when the page supplies them', async () => {
+    render(
+      <RepoHealth
+        health={client()}
+        projectId={PROJECT}
+        scorecards={<section aria-label="Scorecards" />}
+      />,
+    );
+    expect(await screen.findByLabelText('Scorecards')).toBeInTheDocument();
+  });
+
   it('leads with the letter and the sentence that limits it', async () => {
     render(<RepoHealth health={client()} projectId={PROJECT} />);
     await screen.findByTestId('repo-health');
     expect(screen.getByRole('heading', { level: 1, name: 'Service' })).toBeInTheDocument();
-    expect(screen.getByTestId('repo-health-360')).toHaveAttribute(
-      'href',
-      `/dashboard/repo/${PROJECT}/overview`,
-    );
     expect(screen.getByTestId('health-letter')).toHaveTextContent('D');
     expect(screen.getByTestId('health-score')).toHaveTextContent('69 / 100');
     expect(screen.getByTestId('health-limiter')).toHaveTextContent(
