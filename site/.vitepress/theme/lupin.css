@@ -455,10 +455,6 @@ body {
   .lupin-closing {
     padding-block: 72px;
   }
-  .lupin-quickstart li {
-    grid-template-columns: 1fr;
-    gap: 8px;
-  }
   .lupin-footer {
     padding-inline: 24px;
   }
@@ -490,6 +486,13 @@ body {
   gap: 24px;
   padding-block: 28px;
   border-block-end: 1px solid var(--site-border);
+}
+/* After the base rule: equal specificity, so the later one wins. */
+@media (max-width: 767px) {
+  .lupin-quickstart li {
+    grid-template-columns: 1fr;
+    gap: 8px;
+  }
 }
 .lupin-quickstart h4 {
   margin: 0 0 12px;
@@ -530,7 +533,7 @@ body {
 }
 .lupin-command {
   display: flex;
-  align-items: stretch;
+  align-items: start;
   gap: 8px;
 }
 .lupin-command pre {

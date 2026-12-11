@@ -8,7 +8,7 @@ import { computed, onMounted, ref } from 'vue';
  * it, the source is dropped and the `src` follows the site's own theme picker, which can
  * disagree with the system.
  */
-const props = defineProps<{ id: string; alt: string; priority?: boolean }>();
+const props = defineProps<{ id: string; alt: string }>();
 const { isDark } = useData();
 const mounted = ref(false);
 onMounted(() => {
@@ -21,14 +21,6 @@ const src = computed(() => url(mounted.value && isDark.value ? 'dark' : 'light')
 <template>
   <picture class="lupin-shot">
     <source v-if="!mounted" media="(prefers-color-scheme: dark)" :srcset="url('dark')" />
-    <img
-      :src="src"
-      :alt="alt"
-      width="1440"
-      height="900"
-      :fetchpriority="priority ? 'high' : undefined"
-      :loading="priority ? undefined : 'lazy'"
-      :decoding="priority ? undefined : 'async'"
-    />
+    <img :src="src" :alt="alt" width="1440" height="900" loading="lazy" decoding="async" />
   </picture>
 </template>

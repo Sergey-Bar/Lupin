@@ -147,3 +147,11 @@ test('after a client-side navigation there are no axe violations', async ({ page
   expect(await page.locator('footer').count(), 'footer elements').toBe(1);
   expect(await axeViolations(page)).toEqual([]);
 });
+
+test('the start-here kickers are not tracked out', async ({ page }) => {
+  await page.goto('/guide/');
+  await expect(page.locator('.start-here__heading > span').first()).toHaveCSS(
+    'letter-spacing',
+    'normal',
+  );
+});

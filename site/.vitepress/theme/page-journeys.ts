@@ -57,7 +57,7 @@ export const pageJourneys: Record<string, Journey> = {
     goal: 'See what Lupin does not do yet before you rely on a number.',
     stages: [
       ['Deferred', 'Mobile testing is not supported, and the API answers an explicit 501.'],
-      ['Not yet execute', 'Several tools are recipes or detection only, with no recorded run.'],
+      ['Declared only', 'Several tools are recipes or detection only, with no recorded run.'],
       ['Needs the reference install', 'Upgrade, restore and soak drills are blocked, not passed.'],
     ],
     takeaway: 'A green page is not a claim about anything on this list.',
@@ -107,7 +107,10 @@ export const pageJourneys: Record<string, Journey> = {
         'A 501, an offline runner, a missing report, a failed migration or a red gate.',
       ],
       ['Open its record', 'Each entry names the one place that is the authority for it.'],
-      ['Fix, then retry', 'Restart the runner after fixing its volume, never before.'],
+      [
+        'Fix, then retry',
+        'Fix the cause the record names, then retry; for a runner, restart it after fixing its volume.',
+      ],
     ],
     takeaway: 'Do not change the tree until the symptom disappears; read the record first.',
   },

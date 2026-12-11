@@ -293,3 +293,28 @@ test('at a phone width every command is whole, not scrolled', async ({ page }) =
   );
   expect(clipped).toEqual([]);
 });
+
+test('no product shot is fetched at high priority, and each waits until it is near', async ({
+  page,
+}) => {
+  await page.goto('/');
+  const shots = await page.locator('main img').evaluateAll((images) =>
+    images.map((img) => ({
+      priority: img.getAttribute('fetchpriority'),
+      loading: img.getAttribute('loading'),
+    })),
+  );
+  expect(shots).toHaveLength(3);
+  for (const shot of shots) expect(shot).toEqual({ priority: null, loading: 'lazy' });
+});
+
+test('at a phone width a step stacks over its command and Copy keeps its own height', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 375, height: 812 });
+  await page.goto('/');
+  const step = page.locator('.lupin-quickstart li').first();
+  const tracks = await step.evaluate((li) => getComputedStyle(li).gridTemplateColumns.split(' '));
+  expect(tracks).toHaveLength(1);
+  await expect(page.locator('.lupin-command').first()).toHaveCSS('align-items', 'start');
+});

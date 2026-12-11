@@ -163,8 +163,7 @@ const path = computed(() => paths[selected.value]);
 .start-here__heading > span,
 .start-here__intro > span,
 .start-here__outcome > span {
-  font: 0.68rem var(--lupin-font-mono);
-  letter-spacing: 0.1em;
+  font-size: var(--text-sm);
   color: var(--lupin-fg-muted);
 }
 .start-here__heading h2 {

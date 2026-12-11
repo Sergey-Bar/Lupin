@@ -155,7 +155,7 @@ async function copyCommand(step: (typeof quickStart)[number]): Promise<void> {
             <h3>{{ scene.title }}</h3>
             <p>{{ scene.line }}</p>
           </div>
-          <ProductShot :id="scene.id" :alt="scene.alt" :priority="index === 0" />
+          <ProductShot :id="scene.id" :alt="scene.alt" />
         </li>
       </ol>
     </section>
