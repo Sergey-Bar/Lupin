@@ -9,12 +9,12 @@ truth for this page. A capability is not promoted because a page says it is.
 
 | Status       | Count | Meaning                                                                 |
 | ------------ | ----- | ----------------------------------------------------------------------- |
-| **real**     | 98    | implemented and exercised, with the stated qualification.               |
-| **missing**  | 5     | no usable implementation exists in the target.                          |
+| **real**     | 99    | implemented and exercised, with the stated qualification.               |
+| **missing**  | 4     | no usable implementation exists in the target.                          |
 | **deferred** | 6     | intentionally outside the launch scope pending a separate decision.     |
 | **obsolete** | 6     | retained only as historical residue and not part of the target product. |
 
-The rows to act on are `missing` (nothing usable exists yet) and `mock` (something exists but does not do the job). Today there are 5 `missing` and 0 `mock`.
+The rows to act on are `missing` (nothing usable exists yet) and `mock` (something exists but does not do the job). Today there are 4 `missing` and 0 `mock`.
 
 The numbers above are derived. To change one, edit the file this page names as
 its source, then run `pnpm site:generate`.
@@ -45,7 +45,7 @@ its source, then run `pnpm site:generate`.
 | Atomic job leases and fencing                                                                       | `real`     |
 | Legacy runner enrolment and control route (`/runner/v1`)                                            | `obsolete` |
 | Independently deployable OCI runner                                                                 | `real`     |
-| A container and an internal-only network per job                                                    | `missing`  |
+| A container and an internal-only network per job                                                    | `real`     |
 | Encrypted durable runner event spool                                                                | `real`     |
 | **Isolation** of Playwright execution (pinned image, isolated runner)                               | `missing`  |
 | JUnit producer adapter                                                                              | `real`     |

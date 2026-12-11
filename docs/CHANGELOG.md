@@ -51,6 +51,10 @@
   it at the deadline; `container` runs one digest-pinned image with a read-only root, no
   capabilities, no network, a non-root user and CPU/memory/PID limits. A backend the runner
   does not have is a `CONFIG_FAILED`, never a silent downgrade.
+- Per-job container isolation is real (`runner.job-isolation`): `isolation.test.ts` ran three
+  Docker containers and proved non-root, a read-only root, no network, two workspaces that
+  could not read each other, and a deadline that stopped the container. The register row moved
+  from `missing` to `real` on that recorded run.
 - The source-level enum CHECK gate: `tests/integration/src/enum-source-constraints.test.ts`
   fails when a `text(..., { enum })` column has no `<table>_<column>_check` in the table's
   own `check(...)` list or in a committed migration, and `pnpm db:generate` runs it after

@@ -1,4 +1,5 @@
 import { spawn } from 'node:child_process';
+import { randomUUID } from 'node:crypto';
 import {
   collectOutput,
   type BackendResult,
@@ -100,12 +101,22 @@ export class ContainerBackend implements ExecutionBackend {
       throw new RunnerConfigurationError('A container run needs an image');
     }
     const args = containerArgs(request, image, this.options);
-    const child = spawn(this.options.docker ?? 'docker', args, {
+    // A name lets the deadline kill the container as well as the client. SIGTERM to the
+    // client is not enough on every platform: the client can die while the container lives.
+    const name = `lupin-job-${String(process.pid)}-${randomUUID().slice(0, 8)}`;
+    args.splice(2, 0, '--name', name);
+    const docker = this.options.docker ?? 'docker';
+    const child = spawn(docker, args, {
       cwd: request.cwd,
       stdio: ['ignore', 'pipe', 'pipe'],
       windowsHide: true,
     });
-    const kill = () => child.kill('SIGTERM');
+    const kill = () => {
+      child.kill('SIGTERM');
+      if (this.options.docker === undefined) {
+        spawn(docker, ['kill', name], { stdio: 'ignore', windowsHide: true });
+      }
+    };
     const timer = setTimeout(kill, request.timeoutMs);
     request.signal.addEventListener('abort', kill, { once: true });
     try {
