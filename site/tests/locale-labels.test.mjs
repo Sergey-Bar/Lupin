@@ -25,7 +25,8 @@ test('untranslated control labels are marked English', () => {
     );
   }
   assert.match(picker, /<h2 id="language-title" :lang="labelLang">/);
-  assert.match(read('LocalizedHome.vue'), /<figure lang="en" dir="ltr">/);
+  // The home's untranslated strings carry lang="en" through one helper (site-home.test.mjs).
+  assert.match(read('Home.vue'), /lang: 'en'/);
 });
 
 test('the language list marks the current language, not the current page', () => {

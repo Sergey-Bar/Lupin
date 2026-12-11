@@ -47,7 +47,7 @@ export default defineConfig({
       {
         label: copy.label,
         lang: copy.lang,
-        dir: ['ar', 'he'].includes(copy.code) ? 'rtl' : 'ltr',
+        dir: copy.dir,
         link: copy.code === 'en' ? '/' : `/${copy.code}/`,
         description: copy.description,
         themeConfig:
@@ -82,6 +82,26 @@ export default defineConfig({
   // applies, and the first thing that fails is the secret scan reading minified
   // output as text.
   outDir: 'dist',
+  // The product's tokens are declared in Tailwind `@theme` blocks, which a browser drops as an
+  // unknown at-rule; the type scale (`--text-*`) lives only there. The site has no Tailwind, so
+  // each `@theme` block is read as the `:root` rule it means, and the site reads the product's
+  // own scale rather than a copy of it.
+  vite: {
+    css: {
+      postcss: {
+        plugins: [
+          {
+            postcssPlugin: 'lupin-theme-as-root',
+            AtRule: {
+              theme: (atRule, { Rule }) => {
+                atRule.replaceWith(new Rule({ selector: ':root', nodes: atRule.nodes ?? [] }));
+              },
+            },
+          },
+        ],
+      },
+    },
+  },
   cleanUrls: true,
   lastUpdated: true,
   // `srcDir` points at `site/pages`, not at the package root.

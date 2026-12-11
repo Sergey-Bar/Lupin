@@ -1,13 +1,19 @@
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import test from 'node:test';
 import { URL } from 'node:url';
 
-const read = (name) =>
-  readFileSync(new URL(`../.vitepress/theme/${name}`, import.meta.url), 'utf8');
+const path = (name) => new URL(`../.vitepress/theme/${name}`, import.meta.url);
+const read = (name) => (existsSync(path(name)) ? readFileSync(path(name), 'utf8') : '');
 const home = read('Home.vue');
 const template = home.slice(home.indexOf('<template>'));
 const css = read('lupin.css');
+const copySource = read('home-copy.ts');
+/** The English copy and the merge, loaded only once they exist, so a missing file fails a test rather than the run. */
+const homeCopyModule = async () => import(path('home-copy.ts').href);
+const manifest = JSON.parse(
+  readFileSync(new URL('../public/shots/manifest.json', import.meta.url), 'utf8'),
+);
 
 test('the sections the nav links to exist, plus the quick start', () => {
   for (const id of ['product', 'how-it-works', 'get-started']) {
@@ -15,18 +21,23 @@ test('the sections the nav links to exist, plus the quick start', () => {
   }
 });
 
-test('every image has a written description', () => {
-  const images = [...template.matchAll(/<img\b[^>]*>/gsu)].map((match) => match[0]);
-  assert.ok(images.length >= 1);
-  for (const image of images) assert.match(image, /\balt="[^"]{20,}"/u, image);
+test('every image has a written description', async () => {
+  // The shots are drawn by ProductShot, whose one <img> takes its alt from the copy.
+  const shot = read('ProductShot.vue');
+  const images = [...shot.matchAll(/<img\b[^>]*>/gsu)].map((match) => match[0]);
+  assert.equal(images.length, 1);
+  assert.match(images[0], /:alt="alt"/u);
+  const { homeCopy } = await homeCopyModule();
+  for (const scene of homeCopy('en').scenes) assert.ok(scene.alt.length >= 20, scene.id);
 });
 
 test('the hero shows a release decision a reader can read, not a decoration', () => {
-  assert.match(template, /class="lupin-decision\b[^"]*"[^>]*aria-label="[^"]+"/su);
-  // Colour is never the only carrier: each row's verdict is a word.
-  for (const word of ['Blocked', 'Failed', 'Quarantined', 'Passed', 'Not configured']) {
+  assert.match(template, /<StatusBand\b[^>]*aria-label="[^"]*[Ee]xample[^"]*"/su);
+  // Colour is never the only carrier: the verdict is a word, and the numbers are words too.
+  for (const word of ['No-go', 'failing', 'flaky', 'passed', 'See what is blocking']) {
     assert.match(home, new RegExp(word, 'u'), word);
   }
+  assert.match(home, /\/guide\/branch-verdict/u);
 });
 
 test('the quick start is three steps with the real commands from the guides', () => {
@@ -35,6 +46,12 @@ test('the quick start is three steps with the real commands from the guides', ()
   assert.match(home, /lupin test --format playwright-json/u);
   assert.match(home, /lupin gate --branch/u);
   assert.equal((home.match(/\bcommand:/gu) ?? []).length, 3);
+});
+
+test('each command has a copy button, announced through one polite live region', () => {
+  assert.match(home, /navigator\.clipboard\.writeText/u);
+  assert.equal((template.match(/aria-live="polite"/gu) ?? []).length, 1);
+  assert.match(template, /<button\b[^>]*type="button"[^>]*:aria-label="[^"]*step\.title/su);
 });
 
 test('the showcase does not repeat the capability list', () => {
@@ -70,18 +87,72 @@ test('the page is minimal: at most five sections, and a lead under twenty words'
 });
 
 test('no step or capability paragraph runs past one short line', () => {
-  for (const [, text] of home.matchAll(/text: '([^']+)'/gu)) {
+  // The stages moved into the copy, so the copy is read as well as the component.
+  const texts = [...`${home}\n${copySource}`.matchAll(/text: '([^']+)'/gu)];
+  assert.ok(texts.length >= 3, 'the three stages are found');
+  for (const [, text] of texts) {
     assert.ok(text.split(/\s+/u).length <= 12, text);
   }
 });
 
-test('the page says what Lupin is for in the AI era, and that it is free for good', () => {
-  assert.match(template, /id="hero-title"[^>]*>[\s\S]*AI[\s\S]*<\/h1>/u);
-  assert.match(template, /Free\. Forever\./u);
+test('the page says what Lupin is for in the AI era, and that it is free for good', async () => {
+  const { homeCopy } = await homeCopyModule();
+  const en = homeCopy('en');
+  assert.match(`${en.title} ${en.titleAccent}`, /\bAI\b/u);
+  assert.equal(en.closingTitle, 'Free. Forever.');
+  assert.ok(en.lead.split(/\s+/u).length < 20, en.lead);
+  assert.match(template, /id="hero-title"[^>]*>[\s\S]*copy\.title[\s\S]*<\/h1>/u);
   assert.doesNotMatch(template, /\bpricing\b|\$\d/u);
 });
 
-test('the showcase shows the focus view and the insights, not a list of runs', () => {
-  assert.match(home, /docs\/assets\/focus\.png/u);
-  assert.match(home, /docs\/assets\/insights\.png/u);
+test('the product section shows the three manifest scenes', async () => {
+  // The home reads the manifest, so a scene added or renamed there cannot silently miss here.
+  assert.match(home, /public\/shots\/manifest\.json/u);
+  assert.match(template.slice(template.indexOf('id="product"')), /<ProductShot\b/u);
+  const { homeCopy } = await homeCopyModule();
+  assert.deepEqual(
+    homeCopy('en').scenes.map((scene) => scene.id),
+    manifest.shots.map((shot) => shot.id),
+  );
+  assert.doesNotMatch(home, /docs\/assets\//u);
+});
+
+test('every locale renders the same Home component', () => {
+  assert.equal(existsSync(path('LocalizedHome.vue')), false, 'LocalizedHome.vue is gone');
+  const layout = read('Layout.vue');
+  assert.match(layout, /<Home :copy="homeCopy\(lang\)" \/>/u);
+  assert.doesNotMatch(layout, /LocalizedHome|v-if="lang === 'en'"/u);
+  assert.doesNotMatch(css, /localized-home/u);
+});
+
+test('homeCopy falls back to English for a missing string', async () => {
+  const { homeCopy } = await homeCopyModule();
+  const en = homeCopy('en');
+  const he = homeCopy('he');
+  // The locale's own strings win...
+  assert.notEqual(he.title, en.title);
+  assert.notEqual(he.lead, en.lead);
+  assert.notEqual(he.primary, en.primary);
+  assert.notEqual(he.secondary, en.secondary);
+  assert.equal(he.titleAccent, '');
+  assert.equal(he.dir, 'rtl');
+  // ...and what it does not provide is English, and says so, so it is read in English.
+  assert.deepEqual(he.scenes, en.scenes);
+  assert.equal(he.honestLine, en.honestLine);
+  assert.ok(he.fallback.includes('scenes') && he.fallback.includes('kicker'));
+  assert.ok(!he.fallback.includes('title'));
+  assert.deepEqual(en.fallback, []);
+  // An unknown language is English throughout.
+  assert.deepEqual(homeCopy('xx').title, en.title);
+  assert.match(template, /v-bind="en\('scenes'\)"/u);
+});
+
+test('exactly one primary button per home', () => {
+  assert.equal((template.match(/lupin-button primary/gu) ?? []).length, 1);
+  assert.match(template, /class="lupin-closing"[\s\S]*class="lupin-button"/u);
+});
+
+test('the arrows point the reading direction, so they mirror in right-to-left', () => {
+  assert.match(css, /\.lupin-arrow:dir\(rtl\)\s*\{[^}]*transform:\s*scaleX\(-1\)/su);
+  assert.match(template, /class="lupin-arrow"/u);
 });

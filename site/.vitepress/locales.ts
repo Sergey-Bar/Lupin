@@ -7,6 +7,7 @@ export type LandingTranslation = {
   start: string;
   docs: string;
   note: string;
+  dir: 'ltr' | 'rtl';
 };
 export const translations: LandingTranslation[] = [
   [
@@ -239,7 +240,7 @@ export const translations: LandingTranslation[] = [
     'Tài liệu',
     'Tài liệu kỹ thuật hiện có bằng tiếng Anh.',
   ],
-].map(([code, label, lang, title, description, start, docs, note]) => ({
+].map(([code, label, lang, title, description, start, docs, note]): LandingTranslation => ({
   code,
   label,
   lang,
@@ -248,5 +249,6 @@ export const translations: LandingTranslation[] = [
   start,
   docs,
   note,
+  dir: ['ar', 'he'].includes(code) ? 'rtl' : 'ltr',
 }));
 export const githubUrl = 'https://github.com/Sergey-Bar/Lupin';

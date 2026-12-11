@@ -195,6 +195,13 @@ html:not([data-theme='light']) {
   color: var(--lupin-on-fill);
 }
 
+/* On the home the hero's button is the one solid primary, so the nav's copy of it is outlined. */
+html:has(.lupin-home) .VPNavBarMenuLink:last-child,
+html:has(.lupin-home) .VPNavBarMenuLink:last-child:hover {
+  background: transparent;
+  color: var(--lupin-accent);
+}
+
 .VPNavBarMenuLink:last-child:focus-visible {
   outline: 2px solid var(--lupin-accent);
   outline-offset: 3px;

@@ -153,7 +153,8 @@ body {
 }
 .lupin-home h1,
 .lupin-home h2,
-.lupin-home h3 {
+.lupin-home h3,
+.lupin-home h4 {
   font-family: var(--site-sans);
   color: var(--site-text);
   font-weight: 550;
@@ -167,6 +168,8 @@ body {
 }
 .lupin-kicker {
   display: flex;
+  /* Shrink-wrapped, so an English kicker on a right-to-left home still sits on the start edge. */
+  width: fit-content;
   gap: 8px;
   align-items: center;
   color: var(--site-muted);
@@ -240,27 +243,9 @@ body {
   background: var(--site-soft);
   color: var(--site-accent);
 }
-.lupin-hero-note {
-  color: var(--site-muted);
-  margin-block-start: 20px;
-  font-size: 12px;
-  line-height: 1.7;
-}
-.lupin-section-line {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 16px;
-  margin-block-end: 20px;
-}
-.lupin-section-line h2 {
-  font-size: 18px;
-  letter-spacing: -0.02em;
-}
 .lupin-home a:not(.lupin-button) {
   color: var(--site-accent);
 }
-.lupin-section-line a,
 .lupin-text-link {
   font-size: 14px;
 }
@@ -268,22 +253,6 @@ body {
 .lupin-footer a:hover {
   text-decoration: underline;
   text-underline-offset: 4px;
-}
-.lupin-showcase figure {
-  margin: 0;
-}
-.lupin-showcase img {
-  display: block;
-  width: 100%;
-  height: auto;
-  border: 1px solid var(--site-border);
-  border-radius: var(--site-radius);
-}
-.lupin-showcase figcaption {
-  font-size: 12px;
-  color: var(--site-muted);
-  line-height: 1.7;
-  margin-block-start: 12px;
 }
 .lupin-section {
   padding-block: 96px;
@@ -435,24 +404,10 @@ body {
   outline: 2px solid var(--site-accent);
   outline-offset: 4px;
 }
-.localized-home {
-  max-width: var(--site-width) !important;
-}
-.localized-home h1 {
-  font-family: var(--site-sans);
-  font-size: clamp(36px, 5vw, 72px) !important;
-  letter-spacing: -0.035em;
-}
-.localized-home img {
-  border-radius: 8px;
-}
 @media (max-width: 960px) {
   .lupin-hero {
     grid-template-columns: 1fr;
     gap: 48px;
-  }
-  .lupin-shots {
-    grid-template-columns: 1fr;
   }
   .lupin-open {
     gap: 40px;
@@ -494,11 +449,6 @@ body {
   .lupin-section-heading {
     margin-block-end: 32px;
   }
-  .lupin-section-line {
-    align-items: start;
-    flex-direction: column;
-    gap: 8px;
-  }
   .lupin-integrations {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
@@ -508,12 +458,6 @@ body {
   .lupin-quickstart li {
     grid-template-columns: 1fr;
     gap: 8px;
-  }
-  .lupin-decision li {
-    grid-template-columns: auto 1fr auto;
-  }
-  .lupin-decision-detail {
-    display: none;
   }
   .lupin-footer {
     padding-inline: 24px;
@@ -531,159 +475,6 @@ body {
     gap: 0;
   }
 }
-/* home: the hero's release decision. A reading, so it is a surface a step above the page. */
-.lupin-decision {
-  margin: 0;
-  background: var(--site-surface);
-  border: 1px solid var(--site-border);
-  border-radius: 12px;
-  box-shadow:
-    0 1px 0 var(--lupin-border),
-    0 24px 48px -32px color-mix(in oklab, var(--lupin-fg) 30%, transparent);
-  overflow: hidden;
-}
-.lupin-decision header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px;
-  padding: 18px 20px;
-  border-block-end: 1px solid var(--site-border);
-}
-.lupin-decision header strong {
-  display: block;
-  font-size: 16px;
-  font-weight: 600;
-  letter-spacing: -0.01em;
-}
-.lupin-mono {
-  font: 12px var(--site-mono);
-  color: var(--site-muted);
-}
-.lupin-verdict {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  padding: 4px 10px;
-  border-radius: 999px;
-  font-size: 13px;
-  font-weight: 600;
-}
-.lupin-verdict[data-tone='bad'] {
-  color: var(--lupin-danger);
-  background: color-mix(in oklab, var(--lupin-danger) 12%, transparent);
-}
-.lupin-decision ul {
-  list-style: none;
-  margin: 0;
-  padding: 6px 0;
-}
-.lupin-decision li {
-  display: grid;
-  grid-template-columns: auto minmax(0, 0.9fr) minmax(0, 1.2fr) auto;
-  align-items: center;
-  gap: 12px;
-  padding: 12px 20px;
-  font-size: 14px;
-}
-.lupin-decision li + li {
-  border-block-start: 1px solid color-mix(in oklab, var(--lupin-border) 60%, transparent);
-}
-.lupin-decision-domain {
-  font-weight: 550;
-}
-.lupin-decision-detail {
-  color: var(--site-muted);
-  font-size: 13px;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-.lupin-decision-word {
-  font-size: 13px;
-  font-weight: 550;
-  justify-self: end;
-}
-.lupin-dot {
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: var(--lupin-fg-muted);
-}
-.lupin-dot[data-tone='good'] {
-  background: var(--lupin-success);
-}
-.lupin-dot[data-tone='warn'] {
-  background: var(--lupin-warning);
-}
-.lupin-dot[data-tone='bad'] {
-  background: var(--lupin-danger);
-}
-/* Hollow, so "not measured" never reads as a fourth verdict colour (the StatusDot rule). */
-.lupin-dot[data-tone='unknown'] {
-  background: transparent;
-  box-shadow: inset 0 0 0 1px var(--lupin-fg-muted);
-}
-.lupin-decision-word[data-tone='good'] {
-  color: var(--lupin-success);
-}
-.lupin-decision-word[data-tone='warn'] {
-  color: var(--lupin-warning);
-}
-.lupin-decision-word[data-tone='bad'] {
-  color: var(--lupin-danger);
-}
-.lupin-decision-word[data-tone='unknown'] {
-  color: var(--site-muted);
-}
-.lupin-decision figcaption {
-  padding: 14px 20px;
-  border-block-start: 1px solid var(--site-border);
-  background: var(--lupin-surface-muted);
-  font: 12px var(--site-mono);
-  color: var(--site-muted);
-}
-
-/* home: product screenshots in a quiet window frame. */
-.lupin-shots {
-  display: grid;
-  grid-template-columns: 1.35fr 1fr;
-  gap: 24px;
-  align-items: start;
-}
-.lupin-frame {
-  margin: 0;
-}
-.lupin-frame-bar {
-  display: flex;
-  gap: 6px;
-  padding: 10px 12px;
-  background: var(--lupin-surface-muted);
-  border: 1px solid var(--site-border);
-  border-block-end: 0;
-  border-start-start-radius: 10px;
-  border-start-end-radius: 10px;
-}
-.lupin-frame-bar span {
-  width: 9px;
-  height: 9px;
-  border-radius: 50%;
-  background: var(--lupin-border-strong);
-}
-.lupin-frame img {
-  display: block;
-  width: 100%;
-  height: auto;
-  border: 1px solid var(--site-border);
-  border-end-start-radius: 10px;
-  border-end-end-radius: 10px;
-}
-.lupin-frame figcaption {
-  font-size: 13px;
-  color: var(--site-muted);
-  margin-block-start: 12px;
-}
-
 /* home: quick start. The commands are evidence, so they are mono on the surface step. */
 .lupin-quickstart {
   list-style: none;
@@ -700,12 +491,12 @@ body {
   padding-block: 28px;
   border-block-end: 1px solid var(--site-border);
 }
-.lupin-quickstart h3 {
+.lupin-quickstart h4 {
   margin: 0 0 12px;
   font-size: 20px;
   letter-spacing: -0.02em;
 }
-.lupin-quickstart h3 a {
+.lupin-quickstart h4 a {
   color: var(--site-text) !important;
 }
 .lupin-quickstart pre {
@@ -727,8 +518,233 @@ body {
   font-size: 14px;
   color: var(--site-muted);
 }
-.lupin-closing .lupin-wordmark-dot {
-  font-size: inherit;
+.lupin-start {
+  margin-block-start: clamp(64px, 7vw, 112px);
+  scroll-margin-top: 88px;
+}
+.lupin-start-title {
+  font-family: var(--lupin-font-display);
+  font-size: var(--text-3xl);
+  letter-spacing: -0.02em;
+  margin: 0 0 24px;
+}
+.lupin-command {
+  display: flex;
+  align-items: stretch;
+  gap: 8px;
+}
+.lupin-command pre {
+  flex: 1;
+  min-width: 0;
+}
+/* A 44px target, the site's button height (design-language "Shape"). */
+.lupin-copy {
+  min-width: 64px;
+  min-height: 44px;
+  padding-inline: 14px;
+  border: 1px solid var(--site-border);
+  border-radius: 6px;
+  background: var(--site-surface);
+  color: var(--site-text);
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+}
+.lupin-copy:hover {
+  border-color: var(--site-accent);
+  color: var(--site-accent);
+}
+
+/* Arrows point the way the line reads, so they turn round in a right-to-left run. */
+.lupin-arrow {
+  display: inline-block;
+}
+.lupin-arrow:dir(rtl) {
+  transform: scaleX(-1);
+}
+
+/* home: the locale banner, above the claim on every translated home. */
+.lupin-locale-banner {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: baseline;
+  width: fit-content;
+  max-width: 100%;
+  margin: 0 0 32px;
+  padding: 8px 14px;
+  border: 1px solid var(--site-border);
+  border-radius: var(--site-radius);
+  background: var(--lupin-surface-raised);
+  color: var(--site-muted);
+  font-size: 14px;
+  line-height: 1.6;
+}
+.lupin-locale-banner a {
+  font-weight: 550;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+/* home: the status band, the site's port of the app's `Hero`. A flat panel on the plane:
+   colour is on the mark and the word only. */
+.lupin-band {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  padding: clamp(24px, 3vw, 40px);
+  background: var(--lupin-surface-raised);
+  border: 1px solid var(--site-border);
+  border-radius: var(--site-radius);
+}
+.lupin-band[data-verdict='go'] {
+  --band-tone: var(--lupin-success);
+}
+.lupin-band[data-verdict='caution'] {
+  --band-tone: var(--lupin-warning);
+}
+.lupin-band[data-verdict='no-go'] {
+  --band-tone: var(--lupin-danger);
+}
+.lupin-band p {
+  margin: 0;
+}
+.lupin-band-eyebrow {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--site-muted);
+}
+.lupin-band-word {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-block-start: 8px !important;
+  font-family: var(--lupin-font-display);
+  font-size: clamp(var(--text-4xl), 4.5vw, var(--site-text-6xl));
+  font-weight: 600;
+  line-height: 1.05;
+  letter-spacing: var(--text-5xl--letter-spacing);
+  color: var(--band-tone);
+}
+.lupin-band-mark {
+  flex: none;
+  width: 12px;
+  height: 12px;
+  border-radius: 3px;
+  background: var(--band-tone);
+  box-shadow: 0 0 0 4px color-mix(in oklab, var(--band-tone) 18%, transparent);
+}
+.lupin-band-reason {
+  margin-block-start: 12px !important;
+  max-width: 34rem;
+  font-size: 17px;
+  line-height: 1.6;
+  color: var(--site-text);
+  text-wrap: balance;
+}
+.lupin-band-facts {
+  list-style: none;
+  margin: 0;
+  padding: 16px 20px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px 40px;
+  border: 1px solid var(--site-border);
+  border-radius: 6px;
+  background: var(--lupin-surface-muted);
+}
+.lupin-band-facts li {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.lupin-band-facts strong {
+  font-family: var(--lupin-font-display);
+  font-size: var(--text-3xl);
+  font-weight: 600;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+  color: var(--site-text);
+}
+.lupin-band-facts span {
+  font-size: 13px;
+  color: var(--site-muted);
+}
+.lupin-band-action a {
+  font-size: 15px;
+  font-weight: 500;
+}
+
+/* home: the product scenes. Stacked below lg; from lg up they alternate sides. */
+.lupin-scenes {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: clamp(64px, 8vw, 128px);
+}
+.lupin-scene {
+  display: grid;
+  gap: 24px;
+}
+.lupin-scene-copy h3 {
+  margin: 0 0 12px;
+  font-size: var(--text-2xl);
+  line-height: 1.3;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+}
+.lupin-scene-copy p {
+  margin: 0;
+  max-width: 28rem;
+  font-size: 17px;
+  line-height: 1.7;
+  color: var(--site-muted);
+  text-wrap: pretty;
+}
+.lupin-shot img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border: 1px solid var(--site-border);
+  border-radius: var(--site-radius);
+}
+@media (min-width: 1024px) {
+  .lupin-scene {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 2.2fr);
+    align-items: center;
+    gap: 64px;
+  }
+  .lupin-scene:nth-child(even) {
+    grid-template-columns: minmax(0, 2.2fr) minmax(0, 1fr);
+  }
+  .lupin-scene:nth-child(even) .lupin-scene-copy {
+    order: 2;
+  }
+}
+
+/* home: honest by design. One sentence and where to check it. */
+.lupin-honest > p {
+  max-width: 44rem;
+  margin: 0;
+  font-size: 17px;
+  line-height: 1.75;
+  color: var(--site-muted);
+  text-wrap: pretty;
+}
+.lupin-honest > .lupin-honest-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 32px;
+  margin-block-start: 24px;
+  font-size: 15px;
+}
+.lupin-closing h2 span {
+  color: var(--site-muted);
+}
+.lupin-closing .lupin-wordmark {
+  margin: 0 0 24px;
 }
 
 /* Full-bleed hero band: the first screen is the whole window, edge to edge. */
@@ -746,12 +762,8 @@ body {
   max-width: 44rem;
   font-size: clamp(17px, 1.2vw, 21px);
 }
-.lupin-section,
-.lupin-showcase {
+.lupin-section {
   padding-block: clamp(80px, 9vw, 160px);
-}
-.lupin-showcase {
-  padding-block-end: 0;
 }
 .lupin-footer {
   padding-inline: var(--site-gutter) !important;
@@ -777,7 +789,7 @@ body {
 .lupin-hero-copy > .lupin-arrive:nth-child(5) {
   animation-delay: var(--lupin-duration-200);
 }
-.lupin-decision.lupin-arrive {
+.lupin-band.lupin-arrive {
   animation-delay: var(--lupin-duration-300);
 }
 .lupin-capabilities article,
@@ -834,10 +846,6 @@ body {
   border-radius: 24px;
   opacity: 0.5;
 }
-.lupin-decision {
-  background: color-mix(in oklab, var(--site-surface) 92%, transparent);
-  border-radius: 20px;
-}
 .lupin-capabilities article {
   border: 1px solid var(--site-border);
   border-radius: 16px;
@@ -848,9 +856,6 @@ body {
   border-color: var(--site-accent);
 }
 @media (prefers-reduced-transparency: reduce), (forced-colors: active) {
-  .lupin-decision {
-    background: var(--site-surface);
-  }
   .lupin-hero::before {
     display: none;
   }

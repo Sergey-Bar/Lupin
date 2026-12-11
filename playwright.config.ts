@@ -156,6 +156,8 @@ const DEDICATED_SPECS = [
   // The site's product shots photograph an app somebody already started and seeded; they
   // belong to `playwright.site.config.ts` (`pnpm site:shots`) and to no run of this file.
   'site-shots/capture.spec.ts',
+  // The documentation site's home, against its own `vitepress preview` (`pnpm site:e2e`).
+  'site/home.spec.ts',
 ];
 
 /** Normalized so the comparison is a suffix match on any platform's separator. */

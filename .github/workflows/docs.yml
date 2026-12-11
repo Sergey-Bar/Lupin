@@ -104,6 +104,16 @@ jobs:
         with:
           path: site/dist
 
+      - name: Install Chromium for the site checks
+        run: pnpm exec playwright install --with-deps chromium
+
+      - name: Check the home in a browser
+        # Tier `pr-reporting` (scripts/gate-tooling.json), so a red run is reported and does not
+        # stop the deploy. After the upload on purpose: its `webServer` rebuilds `site/dist` at
+        # the root base, and the artifact above is already the `/<repo>/` build.
+        continue-on-error: true
+        run: pnpm site:e2e
+
   # `SITE-1` in the findings ledger was the row saying this job did not exist. It
   # does now, and the row's removal condition was written before it was written:
   # a workflow that publishes `site/dist` **and** runs `SITE_DOCTOR_BUILT=1 pnpm

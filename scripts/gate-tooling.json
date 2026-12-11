@@ -134,6 +134,7 @@
     "release:visibility": "release",
     "demo": "never-in-ci",
     "site:shots": "never-in-ci",
+    "site:e2e": "pr-reporting",
     "authz:check": "pr-blocking",
     "authz:matrix": "never-in-ci"
   },
@@ -225,6 +226,10 @@
     "site:shots": {
       "requires": [],
       "why": "**`never-in-ci`: it needs a running, seeded stack.** It photographs the app `pnpm dev` serves after `pnpm demo` has seeded it, writes six PNGs and a manifest into `site/public/shots/`, and has no `webServer` of its own (`playwright.site.config.ts`). The tool is Playwright: a devDependency, with Chromium from `playwright install`, the same as `test:e2e`, which is why `requires` is empty. A workflow that ran it would rewrite committed images from whatever stack the job happened to boot, which is the `*:baseline` reason again."
+    },
+    "site:e2e": {
+      "requires": [],
+      "why": "**`pr-reporting`: the documentation home at three widths, in both themes, in English and the two right-to-left locales.** The `site` project of `playwright.site.config.ts` builds the docs and serves them with `vitepress preview` on port 5190 through its own `webServer`, so it needs no running stack. The tool is Playwright: a devDependency, with Chromium from `playwright install`, which the docs workflow runs before it, which is why `requires` is empty. Reporting rather than blocking until it has a record of runs on the CI runner; the docs workflow runs it with `continue-on-error` after the Pages artifact is uploaded, so a red run never stops a publish."
     },
     "render:baseline": {
       "requires": [],
