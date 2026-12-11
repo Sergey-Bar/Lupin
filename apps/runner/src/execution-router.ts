@@ -1,4 +1,6 @@
 import type { GenericCommand } from './generic-spawn.js';
+import { selectBackend, type ExecutionBackend } from './backends/backend.js';
+import { HostBackend } from './backends/host-backend.js';
 import {
   RunnerConfigurationError,
   type ExecutionContext,
@@ -29,9 +31,18 @@ export class RoutingExecutionAdapter implements ExecutionProvider {
     private readonly k6: ExecutionProvider,
     private readonly api?: ExecutionProvider,
     private readonly zap?: ExecutionProvider,
+    /**
+     * The backends this runner has. Only the host backend exists until the recipe executor
+     * (task 3.4) runs through this seam; a job that names `container` today is refused, which
+     * is the honest answer and not a downgrade.
+     */
+    private readonly backends: readonly ExecutionBackend[] = [new HostBackend()],
   ) {}
 
   async execute(context: ExecutionContext): Promise<ExecutionResult> {
+    // Selection is by recipe, not by guessing: a backend the runner lacks is a configuration
+    // failure before a single mode is chosen.
+    selectBackend(context.backend, this.backends);
     const command = (context as { command?: GenericCommand }).command;
     const modes = [
       command,

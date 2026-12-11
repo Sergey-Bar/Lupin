@@ -13,26 +13,24 @@ its source, then run `pnpm site:generate`.
 | ---------------- | ---- |
 | `debt`           | 10   |
 | `false-positive` | 6    |
-| `fixed`          | 345  |
-| `open`           | 9    |
+| `fixed`          | 347  |
+| `open`           | 7    |
 
-## Open (9)
+## Open (7)
 
 | Band  | Open |
 | ----- | ---- |
-| Major | 2    |
-| Minor | 7    |
+| Major | 1    |
+| Minor | 6    |
 
-| ID          | Band  | Finding                                                                                                         |
-| ----------- | ----- | --------------------------------------------------------------------------------------------------------------- |
-| `MNT-210`   | Major | The mutation ratchet is red for `packages/shared-contracts` (89.69 < 93.54)                                     |
-| `MNT-211`   | Major | Dependency policy records 26 resolved-version drifts and 14 overrides past their review date                    |
-| `RUNTIME-1` | Minor | Node 26 is available and deliberately gated on an LTS date that has not arrived                                 |
-| `DEP-3`     | Minor | Effect 4.0.0 is unblocked at the bootstrap boundary, and its own test helper is the one part not available here |
-| `DEP-4`     | Minor | TypeScript 7.0.2 is stable and has no Compiler API, so the checker and the linter cannot share a version        |
-| `DEP-5`     | Minor | PostgreSQL 18 is the correct target and 19 is not available, and 16 is not an exposure while it waits           |
-| `MNT-205`   | Minor | The API and the worker have no mutation score                                                                   |
-| `MNT-207`   | Minor | A runner job's log is visible only after the job ends                                                           |
-| `PERF-2`    | Minor | Home, the landing page, has no rendering ceiling                                                                |
+| ID          | Band  | Finding                                                                                                  |
+| ----------- | ----- | -------------------------------------------------------------------------------------------------------- |
+| `MNT-210`   | Major | The mutation ratchet is red for `packages/shared-contracts` (89.69 < 93.54)                              |
+| `RUNTIME-1` | Minor | Node 26 is available and deliberately gated on an LTS date that has not arrived                          |
+| `DEP-4`     | Minor | TypeScript 7.0.2 is stable and has no Compiler API, so the checker and the linter cannot share a version |
+| `DEP-5`     | Minor | PostgreSQL 18 is the correct target and 19 is not available, and 16 is not an exposure while it waits    |
+| `MNT-205`   | Minor | The API and the worker have no mutation score                                                            |
+| `MNT-207`   | Minor | A runner job's log is visible only after the job ends                                                    |
+| `PERF-2`    | Minor | Home, the landing page, has no rendering ceiling                                                         |
 
 <!-- /generated -->

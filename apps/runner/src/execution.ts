@@ -32,6 +32,14 @@ export type ExecutionStatus =
 export interface ExecutionContext {
   jobId: string;
   imageDigest?: string;
+  /**
+   * The execution backend a recipe names (`host` or `container`); absent means the host.
+   *
+   * The router refuses a backend this runner does not have rather than running it somewhere
+   * weaker: a job that asked for a container and silently got the host is the failure plan
+   * task 3.1 exists to prevent.
+   */
+  backend?: string;
   inputDirectory?: string;
   outputDirectory?: string;
   targetUrl?: string;

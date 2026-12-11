@@ -48,7 +48,6 @@ import {
   whatIsGood,
 } from '../lib/health-view.js';
 import { PageFrame, PageBody, PageHeader, Panel, Quiet, Segmented } from './kit.js';
-import { repo360Path } from '../route-manifest.js';
 import { ProjectQuarantine } from './ProjectQuarantine.js';
 
 /**
@@ -64,9 +63,12 @@ import { ProjectQuarantine } from './ProjectQuarantine.js';
 export function RepoHealth({
   health: client,
   projectId,
+  scorecards,
 }: {
   health: HealthClient;
   projectId: string;
+  /** The consolidated scorecards section; absent, the page is the grade and findings only. */
+  scorecards?: React.ReactNode;
 }): React.ReactElement {
   const [version, setVersion] = React.useState(0);
   const reload = React.useCallback(() => setVersion((value) => value + 1), []);
@@ -124,22 +126,12 @@ export function RepoHealth({
               : `latest report ${ago(health.value.reports[0]?.receivedAt ?? null)}`}
           </span>
         }
-        actions={
-          <>
-            <a
-              href={repo360Path(projectId)}
-              data-testid="repo-health-360"
-              className="inline-flex min-h-11 items-center rounded-full border-border-strong px-3 text-sm text-fg no-underline hover:bg-fg/8 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-border-focus"
-            >
-              Every scorecard
-            </a>
-            <ScanButton client={client} projectId={projectId} onStarted={scanStarted} />
-          </>
-        }
+        actions={<ScanButton client={client} projectId={projectId} onStarted={scanStarted} />}
       />
       <PageBody>
         <GradeHero value={health.value} trend={history.status === 'ready' ? history.value : null} />
         <DimensionStrip value={health.value} />
+        {scorecards}
         <div className="grid gap-3 lg:grid-cols-2">
           <FixNext value={health.value} />
           <WhatIsGood value={health.value} />

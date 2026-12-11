@@ -30,6 +30,60 @@
   An absent reading is `null` and named in `missing` with a reason, so a page never draws a
   missing number as zero. `FlakeCostSchema` now lives in the contract, and the reporting
   module's types are its inferred types.
+- The hidden `/dashboard/for/:persona` route and the Home "Viewing as" selector: the choice is
+  stored per browser and carried in the address, `/dashboard/now` stays the default, and an
+  unknown persona redirects home. The older three-role `lib/persona.ts` is folded into
+  `lib/personas.ts`, so one table names a persona and the attention order.
+- Repository quality and health is one page: `/dashboard/repo/:projectId` now carries every
+  scorecard beside the grade, dimensions and findings. `/dashboard/repo/:projectId/overview`
+  redirects there and `repo360Path` returns the canonical address; the GitHub repository
+  detail keeps its own address because it shows open work, not a second quality reader.
+- Every cockpit metric prints where its number came from, over which window, and when it was
+  last read (`MetricProvenance`). A missing value still renders an em dash and the status
+  sentence, never a zero.
+- The attention list is classified once: Home renders exactly `runsNeedingYou`'s two lists,
+  and persona ordering lives in `attention.ts`. The Runs page and the sidebar count therefore
+  cannot disagree about what needs you.
+- The persona route is in the route manifest, so the axe and no-scroll suites include it
+  automatically, and `tests/e2e/personas.spec.ts` has one test per persona, driven by the web
+  table. The six runs need the seeded database, so they are recorded, not claimed, here.
+- The runner has an execution-backend seam: `host` runs in the runner's process tree and kills
+  it at the deadline; `container` runs one digest-pinned image with a read-only root, no
+  capabilities, no network, a non-root user and CPU/memory/PID limits. A backend the runner
+  does not have is a `CONFIG_FAILED`, never a silent downgrade.
+- Per-job container isolation is real (`runner.job-isolation`): `isolation.test.ts` ran three
+  Docker containers and proved non-root, a read-only root, no network, two workspaces that
+  could not read each other, and a deadline that stopped the container. The register row moved
+  from `missing` to `real` on that recorded run.
+- The tool recipe catalog: `ToolRecipeSchema` declares a tool's backend, digest-pinned image,
+  argv, environment allowlist, mounts, report format, timeout, network policy, support level and
+  evidence; a starter catalog covers k6, ZAP and Alpine on the digests this repository already
+  uses. A tag is refused outside solo mode, and a row is added without an executor branch.
+- The generic recipe executor: `executeRecipe` reads a catalog row, runs it on the selected
+  backend, writes the logs and `result.json`, and returns the report as an artifact for the
+  existing upload adapters. A declared report that does not arrive is `infra_failed`; an
+  exit-code tool is passed or failed with no invented tests.
+- A `501` for an unconfigured browser, API, load or security pair now names the recipe it would
+  need and the recipes the install carries; `mobile` keeps the SDK's body exactly because its
+  recipe is deferred.
+- Wave 3 is closed in code: rerun, cancel, log redaction and capability/label/slot leasing with
+  fencing are verified by the existing runner and worker suites. Live log streaming stays the
+  open `MNT-207` debt rather than a claimed feature.
+- Wave 6 is closed: `pnpm verify:changed` gives a package-scoped lint/typecheck/test signal
+  without the full gate, the gate inventory counts are current, and `site/guide/first-hour.md`
+  is the cold-checkout checklist linked from the guide.
+- The catalog carries the two browser recipes the matrix targets: Playwright
+  (`mcr.microsoft.com/playwright` v1.55.0) and Cypress (`cypress/included` 14.5.4), both
+  digest-pinned, reporting through the existing Playwright JSON and JUnit readers. No capability
+  moved: `tool.playwright` stays `missing` until an execution is recorded.
+- Wave 5.2: every alert names a section in `docs/operations/runbooks.md`, which defines the
+  SLIs and targets, and `scripts/lib/alert-runbooks.test.mjs` fails on an alert with no
+  runbook or a section that does not exist.
+- The dependency review closed MNT-211: the baseline records the versions the lockfile resolves, every security override is re-dated after a clean `pnpm audit`, and `pnpm deps:policy` reports nothing.
+- ADR-015 closes DEP-3 by its own alternative: the imperative composition root stays, Effect remains the bootstrap lifecycle boundary, and the trigger for revisiting is named.
+- Wave 7.3 documentation: the site carries the persona guide, the runner and recipe guide, the
+  tool support levels, upgrade notes, a troubleshooting page and a "what is not covered" page,
+  all linked from the guide index and checked by `pnpm docs:check`.
 - The source-level enum CHECK gate: `tests/integration/src/enum-source-constraints.test.ts`
   fails when a `text(..., { enum })` column has no `<table>_<column>_check` in the table's
   own `check(...)` list or in a committed migration, and `pnpm db:generate` runs it after

@@ -1,14 +1,26 @@
 import { describe, expect, it } from 'vitest';
 import { PersonaDashboardSchema } from '@lupin/shared-contracts';
+import type { AttentionItem } from './attention.js';
 import {
   ATTENTION_RULES,
   EVIDENCE_SOURCES,
   PERSONAS,
   PERSONA_METRIC_IDS,
   SOURCE_READINGS,
+  forPersona,
   personaById,
+  personaTools,
 } from './personas.js';
 import { routeManifest } from '../route-manifest.js';
+
+const baseItem: AttentionItem = {
+  id: 'base',
+  severity: 'bad',
+  title: 'base',
+  detail: '',
+  action: { label: 'Open', to: '/x' },
+  at: '2026-11-09T10:00:00.000Z',
+};
 
 /**
  * The persona table, checked as a table.
@@ -96,5 +108,49 @@ describe('the six QA personas', () => {
       expect(personaById(persona.id)?.id).toBe(persona.id);
     }
     expect(personaById('qa-director')).toBeUndefined();
+  });
+
+  it('leads each persona with its own attention order, after severity', () => {
+    const items: AttentionItem[] = [
+      { ...baseItem, id: 'run-failed-1' },
+      { ...baseItem, id: 'health-p1' },
+      { ...baseItem, id: 'pull-7' },
+    ];
+    expect(forPersona('qa-lead', items).map((entry) => entry.id)).toEqual([
+      'pull-7',
+      'health-p1',
+      'run-failed-1',
+    ]);
+    expect(forPersona('qa-engineer', items).map((entry) => entry.id)[0]).toBe('run-failed-1');
+  });
+
+  it('never puts a caution above something broken, whatever the persona', () => {
+    const items: AttentionItem[] = [
+      { ...baseItem, id: 'run-failed-1', severity: 'bad' },
+      { ...baseItem, id: 'health-p1', severity: 'caution' },
+    ];
+    expect(forPersona('qa-lead', items).map((entry) => entry.id)).toEqual([
+      'run-failed-1',
+      'health-p1',
+    ]);
+  });
+
+  it('keeps the order as ranked when no persona is chosen', () => {
+    const items: AttentionItem[] = [
+      { ...baseItem, id: 'pull-7' },
+      { ...baseItem, id: 'run-failed-1' },
+    ];
+    expect(forPersona(null, items)).toEqual(items);
+  });
+
+  it('gives every persona three shortcuts, all inside the dashboard', () => {
+    for (const persona of PERSONAS) {
+      const tools = personaTools(persona.id);
+      expect(tools, persona.id).toHaveLength(3);
+      for (const tool of tools) {
+        expect(tool.to.startsWith('/dashboard'), `${persona.id}/${tool.label}`).toBe(true);
+        expect(declaredPaths.has(tool.to), `${persona.id}/${tool.label}`).toBe(true);
+      }
+    }
   });
 });

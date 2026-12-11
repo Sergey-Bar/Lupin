@@ -67,20 +67,14 @@ export function retryLabel(failed: number): string {
 }
 
 function runItems(runs: readonly Run[], now: Date): AttentionItem[] {
-  const items: AttentionItem[] = [];
-  // One verdict per branch (or per suite when there is no branch), from its newest
-  // *finished* run: a later pass means it is fixed, and a queued or cancelled retry says
-  // nothing either way, so it neither hides the red run nor stands in for it.
-  const judged = new Set<string>();
-  for (const run of [...runs].sort((a, b) => b.createdAt.localeCompare(a.createdAt))) {
-    const finished = run.outcome !== null && run.outcome !== 'cancelled';
-    const key = run.branch ?? runLabel(run);
-    if (finished && judged.has(key)) continue;
-    if (finished) judged.add(key);
+  // One classifier for "a run that needs you", shared with the sidebar's count. This used to
+  // re-implement `runsNeedingYou`'s newest-finished-per-branch rule, which is how a page and a
+  // count drift apart; now the page renders exactly the two lists that function returns.
+  const { red, stuck } = runsNeedingYou(runs, now);
+  return [...red, ...stuck].flatMap((run) => {
     const item = runItem(run, now);
-    if (item !== null) items.push(item);
-  }
-  return items;
+    return item === null ? [] : [item];
+  });
 }
 
 /** The one item a run asks for: a failure to fix, a run that looks stuck, or nothing. */
@@ -185,6 +179,37 @@ export function rankAttention(input: AttentionInput): { items: AttentionItem[]; 
     a.severity === b.severity ? b.at.localeCompare(a.at) : a.severity === 'bad' ? -1 : 1,
   );
   return { items: all.slice(0, MAX_ATTENTION), total: all.length };
+}
+
+/**
+ * Reorder what needs a person for a persona, after severity.
+ *
+ * Severity is never overridden: something broken outranks something to watch whatever the
+ * persona. Within one severity the prefix order decides, and the original ranking breaks the
+ * tie. The persona module owns which prefixes belong to a persona; this owns the sort, so the
+ * page and any other reader of the same list cannot order it differently.
+ *
+ * @param prefixes item-id prefixes in the persona's priority order
+ * @param items the ranked attention list
+ */
+export function personaAttention(
+  prefixes: readonly string[],
+  items: readonly AttentionItem[],
+): AttentionItem[] {
+  const rank = (item: AttentionItem) => {
+    const index = prefixes.findIndex((prefix) => item.id.startsWith(prefix));
+    return index < 0 ? prefixes.length : index;
+  };
+  const severity = (item: AttentionItem) => (item.severity === 'bad' ? 0 : 1);
+  return items
+    .map((item, index) => ({ item, index }))
+    .sort(
+      (left, right) =>
+        severity(left.item) - severity(right.item) ||
+        rank(left.item) - rank(right.item) ||
+        left.index - right.index,
+    )
+    .map(({ item }) => item);
 }
 
 /** Whether something happened since the person last opened the Now page. */

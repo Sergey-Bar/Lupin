@@ -33334,7 +33334,95 @@
           "other"
         ]
       },
+      "ToolMountSchema": {
+        "type": "object",
+        "properties": {
+          "source": { "type": "string", "enum": ["workspace", "cache", "artifacts"] },
+          "target": { "type": "string", "format": "starts_with", "pattern": "^\\/.*" },
+          "readOnly": { "type": "boolean" }
+        },
+        "required": ["source", "target", "readOnly"],
+        "additionalProperties": false
+      },
       "ToolPricingSchema": { "type": "string", "enum": ["free", "freemium", "paid"] },
+      "ToolRecipeSchema": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "string", "pattern": "^[a-z0-9][a-z0-9-]*$" },
+          "category": {
+            "type": "string",
+            "enum": [
+              "browser",
+              "unit",
+              "api",
+              "performance",
+              "security",
+              "accessibility",
+              "visual",
+              "mobile",
+              "health"
+            ]
+          },
+          "backend": { "type": "string", "enum": ["host", "container"] },
+          "image": { "anyOf": [{ "type": "string", "minLength": 1 }, { "type": "null" }] },
+          "argv": {
+            "readOnly": true,
+            "minItems": 1,
+            "type": "array",
+            "items": { "type": "string", "minLength": 1 }
+          },
+          "env": {
+            "readOnly": true,
+            "type": "array",
+            "items": { "type": "string", "pattern": "^[A-Za-z_][A-Za-z0-9_]*$" }
+          },
+          "mounts": {
+            "readOnly": true,
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "source": { "type": "string", "enum": ["workspace", "cache", "artifacts"] },
+                "target": { "type": "string", "format": "starts_with", "pattern": "^\\/.*" },
+                "readOnly": { "type": "boolean" }
+              },
+              "required": ["source", "target", "readOnly"],
+              "additionalProperties": false
+            }
+          },
+          "reportGlobs": {
+            "readOnly": true,
+            "type": "array",
+            "items": { "type": "string", "minLength": 1 }
+          },
+          "reportFormat": { "anyOf": [{ "type": "string", "minLength": 1 }, { "type": "null" }] },
+          "timeoutSec": { "type": "integer", "minimum": 1, "maximum": 86400 },
+          "network": { "type": "string", "enum": ["none", "internal", "egress-allowlist"] },
+          "healthcheck": { "anyOf": [{ "type": "string", "minLength": 1 }, { "type": "null" }] },
+          "support": {
+            "type": "string",
+            "enum": ["execute", "ingest", "detect", "recommend", "deferred"]
+          },
+          "evidence": { "type": "string", "minLength": 1 }
+        },
+        "required": [
+          "id",
+          "category",
+          "backend",
+          "image",
+          "argv",
+          "env",
+          "mounts",
+          "reportGlobs",
+          "reportFormat",
+          "timeoutSec",
+          "network",
+          "healthcheck",
+          "support",
+          "evidence"
+        ],
+        "additionalProperties": false
+      },
       "ToolResultSchema": {
         "type": "object",
         "properties": {

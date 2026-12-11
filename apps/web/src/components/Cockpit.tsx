@@ -29,6 +29,8 @@ import { AttentionSection, type NowSources } from './Now.js';
 import { Delta, PageFrame, PageBody, PageHeader, Panel, Segmented } from './kit.js';
 import { ExportMenu } from './ExportMenu.js';
 import { StatusLine } from './StatusLine.js';
+import { MetricProvenance } from './MetricProvenance.js';
+import { PersonaPicker } from './PersonaPicker.js';
 import { isNothingYet } from '../lib/nothing-yet.js';
 import { ReadFailed } from './ReadFailed.js';
 import { RiskSection } from './CockpitRisks.js';
@@ -132,6 +134,7 @@ export function CockpitPage({
         title="Home"
         actions={
           <>
+            <PersonaPicker navigate={navigate} />
             <ExportMenu />
             <Segmented<HomeView>
               label="Home view"
@@ -434,6 +437,7 @@ function CockpitReading({
             metric={metric}
             window={window}
             projectId={cockpit.projectId}
+            generatedAt={cockpit.generatedAt}
           />
         ))}
       </ul>
@@ -473,10 +477,12 @@ function MetricCard({
   metric,
   window,
   projectId,
+  generatedAt,
 }: {
   metric: CockpitMetric;
   window: CockpitWindow;
   projectId: string;
+  generatedAt: string;
 }): React.ReactElement {
   const moved = metric.status === 'improved' || metric.status === 'worse';
   const note = noteOfStatus(metric.status);
@@ -519,6 +525,7 @@ function MetricCard({
       ) : (
         <p className="text-xs text-fg-muted">{note}</p>
       )}
+      <MetricProvenance metric={metric} window={window} generatedAt={generatedAt} />
       {metric.drivers.length === 0 ? null : (
         <div className="mt-1 flex flex-col gap-1 border-t border-border pt-2">
           {metric.drivers.map((driver, index) => (

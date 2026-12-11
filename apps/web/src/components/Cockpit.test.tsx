@@ -122,6 +122,20 @@ describe('the metrics', () => {
     expect(screen.getByTestId('cockpit-metric-run-pass-rate')).toHaveTextContent('25%');
   });
 
+  it('prints the source, window and freshness under every metric', async () => {
+    show();
+    const list = await screen.findByRole('list', { name: 'Metrics' });
+    const provenance = list.querySelectorAll('[data-testid^="cockpit-metric-provenance-"]');
+    expect(provenance).toHaveLength(7);
+    for (const line of provenance) {
+      expect(line).toHaveTextContent(/last 7 days/u);
+      expect(line).toHaveTextContent(/read/u);
+    }
+    expect(screen.getByTestId('cockpit-metric-provenance-coverage')).toHaveTextContent(
+      'coverage reports',
+    );
+  });
+
   it('draws a change only for a real comparison, and says the verdict in words', async () => {
     show();
     await screen.findByRole('list', { name: 'Metrics' });

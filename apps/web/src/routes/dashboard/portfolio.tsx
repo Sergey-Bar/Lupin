@@ -5,6 +5,10 @@ import { lazyPage } from '../../components/lazy-page.js';
 import { createHealthClient } from '../../lib/health-client.js';
 import { createAiCodeClient } from '../../lib/ai-code-client.js';
 import { createDeliveryClient } from '../../lib/delivery-client.js';
+import { createQaClient } from '../../lib/qa-client.js';
+import { createAgentsClient } from '../../lib/agents-client.js';
+import { createSupplyChainClient } from '../../lib/supply-chain-client.js';
+import { RepoScorecardsSection } from '../../components/Repo360.js';
 // Static on purpose: the sign-in gate and `ProjectPage` import `Access.js` (and through it
 // `Pairing.js`), so both are in the first bundle whatever this file does.
 import { AccessGate, AccessPage } from '../../components/Access.js';
@@ -65,9 +69,23 @@ export const RepoHealthRoute = createRoute({
   component: () => {
     const { projectId } = RepoHealthRoute.useParams();
     const health = createHealthClient();
+    const clients = {
+      qa: createQaClient(),
+      health,
+      delivery: createDeliveryClient(),
+      aiCode: createAiCodeClient(),
+      agents: createAgentsClient(),
+      supplyChain: createSupplyChainClient(),
+    };
     return (
       <AccessGate health={health}>
-        {() => <RepoHealth health={health} projectId={projectId} />}
+        {() => (
+          <RepoHealth
+            health={health}
+            projectId={projectId}
+            scorecards={<RepoScorecardsSection clients={clients} projectId={projectId} />}
+          />
+        )}
       </AccessGate>
     );
   },

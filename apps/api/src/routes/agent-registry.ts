@@ -18,6 +18,7 @@
  * router.
  */
 import { AgentDomainSchema } from '@lupin/shared-contracts';
+import { TOOL_RECIPES } from '@lupin/shared-contracts';
 import { AGENT_ACTIONS, type ToolRegistry } from '@lupin/tool-sdk';
 import { API_UNSUPPORTED_REASONS } from '../agents/api-adapter.js';
 import { BROWSER_UNSUPPORTED_REASONS } from '../agents/browser-adapter.js';
@@ -26,6 +27,34 @@ import { SECURITY_UNSUPPORTED_REASONS } from '../agents/security-adapter.js';
 
 /** Every domain the contract declares, in the contract's own order. */
 export const AGENT_DOMAINS: readonly string[] = AgentDomainSchema.options;
+
+/**
+ * The recipe a domain's execution would need. The two that exist in the catalog today are
+ * named exactly; `browser` and `api` name the recipe the Wave 4 matrix will add, so the 501
+ * says what is missing rather than "not implemented".
+ */
+const DOMAIN_RECIPE: Readonly<Record<string, string>> = {
+  browser: 'playwright',
+  api: 'bruno',
+  load: 'k6-load',
+  security: 'zap-baseline',
+};
+
+/**
+ * The sentence a `501` adds when a domain has no adapter, naming the recipe it would need and
+ * the recipes this install actually carries. `null` for a domain whose recipe is not even
+ * planned (mobile is `deferred`), so the generic "no adapter" remains the whole answer.
+ */
+export function recipeHint(domain: string, action: string): string | null {
+  const recipe = DOMAIN_RECIPE[domain];
+  if (recipe === undefined) return null;
+  const available = TOOL_RECIPES.map((row) => row.id);
+  const carries =
+    available.length === 0
+      ? 'this install has no recipes'
+      : `this install has ${available.join(', ')}`;
+  return `${domain}.${action} has no configured execution adapter; it needs the \`${recipe}\` recipe (${carries})`;
+}
 
 /**
  * Why a pair that a *configured* domain does not serve still answers `501`, keyed

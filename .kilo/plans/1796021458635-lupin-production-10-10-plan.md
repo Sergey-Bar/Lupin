@@ -95,7 +95,7 @@ Do this before code. Nothing here ships a feature.
 - **2.7 Accessibility and budget.** Axe clean, table captions, focus states, one primary button per screen, no glass beyond chrome, no page-frame animation, no-scroll on the four primary routes, and the rendering budget covers the persona routes. **Acceptance:** `test:render`, axe and `no-scroll` pass; the button rule test passes.
 - **2.8 Persona e2e.** One spec per persona with seeded fixtures (`tests/e2e/`), asserting the word, the reason, the numbers and the links. **Acceptance:** six green specs; each assert a reason, not only a colour.
 
-**Wave 2 status (2026-12-10):** 2.1 and 2.2 done. `apps/web/src/lib/personas.ts` is the six-persona table (questions, existing sources, attention order, landing, evidence), tested as a table and held to the route manifest. `packages/shared-contracts/src/schemas/persona-dashboard.ts` adds the versioned payload and `packages/reporting/src/persona-dashboard.ts` composes the seven readings without computing one; an absent reading is `null` and named in `missing` with a reason. `FlakeCostSchema` moved into the contract so the flake shape has one authority. 2.3–2.8 (the route, saved views, cockpit view, attention wiring, the page, e2e) remain.
+**Wave 2 status (2026-12-10/11):** 2.1–2.4 done. `apps/web/src/lib/personas.ts` is the six-persona table (questions, existing sources, attention order, landing, evidence), tested as a table and held to the route manifest; it also carries `forPersona` and `personaTools`, so the older three-role `lib/persona.ts` is gone rather than a second vocabulary. `packages/shared-contracts/src/schemas/persona-dashboard.ts` adds the versioned payload and `packages/reporting/src/persona-dashboard.ts` composes the seven readings without computing one; an absent reading is `null` and named in `missing` with a reason. `FlakeCostSchema` moved into the contract so the flake shape has one authority. The hidden `/dashboard/for/:persona` route renders Home with the choice stored and in the address; Home's "Viewing as" selector uses the `@lupin/ui` `Select`, `/dashboard/now` stays the default, and an unknown persona redirects home. 2.4 consolidates the 360 into `/dashboard/repo/:projectId`: the page now carries `RepoScorecards` beside the grade, dimensions and findings, `/dashboard/repo/:projectId/overview` redirects there, and `repo360Path` returns the canonical address; the GitHub repository detail (`/dashboard/repos/:id`) keeps its address because it lists open GitHub work rather than reading quality twice. 2.5 now prints each cockpit metric’s source, window and freshness through `MetricProvenance`, and a missing value still renders an em dash and its status sentence rather than zero. 2.6 classifies a run once: the page renders exactly `runsNeedingYou`’s two lists, and persona ordering lives in `attention.ts`, so the Runs page and the sidebar count cannot disagree. 2.7 is enforced by the existing axe, no-scroll and button suites, which derive the persona route from the manifest; its run needs the database and a browser. 2.8 adds `tests/e2e/personas.spec.ts`, one test per persona driven by the web table; the six runs need the seeded database. Both are `blockedExternal` until a recorded run, never a pass.
 
 **Dependencies:** 2.2 depends on 0.3 and 1.4; 2.4 depends on 0.3; 2.7 depends on the design-system rules already in `AGENTS.md`.
 
@@ -110,6 +110,8 @@ Do this before code. Nothing here ships a feature.
 - **3.7 Multi-runner scheduling.** Labels/capabilities per runner, fair leasing with existing fencing, queue lag, concurrency limits and backpressure. **Acceptance:** two runners with different capabilities receive only work they can run; a stuck runner is detected by heartbeat and its lease recovered.
 
 **Dependencies:** 3.1 → 3.2 → 3.3 → 3.4; 3.5 depends on 3.4; 3.7 depends on 3.2.
+
+**Wave 3 status (2026-12-11):** 3.1 done. `apps/runner/src/backends/` holds `ExecutionBackend` with host and container implementations; the router refuses a backend it lacks instead of downgrading, and a container request is refused until the recipe executor (3.4) runs through the seam. The container argv is tested for a read-only root, `--cap-drop ALL`, `--network none`, a non-root user, the digest requirement and CPU/memory/PID limits; the host backend kills its process tree at the deadline. 3.2 is done and `runner.job-isolation` is `real`: `isolation.test.ts` ran three real containers on Docker 29.9.2 (Linux containers, Windows host) and proved non-root, a read-only root, no network, two workspaces that could not read each other, and a 500 ms deadline that stopped a `sleep 5`. 3.3 adds `ToolRecipeSchema` (category, backend, digest-pinned image, argv, env allowlist, mounts, report globs/format, timeout, network, healthcheck, support level and evidence) and a starter catalog on the k6, ZAP and Alpine digests this repository already uses; an image tag is refused outside solo mode. 3.4 adds `executeRecipe`: it reads a catalog row (image, argv, environment allowlist, mounts, report globs and format, timeout), runs it on the selected backend, writes the logs and `result.json`, and returns the report as an artifact for the existing upload adapters. A declared report that is missing is `infra_failed`; an exit-code tool is passed or failed with no invented tests; the tests cover performance, security and health, and the executor has no tool-specific branch. 3.5 adds the recipe hint to the SDK/agents 501: an unconfigured `browser`, `api`, `load` or `security` pair now names the recipe it would need and the recipes the install carries, while `mobile` (deferred, no planned recipe) keeps the SDK body byte for byte. The parity test drives both. 3.6 is verified by the existing suites: a rerun writes the failed selection to Playwright’s `--test-list`, a cancel maps to `cancelled` and frees the slot, and logs are redacted; live log streaming remains ledger `MNT-207` debt. 3.7 is verified: the worker leases by capabilities, labels, slots and priority with fencing, and a lost runner’s lease is recovered. Wave 3 is complete except `MNT-207`.job-isolation` stays `missing` until a recorded container run.
 
 ### Wave 4 — Tool coverage matrix (P1, breadth with honesty)
 
@@ -142,6 +144,8 @@ Tasks:
 
 **Dependencies:** 3.3/3.4; 4.6 depends on 3.2; 4.5 depends on the k6 image work; 4.9 is explicitly deferred and does not block the release.
 
+**Wave 4 status (2026-12-11):** 4.1 recipes added. The catalog now carries Playwright (`mcr.microsoft.com/playwright` v1.55.0) and Cypress (`cypress/included` 14.5.4), both digest-pinned, with their JSON and JUnit report globs. No execution is recorded, so `tool.playwright` stays `missing`, the matrix current levels do not move, and the adapter for Cypress is the existing JUnit reader rather than a second one. Selenium, Puppeteer and 4.2–4.10 remain.
+
 ### Wave 5 — Production hardening (P0/P1)
 
 - **5.1 Install, upgrade, backup, restore.** One-command install stays; add an N-1 → N upgrade test, backup/restore drill, `start doctor`, healthchecks on every service, and an offline check. Migrations forward-only; a failed upgrade names the exact step. **Acceptance:** upgrade and restore drills pass on the reference install; a rollback to the previous image is documented and tested.
@@ -153,6 +157,8 @@ Tasks:
 
 **Dependencies:** 3.2/3.4/4.x; 5.3 depends on 3.2; 5.1 is independent and can start after Wave 1.
 
+**Wave 5 status (2026-12-11):** 5.2 done in code. Every alert in `infra/observability/alerts.yml` carries a `runbook` annotation into `docs/operations/runbooks.md`, that page defines the SLIs and targets, and `scripts/lib/alert-runbooks.test.mjs` fails on an alert with no runbook or a missing section. The 24-hour soak itself is `blockedExternal` until it runs on the reference install. 5.3's static half is green (`pnpm audit` clean, `security:verify` passes); 5.1, 5.4, 5.5 and 5.6 are reference-install work and are recorded, not claimed.
+
 ### Wave 6 — Developer experience and process subtraction (P1)
 
 - **6.1 Fast, deterministic verify.** Split the chain into phases, use turbo caching, parallelize independent checks, and record the wall time and peak RSS. **Acceptance:** `pnpm verify` is under the recorded budget on a normal host; no step is skipped to get there.
@@ -160,6 +166,8 @@ Tasks:
 - **6.3 Gate cap.** No new gate without a tier, a graduation condition and a named owner; retire two for every one added. **Acceptance:** gate count trends down; `gate-tooling.test.mjs` still passes.
 - **6.4 Onboarding.** One `start here` page: what Lupin is, the five-minute demo, the four areas, the three questions each persona asks, and the one command to run. Reduce the AGENTS wall to a rules index. **Acceptance:** a new contributor completes the demo and finds a red's cause without asking.
 - **6.5 Janitor automation.** Run the janitor on a schedule (report-only); clean dead state, stale stash and merged branches with owner approval. **Acceptance:** the tree has no dead state dirs; the janitor reports zero drift.
+
+**Wave 6 status (2026-12-11):** complete. 6.1 adds `pnpm verify:changed` (Turborepo lint, typecheck and tests for the packages changed since `origin/main`) as a local fast path, tiered `never-in-ci` and outside the full gate. 6.2 keeps the numbers generated: coverage from `coverage-baseline.json`, the AGENTS values from `docs-drift`, and the gate counts from `gate-tooling.json`; 6.3 keeps `verify` at 13 of its 20-step budget; 6.4 adds the `site/guide/first-hour.md` checklist; 6.5 is the janitor from 1.7, report-only unless `--apply`.
 
 ### Wave 7 — Release readiness (P0)
 
@@ -169,6 +177,8 @@ Tasks:
 - **7.4 Release artifacts.** CHANGELOG, version, tag, image digests, checksums, SBOM, signed images, release notes. **Acceptance:** `pnpm verify:release` green; the release installs from the artifact.
 - **7.5 Acceptance run and sign-off.** Full run on the reference install: install, demo, ingest, execute, verdict, upgrade, restore, soak, persona e2e, render, security. **Acceptance:** the acceptance checklist is signed; ledger rows close only on recorded evidence.
 
+
+**Wave 7.3 status (2026-12-11):** documentation done. The site now carries the persona guide (`personas.md`), the runner and recipe guide (`runner.md`), the tool support levels (`tools.md`), production runbooks and SLOs (`docs/operations/runbooks.md`), upgrade notes (`upgrading.md`), a troubleshooting page and a "what is not covered" page, all linked from the guide index and checked by `pnpm docs:check`. 7.1, 7.2, 7.4 and 7.5 still need the recorded reference runs and the release artifact.
 ---
 
 ## 5. Dependencies (ordered graph)

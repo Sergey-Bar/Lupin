@@ -78,9 +78,19 @@ interface Reads {
   phases: Resource<RepositoryPhases>;
 }
 
-function useReads(clients: Repo360Clients, projectId: string): Reads {
+/** The six scorecard reads, shared by the 360 and the consolidated health page. */
+export interface ScorecardReads {
+  delivery: Resource<DeliveryReport>;
+  aiCode: Resource<AiCodeReport>;
+  runtime: Resource<AgentRuntimeReport>;
+  evals: Resource<ProjectEvals>;
+  supplyChain: Resource<Scorecard>;
+  testEffectiveness: Resource<Scorecard>;
+}
+
+/** The scorecard reads, as hooks. One fetcher, whichever page renders the cards. */
+export function useScorecardReads(clients: Repo360Clients, projectId: string): ScorecardReads {
   return {
-    health: useResource(() => clients.health.getHealth(projectId), [clients.health, projectId]),
     delivery: useResource(
       () => clients.delivery.getReport(projectId, 30),
       [clients.delivery, projectId],
@@ -99,6 +109,14 @@ function useReads(clients: Repo360Clients, projectId: string): Reads {
       () => clients.health.getTestEffectiveness(projectId),
       [clients.health, projectId],
     ),
+  };
+}
+
+function useReads(clients: Repo360Clients, projectId: string): Reads {
+  const scorecards = useScorecardReads(clients, projectId);
+  return {
+    ...scorecards,
+    health: useResource(() => clients.health.getHealth(projectId), [clients.health, projectId]),
     pace: useResource(() => clients.health.getPace(projectId, 8), [clients.health, projectId]),
     phases: useResource(() => clients.health.getPhases(projectId, 30), [clients.health, projectId]),
   };
@@ -176,7 +194,6 @@ function Repo360Body({
   const sources = scorecardSources(reads, projectId);
   const grade = ready(reads.health)?.grade ?? null;
   const fixNext = rankFixNext(grade, sources, { gradeHref: repoHealthPath(projectId) });
-  const link = (path: string) => projectLink(path, projectId);
   return (
     <PageFrame data-testid="repo-360" className="gap-4 sm:gap-6">
       <PageHeader
@@ -197,47 +214,72 @@ function Repo360Body({
           <PacePanel pace={reads.pace} />
           <PhaseBandPanel phases={reads.phases} />
         </div>
-        <section aria-label="Scorecards" className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
-          <ReadCards
-            resource={reads.delivery}
-            label="delivery"
-            cards={(value) => [value.dora, value.flow]}
-            href={link('/dashboard/delivery')}
-          />
-          <ReadCards
-            resource={reads.aiCode}
-            label="AI-written code"
-            cards={(value) => [value.scorecard]}
-            href={link('/dashboard/ai-code')}
-          />
-          <ReadCards
-            resource={reads.runtime}
-            label="agent runtime"
-            cards={(value) => [value.scorecard]}
-            href={link('/dashboard/agents')}
-          />
-          <ReadCards
-            resource={reads.evals}
-            label="evals"
-            cards={(value) => value.suites.map((suite) => suite.scorecard)}
-            href={link('/dashboard/agents')}
-          />
-          <ReadCards
-            resource={reads.supplyChain}
-            label="supply chain"
-            cards={(value) => [value]}
-            href={link('/dashboard/supply-chain')}
-          />
-          <ReadCards
-            resource={reads.testEffectiveness}
-            label="test effectiveness"
-            cards={(value) => [value]}
-            href={repoHealthPath(projectId)}
-          />
-        </section>
+        <RepoScorecards reads={reads} projectId={projectId} />
       </PageBody>
     </PageFrame>
   );
+}
+
+/** Every scorecard that has arrived, with the page it links to. */
+export function RepoScorecards({
+  reads,
+  projectId,
+}: {
+  reads: ScorecardReads;
+  projectId: string;
+}): React.ReactElement {
+  const link = (path: string) => projectLink(path, projectId);
+  return (
+    <section aria-label="Scorecards" className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
+      <ReadCards
+        resource={reads.delivery}
+        label="delivery"
+        cards={(value) => [value.dora, value.flow]}
+        href={link('/dashboard/delivery')}
+      />
+      <ReadCards
+        resource={reads.aiCode}
+        label="AI-written code"
+        cards={(value) => [value.scorecard]}
+        href={link('/dashboard/ai-code')}
+      />
+      <ReadCards
+        resource={reads.runtime}
+        label="agent runtime"
+        cards={(value) => [value.scorecard]}
+        href={link('/dashboard/agents')}
+      />
+      <ReadCards
+        resource={reads.evals}
+        label="evals"
+        cards={(value) => value.suites.map((suite) => suite.scorecard)}
+        href={link('/dashboard/agents')}
+      />
+      <ReadCards
+        resource={reads.supplyChain}
+        label="supply chain"
+        cards={(value) => [value]}
+        href={link('/dashboard/supply-chain')}
+      />
+      <ReadCards
+        resource={reads.testEffectiveness}
+        label="test effectiveness"
+        cards={(value) => [value]}
+        href={repoHealthPath(projectId)}
+      />
+    </section>
+  );
+}
+
+/** The cards with their own reads, for a page that does not already hold them. */
+export function RepoScorecardsSection({
+  clients,
+  projectId,
+}: {
+  clients: Repo360Clients;
+  projectId: string;
+}): React.ReactElement {
+  return <RepoScorecards reads={useScorecardReads(clients, projectId)} projectId={projectId} />;
 }
 
 function settled(reads: Reads): boolean {

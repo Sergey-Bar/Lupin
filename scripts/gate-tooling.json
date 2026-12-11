@@ -115,6 +115,7 @@
     "tenancy:check": "pr-blocking",
     "findings:baseline": "never-in-ci",
     "verify:release": "release",
+    "verify:changed": "never-in-ci",
     "security:secrets:self-test": "pr-blocking",
     "typecheck:scripts": "pr-blocking",
     "typecheck:e2e": "pr-blocking",

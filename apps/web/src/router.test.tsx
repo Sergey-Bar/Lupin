@@ -4,6 +4,7 @@ import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { configure } from '@testing-library/dom';
 import { MemoryRouter, router } from './router.js';
+import { PREFERENCES_KEY } from './theme/preferences.js';
 
 /**
  * A render assertion with a 15s budget, on a machine also running 160 test files.
@@ -245,5 +246,27 @@ describe('the application router', () => {
       hidden.mockRestore();
       Reflect.deleteProperty(document, 'startViewTransition');
     }
+  });
+});
+
+describe('the persona route', () => {
+  it('opens Home as one persona from a shareable address', async () => {
+    mockAuthenticatedApi();
+    localStorage.setItem(PREFERENCES_KEY, JSON.stringify({ persona: null }));
+    render(<MemoryRouter initialEntries={['/dashboard/for/qa-lead']} />);
+    await waitFor(() => expect(screen.getByTestId('cockpit-page')).toBeInTheDocument(), {
+      timeout: RENDER_TIMEOUT_MS,
+    });
+    expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1);
+    expect(localStorage.getItem(PREFERENCES_KEY)).toContain('qa-lead');
+    localStorage.removeItem(PREFERENCES_KEY);
+  });
+});
+
+describe('the consolidated repository page', () => {
+  it('sends the old 360 address to the quality and health page', async () => {
+    mockAuthenticatedApi();
+    render(<MemoryRouter initialEntries={['/dashboard/repo/p1/overview']} />);
+    expect(await screen.findByRole('heading', { name: 'Repository health' })).toBeInTheDocument();
   });
 });

@@ -42,6 +42,7 @@ collision recurring — not this paragraph, and not a reviewer's memory.
 | [ADR-012](./012-node-engine-and-typed-loopback-interface.md)                   | Node 24 engine behind a typed loopback interface                                | proposed | 2026-10-19 | —          |
 | [ADR-013](./013-published-images-and-a-release-bundle.md)                      | Releases publish multi-arch images and a one-download bundle                    | accepted | 2026-10-22 | —          |
 | [ADR-014](./014-deployment-profiles-and-remote-access.md)                      | Deployment profiles, remote access through Cloudflare, and identity in layers   | accepted | 2026-10-27 | —          |
+| [ADR-015](./015-imperative-composition-root.md)                                | Keep the imperative composition root; Effect stays at the bootstrap boundary    | accepted | 2026-12-11 | —          |
 
 ## Decisions with no record, and where they went
 

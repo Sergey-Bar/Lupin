@@ -183,7 +183,7 @@ describe('PullRequestRiskPage', () => {
     );
     expect(within(zoom).getByRole('link', { name: 'Shop' })).toHaveAttribute(
       'href',
-      '/dashboard/repo/p-1/overview',
+      '/dashboard/repo/p-1',
     );
     expect(screen.getByTestId('zoom-reason')).toHaveTextContent('Change risk critical, 90 points.');
   });

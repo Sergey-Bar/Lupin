@@ -295,3 +295,29 @@ describe('a command is read out of a job spec, and validated before it spawns', 
     expect(command?.artifactGlobs).toEqual(['a.xml']);
   });
 });
+
+describe('the execution backend seam', () => {
+  it('refuses a backend this runner does not have instead of downgrading', async () => {
+    const router = new RoutingExecutionAdapter(stubProvider(), stubProvider(), stubProvider());
+    await expect(
+      router.execute(
+        context({
+          backend: 'container',
+          command: { argv: ['true'], workingDirectory: '.', artifactGlobs: [] },
+        }),
+      ),
+    ).rejects.toBeInstanceOf(RunnerConfigurationError);
+  });
+
+  it('runs on the host backend when that is what the recipe names', async () => {
+    const generic = stubProvider();
+    const router = new RoutingExecutionAdapter(generic, stubProvider(), stubProvider());
+    await router.execute(
+      context({
+        backend: 'host',
+        command: { argv: ['true'], workingDirectory: '.', artifactGlobs: [] },
+      }),
+    );
+    expect(generic.execute).toHaveBeenCalledOnce();
+  });
+});

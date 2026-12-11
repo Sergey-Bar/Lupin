@@ -32,117 +32,207 @@
   "entries": [
     {
       "name": "@axe-core/playwright",
-      "version": "4.14.0"
+      "version": "4.14.0",
+      "declaredIn": ["."]
     },
     {
       "name": "@commitlint/cli",
-      "version": "21.2.4"
+      "version": "21.2.4",
+      "declaredIn": ["."]
     },
     {
       "name": "@commitlint/config-conventional",
-      "version": "21.2.4"
+      "version": "21.2.4",
+      "declaredIn": ["."]
     },
     {
       "name": "@electric-sql/pglite",
-      "version": "0.5.16",
+      "version": "0.5.17",
       "declaredIn": ["apps/api", "apps/worker", "packages/db", "tests/integration"]
     },
     {
       "name": "@eslint/js",
-      "version": "10.0.1"
+      "version": "10.0.1",
+      "declaredIn": [
+        ".",
+        "apps/api",
+        "apps/runner",
+        "apps/tui",
+        "apps/web",
+        "apps/worker",
+        "packages/auth",
+        "packages/automation",
+        "packages/config",
+        "packages/connectors/email",
+        "packages/connectors/github",
+        "packages/connectors/jira",
+        "packages/connectors/sdk",
+        "packages/connectors/signal",
+        "packages/connectors/slack",
+        "packages/connectors/teams",
+        "packages/connectors/telegram",
+        "packages/connectors/whatsapp",
+        "packages/db",
+        "packages/orchestration",
+        "packages/projects",
+        "packages/realtime",
+        "packages/reporter",
+        "packages/reporting",
+        "packages/runner-sdk",
+        "packages/shared-contracts",
+        "packages/tool-sdk",
+        "packages/ui",
+        "tests/contract",
+        "tests/integration"
+      ]
     },
     {
       "name": "@hono/node-server",
-      "version": "2.1.6"
+      "version": "2.1.11",
+      "declaredIn": ["apps/api"]
     },
     {
       "name": "@modelcontextprotocol/sdk",
-      "version": "1.32.2"
+      "version": "1.32.2",
+      "declaredIn": ["apps/api"]
     },
     {
       "name": "@playwright/test",
-      "version": "1.65.0"
+      "version": "1.65.1",
+      "declaredIn": [".", "apps/runner", "tools/playwright-reporter"]
     },
     {
       "name": "@sentry/node",
-      "version": "11.11.0"
+      "version": "11.16.0",
+      "declaredIn": ["apps/api"]
     },
     {
       "name": "@sentry/react",
-      "version": "11.11.0"
+      "version": "11.16.0",
+      "declaredIn": ["apps/web"]
     },
     {
       "name": "@sentry/vite-plugin",
-      "version": "11.11.0"
+      "version": "11.16.0",
+      "declaredIn": ["apps/web"]
     },
     {
       "name": "@storybook/addon-docs",
-      "version": "10.6.6"
+      "version": "10.6.6",
+      "declaredIn": ["packages/ui"]
     },
     {
       "name": "@storybook/react",
-      "version": "10.6.6"
+      "version": "10.6.6",
+      "declaredIn": ["packages/ui"]
     },
     {
       "name": "@storybook/react-vite",
-      "version": "10.6.6"
+      "version": "10.6.6",
+      "declaredIn": ["packages/ui"]
     },
     {
       "name": "@stryker-mutator/core",
-      "version": "10.0.0"
+      "version": "10.0.0",
+      "declaredIn": ["."]
     },
     {
       "name": "@stryker-mutator/vitest-runner",
-      "version": "10.0.0"
+      "version": "10.0.0",
+      "declaredIn": ["."]
     },
     {
       "name": "@tailwindcss/vite",
-      "version": "4.3.5"
+      "version": "4.3.5",
+      "declaredIn": ["apps/web", "packages/ui"]
     },
     {
       "name": "@tanstack/react-router",
-      "version": "1.170.46"
+      "version": "1.170.46",
+      "declaredIn": ["apps/web"]
     },
     {
       "name": "@testing-library/dom",
-      "version": "10.4.2"
+      "version": "10.4.2",
+      "declaredIn": ["apps/web"]
     },
     {
       "name": "@testing-library/jest-dom",
-      "version": "7.0.1"
+      "version": "8.0.0",
+      "declaredIn": ["apps/web", "packages/ui"]
     },
     {
       "name": "@testing-library/react",
-      "version": "16.3.3"
+      "version": "16.3.3",
+      "declaredIn": ["apps/web", "packages/ui"]
     },
     {
       "name": "@testing-library/user-event",
-      "version": "14.6.9",
+      "version": "14.6.13",
       "declaredIn": ["apps/web", "packages/ui"]
     },
     {
       "name": "@types/better-sqlite3",
-      "version": "9.6.0"
+      "version": "9.6.0",
+      "declaredIn": ["tools/migrate-cli"]
     },
     {
       "name": "@types/node",
-      "version": "24.19.2"
+      "version": "24.19.2",
+      "declaredIn": [
+        ".",
+        "apps/api",
+        "apps/runner",
+        "apps/tui",
+        "apps/worker",
+        "packages/auth",
+        "packages/automation",
+        "packages/config",
+        "packages/connectors/email",
+        "packages/connectors/github",
+        "packages/connectors/jira",
+        "packages/connectors/sdk",
+        "packages/connectors/signal",
+        "packages/connectors/slack",
+        "packages/connectors/teams",
+        "packages/connectors/telegram",
+        "packages/connectors/whatsapp",
+        "packages/db",
+        "packages/orchestration",
+        "packages/projects",
+        "packages/realtime",
+        "packages/reporter",
+        "packages/reporting",
+        "packages/runner-sdk",
+        "packages/shared-contracts",
+        "packages/tool-sdk",
+        "site",
+        "tests/contract",
+        "tests/integration",
+        "tools/lupin-cli",
+        "tools/migrate-cli",
+        "tools/playwright-reporter"
+      ]
     },
     {
       "name": "@types/pg",
-      "version": "8.23.1"
+      "version": "8.23.1",
+      "declaredIn": [".", "apps/worker", "packages/db", "tools/migrate-cli"]
     },
     {
       "name": "@types/react",
-      "version": "19.3.0"
+      "version": "19.3.0",
+      "declaredIn": ["apps/web", "packages/ui"]
     },
     {
       "name": "@types/react-dom",
-      "version": "19.3.0"
+      "version": "19.3.0",
+      "declaredIn": ["apps/web", "packages/ui"]
     },
     {
       "name": "@usebruno/cli",
-      "version": "4.3.0"
+      "version": "4.3.0",
+      "declaredIn": ["apps/runner"]
     },
     {
       "name": "@vitejs/plugin-react",
@@ -151,72 +241,142 @@
     },
     {
       "name": "@vitest/coverage-v8",
-      "version": "5.1.0"
+      "version": "5.1.0",
+      "declaredIn": [
+        ".",
+        "apps/api",
+        "apps/tui",
+        "apps/web",
+        "packages/automation",
+        "packages/config",
+        "packages/orchestration",
+        "packages/projects",
+        "packages/reporter",
+        "packages/reporting",
+        "packages/runner-sdk",
+        "packages/shared-contracts",
+        "packages/tool-sdk"
+      ]
     },
     {
       "name": "ajv",
-      "version": "8.20.0"
+      "version": "8.20.0",
+      "declaredIn": ["packages/shared-contracts"]
     },
     {
       "name": "axe-core",
-      "version": "4.14.0"
+      "version": "4.14.1",
+      "declaredIn": ["apps/web", "packages/ui"]
     },
     {
       "name": "better-sqlite3",
-      "version": "13.0.3"
+      "version": "13.2.0",
+      "declaredIn": ["tools/migrate-cli"]
     },
     {
       "name": "class-variance-authority",
-      "version": "0.7.1"
+      "version": "0.7.1",
+      "declaredIn": ["packages/ui"]
     },
     {
       "name": "clsx",
-      "version": "2.1.1"
+      "version": "2.1.1",
+      "declaredIn": ["packages/ui"]
     },
     {
       "name": "croner",
-      "version": "11.0.0"
+      "version": "11.0.1",
+      "declaredIn": ["apps/api", "apps/worker"]
     },
     {
       "name": "drizzle-kit",
-      "version": "0.31.11"
+      "version": "0.31.11",
+      "declaredIn": ["packages/db"]
     },
     {
       "name": "drizzle-orm",
-      "version": "0.45.4"
+      "version": "0.45.4",
+      "declaredIn": ["apps/api", "packages/db", "tests/integration"]
     },
     {
       "name": "effect",
-      "version": "4.1.3",
+      "version": "4.1.5",
       "declaredIn": ["apps/api"]
     },
     {
       "name": "eslint",
-      "version": "10.14.0"
+      "version": "10.15.0",
+      "declaredIn": [
+        ".",
+        "apps/api",
+        "apps/runner",
+        "apps/tui",
+        "apps/web",
+        "apps/worker",
+        "packages/auth",
+        "packages/automation",
+        "packages/config",
+        "packages/connectors/email",
+        "packages/connectors/github",
+        "packages/connectors/jira",
+        "packages/connectors/sdk",
+        "packages/connectors/signal",
+        "packages/connectors/slack",
+        "packages/connectors/teams",
+        "packages/connectors/telegram",
+        "packages/connectors/whatsapp",
+        "packages/db",
+        "packages/orchestration",
+        "packages/projects",
+        "packages/realtime",
+        "packages/reporter",
+        "packages/reporting",
+        "packages/runner-sdk",
+        "packages/shared-contracts",
+        "packages/tool-sdk",
+        "packages/ui",
+        "tests/contract",
+        "tests/integration"
+      ]
     },
     {
       "name": "eslint-plugin-jsx-a11y",
-      "version": "6.10.2"
+      "version": "6.10.2",
+      "declaredIn": ["."]
     },
     {
       "name": "eslint-plugin-security",
-      "version": "4.2.1"
+      "version": "4.2.1",
+      "declaredIn": ["."]
     },
     {
       "name": "eslint-plugin-sonarjs",
-      "version": "4.2.2"
+      "version": "4.2.2",
+      "declaredIn": ["."]
     },
     {
       "name": "fast-check",
-      "version": "4.10.2"
+      "version": "4.10.3",
+      "declaredIn": [
+        "apps/api",
+        "packages/connectors/sdk",
+        "packages/db",
+        "packages/orchestration",
+        "packages/projects",
+        "packages/reporter",
+        "packages/reporting",
+        "packages/runner-sdk"
+      ]
     },
     {
       "name": "hono",
-      "version": "4.13.17"
+      "version": "4.13.19",
+      "declaredIn": ["apps/api"]
     },
     {
       "name": "husky",
-      "version": "9.1.7"
+      "version": "9.1.7",
+      "declaredIn": ["."]
     },
     {
       "name": "jscpd",
@@ -225,73 +385,122 @@
     },
     {
       "name": "jsdom",
-      "version": "31.0.0"
+      "version": "31.0.1",
+      "declaredIn": ["apps/web", "packages/ui"]
     },
     {
       "name": "license-checker-evergreen",
-      "version": "6.3.1"
+      "version": "6.3.1",
+      "declaredIn": ["."]
     },
     {
       "name": "lucide-react",
-      "version": "1.71.0",
+      "version": "1.77.0",
       "declaredIn": ["packages/ui"]
     },
     {
       "name": "openid-client",
-      "version": "6.8.9"
+      "version": "6.9.1",
+      "declaredIn": ["apps/api"]
     },
     {
       "name": "pg",
-      "version": "8.23.1"
+      "version": "8.23.1",
+      "declaredIn": [".", "apps/worker", "packages/db", "tools/migrate-cli"]
     },
     {
       "name": "prettier",
-      "version": "3.9.10"
+      "version": "3.10.1",
+      "declaredIn": ["."]
     },
     {
       "name": "react",
-      "version": "19.3.1"
+      "version": "19.3.1",
+      "declaredIn": ["apps/web", "packages/ui"]
     },
     {
       "name": "react-dom",
-      "version": "19.3.1"
+      "version": "19.3.1",
+      "declaredIn": ["apps/web", "packages/ui"]
     },
     {
       "name": "saxes",
-      "version": "6.0.0"
+      "version": "6.0.0",
+      "declaredIn": ["packages/reporter"]
     },
     {
       "name": "simple-icons",
-      "version": "16.37.0",
+      "version": "16.38.0",
       "declaredIn": ["packages/ui"]
     },
     {
       "name": "storybook",
-      "version": "10.6.6"
+      "version": "10.6.8",
+      "declaredIn": ["packages/ui"]
     },
     {
       "name": "tailwind-merge",
-      "version": "3.7.0"
+      "version": "3.7.1",
+      "declaredIn": ["packages/ui"]
     },
     {
       "name": "tailwindcss",
-      "version": "4.3.5"
+      "version": "4.3.5",
+      "declaredIn": ["apps/web", "packages/ui"]
     },
     {
       "name": "tsx",
-      "version": "4.23.15"
+      "version": "4.23.15",
+      "declaredIn": ["apps/api", "apps/runner", "apps/worker"]
     },
     {
       "name": "turbo",
-      "version": "2.11.10"
+      "version": "2.11.13",
+      "declaredIn": ["."]
     },
     {
       "name": "typescript",
-      "version": "6.0.3"
+      "version": "6.0.3",
+      "declaredIn": [
+        ".",
+        "apps/api",
+        "apps/runner",
+        "apps/tui",
+        "apps/web",
+        "apps/worker",
+        "packages/auth",
+        "packages/automation",
+        "packages/config",
+        "packages/connectors/email",
+        "packages/connectors/github",
+        "packages/connectors/jira",
+        "packages/connectors/sdk",
+        "packages/connectors/signal",
+        "packages/connectors/slack",
+        "packages/connectors/teams",
+        "packages/connectors/telegram",
+        "packages/connectors/whatsapp",
+        "packages/db",
+        "packages/orchestration",
+        "packages/projects",
+        "packages/realtime",
+        "packages/reporter",
+        "packages/reporting",
+        "packages/runner-sdk",
+        "packages/shared-contracts",
+        "packages/tool-sdk",
+        "packages/ui",
+        "site",
+        "tests/contract",
+        "tests/integration",
+        "tools/lupin-cli",
+        "tools/migrate-cli",
+        "tools/playwright-reporter"
+      ]
     },
     {
       "name": "typescript-eslint",
-      "version": "8.72.2",
+      "version": "8.73.0",
       "declaredIn": [
         ".",
         "apps/api",
@@ -327,32 +536,83 @@
     },
     {
       "name": "uqr",
-      "version": "0.1.3"
+      "version": "0.1.3",
+      "declaredIn": ["apps/web"]
     },
     {
       "name": "vite",
-      "version": "8.3.7",
+      "version": "8.3.8",
       "declaredIn": [".", "apps/web", "packages/ui"]
     },
     {
       "name": "vitepress",
-      "version": "1.6.4"
+      "version": "1.6.4",
+      "declaredIn": ["site"]
     },
     {
       "name": "vitest",
-      "version": "5.1.0"
+      "version": "5.1.0",
+      "declaredIn": [
+        ".",
+        "apps/api",
+        "apps/runner",
+        "apps/tui",
+        "apps/web",
+        "apps/worker",
+        "packages/auth",
+        "packages/automation",
+        "packages/config",
+        "packages/connectors/email",
+        "packages/connectors/github",
+        "packages/connectors/jira",
+        "packages/connectors/sdk",
+        "packages/connectors/signal",
+        "packages/connectors/slack",
+        "packages/connectors/teams",
+        "packages/connectors/telegram",
+        "packages/connectors/whatsapp",
+        "packages/db",
+        "packages/orchestration",
+        "packages/projects",
+        "packages/realtime",
+        "packages/reporter",
+        "packages/reporting",
+        "packages/runner-sdk",
+        "packages/shared-contracts",
+        "packages/tool-sdk",
+        "packages/ui",
+        "tests/contract",
+        "tests/integration",
+        "tools/lupin-cli",
+        "tools/migrate-cli",
+        "tools/playwright-reporter"
+      ]
     },
     {
       "name": "vitest-axe",
-      "version": "0.1.0"
+      "version": "0.1.0",
+      "declaredIn": ["apps/web", "packages/ui"]
     },
     {
       "name": "vue",
-      "version": "3.5.45"
+      "version": "3.5.46",
+      "declaredIn": ["site"]
     },
     {
       "name": "zod",
-      "version": "4.6.7"
+      "version": "4.6.7",
+      "declaredIn": [
+        "apps/api",
+        "apps/runner",
+        "apps/tui",
+        "apps/web",
+        "apps/worker",
+        "packages/config",
+        "packages/projects",
+        "packages/realtime",
+        "packages/shared-contracts",
+        "packages/tool-sdk"
+      ]
     }
   ],
   "invokedAsTools": {

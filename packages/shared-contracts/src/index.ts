@@ -11,4 +11,5 @@
  * See README.md for the JSON Schema / AJV compatibility strategy.
  */
 export * from './schemas/index.js';
+export * from './tool-catalog.js';
 export { buildComponentSchemas } from './openapi.js';

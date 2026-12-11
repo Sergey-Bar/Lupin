@@ -1,5 +1,5 @@
 import type { AttentionItem } from './attention.js';
-import type { PersonaId } from './persona.js';
+import type { PersonaId } from './personas.js';
 
 /**
  * Now's what's-next rows, Netflix-style: everything after the first thing, grouped by the kind
@@ -19,9 +19,12 @@ const KINDS: readonly { id: NowRow['id']; title: string; prefixes: readonly stri
 ];
 
 const ORDER: Record<PersonaId, readonly NowRow['id'][]> = {
-  manual: ['broke', 'waiting', 'health', 'other'],
-  automation: ['broke', 'health', 'waiting', 'other'],
-  lead: ['health', 'waiting', 'broke', 'other'],
+  'qa-engineer': ['broke', 'waiting', 'health', 'other'],
+  'qa-lead': ['health', 'waiting', 'broke', 'other'],
+  sdet: ['broke', 'health', 'waiting', 'other'],
+  'release-manager': ['waiting', 'health', 'broke', 'other'],
+  'engineering-manager': ['health', 'waiting', 'broke', 'other'],
+  developer: ['broke', 'waiting', 'health', 'other'],
 };
 
 export function rowsFor(persona: PersonaId | null, items: readonly AttentionItem[]): NowRow[] {
@@ -35,7 +38,7 @@ export function rowsFor(persona: PersonaId | null, items: readonly AttentionItem
     );
     rows.find((row) => row.id === (kind?.id ?? 'other'))?.items.push(entry);
   }
-  const order = persona === null ? ORDER.manual : ORDER[persona];
+  const order = persona === null ? ORDER['qa-engineer'] : ORDER[persona];
   return rows
     .filter((row) => row.items.length > 0)
     .sort((a, b) => order.indexOf(a.id) - order.indexOf(b.id));

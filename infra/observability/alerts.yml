@@ -14,6 +14,7 @@ groups:
           severity: critical
         annotations:
           summary: The Lupin API has not answered a scrape for two minutes.
+          runbook: docs/operations/runbooks.md#lupin-api-down
           fix: Run `./start.sh status`, then `./start.sh logs` for the api service.
 
       - alert: LupinServerErrors
@@ -25,6 +26,7 @@ groups:
           severity: warning
         annotations:
           summary: More than 5% of API requests have failed for ten minutes.
+          runbook: docs/operations/runbooks.md#lupin-server-errors
           fix: Read the API log for `unhandled error` lines; each carries a request id.
 
       - alert: LupinRunnerSilent
@@ -34,6 +36,7 @@ groups:
           severity: warning
         annotations:
           summary: No runner has sent a heartbeat for five minutes, so queued jobs will not start.
+          runbook: docs/operations/runbooks.md#lupin-runner-silent
           fix: Run `./start.sh status`; restart the runner with `docker compose -p lupin restart runner`.
 
       - alert: LupinConnectorFailing
@@ -42,6 +45,7 @@ groups:
           severity: warning
         annotations:
           summary: 'The {{ $labels.connector }} connector failed three or more times in 30 minutes.'
+          runbook: docs/operations/runbooks.md#lupin-connector-failing
           fix: Open Settings, find the {{ $labels.connector }} connection, and send a test message.
 
       - alert: LupinNoResults
@@ -50,6 +54,7 @@ groups:
           severity: info
         annotations:
           summary: No test results have arrived for a day.
+          runbook: docs/operations/runbooks.md#lupin-no-results
           fix: Check that your CI still runs `lupin upload` or the Playwright reporter.
 
       - alert: LupinMemoryHigh
@@ -59,4 +64,5 @@ groups:
           severity: warning
         annotations:
           summary: The API has used more than 1.6 GB for fifteen minutes, near its 2 GB limit.
+          runbook: docs/operations/runbooks.md#lupin-memory-high
           fix: Restart the API; if it climbs again, collect `./start.sh logs` for a report.

@@ -81,14 +81,13 @@ describe('the scorecard routes', () => {
     );
   });
 
-  it('opens the 360 by the id in its path', async () => {
+  it('sends the old 360 address to the consolidated quality and health page', async () => {
     const seen: string[] = [];
     stubApi(seen);
     render(<MemoryRouter initialEntries={['/dashboard/repo/project-2/overview']} />);
-    expect(await screen.findByTestId('repo-360', {}, { timeout: 10_000 })).toBeInTheDocument();
-    // The frame renders before its reads are issued (they start in an effect), so on a loaded
-    // runner the testid can be found a moment before `/health` is requested. It failed once in
-    // CI on exactly this line (v3.1.0 pull request), and passed on every rerun.
+    expect(
+      await screen.findByRole('heading', { name: 'Repository health' }, { timeout: 10_000 }),
+    ).toBeInTheDocument();
     await waitFor(() =>
       expect(seen.some((url) => url.endsWith('/projects/project-2/health'))).toBe(true),
     );

@@ -20,7 +20,7 @@ import { isNew, rankAttention, retryLabel, type AttentionItem } from '../lib/att
 import { ago } from '../lib/health-view.js';
 import { focusOf, focusSentence } from '../lib/focus.js';
 import { useCommandActions } from '../hooks/useCommandActions.js';
-import { forPersona, personaTools } from '../lib/persona.js';
+import { forPersona, personaTools } from '../lib/personas.js';
 import { rowsFor } from '../lib/rows.js';
 import { usePreferences } from '../theme/preferences.js';
 

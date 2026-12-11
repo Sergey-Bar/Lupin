@@ -21,14 +21,10 @@ describe('agents.ts and @lupin/tool-sdk agree', () => {
     let pairs = 0;
     for (const domain of AGENT_DOMAINS) {
       for (const action of AGENT_ACTIONS) {
-        // The browser and api pairs, load's `scan` / `generate` and security's `run` / `generate`
-        // carry a reason; the test below covers them.
-        if (
-          domain === 'browser' ||
-          domain === 'api' ||
-          (domain === 'load' && action !== 'run') ||
-          (domain === 'security' && action !== 'scan')
-        )
+        // The browser, api, load and security pairs carry a reason now: the recipe hint
+        // (task 3.5). The test below covers those bodies; this one covers mobile, which has
+        // no planned recipe and is exactly the SDK's 501.
+        if (domain === 'browser' || domain === 'api' || domain === 'load' || domain === 'security')
           continue;
         pairs += 1;
         const response = await app.request(`/api/v1/agents/${domain}/${action}`, {
@@ -44,7 +40,7 @@ describe('agents.ts and @lupin/tool-sdk agree', () => {
         expect(Object.keys(body)).toEqual(Object.keys(problem.body));
       }
     }
-    expect(pairs).toBe(5);
+    expect(pairs).toBe(3);
   });
 
   it('answers the unserved browser, api, load and security actions with the SDK body plus the reason', async () => {

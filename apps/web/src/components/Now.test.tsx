@@ -374,6 +374,18 @@ describe('AttentionSection, as one focus', () => {
     localStorage.removeItem(PREFERENCES_KEY);
   });
 
+  it('shows the chosen persona its three shortcuts', async () => {
+    localStorage.setItem(PREFERENCES_KEY, JSON.stringify({ persona: 'qa-lead' }));
+    render(
+      <PreferencesProvider>
+        <AttentionSection sources={sources()} navigate={vi.fn()} now={() => NOW} />
+      </PreferencesProvider>,
+    );
+    const shortcuts = await screen.findByRole('navigation', { name: 'Your shortcuts' });
+    expect(within(shortcuts).getAllByRole('link')).toHaveLength(3);
+    localStorage.removeItem(PREFERENCES_KEY);
+  });
+
   it('shows no shortcuts before a role is chosen', async () => {
     render(<AttentionSection sources={sources()} navigate={vi.fn()} now={() => NOW} />);
     await screen.findByTestId('focus-first');
