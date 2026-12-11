@@ -20,17 +20,18 @@
       }
       body {
         box-sizing: border-box;
-        display: flex;
-        flex-direction: column;
-        justify-content: space-between;
-        padding: 80px 88px;
-        background: var(--lupin-surface-sunken);
+        display: grid;
+        grid-template-columns: 1fr 440px;
+        grid-template-rows: auto 1fr;
+        column-gap: 56px;
+        padding: 64px 72px;
+        background: var(--lupin-gradient-shell), var(--lupin-surface-sunken);
         color: var(--lupin-fg);
         font-family: var(--lupin-font-sans);
-        border-block-start: 8px solid var(--lupin-accent);
       }
       .wordmark {
-        font-size: 44px;
+        grid-column: 1 / -1;
+        font-size: 40px;
         font-weight: 600;
         letter-spacing: -0.02em;
       }
@@ -38,25 +39,75 @@
         color: var(--lupin-accent);
       }
       h1 {
+        align-self: center;
         margin: 0;
-        font-size: 76px;
-        line-height: 1.05;
+        font-family: 'Inter Display', var(--lupin-font-sans);
+        font-size: 68px;
+        line-height: 1.06;
         font-weight: 600;
         letter-spacing: -0.03em;
       }
       h1 span {
         color: var(--lupin-fg-muted);
       }
-      p {
-        margin: 0;
-        font-size: 26px;
+      .band {
+        align-self: center;
+        padding: 32px;
+        border: 1px solid var(--lupin-border);
+        border-radius: 20px;
+        background: var(--lupin-surface-raised);
+      }
+      .eyebrow {
+        margin: 0 0 20px;
+        font-size: 22px;
         color: var(--lupin-fg-muted);
+      }
+      .verdict {
+        display: flex;
+        align-items: center;
+        gap: 16px;
+        font-family: 'Inter Display', var(--lupin-font-sans);
+        font-size: 64px;
+        line-height: 1;
+        font-weight: 600;
+        letter-spacing: -0.03em;
+      }
+      .mark {
+        flex: none;
+        width: 44px;
+        height: 44px;
+        border-radius: 50%;
+        background: var(--lupin-danger);
+      }
+      .reason {
+        margin: 20px 0 24px;
+        font-size: 26px;
+        line-height: 1.35;
+        text-wrap: balance;
+      }
+      .facts {
+        display: flex;
+        gap: 24px;
+        margin: 0;
+        font-size: 24px;
+        color: var(--lupin-fg-muted);
+      }
+      .facts b {
+        color: var(--lupin-fg);
+        font-weight: 600;
       }
     </style>
   </head>
   <body>
     <div class="wordmark">Lupin<span class="dot">.</span></div>
-    <h1>Know what broke.<br /><span>Know whether to ship.</span></h1>
-    <p>Self-hosted test evidence, quality gates and flaky-test quarantine.</p>
+    <h1>AI writes the code.<br /><span>Lupin keeps it shippable.</span></h1>
+    <div class="band">
+      <p class="eyebrow">Example · Release 2.4.0 · release/2.4</p>
+      <div class="verdict"><span class="mark"></span>No-go</div>
+      <p class="reason">2 browser tests fail on release/2.4, and the gate allows none.</p>
+      <p class="facts">
+        <span><b>2</b> failing</span><span><b>1</b> flaky</span><span><b>312</b> passed</span>
+      </p>
+    </div>
   </body>
 </html>
