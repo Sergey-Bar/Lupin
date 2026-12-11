@@ -1,0 +1,77 @@
+/**
+ * A documentation page, built and served by `vitepress preview` (`pnpm site:e2e`).
+ *
+ * The guide shell is read at a phone and a desktop width in both themes: one `h1`, nothing wider
+ * than the window, prose no wider than 68ch measured in the paragraph's own font, and the active
+ * sidebar item in the accent. The Hebrew locale has no translated guide pages, so `/he/` is read
+ * for the right-to-left nav and sidebar only.
+ */
+import { expect, test } from '@playwright/test';
+
+const WIDTHS = [1440, 375] as const;
+const THEMES = ['light', 'dark'] as const;
+
+for (const theme of THEMES) {
+  test.describe(`${theme} theme`, () => {
+    test.use({ colorScheme: theme });
+    test.beforeEach(async ({ page }) => {
+      await page.addInitScript((value) => {
+        window.localStorage.setItem('lupin-site-theme', value);
+      }, theme);
+    });
+
+    for (const width of WIDTHS) {
+      test(`/guide/first-verdict at ${String(width)}px`, async ({ page }) => {
+        await page.setViewportSize({ width, height: 900 });
+        await page.goto('/guide/first-verdict');
+        await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
+        await expect(page.locator('h1')).toHaveCount(1);
+
+        const overflow = await page.evaluate(
+          () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+        );
+        expect(overflow, 'horizontal overflow in px').toBeLessThanOrEqual(0);
+
+        const measure = await page.evaluate(() => {
+          const prose = document.querySelector('.vp-doc > div > p') as HTMLElement;
+          const probe = document.createElement('span');
+          probe.style.cssText = 'position:absolute;visibility:hidden;inline-size:68ch';
+          prose.append(probe);
+          const limit = probe.getBoundingClientRect().width;
+          probe.remove();
+          return { width: prose.getBoundingClientRect().width, limit };
+        });
+        expect(measure.width, 'paragraph width in px').toBeLessThanOrEqual(measure.limit + 0.5);
+
+        const colours = await page.evaluate(() => {
+          const active = document.querySelector(
+            '.VPSidebarItem.is-active > .item .text',
+          ) as HTMLElement;
+          const probe = document.createElement('span');
+          probe.style.color = 'var(--lupin-accent)';
+          document.body.append(probe);
+          const accent = getComputedStyle(probe).color;
+          probe.remove();
+          const group = document.querySelector('.VPSidebarItem.level-0 > .item .text');
+          return {
+            active: getComputedStyle(active).color,
+            accent,
+            groupTransform: group ? getComputedStyle(group).textTransform : 'none',
+          };
+        });
+        expect(colours.active).toBe(colours.accent);
+        expect(colours.groupTransform).toBe('none');
+      });
+    }
+  });
+}
+
+test('/he/ nav and sidebar read right to left', async ({ page }) => {
+  await page.goto('/he/');
+  await expect(page.locator('html')).toHaveAttribute('dir', 'rtl');
+  await expect(page.locator('h1')).toHaveCount(1);
+  const overflow = await page.evaluate(
+    () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+  );
+  expect(overflow).toBeLessThanOrEqual(0);
+});

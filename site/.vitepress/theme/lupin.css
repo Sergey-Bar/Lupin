@@ -876,3 +876,37 @@ body {
     display: none;
   }
 }
+
+/* The guide shell: the sidebar, the code blocks. Callouts are in custom.css beside the tokens. */
+.VPSidebar .VPSidebarItem.level-0 > .item .text,
+.VPSidebar .VPSidebarItem.level-0.has-active > .item > .text {
+  color: var(--lupin-fg-muted);
+  font-size: 13px;
+  font-weight: 600;
+  text-transform: none;
+}
+.VPSidebarItem:is(.level-1, .level-2, .level-3) .text {
+  color: var(--lupin-fg);
+}
+.VPSidebarItem .text,
+.VPSidebarItem .indicator {
+  /* The active item is set after hydration; a fade from the old colour is a flash, not feedback. */
+  transition: none;
+}
+.VPSidebarItem.is-active > .item .link > .text {
+  color: var(--lupin-accent);
+  font-weight: 600;
+}
+/* VitePress draws this bar only from level 2 and on the left; the guide's leaves sit at level 1. */
+.VPSidebarItem .indicator {
+  left: auto;
+  inset-inline-start: -12px;
+}
+.VPSidebarItem.is-active > .item > .indicator {
+  background-color: var(--lupin-accent);
+}
+.vp-doc [class*='language-'] {
+  background-color: var(--lupin-surface-sunken);
+  border: 1px solid var(--lupin-border);
+  border-radius: 8px;
+}

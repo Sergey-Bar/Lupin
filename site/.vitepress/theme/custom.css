@@ -399,20 +399,31 @@ html:not([data-theme='light']) {
  * `site-doctor` check 8's second half asserts — a literal colour here would be a
  * surface that has quietly stopped using the product's palette.
  */
+/* The tint, border and title are the app's Alert recipe: status/10 fill, status/50 border, status text. */
+.vp-doc .custom-block {
+  --callout: var(--lupin-fg);
+  border-color: color-mix(in oklab, var(--callout) 50%, transparent);
+  background-color: color-mix(in oklab, var(--callout) 10%, transparent);
+}
+
 .vp-doc .custom-block.tip {
-  border-left-color: var(--lupin-accent);
+  --callout: var(--lupin-accent);
 }
 
 .vp-doc .custom-block.info {
-  border-left-color: var(--lupin-info);
+  --callout: var(--lupin-info);
 }
 
 .vp-doc .custom-block.warning {
-  border-left-color: var(--lupin-warning);
+  --callout: var(--lupin-warning);
 }
 
 .vp-doc .custom-block.danger {
-  border-left-color: var(--lupin-danger);
+  --callout: var(--lupin-danger);
+}
+
+.vp-doc .custom-block:is(.tip, .info, .warning, .danger) .custom-block-title {
+  color: var(--callout);
 }
 
 .vp-doc .custom-block p,
@@ -450,7 +461,7 @@ html:not([data-theme='light']) {
   }
 
   .vp-doc .custom-block {
-    border-left: 3px solid CanvasText;
+    border-inline-start: 3px solid CanvasText;
   }
 }
 
