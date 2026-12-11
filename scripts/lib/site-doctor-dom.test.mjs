@@ -255,7 +255,41 @@ test('the translucent filter outside @supports fails check 8', () => {
   const output = doctorWithLupinCss(
     filterRule('.VPNavBar', 'blur(var(--lupin-translucent-blur))', false),
   );
-  assert.match(output, /lupin\.css.*@supports/s);
+  assert.match(output, /lupin\.css.*\.VPNavBar.*has a backdrop-filter outside an @supports block/s);
+});
+
+test('the property name is matched without regard to case', () => {
+  const output = doctorWithLupinCss(
+    filterRule('.lupin-hero', 'blur(20px)').replace(/backdrop-filter:/g, 'BACKDROP-FILTER:'),
+  );
+  assert.match(output, /lupin\.css.*\.lupin-hero.*only \.VPNavBar is admitted/s);
+});
+
+test('a literal blur beside the token still fails check 8', () => {
+  const output = doctorWithLupinCss(
+    filterRule('.VPNavBar', 'blur(20px) blur(var(--lupin-translucent-blur))'),
+  );
+  assert.match(output, /lupin\.css.*\.VPNavBar.*is not blur\(var\(--lupin-translucent-blur\)\)/s);
+});
+
+test('a filter nested under another selector fails check 8', () => {
+  const output = doctorWithLupinCss(
+    `.lupin-hero {\n${filterRule('.VPNavBar', 'blur(var(--lupin-translucent-blur))')}\n}`,
+  );
+  assert.match(output, /lupin\.css.*\.VPNavBar.*only \.VPNavBar is admitted/s);
+});
+
+test('a filter in a theme component <style> block fails check 8', () => {
+  const component = path.join(sitePackage, '.vitepress', 'theme', 'PageJourney.vue');
+  const original = readFileSync(component, 'utf8');
+  const rogue = filterRule('.rogue', 'blur(var(--lupin-translucent-blur))');
+  try {
+    writeFileSync(component, original.replace('</style>', `${rogue}\n</style>`), 'utf8');
+    assert.match(runDoctor(), /PageJourney\.vue` `\.rogue` has a backdrop-filter; only/);
+  } finally {
+    writeFileSync(component, original, 'utf8');
+  }
+  assert.equal(readFileSync(component, 'utf8'), original, 'PageJourney.vue was not restored');
 });
 
 test('the real site stylesheets pass check 8, nav bar material included', () => {

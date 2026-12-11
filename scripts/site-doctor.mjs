@@ -551,6 +551,80 @@ function checkSitePalette() {
  */
 const TRANSLUCENT_SITE_SELECTORS = new Set(['.VPNavBar']);
 
+const BLUR_TOKEN = /blur\(\s*var\(--lupin-translucent-blur\)\s*\)/i;
+const LITERAL_LENGTH = /\d(?:px|r?em|vh|vw|pt|cm|mm|in|ch)\b/i;
+
+/**
+ * The CSS a file contributes, comments removed: the whole of a stylesheet, only the
+ * `<style>` blocks of a component.
+ *
+ * @param {string} source
+ * @param {string} label
+ */
+function styleText(source, label) {
+  const css = label.endsWith('.vue')
+    ? [...source.matchAll(/<style[^>]*>([\s\S]*?)<\/style>/g)].map((m) => m[1]).join('\n')
+    : source;
+  return css.replace(/\/\*[\s\S]*?\*\//g, '');
+}
+
+/**
+ * Every declaration in the CSS with the chain of preludes (selectors and at-rules) it sits in.
+ *
+ * @param {string} css
+ * @returns {Generator<{ text: string, preludes: string[] }>}
+ */
+function* declarations(css) {
+  /** @type {string[]} */
+  const preludes = [];
+  let buffer = '';
+  for (const ch of css) {
+    if (ch === '{') {
+      preludes.push(buffer.trim());
+      buffer = '';
+    } else if (ch === '}' || ch === ';') {
+      yield { text: buffer.trim(), preludes: [...preludes] };
+      buffer = '';
+      if (ch === '}') preludes.pop();
+    } else {
+      buffer += ch;
+    }
+  }
+}
+
+/** @param {string} selector */
+const admitted = (selector) =>
+  selector.split(',').every((one) => TRANSLUCENT_SITE_SELECTORS.has(one.trim()));
+
+/** The blur argument is exactly the token, and no literal length is anywhere in the value. @param {string} value */
+function blursByToken(value) {
+  const rest = value.replace(BLUR_TOKEN, '');
+  return rest !== value && !/blur\(/i.test(rest) && !LITERAL_LENGTH.test(rest);
+}
+
+/**
+ * The one problem a filter declaration has, or null. Every selector in the chain must be
+ * admitted, so `.x { .VPNavBar { ... } }` is `.x`'s filter.
+ *
+ * @param {string} value
+ * @param {string[]} preludes
+ * @param {string} label
+ * @returns {string | null}
+ */
+function filterProblem(value, preludes, label) {
+  const selectors = preludes.filter((p) => !p.startsWith('@'));
+  const where = `\`${label}\` \`${selectors.at(-1) ?? ''}\``;
+  if (!selectors.every(admitted)) {
+    return `${where} has a backdrop-filter; only ${[...TRANSLUCENT_SITE_SELECTORS].join(', ')} is admitted.`;
+  }
+  if (!preludes.some((p) => /^@supports\s*\(\s*(?:-webkit-)?backdrop-filter/i.test(p))) {
+    return `${where} has a backdrop-filter outside an @supports block.`;
+  }
+  return blursByToken(value)
+    ? null
+    : `${where} has a backdrop-filter that is not blur(var(--lupin-translucent-blur)).`;
+}
+
 /**
  * Every `backdrop-filter` in a stylesheet or component style that is not the nav bar's
  * material: under another selector, outside `@supports`, or with a literal blur radius.
@@ -561,49 +635,14 @@ const TRANSLUCENT_SITE_SELECTORS = new Set(['.VPNavBar']);
  * @returns {string[]}
  */
 function backdropFilterProblems(source, label) {
-  const css = (
-    label.endsWith('.vue')
-      ? [...source.matchAll(/<style[^>]*>([\s\S]*?)<\/style>/g)].map((m) => m[1]).join('\n')
-      : source
-  ).replace(/\/\*[\s\S]*?\*\//g, '');
   /** @type {string[]} */
   const problems = [];
-  /** @type {string[]} */
-  const preludes = [];
-  let buffer = '';
-  for (const ch of css) {
-    if (ch === '{') {
-      preludes.push(buffer.trim());
-      buffer = '';
-    } else if (ch === '}' || ch === ';') {
-      const decl = /^(?:-webkit-)?backdrop-filter\s*:\s*([\s\S]*)$/.exec(buffer.trim());
-      if (decl !== null && (decl[1] ?? '').trim() !== 'none') {
-        const value = decl[1] ?? '';
-        const selector = [...preludes].reverse().find((p) => !p.startsWith('@')) ?? '';
-        const supported = preludes.some((p) =>
-          /^@supports\s*\(\s*(?:-webkit-)?backdrop-filter/.test(p),
-        );
-        const admitted = selector
-          .split(',')
-          .every((one) => TRANSLUCENT_SITE_SELECTORS.has(one.trim()));
-        const where = `\`${label}\` \`${selector}\``;
-        if (!admitted) {
-          problems.push(
-            `${where} has a backdrop-filter; only ${[...TRANSLUCENT_SITE_SELECTORS].join(', ')} is admitted.`,
-          );
-        } else if (!supported) {
-          problems.push(`${where} has a backdrop-filter outside an @supports block.`);
-        } else if (!value.includes('var(--lupin-translucent-blur)')) {
-          problems.push(
-            `${where} has a backdrop-filter that is not blur(var(--lupin-translucent-blur)).`,
-          );
-        }
-      }
-      buffer = '';
-      if (ch === '}') preludes.pop();
-    } else {
-      buffer += ch;
-    }
+  for (const { text, preludes } of declarations(styleText(source, label))) {
+    const decl = /^(?:-webkit-)?backdrop-filter\s*:\s*([\s\S]*)$/i.exec(text);
+    const value = (decl?.[1] ?? 'none').trim();
+    if (value.toLowerCase() === 'none') continue;
+    const problem = filterProblem(value, preludes, label);
+    if (problem !== null) problems.push(problem);
   }
   return problems;
 }
