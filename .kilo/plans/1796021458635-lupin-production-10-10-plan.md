@@ -177,6 +177,8 @@ Tasks:
 - **7.4 Release artifacts.** CHANGELOG, version, tag, image digests, checksums, SBOM, signed images, release notes. **Acceptance:** `pnpm verify:release` green; the release installs from the artifact.
 - **7.5 Acceptance run and sign-off.** Full run on the reference install: install, demo, ingest, execute, verdict, upgrade, restore, soak, persona e2e, render, security. **Acceptance:** the acceptance checklist is signed; ledger rows close only on recorded evidence.
 
+
+**Wave 7.3 status (2026-12-11):** documentation done. The site now carries the persona guide (`personas.md`), the runner and recipe guide (`runner.md`), the tool support levels (`tools.md`), production runbooks and SLOs (`docs/operations/runbooks.md`), upgrade notes (`upgrading.md`), a troubleshooting page and a "what is not covered" page, all linked from the guide index and checked by `pnpm docs:check`. 7.1, 7.2, 7.4 and 7.5 still need the recorded reference runs and the release artifact.
 ---
 
 ## 5. Dependencies (ordered graph)

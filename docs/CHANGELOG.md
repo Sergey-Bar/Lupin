@@ -79,6 +79,9 @@
 - Wave 5.2: every alert names a section in `docs/operations/runbooks.md`, which defines the
   SLIs and targets, and `scripts/lib/alert-runbooks.test.mjs` fails on an alert with no
   runbook or a section that does not exist.
+- Wave 7.3 documentation: the site carries the persona guide, the runner and recipe guide, the
+  tool support levels, upgrade notes, a troubleshooting page and a "what is not covered" page,
+  all linked from the guide index and checked by `pnpm docs:check`.
 - The source-level enum CHECK gate: `tests/integration/src/enum-source-constraints.test.ts`
   fails when a `text(..., { enum })` column has no `<table>_<column>_check` in the table's
   own `check(...)` list or in a committed migration, and `pnpm db:generate` runs it after
