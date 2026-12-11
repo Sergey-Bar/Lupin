@@ -104,6 +104,18 @@
 - Wave 0 provenance is committed: `docs/quality/program-reconciliation.md`,
   `docs/quality/baseline-2026-12-10.md`, `docs/quality/source-of-truth-map.md` and
   `docs/quality/tool-matrix.md`; Wave 1.6 adds `docs/quality/gate-inventory.md`.
+- The documentation site follows the app's design: a home built on the status band with real
+  product shots in the reader's theme, a glass nav, Inter Display for the headline and metric
+  values, sections that reveal on scroll (and not under reduced motion), a guide shell with a
+  68ch measure and the active sidebar item in the accent, a new share card, and a theme that is
+  right on the first paint. axe finds nothing on `/`, `/he/` and `/guide/first-verdict` in both
+  themes, and `tests/e2e/site/home.spec.ts` measures LCP and CLS on the built home (ceilings of
+  4 s and 0.1, so a gross regression fails; no second budget beside `rendering-budget.json`).
+  The nav's outlined button no longer flashes solid before hydration, and dark code comments
+  clear 4.5:1.
+- The Docs deploy builds again: a colon in `not-covered.md` broke its front matter, and a
+  `{{ }}` in `upgrading.md` was read by Vue as an interpolation. `pnpm demo` no longer fails on
+  a commit that is not hexadecimal.
 
 ## 5.2.0 - 2026-11-29 - the branch verdict
 
