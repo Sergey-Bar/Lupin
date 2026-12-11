@@ -76,6 +76,9 @@
   (`mcr.microsoft.com/playwright` v1.55.0) and Cypress (`cypress/included` 14.5.4), both
   digest-pinned, reporting through the existing Playwright JSON and JUnit readers. No capability
   moved: `tool.playwright` stays `missing` until an execution is recorded.
+- Wave 5.2: every alert names a section in `docs/operations/runbooks.md`, which defines the
+  SLIs and targets, and `scripts/lib/alert-runbooks.test.mjs` fails on an alert with no
+  runbook or a section that does not exist.
 - The source-level enum CHECK gate: `tests/integration/src/enum-source-constraints.test.ts`
   fails when a `text(..., { enum })` column has no `<table>_<column>_check` in the table's
   own `check(...)` list or in a committed migration, and `pnpm db:generate` runs it after

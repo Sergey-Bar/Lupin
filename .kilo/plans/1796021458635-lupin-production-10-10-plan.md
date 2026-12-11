@@ -157,6 +157,8 @@ Tasks:
 
 **Dependencies:** 3.2/3.4/4.x; 5.3 depends on 3.2; 5.1 is independent and can start after Wave 1.
 
+**Wave 5 status (2026-12-11):** 5.2 done in code. Every alert in `infra/observability/alerts.yml` carries a `runbook` annotation into `docs/operations/runbooks.md`, that page defines the SLIs and targets, and `scripts/lib/alert-runbooks.test.mjs` fails on an alert with no runbook or a missing section. The 24-hour soak itself is `blockedExternal` until it runs on the reference install. 5.3's static half is green (`pnpm audit` clean, `security:verify` passes); 5.1, 5.4, 5.5 and 5.6 are reference-install work and are recorded, not claimed.
+
 ### Wave 6 — Developer experience and process subtraction (P1)
 
 - **6.1 Fast, deterministic verify.** Split the chain into phases, use turbo caching, parallelize independent checks, and record the wall time and peak RSS. **Acceptance:** `pnpm verify` is under the recorded budget on a normal host; no step is skipped to get there.
