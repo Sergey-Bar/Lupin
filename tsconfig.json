@@ -1,7 +1,8 @@
 {
   "extends": "./tsconfig.base.json",
   "compilerOptions": {
-    "types": ["node"]
+    "types": ["node"],
+    "jsx": "react-jsx"
   },
   "include": ["*.ts", "tests/e2e/**/*.ts", "scripts/**/*.ts"],
   "exclude": ["node_modules", "**/dist", "**/coverage"]
