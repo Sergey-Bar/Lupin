@@ -537,6 +537,12 @@ body {
   flex: 1;
   min-width: 0;
 }
+/* A command wraps rather than scrolls, so a phone shows all of it. */
+.lupin-command pre,
+.lupin-command code {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
 /* A 44px target, the site's button height (design-language "Shape"). */
 .lupin-copy {
   min-width: 64px;

@@ -10,6 +10,11 @@ const norm = (text: string) => text.trim().toLowerCase();
 const showTitle = computed(
   () => norm(props.journey.goal) !== norm(String(frontmatter.value.title ?? page.value.title)),
 );
+// "For …" reads on from the audience, so its first letter drops to lower case, but "QA", "SDETs"
+// and "AI" keep theirs: only a capital followed by a lower-case letter is lowered.
+const audience = computed(() =>
+  props.journey.audience.replace(/^([A-Z])(?=[a-z])/, (c) => c.toLowerCase()),
+);
 const selected = ref(0);
 const stage = computed(() => props.journey.stages[selected.value]);
 </script>
@@ -18,7 +23,7 @@ const stage = computed(() => props.journey.stages[selected.value]);
   <section class="page-journey" aria-label="Understand this page">
     <div class="page-journey__intro">
       <span>Start with the big picture</span><strong v-if="showTitle">{{ journey.goal }}</strong>
-      <p>For {{ journey.audience.toLowerCase() }}</p>
+      <p>For {{ audience }}</p>
     </div>
     <div class="page-journey__steps" role="group" aria-label="Explore the three steps">
       <button

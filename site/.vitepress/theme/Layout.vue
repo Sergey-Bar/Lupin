@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import DefaultTheme from 'vitepress/theme';
 import { useData } from 'vitepress';
-import { onMounted, onUnmounted, ref } from 'vue';
+import { nextTick, onMounted, onUnmounted, ref, watch } from 'vue';
 import Home from './Home.vue';
 import PageJourney from './PageJourney.vue';
 import ThemePicker from './ThemePicker.vue';
@@ -39,6 +39,22 @@ onMounted(() => {
   apply(saved === 'light' || saved === 'dark' || saved === 'system' ? saved : 'system', false);
   window.addEventListener('storage', onSavedThemeChange);
 });
+
+// VitePress draws the doc footer as a second `contentinfo` beside SiteFooter, the page's one.
+// Its role goes (the prev/next links keep their own `nav`) and its "last updated" line, which
+// would then sit outside every landmark, becomes a labelled region. The role override is the
+// simplest fix on the site's side, since the markup is VitePress's.
+function demoteDocFooter(): void {
+  document.querySelector('.VPDocFooter')?.setAttribute('role', 'none');
+  const info = document.querySelector('.VPDocFooter .edit-info');
+  info?.setAttribute('role', 'region');
+  info?.setAttribute('aria-label', 'Last updated');
+}
+watch(
+  () => page.value.relativePath,
+  () => void nextTick(demoteDocFooter),
+);
+onMounted(demoteDocFooter);
 
 onUnmounted(() => {
   systemPreference?.removeEventListener('change', syncSystemTheme);

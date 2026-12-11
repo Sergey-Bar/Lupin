@@ -282,3 +282,14 @@ test.describe('before hydration', () => {
     await expect(nav).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
   });
 });
+
+test('at a phone width every command is whole, not scrolled', async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 812 });
+  await page.goto('/');
+  const clipped = await page.evaluate(() =>
+    [...document.querySelectorAll<HTMLElement>('.lupin-command pre')]
+      .filter((pre) => pre.scrollWidth > pre.clientWidth)
+      .map((pre) => pre.textContent),
+  );
+  expect(clipped).toEqual([]);
+});

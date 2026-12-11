@@ -88,13 +88,13 @@ for (const theme of THEMES) {
         await page.setViewportSize({ width: 1440, height: 900 });
         await page.goto(route);
         await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
-        // The doc page's own markup, which the site cannot change: VitePress renders the footer as
-        // a second `contentinfo` beside the site's own footer (landmark-no-duplicate-contentinfo,
-        // landmark-unique: both footers go, axe reports the pair; the home, which has no doc
-        // footer, reads the site footer on its own) and a collapsible sidebar group as a button holding its caret button (nested-interactive).
+        // The doc footer's landmark role is changed on mount: wait for hydration.
+        if (route !== '/he/') {
+          await expect(page.locator('.VPDocFooter')).toHaveAttribute('role', 'none');
+        }
         const results = await new AxeBuilder({ page })
-          .exclude('.VPDocFooter')
-          .exclude('.lupin-footer')
+          // VitePress's collapsible sidebar group header is a button holding its caret button:
+          // rule nested-interactive, in markup the site cannot change.
           .exclude('.VPSidebarItem.collapsible > .item[role="button"]')
           .analyze();
         expect(
@@ -107,3 +107,8 @@ for (const theme of THEMES) {
     }
   });
 }
+
+test('the lead card keeps acronyms capitalised', async ({ page }) => {
+  await page.goto('/guide/first-verdict');
+  await expect(page.locator('.page-journey__intro p')).toHaveText('For QA engineers and SDETs');
+});
