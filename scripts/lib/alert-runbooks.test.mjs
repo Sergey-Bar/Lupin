@@ -33,33 +33,34 @@ export function runbookProblems(alerts, read) {
   return alerts
     .split(/\n\s+- alert: /u)
     .slice(1)
-    .map((block) => blockProblem(block, read))
-    .filter((problem) => problem !== null);
+    .flatMap((block) => problemsFor(block, read));
 }
 
 /**
- * What is wrong with one alert's runbook reference, or null when it resolves.
+ * One alert block's problems. Split out of `runbookProblems` so the
+ * last one stays under the complexity ceiling this repository ratchets.
  *
- * @param {string} block one alert's YAML
- * @param {(relative: string) => string | null} read a runbook's text, or null when absent
- * @returns {string | null}
+ * @param {string} block the text after `- alert: `
+ * @param {(relative: string) => string | null} read
+ * @returns {string[]}
  */
-function blockProblem(block, read) {
+function problemsFor(block, read) {
   const name = /^(\w+)/u.exec(block)?.[1] ?? '(unnamed)';
   const reference = /runbook:\s*(\S+)/u.exec(block)?.[1];
-  if (reference === undefined) return `${name}: has no runbook annotation`;
+  if (reference === undefined) return [`${name}: has no runbook annotation`];
   const [file, anchor] = reference.split('#');
-  const text = file === undefined ? null : read(file);
-  if (text === null) return `${name}: names a runbook that does not exist (${String(file)})`;
-  if (anchor === undefined || anchor === '') return `${name}: names no section in ${String(file)}`;
+  if (file === undefined) return [`${name}: names no runbook`];
+  const text = read(file);
+  if (text === null) {
+    return [`${name}: names a runbook that does not exist (${file})`];
+  }
+  if (anchor === undefined || anchor === '') {
+    return [`${name}: names no section in ${file}`];
+  }
   const headings = [...text.matchAll(/^## (.+)$/gmu)].map((match) => slug(match[1] ?? ''));
-  return headings.includes(anchor) ? null : `${name}: ${String(file)} has no section #${anchor}`;
+  return headings.includes(anchor) ? [] : [`${name}: ${file} has no section #${anchor}`];
 }
-
-/**
- * @param {string} relative
- * @returns {string | null}
- */
+/** @param {string} relative */
 function read(relative) {
   const file = path.join(root, relative);
   return existsSync(file) ? readFileSync(file, 'utf8') : null;

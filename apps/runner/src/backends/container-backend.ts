@@ -2,6 +2,8 @@ import { spawn } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
 import {
   collectOutput,
+  type BackendLimits,
+  type BackendMount,
   type BackendResult,
   type BackendRunRequest,
   type ExecutionBackend,
@@ -25,23 +27,6 @@ export interface ContainerOptions {
   readonly docker?: string;
 }
 
-/** The resource limits as docker flags; a limit not given adds nothing. */
-function limitArgs(limits: BackendRunRequest['limits']): string[] {
-  const args: string[] = [];
-  if (limits?.cpus !== undefined) args.push('--cpus', String(limits.cpus));
-  if (limits?.memoryMb !== undefined) args.push('--memory', `${String(limits.memoryMb)}m`);
-  if (limits?.pids !== undefined) args.push('--pids-limit', String(limits.pids));
-  return args;
-}
-
-/** One mount as a `--volume` value; a mount over the root filesystem is refused. */
-function volumeArg(mount: BackendRunRequest['mounts'][number]): string {
-  if (mount.target === '/' || mount.target === '') {
-    throw new RunnerConfigurationError('A container mount may not replace the root filesystem');
-  }
-  return `${mount.source}:${mount.target}${mount.readOnly ? ':ro' : ''}`;
-}
-
 /**
  * The argv for one isolated run.
  *
@@ -54,6 +39,50 @@ function volumeArg(mount: BackendRunRequest['mounts'][number]): string {
  * @param image the OCI image
  * @param options solo decides whether a tag without a digest is allowed
  */
+const ISOLATION_FLAGS = [
+  'run',
+  '--rm',
+  '--network',
+  'none',
+  '--read-only',
+  '--cap-drop',
+  'ALL',
+  '--security-opt',
+  'no-new-privileges',
+  '--user',
+  '65532:65532',
+  '--workdir',
+  '/work',
+  '--tmpfs',
+  '/tmp:rw,noexec,nosuid,size=64m',
+];
+
+/** The limit flags, when the recipe set them. */
+function limitArgs(limits: BackendLimits | undefined): string[] {
+  const args: string[] = [];
+  if (limits?.cpus !== undefined) args.push('--cpus', String(limits.cpus));
+  if (limits?.memoryMb !== undefined) args.push('--memory', `${String(limits.memoryMb)}m`);
+  if (limits?.pids !== undefined) args.push('--pids-limit', String(limits.pids));
+  return args;
+}
+
+/** The mounts, refusing one that would replace the root filesystem. */
+function mountArgs(mounts: readonly BackendMount[]): string[] {
+  const args: string[] = [];
+  for (const mount of mounts) {
+    if (mount.target === '/' || mount.target === '') {
+      throw new RunnerConfigurationError('A container mount may not replace the root filesystem');
+    }
+    args.push('--volume', `${mount.source}:${mount.target}${mount.readOnly ? ':ro' : ''}`);
+  }
+  return args;
+}
+
+/** The allowlisted environment, already filtered by the executor. */
+function envArgs(env: Readonly<Record<string, string>>): string[] {
+  return Object.entries(env).flatMap(([key, value]) => ['--env', `${key}=${value}`]);
+}
+
 export function containerArgs(
   request: BackendRunRequest,
   image: string,
@@ -65,32 +94,15 @@ export function containerArgs(
       'A container recipe must name its image by digest (@sha256:...) outside solo mode',
     );
   }
-  const args = [
-    'run',
-    '--rm',
-    '--network',
-    'none',
-    '--read-only',
-    '--cap-drop',
-    'ALL',
-    '--security-opt',
-    'no-new-privileges',
-    '--user',
-    '65532:65532',
-    '--workdir',
-    '/work',
-    '--tmpfs',
-    '/tmp:rw,noexec,nosuid,size=64m',
+  return [
+    ...ISOLATION_FLAGS,
+    ...limitArgs(request.limits),
+    ...mountArgs(request.mounts),
+    ...envArgs(request.env),
+    image,
+    ...request.argv,
   ];
-  args.push(...limitArgs(request.limits));
-  for (const mount of request.mounts) args.push('--volume', volumeArg(mount));
-  for (const [key, value] of Object.entries(request.env)) {
-    args.push('--env', `${key}=${value}`);
-  }
-  args.push(image, ...request.argv);
-  return args;
 }
-
 export class ContainerBackend implements ExecutionBackend {
   readonly name = 'container' as const;
   readonly capabilities = {

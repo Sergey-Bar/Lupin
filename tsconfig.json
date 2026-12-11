@@ -2,7 +2,8 @@
   "extends": "./tsconfig.base.json",
   "compilerOptions": {
     "types": ["node"],
-    "jsx": "react-jsx"
+    "jsx": "react-jsx",
+    "lib": ["DOM", "DOM.Iterable", "ES2022"]
   },
   "include": ["*.ts", "tests/e2e/**/*.ts", "scripts/**/*.ts"],
   "exclude": ["node_modules", "**/dist", "**/coverage"]

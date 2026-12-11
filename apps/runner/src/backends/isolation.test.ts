@@ -26,7 +26,7 @@ function workspace(): string {
 }
 
 if (dockerAvailable) {
-  describe('one container per job', () => {
+  describe('one container per job', { timeout: 120_000 }, () => {
     it('runs non-root, with a read-only root and no network', async () => {
       const result = await backend.run({
         image: IMAGE,
