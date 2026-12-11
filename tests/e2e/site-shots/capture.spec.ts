@@ -10,18 +10,23 @@
  * picture of a skeleton on the home page would be a claim about a product that is broken.
  */
 import { execFileSync } from 'node:child_process';
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { expect, test, type Page } from '@playwright/test';
 import { format } from 'prettier';
-import { DEMO_SLUG } from '../../../scripts/lib/demo.mjs';
+import { DEMO_BRANCH, DEMO_COMMIT, DEMO_SLUG } from '../../../scripts/lib/demo.mjs';
 
 const OUT = path.resolve(import.meta.dirname, '../../../site/public/shots');
+/** The reporter's own scanner fixtures: real SARIF, jscpd, Lighthouse and Scorecard output. */
+const HEALTH_FIXTURES = path.resolve(
+  import.meta.dirname,
+  '../../../packages/reporter/src/adapters/fixtures/health',
+);
 const THEMES = ['light', 'dark'] as const;
 // `ready` is text the scene shows once its data is in: every other check passes on a blank page.
 const SCENES = [
   { id: 'verdict', route: '/dashboard/now', ready: 'Release readiness' },
-  { id: 'attention', route: '/dashboard/runs', ready: 'Every run' },
+  { id: 'tests', route: '/dashboard/insights', ready: 'Flaky' },
   { id: 'health', route: '/dashboard/repo/:projectId/overview', ready: 'Software delivery (DORA)' },
 ] as const;
 
@@ -36,6 +41,24 @@ test.beforeAll(async ({ request }) => {
   const body = (await response.json()) as { projects?: Array<{ id?: string; slug?: string }> };
   projectId = body.projects?.find((project) => project.slug === DEMO_SLUG)?.id ?? '';
   expect(projectId, `no "${DEMO_SLUG}" project: run pnpm demo first`).not.toBe('');
+
+  // The demo sends test runs only, so Health would read "Not measured" everywhere. These go
+  // through the door `lupin upload` uses, on the demo's branch and commit.
+  for (const name of readdirSync(HEALTH_FIXTURES)) {
+    const format = name.endsWith('.sarif') ? 'sarif' : name.replace(/(-report)?\.json$/u, '');
+    const query = new URLSearchParams({ format, branch: DEMO_BRANCH, commit: DEMO_COMMIT });
+    const uploaded = await request.post(
+      `/api/v1/projects/${encodeURIComponent(projectId)}/health/reports?${query.toString()}`,
+      {
+        headers: { 'content-type': 'application/octet-stream' },
+        data: readFileSync(path.join(HEALTH_FIXTURES, name)),
+      },
+    );
+    expect(uploaded.ok(), `${name} as ${format}: ${await uploaded.text()}`).toBe(true);
+  }
+
+  // A scene that left the manifest leaves no image behind.
+  rmSync(OUT, { recursive: true, force: true });
   mkdirSync(OUT, { recursive: true });
 });
 

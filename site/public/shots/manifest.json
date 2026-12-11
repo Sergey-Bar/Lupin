@@ -1,11 +1,11 @@
 {
-  "appCommit": "3a3a3d152c1f1820571417d2a1ed29e2de63d5cc",
-  "capturedAt": "2026-12-11T14:32:30.850Z",
+  "appCommit": "6803a80282cbd2eb3eab18b80f7af249d6a6c1be",
+  "capturedAt": "2026-12-11T14:37:00.380Z",
   "shots": [
     { "id": "verdict", "route": "/dashboard/now", "themes": ["light", "dark"] },
     {
-      "id": "attention",
-      "route": "/dashboard/runs",
+      "id": "tests",
+      "route": "/dashboard/insights",
       "themes": ["light", "dark"]
     },
     {

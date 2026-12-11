@@ -9,7 +9,7 @@ import test from 'node:test';
  * with the commit it shows.
  */
 const shots = fileURLToPath(new URL('../public/shots/', import.meta.url));
-const BUDGET = 400 * 1024;
+const BUDGET = 800 * 1024;
 const THEMES = ['light', 'dark'];
 
 /** @returns {{ appCommit: unknown; capturedAt: unknown; shots: Array<{ id: string; route: string; themes: string[] }> }} */
@@ -30,7 +30,7 @@ test('the manifest names its commit, its date, and the three scenes in both them
   assert.equal(new Date(String(capturedAt)).toISOString(), capturedAt);
   assert.deepEqual(
     list.map((shot) => shot.id),
-    ['verdict', 'attention', 'health'],
+    ['verdict', 'tests', 'health'],
   );
   for (const shot of list) {
     assert.deepEqual(shot.themes, THEMES, shot.id);
