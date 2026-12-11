@@ -13,6 +13,7 @@
  */
 import type { PersonaDashboardReading } from '@lupin/shared-contracts';
 import type { AttentionItem } from './attention.js';
+import { personaAttention } from './attention.js';
 
 export type PersonaId =
   'qa-engineer' | 'qa-lead' | 'sdet' | 'release-manager' | 'engineering-manager' | 'developer';
@@ -388,20 +389,7 @@ export function forPersona(
   const chosen = persona === null ? undefined : personaById(persona);
   if (chosen === undefined) return [...items];
   const prefixes = chosen.attention.flatMap((rule) => ATTENTION_PREFIXES[rule]);
-  const rank = (item: AttentionItem) => {
-    const index = prefixes.findIndex((prefix) => item.id.startsWith(prefix));
-    return index < 0 ? prefixes.length : index;
-  };
-  const severity = (item: AttentionItem) => (item.severity === 'bad' ? 0 : 1);
-  return items
-    .map((item, index) => ({ item, index }))
-    .sort(
-      (left, right) =>
-        severity(left.item) - severity(right.item) ||
-        rank(left.item) - rank(right.item) ||
-        left.index - right.index,
-    )
-    .map(({ item }) => item);
+  return personaAttention(prefixes, items);
 }
 
 /** The first three evidence links of a persona, as the Home shortcuts. */

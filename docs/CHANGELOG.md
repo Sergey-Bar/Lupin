@@ -41,6 +41,9 @@
 - Every cockpit metric prints where its number came from, over which window, and when it was
   last read (`MetricProvenance`). A missing value still renders an em dash and the status
   sentence, never a zero.
+- The attention list is classified once: Home renders exactly `runsNeedingYou`'s two lists,
+  and persona ordering lives in `attention.ts`. The Runs page and the sidebar count therefore
+  cannot disagree about what needs you.
 - The source-level enum CHECK gate: `tests/integration/src/enum-source-constraints.test.ts`
   fails when a `text(..., { enum })` column has no `<table>_<column>_check` in the table's
   own `check(...)` list or in a committed migration, and `pnpm db:generate` runs it after
