@@ -15,7 +15,7 @@ const { isDark, page, lang } = useData();
 
 type SiteTheme = 'dark' | 'light' | 'system';
 
-const siteTheme = ref<SiteTheme>('light');
+const siteTheme = ref<SiteTheme>('system');
 const STORAGE_KEY = 'lupin-site-theme';
 let systemPreference: MediaQueryList | undefined;
 
@@ -36,7 +36,7 @@ onMounted(() => {
   } catch {
     /* Keep the picker usable when storage is unavailable. */
   }
-  apply(saved === 'dark' || saved === 'system' ? saved : 'light', false);
+  apply(saved === 'dark' || saved === 'system' ? saved : 'system', false);
   window.addEventListener('storage', onSavedThemeChange);
 });
 
@@ -48,7 +48,7 @@ onUnmounted(() => {
 function onSavedThemeChange(event: StorageEvent): void {
   if (event.key !== STORAGE_KEY) return;
   if (event.newValue === null) {
-    apply('light', false);
+    apply('system', false);
     return;
   }
   if (event.newValue === 'light' || event.newValue === 'dark' || event.newValue === 'system') {

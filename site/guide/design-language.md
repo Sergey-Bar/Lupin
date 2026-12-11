@@ -198,10 +198,11 @@ relations rather than a list of values.
 
 ### The fallback faces
 
-`Geist Fallback` (local Arial) and `Geist Mono Fallback` (local Consolas) carry metrics
-overrides read out of each binary's `hhea` and `OS/2` tables, so the swap does not move a
-line: ascent 100.5%, descent 29.5%, line gap 0%, and a `size-adjust` from the x-height ratio
-against each fallback (102.20% and 100.19%).
+`Inter Fallback` (local Arial) and `JetBrains Mono Fallback` (local Consolas) carry metrics
+overrides, so the swap does not move a line. `Inter Fallback` sets ascent 96.9%, descent 24.1%,
+line gap 0% and `size-adjust` 105.28%; `JetBrains Mono Fallback` sets ascent 102%, descent 30%,
+line gap 0% and `size-adjust` 103.97%. The values are declared in
+`packages/ui/src/tokens/fonts.css`.
 
 ## Motion
 

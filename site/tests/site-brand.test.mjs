@@ -36,3 +36,14 @@ test('the nav title is set once, in sentence case at the brand tracking', () => 
   assert.match(css, /\.VPNavBarTitle \.title\s*\{[^}]*letter-spacing:\s*-0\.02em/s);
   assert.doesNotMatch(css, /\.VPNavBarTitle \.title\s*\{[^}]*uppercase/s);
 });
+
+test('the site theme defaults to the system preference', () => {
+  const layout = read('.vitepress/theme/Layout.vue');
+  assert.match(layout, /ref<SiteTheme>\('system'\)/);
+  assert.match(
+    layout,
+    /apply\(saved === 'dark' \|\| saved === 'system' \? saved : 'system', false\)/,
+  );
+  // A cleared preference (another tab removed the key) falls back the same way.
+  assert.match(layout, /event\.newValue === null\) \{\s*apply\('system', false\)/);
+});

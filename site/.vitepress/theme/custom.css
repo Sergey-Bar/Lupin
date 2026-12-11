@@ -26,8 +26,9 @@
  * VitePress ships its own palette as CSS variables, and its default is a light
  * theme with a blue accent. Three overrides do the work:
  *
- * 1. the dark default, because this product is authored dark-first and a site that
- *    opens light shows a different product than the one it documents;
+ * 1. the dark default for a first visit with no preference to follow, because this product is
+ *    authored dark-first; a reader whose system prefers light is given light, as the
+ *    picker's `system` setting does;
  * 2. the accent, mapped onto `--lupin-accent`, so a link in this site is the
  *    same colour as a link in the console;
  * 3. the page background, mapped onto the sunken plane step, so the surface a page
@@ -99,7 +100,7 @@ html[data-theme='light'] {
   color-scheme: light;
 }
 
-/* Dark is the default and the mode the design was drawn in; see the header. */
+/* Dark is the mode the design was drawn in and the pre-script default; the picker then follows the system. */
 html:not([data-theme='light']) {
   color-scheme: dark;
 }
