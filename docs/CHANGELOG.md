@@ -32,7 +32,7 @@
   module's types are its inferred types.
 - The hidden `/dashboard/for/:persona` route and the Home "Viewing as" selector: the choice is
   stored per browser and carried in the address, `/dashboard/now` stays the default, and an
-  unknown persona redirects home. The older three-role `lib/persona.ts` is folded into
+  unknown persona redirects home. The older three-role persona module is folded into
   `lib/personas.ts`, so one table names a persona and the attention order.
 - Repository quality and health is one page: `/dashboard/repo/:projectId` now carries every
   scorecard beside the grade, dimensions and findings. `/dashboard/repo/:projectId/overview`
