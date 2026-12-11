@@ -14,6 +14,7 @@ import test from 'node:test';
 
 const root = path.resolve(import.meta.dirname, '../..');
 
+/** @param {string} heading */
 function slug(heading) {
   return heading
     .toLowerCase()
@@ -56,6 +57,10 @@ export function runbookProblems(alerts, read) {
   return problems;
 }
 
+/**
+ * @param {string} relative
+ * @returns {string | null}
+ */
 function read(relative) {
   const file = path.join(root, relative);
   return existsSync(file) ? readFileSync(file, 'utf8') : null;
