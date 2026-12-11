@@ -47,6 +47,10 @@
 - The persona route is in the route manifest, so the axe and no-scroll suites include it
   automatically, and `tests/e2e/personas.spec.ts` has one test per persona, driven by the web
   table. The six runs need the seeded database, so they are recorded, not claimed, here.
+- The runner has an execution-backend seam: `host` runs in the runner's process tree and kills
+  it at the deadline; `container` runs one digest-pinned image with a read-only root, no
+  capabilities, no network, a non-root user and CPU/memory/PID limits. A backend the runner
+  does not have is a `CONFIG_FAILED`, never a silent downgrade.
 - The source-level enum CHECK gate: `tests/integration/src/enum-source-constraints.test.ts`
   fails when a `text(..., { enum })` column has no `<table>_<column>_check` in the table's
   own `check(...)` list or in a committed migration, and `pnpm db:generate` runs it after

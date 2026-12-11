@@ -111,6 +111,8 @@ Do this before code. Nothing here ships a feature.
 
 **Dependencies:** 3.1 → 3.2 → 3.3 → 3.4; 3.5 depends on 3.4; 3.7 depends on 3.2.
 
+**Wave 3 status (2026-12-11):** 3.1 done. `apps/runner/src/backends/` holds `ExecutionBackend` with host and container implementations; the router refuses a backend it lacks instead of downgrading, and a container request is refused until the recipe executor (3.4) runs through the seam. The container argv is tested for a read-only root, `--cap-drop ALL`, `--network none`, a non-root user, the digest requirement and CPU/memory/PID limits; the host backend kills its process tree at the deadline. 3.2–3.7 remain, and `runner.job-isolation` stays `missing` until a recorded container run.
+
 ### Wave 4 — Tool coverage matrix (P1, breadth with honesty)
 
 The target matrix; each row is a catalog entry plus a fixture. Support levels are declared per tool in `docs/quality/tool-matrix.md` (Wave 0.4), which is the authority for the current level of every tool; the table below is the category target.
