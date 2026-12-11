@@ -63,6 +63,14 @@ describe('the tool recipe catalog', () => {
     expect(imageProblem(ToolRecipeSchema.parse({ ...base, image: digest }), false)).toBeNull();
   });
 
+  it('carries the browser recipes the matrix targets', () => {
+    const browser = TOOL_RECIPES.filter((recipe) => recipe.category === 'browser');
+    expect(browser.map((recipe) => recipe.id)).toEqual(
+      expect.arrayContaining(['playwright', 'cypress']),
+    );
+    for (const recipe of browser) expect(recipe.reportFormat).not.toBeNull();
+  });
+
   it('finds a recipe by id, and returns undefined for a tool that would need 501', () => {
     expect(recipeById('k6-load')?.category).toBe('performance');
     expect(recipeById('not-a-real-tool')).toBeUndefined();

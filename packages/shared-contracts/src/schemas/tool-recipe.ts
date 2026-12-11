@@ -61,7 +61,7 @@ export const ToolRecipeSchema = z.object({
   image: z.string().min(1).nullable(),
   argv: z.array(z.string().min(1)).min(1).readonly(),
   /** The only environment keys the executor may pass. */
-  env: z.array(z.string().regex(/^[A-Z][A-Z0-9_]*$/u)).readonly(),
+  env: z.array(z.string().regex(/^[A-Za-z_][A-Za-z0-9_]*$/u)).readonly(),
   mounts: z.array(ToolMountSchema).readonly(),
   /** Where the report lands, relative to the output mount; empty for exit-code-only tools. */
   reportGlobs: z.array(z.string().min(1)).readonly(),

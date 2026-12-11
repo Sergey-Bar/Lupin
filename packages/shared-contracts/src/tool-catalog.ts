@@ -10,6 +10,46 @@ import { ToolRecipeSchema, type ToolRecipe } from './schemas/tool-recipe.js';
  */
 const rows: readonly unknown[] = [
   {
+    id: 'playwright',
+    category: 'browser',
+    backend: 'container',
+    image:
+      'mcr.microsoft.com/playwright:v1.55.0-noble@sha256:b27e719ecbfef153e13fd24e8341736733bf2658b229677eb21ff57ff5d7fb29',
+    argv: ['npx', 'playwright', 'test', '--reporter=json'],
+    env: ['PLAYWRIGHT_JSON_OUTPUT_NAME', 'BASE_URL', 'CI'],
+    mounts: [
+      { source: 'workspace', target: '/work', readOnly: true },
+      { source: 'artifacts', target: '/out', readOnly: false },
+    ],
+    reportGlobs: ['/out/playwright.json'],
+    reportFormat: 'playwright-json',
+    timeoutSec: 1800,
+    network: 'egress-allowlist',
+    healthcheck: 'npx playwright --version',
+    support: 'execute',
+    evidence: 'quality.browser',
+  },
+  {
+    id: 'cypress',
+    category: 'browser',
+    backend: 'container',
+    image:
+      'cypress/included:14.5.4@sha256:848fb0d361178e695aa3ebd0f9632f2966232907c0fc02fbd6432e07d4d08d8b',
+    argv: ['run', '--reporter', 'junit', '--reporter-options', 'mochaFile=/out/junit.xml'],
+    env: ['CYPRESS_baseUrl', 'CYPRESS_RECORD_KEY', 'CI'],
+    mounts: [
+      { source: 'workspace', target: '/work', readOnly: true },
+      { source: 'artifacts', target: '/out', readOnly: false },
+    ],
+    reportGlobs: ['/out/junit.xml'],
+    reportFormat: 'junit-xml',
+    timeoutSec: 1800,
+    network: 'egress-allowlist',
+    healthcheck: 'cypress version',
+    support: 'execute',
+    evidence: 'quality.browser',
+  },
+  {
     id: 'k6-load',
     category: 'performance',
     backend: 'container',

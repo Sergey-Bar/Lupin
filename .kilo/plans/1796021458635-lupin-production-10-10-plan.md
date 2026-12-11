@@ -144,6 +144,8 @@ Tasks:
 
 **Dependencies:** 3.3/3.4; 4.6 depends on 3.2; 4.5 depends on the k6 image work; 4.9 is explicitly deferred and does not block the release.
 
+**Wave 4 status (2026-12-11):** 4.1 recipes added. The catalog now carries Playwright (`mcr.microsoft.com/playwright` v1.55.0) and Cypress (`cypress/included` 14.5.4), both digest-pinned, with their JSON and JUnit report globs. No execution is recorded, so `tool.playwright` stays `missing`, the matrix current levels do not move, and the adapter for Cypress is the existing JUnit reader rather than a second one. Selenium, Puppeteer and 4.2–4.10 remain.
+
 ### Wave 5 — Production hardening (P0/P1)
 
 - **5.1 Install, upgrade, backup, restore.** One-command install stays; add an N-1 → N upgrade test, backup/restore drill, `start doctor`, healthchecks on every service, and an offline check. Migrations forward-only; a failed upgrade names the exact step. **Acceptance:** upgrade and restore drills pass on the reference install; a rollback to the previous image is documented and tested.

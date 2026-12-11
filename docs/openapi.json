@@ -33374,7 +33374,7 @@
           "env": {
             "readOnly": true,
             "type": "array",
-            "items": { "type": "string", "pattern": "^[A-Z][A-Z0-9_]*$" }
+            "items": { "type": "string", "pattern": "^[A-Za-z_][A-Za-z0-9_]*$" }
           },
           "mounts": {
             "readOnly": true,
