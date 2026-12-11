@@ -154,6 +154,10 @@ describe('SideNav, app mode', () => {
     const runs = await within(nav).findByRole('button', { name: 'Runs, 2 need you' });
     expect(within(runs).getByTestId('place-count')).toHaveTextContent('2');
     expect(within(nav).getByRole('link', { name: 'Home' })).toBeInTheDocument();
+    // What is drawn ("Runs 2") has to be part of the spoken name, or a voice user saying what
+    // they see cannot reach it (axe: label-content-name-mismatch). "Runs2" is not.
+    expect(runs.textContent).toBe('Runs 2');
+    await expectNoBlockingAxeViolations(nav);
   });
 
   it('on Runs, counts from the list the page already read rather than fetching it again', async () => {

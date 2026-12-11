@@ -676,8 +676,7 @@ function PlaceLink({
         {collapsed ? <PlaceCount count={count} dot /> : null}
         {collapsed ? null : (
           <>
-            <span className="flex-1 text-start">{group.label}</span>
-            <PlaceCount count={count} />
+            <span className="flex-1 text-start">{group.label}</span> <PlaceCount count={count} />
           </>
         )}
       </Link>
@@ -758,6 +757,7 @@ function PlaceGroup({
         {collapsed ? null : (
           <>
             <span className="flex-1 text-start">{group.label}</span>
+            {/* A space, so what is drawn reads "Runs 2" and is part of the spoken name. */}{' '}
             <PlaceCount count={count} />
             <ChevronRight
               size={14}
