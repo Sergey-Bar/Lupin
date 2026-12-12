@@ -81,7 +81,9 @@ test('each section reveals once on the expressive tier, hidden only when script 
   );
   const rules = [...homeCss.matchAll(/([^{}]*\[data-reveal[^{}]*)\{([^}]*)\}/gu)];
   assert.ok(rules.length >= 2, 'reveal rules exist');
-  const revealed = rules.find(([, selector]) => /^\s*\[data-revealed\]\s*$/u.test(selector));
+  const revealed = rules.find(([, selector]) =>
+    /^\s*\[data-revealed\]:not\(\[data-revealed='static'\]\)\s*$/u.test(selector),
+  );
   assert.match(revealed?.[2] ?? '', /animation:\s*var\(--animate-reveal\)/u);
   for (const [, selector, body] of rules) {
     assert.doesNotMatch(body, /\d+m?s\b|cubic-bezier|linear\(/u, 'no literal timing');

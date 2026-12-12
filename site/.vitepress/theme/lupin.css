@@ -816,7 +816,7 @@ body {
 .js-reveal [data-reveal]:not([data-revealed]) {
   opacity: 0;
 }
-[data-revealed] {
+[data-revealed]:not([data-revealed='static']) {
   animation: var(--animate-reveal);
 }
 @media (prefers-reduced-motion: reduce) {
@@ -831,6 +831,15 @@ body {
   .lupin-capabilities article,
   .lupin-quickstart pre {
     transition: none;
+  }
+}
+/* Paper shows everything: nothing prints a section that never scrolled into view. */
+@media print {
+  .js-reveal [data-reveal]:not([data-revealed]),
+  .js-reveal [data-reveal] {
+    opacity: 1;
+    transform: none;
+    animation: none;
   }
 }
 /* home: motion end */

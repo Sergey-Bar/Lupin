@@ -22,8 +22,19 @@ export function revealOnce(root: HTMLElement): () => void {
       observer.unobserve(entry.target);
     }
   });
+  // Already on screen (a reload mid-page) or about to be (a `#section` deep link, scrolled to after
+  // mount): shown, never hidden and re-revealed.
+  const linked = decodeURIComponent(window.location.hash.slice(1));
+  for (const section of sections) {
+    const { top, bottom } = section.getBoundingClientRect();
+    if ((top < window.innerHeight && bottom > 0) || (linked !== '' && section.id === linked)) {
+      section.dataset.revealed = 'static'; // no entrance: it is already showing
+    }
+  }
   html.classList.add('js-reveal');
-  for (const section of sections) observer.observe(section);
+  for (const section of sections) {
+    if (section.dataset.revealed === undefined) observer.observe(section);
+  }
   return () => {
     observer.disconnect();
     html.classList.remove('js-reveal');

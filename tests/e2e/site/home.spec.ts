@@ -324,3 +324,45 @@ test('at a phone width a step stacks over its command and Copy keeps its own hei
   expect(tracks).toHaveLength(1);
   await expect(page.locator('.lupin-command').first()).toHaveCSS('align-items', 'start');
 });
+
+test('a deep link to a section never blinks it to transparent when reveal starts', async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    const seen: number[] = [];
+    (window as unknown as { __opacities: number[] }).__opacities = seen;
+    const sample = (): void => {
+      const section = document.getElementById('how-it-works');
+      if (section) seen.push(Number(getComputedStyle(section).opacity));
+    };
+    new MutationObserver(() => {
+      if (!document.documentElement.classList.contains('js-reveal')) return;
+      sample();
+      let frames = 0;
+      const tick = (): void => {
+        sample();
+        if (++frames < 40) requestAnimationFrame(tick);
+      };
+      requestAnimationFrame(tick);
+    }).observe(document, { attributes: true, attributeFilter: ['class'], subtree: true });
+  });
+  await page.goto('/#how-it-works');
+  await expect(page.locator('html')).toHaveClass(/js-reveal/);
+  await page.waitForTimeout(1000);
+  const seen = await page.evaluate(
+    () => (window as unknown as { __opacities: number[] }).__opacities,
+  );
+  expect(seen.length).toBeGreaterThan(0);
+  expect(Math.min(...seen)).toBe(1);
+});
+
+test('printing shows every section, whatever has scrolled into view', async ({ page }) => {
+  await page.goto('/');
+  await expect(page.locator('html')).toHaveClass(/js-reveal/);
+  await page.emulateMedia({ media: 'print' });
+  const opacities = await page
+    .locator('[data-reveal]')
+    .evaluateAll((els) => els.map((el) => getComputedStyle(el).opacity));
+  expect(opacities.length).toBeGreaterThan(0);
+  expect(new Set(opacities)).toEqual(new Set(['1']));
+});
