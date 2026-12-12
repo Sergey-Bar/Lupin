@@ -20,7 +20,9 @@ function run(overrides: Partial<Run>): Run {
     phase: 'complete',
     outcome: 'passed',
     createdAt: '2026-10-25T11:00:00.000Z',
-    startedAt: '2026-10-25T11:00:00.000Z',
+    // A run starts when it is recorded unless a test says otherwise: the newest run on a branch
+    // is read by its start, so a start fixed at 11:00 under a 09:00 run would reorder them.
+    startedAt: overrides.createdAt ?? '2026-10-25T11:00:00.000Z',
     completedAt: '2026-10-25T11:05:00.000Z',
     ...overrides,
   } as Run;

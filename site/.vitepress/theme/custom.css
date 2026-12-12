@@ -26,8 +26,9 @@
  * VitePress ships its own palette as CSS variables, and its default is a light
  * theme with a blue accent. Three overrides do the work:
  *
- * 1. the dark default, because this product is authored dark-first and a site that
- *    opens light shows a different product than the one it documents;
+ * 1. the dark default for a first visit with no preference to follow, because this product is
+ *    authored dark-first; a reader whose system prefers light is given light, as the
+ *    picker's `system` setting does;
  * 2. the accent, mapped onto `--lupin-accent`, so a link in this site is the
  *    same colour as a link in the console;
  * 3. the page background, mapped onto the sunken plane step, so the surface a page
@@ -47,27 +48,10 @@
 @import '../../../packages/ui/src/tokens/theme.css';
 @import '../../../packages/ui/src/tokens/motion.css';
 
-/* The plane, and the accent, behind every VitePress surface. */
+/* The VitePress palette is mapped once, in lupin.css; this block is only what that one leaves out. */
 :root {
-  --vp-c-bg: var(--lupin-surface-sunken);
-  --vp-c-bg-soft: var(--lupin-surface);
-  --vp-c-bg-alt: var(--lupin-surface-muted);
-  --vp-c-bg-elv: var(--lupin-surface-raised);
-  --vp-c-divider: var(--lupin-border);
   --vp-c-gutter: var(--lupin-border);
-
-  --vp-c-text-1: var(--lupin-fg);
-  --vp-c-text-2: var(--lupin-fg-muted);
   --vp-c-text-3: var(--lupin-fg-muted);
-
-  /* The accent, in both of the roles VitePress gives it. `--vp-c-brand-1` is the
-     link colour in prose, so it is measured as text: 4.5:1 on the page background,
-     which is why the light theme uses the 800 step rather than the 500 the product's
-     dark theme can get away with. See `theme.test.ts` for both numbers. */
-  --vp-c-brand-1: var(--lupin-accent);
-  --vp-c-brand-2: var(--lupin-accent);
-  --vp-c-brand-3: var(--lupin-accent);
-  --vp-c-brand-soft: color-mix(in oklab, var(--lupin-accent) 14%, transparent);
 
   --vp-c-default-1: var(--lupin-accent);
   --vp-c-default-2: var(--lupin-surface-raised);
@@ -78,30 +62,6 @@
   --vp-c-code-2: var(--lupin-fg-muted);
   --vp-c-code-3: var(--lupin-surface-muted);
   --vp-c-code-bg: var(--lupin-surface);
-
-  --vp-font-family-base: var(--lupin-font-sans);
-  --vp-font-family-mono: var(--lupin-font-mono);
-
-  --vp-layout-max-width: 100%;
-  color-scheme: dark;
-}
-
-/*
- * The light theme, mapped rather than inverted.
- *
- * Every value above is a `var()` into a token that both themes define, so this
- * block only has to change `color-scheme` and let the tokens do the rest. That is
- * the payoff of importing the product's theme instead of copying it: a second
- * palette is a file nobody reviews against the first, and a light-mode block here
- * that drifted from `theme.css` would be invisible until somebody compared them.
- */
-html[data-theme='light'] {
-  color-scheme: light;
-}
-
-/* Dark is the default and the mode the design was drawn in; see the header. */
-html:not([data-theme='light']) {
-  color-scheme: dark;
 }
 
 /*
@@ -123,20 +83,19 @@ html:not([data-theme='light']) {
 }
 
 .vp-doc table {
-  display: table;
   width: 100%;
   border-collapse: collapse;
 }
 
 .vp-doc th {
-  text-align: left;
+  text-align: start;
   font-weight: 600;
   color: var(--lupin-fg-muted);
-  border-bottom: 1px solid var(--lupin-border-strong);
+  border-block-end: 1px solid var(--lupin-border-strong);
 }
 
 .vp-doc td {
-  border-bottom: 1px solid var(--lupin-border);
+  border-block-end: 1px solid var(--lupin-border);
 }
 
 /* Numerals in a table are readings, so they line up. */
@@ -155,10 +114,11 @@ html:not([data-theme='light']) {
  * and whose size comes from a value two files own.
  */
 .vp-doc h1 {
-  font-size: clamp(2.25rem, 4vw, 3.5rem);
+  font-size: clamp(var(--text-3xl), 4vw, var(--text-4xl));
   line-height: 1.08;
-  letter-spacing: -0.04em;
-  font-weight: 700;
+  font-family: var(--lupin-font-display);
+  letter-spacing: var(--text-5xl--letter-spacing);
+  font-weight: var(--text-5xl--font-weight);
 }
 
 .vp-doc h2 {
@@ -166,7 +126,8 @@ html:not([data-theme='light']) {
   line-height: 1.18;
   letter-spacing: -0.025em;
   font-weight: 600;
-  margin-top: 3.5rem;
+  margin-block-start: 4.5rem;
+  padding-block-start: 2rem;
 }
 
 /* Keep the documentation readable and give the product a restrained site chrome.
@@ -182,20 +143,34 @@ html:not([data-theme='light']) {
   align-self: center;
   padding: 0 1rem;
   margin: 0;
-  border: 1px solid var(--lupin-accent);
-  border-radius: 0.25rem;
-  background: var(--lupin-accent);
-  color: var(--lupin-on-fill);
+  border: 1px solid var(--lupin-primary);
+  border-radius: var(--radius-full);
 }
 
 .VPNavBarMenuLink:last-child:hover,
 .VPNavBarMenuLink:last-child.active {
-  color: var(--lupin-on-fill);
+  color: var(--lupin-on-primary);
 }
 
-.VPNavBarMenuLink:last-child:focus-visible {
+/* On the home the hero's button is the one solid primary, so the nav's copy of it is outlined.
+   The `home` class lands on the nav bar only after hydration; `.is-home` is in the server HTML. */
+.VPNavBar.home .VPNavBarMenuLink:last-child,
+.VPNavBar.home .VPNavBarMenuLink:last-child:hover,
+.Layout:has(.VPContent.is-home) .VPNavBarMenuLink:last-child,
+.Layout:has(.VPContent.is-home) .VPNavBarMenuLink:last-child:hover {
+  background: transparent;
+  background-image: none;
+  box-shadow: none;
+  color: var(--lupin-accent);
+}
+
+/* One focus ring everywhere: the app's `outline-2 outline-offset-2 outline-border-focus`. */
+:is(.VPNav, .VPLocalNav, .VPSidebar, .VPDocAside, .VPDocFooter) :is(a, button):focus-visible,
+.theme-picker:focus-visible,
+.theme-menu__item:focus-visible {
   outline: 2px solid var(--lupin-accent);
-  outline-offset: 3px;
+  outline-offset: 2px;
+  border-radius: var(--radius-md);
 }
 
 /* The custom three-mode control in the nav replaces VitePress's duplicate switch. */
@@ -231,7 +206,7 @@ html:not([data-theme='light']) {
 
 .vp-doc details {
   border: 1px solid var(--lupin-border);
-  border-radius: 0.25rem;
+  border-radius: var(--radius-2xl);
   background: var(--lupin-surface);
 }
 
@@ -250,12 +225,13 @@ html:not([data-theme='light']) {
   padding: 1.5rem;
   border: 1px solid var(--lupin-border);
   background: var(--lupin-surface);
-  border-radius: 0.3rem;
+  border-radius: var(--radius-2xl);
 }
 .concept-comparison > div > span {
-  font: 0.65rem var(--lupin-font-mono);
+  font: 500 var(--text-xs) / var(--text-xs--line-height) var(--lupin-font-sans);
+  letter-spacing: 0;
+  text-transform: none;
   color: var(--lupin-fg-muted);
-  letter-spacing: 0.08em;
 }
 .concept-comparison strong {
   display: block;
@@ -308,7 +284,7 @@ html:not([data-theme='light']) {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 0.75rem;
-  margin-top: 2.5rem;
+  margin-block-start: 2.5rem;
 }
 
 .vp-doc .guide-hub__card {
@@ -317,7 +293,7 @@ html:not([data-theme='light']) {
   min-height: 12rem;
   padding: 1.5rem;
   border: 1px solid var(--lupin-border);
-  border-radius: 0.25rem;
+  border-radius: var(--radius-2xl);
   background: var(--lupin-surface);
   color: var(--lupin-fg);
   text-decoration: none;
@@ -333,9 +309,9 @@ html:not([data-theme='light']) {
 }
 
 .vp-doc .guide-hub__card > span {
-  font-family: var(--lupin-font-mono);
-  font-size: 0.7rem;
-  letter-spacing: 0.1em;
+  font: 500 var(--text-xs) / var(--text-xs--line-height) var(--lupin-font-sans);
+  letter-spacing: 0;
+  text-transform: none;
   color: var(--lupin-fg-muted);
 }
 
@@ -343,14 +319,14 @@ html:not([data-theme='light']) {
   display: flex;
   justify-content: space-between;
   gap: 1rem;
-  margin-top: auto;
+  margin-block-start: auto;
   font-size: 1.3rem;
   line-height: 1.2;
   letter-spacing: -0.025em;
 }
 
 .vp-doc .guide-hub__card small {
-  margin-top: 0.65rem;
+  margin-block-start: 0.65rem;
   font-size: 0.87rem;
   line-height: 1.5;
   color: var(--lupin-fg-muted);
@@ -363,16 +339,6 @@ html:not([data-theme='light']) {
   .vp-doc .guide-hub__card {
     min-height: 10rem;
   }
-}
-
-.VPHome .VPHero .name {
-  font-weight: 700;
-  letter-spacing: -0.03em;
-}
-
-.VPHome .VPHero .text {
-  font-weight: 600;
-  letter-spacing: -0.02em;
 }
 
 /*
@@ -390,20 +356,36 @@ html:not([data-theme='light']) {
  * `site-doctor` check 8's second half asserts — a literal colour here would be a
  * surface that has quietly stopped using the product's palette.
  */
+/* The tint, border and title are the app's Alert recipe: status/10 fill, status/50 border, status text. */
+.vp-doc .custom-block {
+  --callout: var(--lupin-fg);
+  border-color: color-mix(in oklab, var(--callout) 50%, transparent);
+  background-color: color-mix(in oklab, var(--callout) 10%, transparent);
+}
+
+.vp-doc .custom-block.details {
+  background-color: var(--lupin-surface);
+  border-color: var(--lupin-border);
+}
+
 .vp-doc .custom-block.tip {
-  border-left-color: var(--lupin-accent);
+  --callout: var(--lupin-accent);
 }
 
 .vp-doc .custom-block.info {
-  border-left-color: var(--lupin-info);
+  --callout: var(--lupin-info);
 }
 
 .vp-doc .custom-block.warning {
-  border-left-color: var(--lupin-warning);
+  --callout: var(--lupin-warning);
 }
 
 .vp-doc .custom-block.danger {
-  border-left-color: var(--lupin-danger);
+  --callout: var(--lupin-danger);
+}
+
+.vp-doc .custom-block:is(.tip, .info, .warning, .danger) .custom-block-title {
+  color: var(--callout);
 }
 
 .vp-doc .custom-block p,
@@ -441,7 +423,7 @@ html:not([data-theme='light']) {
   }
 
   .vp-doc .custom-block {
-    border-left: 3px solid CanvasText;
+    border-inline-start: 3px solid CanvasText;
   }
 }
 
@@ -473,7 +455,7 @@ html:not([data-theme='light']) {
   padding: 0;
   margin: 0;
   border: 0;
-  border-radius: 6px;
+  border-radius: var(--radius-md);
   background: transparent;
   color: var(--lupin-fg);
   justify-content: center;
@@ -555,17 +537,20 @@ html:not([data-theme='light']) {
     padding-inline-start: 24px !important;
   }
 }
-.vp-doc h2 {
-  margin-top: 4.5rem;
-  padding-top: 2rem;
-}
 .vp-doc h3 {
-  margin-top: 2.5rem;
+  margin-block-start: 2.5rem;
 }
 .vp-doc p,
 .vp-doc ul,
 .vp-doc ol {
   margin-block: 1.1rem;
+}
+/* Prose only: code, tables and the page's own components keep the full column. */
+.vp-doc > div > :is(p, ul, ol) {
+  max-inline-size: 68ch;
+}
+.vp-doc table {
+  font-variant-numeric: tabular-nums;
 }
 .vp-doc pre,
 .vp-doc [class*='language-'],
@@ -574,7 +559,7 @@ html:not([data-theme='light']) {
   margin-block: 1.75rem !important;
 }
 .VPSidebar .group + .group {
-  padding-top: 18px !important;
+  padding-block-start: 18px !important;
 }
 .VPSidebarItem .text {
   line-height: 1.7 !important;

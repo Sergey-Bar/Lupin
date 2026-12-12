@@ -3,27 +3,35 @@ import DefaultTheme from 'vitepress/theme';
 import { useData } from 'vitepress';
 import { onMounted, onUnmounted, ref } from 'vue';
 import Home from './Home.vue';
-import LocalizedHome from './LocalizedHome.vue';
+import NotFound from './NotFound.vue';
 import PageJourney from './PageJourney.vue';
 import ThemePicker from './ThemePicker.vue';
-import LanguagePicker from './LanguagePicker.vue';
 import SiteFooter from './SiteFooter.vue';
 import { pageJourneys } from './page-journeys';
+import { homeCopy } from './home-copy';
 
 /** Public-site shell. Lupin theme preference is independent of the application console. */
-const { isDark, page, lang } = useData();
+const { isDark, page } = useData();
 
 type SiteTheme = 'dark' | 'light' | 'system';
 
-const siteTheme = ref<SiteTheme>('light');
+const siteTheme = ref<SiteTheme>('system');
 const STORAGE_KEY = 'lupin-site-theme';
 let systemPreference: MediaQueryList | undefined;
+
+/** The one meta without a media query follows the picker; the chrome token is --lupin-surface-raised. */
+function syncThemeColor(): void {
+  const meta = document.querySelector('meta[name="theme-color"]:not([media])');
+  const dark = document.documentElement.classList.contains('dark');
+  meta?.setAttribute('content', dark ? '#161719' : '#fcfcfe');
+}
 
 function syncSystemTheme(): void {
   if (siteTheme.value === 'system' && systemPreference) {
     isDark.value = systemPreference.matches;
     document.documentElement.classList.toggle('dark', isDark.value);
     document.documentElement.setAttribute('data-theme', isDark.value ? 'dark' : 'light');
+    syncThemeColor();
   }
 }
 
@@ -36,7 +44,7 @@ onMounted(() => {
   } catch {
     /* Keep the picker usable when storage is unavailable. */
   }
-  apply(saved === 'dark' || saved === 'system' ? saved : 'light', false);
+  apply(saved === 'light' || saved === 'dark' || saved === 'system' ? saved : 'system', false);
   window.addEventListener('storage', onSavedThemeChange);
 });
 
@@ -48,7 +56,7 @@ onUnmounted(() => {
 function onSavedThemeChange(event: StorageEvent): void {
   if (event.key !== STORAGE_KEY) return;
   if (event.newValue === null) {
-    apply('light', false);
+    apply('system', false);
     return;
   }
   if (event.newValue === 'light' || event.newValue === 'dark' || event.newValue === 'system') {
@@ -61,6 +69,7 @@ function apply(next: SiteTheme, persist = true): void {
   isDark.value = next === 'system' ? (systemPreference?.matches ?? true) : next === 'dark';
   document.documentElement.classList.toggle('dark', isDark.value);
   document.documentElement.setAttribute('data-theme', isDark.value ? 'dark' : 'light');
+  syncThemeColor();
   if (persist) {
     try {
       window.localStorage.setItem(STORAGE_KEY, next);
@@ -84,7 +93,6 @@ function apply(next: SiteTheme, persist = true): void {
       <span class="lupin-wordmark-dot" aria-hidden="true">.</span>
     </template>
     <template #nav-bar-content-after>
-      <LanguagePicker />
       <ThemePicker
         class="desktop-theme-picker"
         :model-value="siteTheme"
@@ -92,10 +100,10 @@ function apply(next: SiteTheme, persist = true): void {
       />
     </template>
 
+    <template #not-found><NotFound /></template>
     <template #layout-bottom><SiteFooter /></template>
     <template #home-hero-after>
-      <Home v-if="lang === 'en'" />
-      <LocalizedHome v-else />
+      <Home :copy="homeCopy()" />
     </template>
   </DefaultTheme.Layout>
 </template>

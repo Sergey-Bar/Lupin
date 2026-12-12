@@ -229,6 +229,34 @@ describe('buildInsights', () => {
     });
   });
 
+  it('measures recovery between the runs themselves, not between their uploads', () => {
+    // The demo: three reports sent within a second, started an hour apart, with no finish
+    // time. Upload times made "fail, then the next pass" 48 ms; the runs say one hour.
+    const uploaded = (ms: number, startedAt: string, outcome: ExecutionRun['outcome']) =>
+      run(`2026-10-20T11:00:00.${String(ms).padStart(3, '0')}Z`, outcome, [], {
+        startedAt,
+        completedAt: null,
+      });
+    const insights = buildInsights(
+      [
+        uploaded(485, '2026-10-20T08:00:00.000Z', 'passed'),
+        uploaded(579, '2026-10-20T09:00:00.000Z', 'failed'),
+        uploaded(656, '2026-10-20T10:00:00.000Z', 'passed'),
+        // Sent first but started last: the order is the runs', not the uploads'.
+        uploaded(100, '2026-10-20T10:30:00.000Z', 'failed'),
+      ],
+      NOW,
+      7,
+      false,
+    );
+    expect(insights.mttr.overall).toEqual({
+      recoveries: 1,
+      medianMs: 3_600_000,
+      p90Ms: 3_600_000,
+      openSince: '2026-10-20T10:30:00.000Z',
+    });
+  });
+
   it('reports pass rate by branch, with no verdict as no rate', () => {
     const insights = buildInsights(
       [

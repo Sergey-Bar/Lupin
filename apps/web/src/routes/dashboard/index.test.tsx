@@ -8,9 +8,10 @@ import {
   RouterProvider,
 } from '@tanstack/react-router';
 import { RunsListPage, runAreaItems, runVerdict } from './index.js';
-import { makeApi, makeRun } from '../../test-utils.js';
+import { makeApi, makeQa, makeReadiness, makeRun, TEST_PROJECT } from '../../test-utils.js';
 import { failureTitle as failureTitleFor } from '../../lib/attention.js';
 import type { ApiClient } from '../../lib/api.js';
+import type { QaClient } from '../../lib/qa-client.js';
 import { expectOnePrimary } from '../../test-utils.js';
 
 /**
@@ -20,13 +21,8 @@ import { expectOnePrimary } from '../../test-utils.js';
  * rendered on its own — a failure nobody can read. `MemoryRouter` from `router.ts`
  * is not usable here because it renders the route tree and **ignores children**.
  */
-function renderRunsPage(
-  api: ApiClient,
-  projects: () => Promise<ReadonlyArray<{ id: string; name: string }>> = () => Promise.resolve([]),
-): void {
-  const rootRoute = createRootRoute({
-    component: () => <RunsListPage api={api} projects={projects} />,
-  });
+function renderRunsPage(api: ApiClient, qa: QaClient = makeQa()): void {
+  const rootRoute = createRootRoute({ component: () => <RunsListPage api={api} qa={qa} /> });
   const router = createRouter({ routeTree: rootRoute });
   router.update({ history: createMemoryHistory({ initialEntries: ['/dashboard/runs'] }) });
   render(<RouterProvider router={router} />);
@@ -178,6 +174,23 @@ describe('runAreaItems', () => {
     expect(items.map((item) => item.id)).toEqual(['run-red']);
   });
 
+  it("finds a branch's newest run by when it started, not by when its report was uploaded", () => {
+    // The green report was sent first but ran last: main is green, whatever the upload order.
+    const green = makeRun({
+      id: 'green',
+      outcome: 'passed',
+      createdAt: '2026-05-26T11:00:00.000Z',
+      startedAt: '2026-05-26T10:30:00.000Z',
+    });
+    const red = makeRun({
+      id: 'red',
+      outcome: 'failed',
+      createdAt: '2026-05-26T11:00:01.000Z',
+      startedAt: '2026-05-26T09:30:00.000Z',
+    });
+    expect(runAreaItems([red, green], { retryRun }, now)).toEqual([]);
+  });
+
   it('says how many branches are red, or that every branch is green', () => {
     expect(runVerdict(0)).toBe('The newest run on every branch passed.');
     expect(runVerdict(1)).toBe('One branch needs you.');
@@ -189,8 +202,8 @@ describe('RunsListPage', () => {
   it('leads with what needs doing, then every run in the open, never behind a fold', async () => {
     renderRunsPage(makeApi({ getRuns: vi.fn().mockResolvedValue([failedRun]) }));
     await waitFor(() => expect(screen.getByTestId('area-runs')).toBeInTheDocument());
-    const hero = screen.getByRole('region', { name: 'Failing' });
-    expect(hero).toHaveTextContent('One branch needs you.');
+    // The band's word is the release verdict (the fixture's Caution), never a second judgement.
+    const hero = await screen.findByRole('region', { name: 'Caution' });
     // The red run leads the band with the retry; it is not repeated as a card below.
     expect(hero).toHaveTextContent(failureTitleFor(failedRun));
     expect(screen.queryByTestId(`area-item-run-${failedRun.id}`)).toBeNull();
@@ -319,6 +332,67 @@ describe('RunsListPage', () => {
     expect(screen.queryByText('All runs')).toBeNull();
   });
 
+  it("says Home's release verdict, so a green newest run cannot read Green beside a No-go", async () => {
+    // The demo: on main, pass then fail then pass on one commit. The newest run passed, but
+    // the window's pass rate is under the floor, so Home says No-go; Runs must say it too.
+    const noGo = makeReadiness({
+      verdict: 'no-go',
+      reasons: [
+        {
+          code: 'pass-rate',
+          level: 'no-go',
+          message: 'Pass rate 66.7% is below the 80% floor',
+          evidence: "pass rate over the window's runs with a verdict",
+        },
+      ],
+    });
+    const getReadiness = vi.fn(async () => noGo);
+    renderRunsPage(
+      makeApi({ getRuns: vi.fn().mockResolvedValue([passedRun]) }),
+      makeQa({ getReadiness }),
+    );
+    const hero = await screen.findByRole('region', { name: 'No-go' });
+    expect(hero).toHaveTextContent('Pass rate 66.7% is below the 80% floor');
+    expect(screen.queryByRole('region', { name: 'Green' })).toBeNull();
+    // The same reading Home takes: the first registered project, over seven days.
+    expect(getReadiness).toHaveBeenCalledWith(TEST_PROJECT.id, 7);
+  });
+
+  it("dates each run by the report's own start, not by when the reports were uploaded", async () => {
+    // Uploaded together a moment ago, started an hour apart: every row read "just now".
+    const sent = '2026-12-12T06:31:50.600Z';
+    const runs = [
+      makeRun({ id: 'run-later', createdAt: sent, startedAt: '2026-12-12T05:31:50.265Z' }),
+      makeRun({ id: 'run-earlier', createdAt: sent, startedAt: '2026-12-12T04:31:50.265Z' }),
+      makeRun({ id: 'run-queued', createdAt: sent, startedAt: null, phase: 'queued' }),
+    ];
+    renderRunsPage(makeApi({ getRuns: vi.fn().mockResolvedValue(runs) }));
+    const row = await screen.findByTestId('run-row-run-earlier');
+    expect(screen.getByRole('columnheader', { name: 'Started' })).toBeInTheDocument();
+    expect(row.querySelector('time')).toHaveAttribute('datetime', '2026-12-12T04:31:50.265Z');
+    expect(screen.getByTestId('run-row-run-queued')).toHaveTextContent('Not started');
+  });
+
+  it("names a run's project as the registry does, never by its raw id", async () => {
+    const uuid = '4c3440e7-5128-4441-bddc-bf617053cee0';
+    const shop = { ...TEST_PROJECT, id: uuid, name: 'Demo Shop', slug: 'lupin-demo' };
+    const runs = [
+      makeRun({ id: 'run-shop', projectId: uuid, outcome: 'passed' }),
+      makeRun({ id: 'run-gone', projectId: 'f00dfeed-0000-4000-8000-000000000000' }),
+    ];
+    renderRunsPage(
+      makeApi({ getRuns: vi.fn().mockResolvedValue(runs) }),
+      makeQa({ listProjects: vi.fn(async () => [shop]) }),
+    );
+    const row = await screen.findByTestId('run-row-run-shop');
+    await waitFor(() => expect(row).toHaveTextContent('Demo Shop'));
+    expect(row).not.toHaveTextContent(uuid);
+    // A project the registry no longer holds is said so, not printed as its id.
+    const gone = screen.getByTestId('run-row-run-gone');
+    expect(gone).toHaveTextContent('Unknown project');
+    expect(gone).not.toHaveTextContent('f00dfeed');
+  });
+
   it('drops the project and duration columns when no run reports them', async () => {
     const unknownRun = makeRun({
       id: 'run-unknown',
@@ -333,14 +407,6 @@ describe('RunsListPage', () => {
     expect(row).toHaveTextContent('No tests reported');
     expect(screen.queryByRole('columnheader', { name: 'Project' })).toBeNull();
     expect(screen.queryByRole('columnheader', { name: 'Duration' })).toBeNull();
-  });
-
-  it("names a run's project, not its id", async () => {
-    renderRunsPage(makeApi({ getRuns: vi.fn().mockResolvedValue([passedRun]) }), () =>
-      Promise.resolve([{ id: 'lupin', name: 'Storefront' }]),
-    );
-    const row = await screen.findByTestId('run-row-run-abc12345');
-    await waitFor(() => expect(row).toHaveTextContent('Storefront'));
   });
 
   it('keeps a column some runs report, and dashes the runs that do not', async () => {

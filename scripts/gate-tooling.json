@@ -133,6 +133,9 @@
     "release:notes": "release",
     "release:visibility": "release",
     "demo": "never-in-ci",
+    "site:shots": "never-in-ci",
+    "site:e2e": "pr-reporting",
+    "site:e2e:engines": "never-in-ci",
     "authz:check": "pr-blocking",
     "authz:matrix": "never-in-ci"
   },
@@ -220,6 +223,18 @@
     "test:render": {
       "requires": [],
       "why": "**Graduated to `pr-blocking` on 2026-10-21, in the commit that recorded the baseline (PERF-1).** The rendering budget reads `PerformanceObserver` in a real browser, so it needs no binary beyond the Playwright one `test:e2e` already installs. `pnpm test:render` builds the web bundle and measures it under `vite preview` (`scripts/lib/render-run.mjs`); until 2026-10-21 it measured the Vite dev server, which charged the first route 8952 ms of LCP for on-demand compilation. The ceilings in `tests/performance/rendering-budget.json` are recorded on the reference install and compared on the CI runner, which reads the same bundle about 1.7-2x slower, so each ceiling is `ceilingFor(observed)` from `scripts/lib/rendering-budget.mjs` (3x for LCP and INP with floors, +2 long tasks) rather than the reading itself. **The tier is derived rather than chosen**: `scripts/lib/render-gate-phase.mjs` requires `pr-blocking` whenever the baseline says `recorded: true`, and `gate-tooling.test.mjs` fails until this manifest agrees. Deliberately not in `verify`: it needs a browser and a database, and `verify` has a 20-step budget (D6)."
+    },
+    "site:shots": {
+      "requires": [],
+      "why": "**`never-in-ci`: it needs a running, seeded stack.** It photographs the app `pnpm dev` serves after `pnpm demo` has seeded it, writes six PNGs and a manifest into `site/public/shots/`, and has no `webServer` of its own (`playwright.site.config.ts`). The tool is Playwright: a devDependency, with Chromium from `playwright install`, the same as `test:e2e`, which is why `requires` is empty. A workflow that ran it would rewrite committed images from whatever stack the job happened to boot, which is the `*:baseline` reason again."
+    },
+    "site:e2e:engines": {
+      "requires": [],
+      "why": "**`never-in-ci`: the `site:e2e` specs in Firefox and WebKit.** The `site-firefox` and `site-webkit` projects of `playwright.site.config.ts` share the `site` project's specs and its `webServer`. Run by hand after `pnpm exec playwright install firefox webkit`; CI installs only Chromium, so adding two engines there would slow the reporting job."
+    },
+    "site:e2e": {
+      "requires": [],
+      "why": "**`pr-reporting`: the documentation home at three widths, in both themes, in English and the two right-to-left locales.** The `site` project of `playwright.site.config.ts` builds the docs and serves them with `vitepress preview` on port 5190 through its own `webServer`, so it needs no running stack. The tool is Playwright: a devDependency, with Chromium from `playwright install`, which the Docs browser checks workflow (`docs-e2e.yml`) installs before it, which is why `requires` is empty. Reporting rather than blocking until it has a record of runs on the CI runner; that workflow runs on pull requests touching the site, in a job of its own with `continue-on-error`, so a red run never stops a publish or spends the deploy job's timeout."
     },
     "render:baseline": {
       "requires": [],

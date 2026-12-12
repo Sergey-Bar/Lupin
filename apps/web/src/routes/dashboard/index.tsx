@@ -18,11 +18,10 @@ import {
   Hero,
   ButtonLink,
 } from '@lupin/ui';
-import { areaHero } from '../../lib/hero.js';
+import { settledHero } from '../../lib/hero.js';
 import { Route as dashboardRoute } from '../dashboard.js';
 import { LaunchRunForm, ReleaseReadinessCard } from '../dashboard.js';
 import { Bdi, UserText } from '../../components/Bidi.js';
-import { createQaClient } from '../../lib/qa-client.js';
 import {
   PageFrame,
   PageHeader,
@@ -37,6 +36,10 @@ import { formatDuration } from '../../lib/insights.js';
 import { runDetailPath } from '../../route-manifest.js';
 import { AreaPage, type AreaItem } from '../../components/AreaPage.js';
 import { failedTests, failureTitle, retryLabel, runsNeedingYou } from '../../lib/attention.js';
+import { createQaClient, releaseReadiness, type QaClient } from '../../lib/qa-client.js';
+import { useResource } from '../../hooks/useResource.js';
+import { useScope } from '../../hooks/useScope.js';
+import { useProjectName } from '../../hooks/useProjectName.js';
 
 export const Route = createRoute({
   getParentRoute: () => dashboardRoute,
@@ -126,8 +129,8 @@ function testsText(run: Run): string {
 }
 
 export function runVerdict(count: number): string {
-  // Says what it judges: the newest run per branch, which can be green while Home's release
-  // verdict (the window's pass rate) is No-go. Naming the scope is what keeps them consistent.
+  // What the retry list judges: the newest run per branch. The page's verdict word is not this
+  // but Home's release verdict, so a green newest run never reads Green beside a No-go.
   if (count === 0) return 'The newest run on every branch passed.';
   return count === 1 ? 'One branch needs you.' : `${String(count)} branches need you.`;
 }
@@ -140,39 +143,24 @@ export function runVerdict(count: number): string {
  * rule is that a screen fits. It stays mounted while closed, so its state survives a
  * close-and-reopen and the idempotency key it holds is not minted twice for one run.
  */
-function readProjects(): Promise<ReadonlyArray<{ id: string; name: string }>> {
-  return createQaClient().listProjects();
-}
-
 export function RunsListPage({
   api = defaultApiClient,
   navigate = (to) => window.location.assign(to),
   now = () => new Date(),
-  projects = readProjects,
+  qa,
 }: {
   api?: ApiClient;
   navigate?: (to: string) => void;
   now?: () => Date;
-  /** The registered projects, so a row names its project rather than printing its id. */
-  projects?: () => Promise<ReadonlyArray<{ id: string; name: string }>>;
+  /** The project registry, for names and the release verdict; defaults to the real one. */
+  qa?: Pick<QaClient, 'listProjects' | 'getReadiness'>;
 }) {
   const { runs, isLoading, error, isLive, refresh } = useRuns(api);
-  const [projectNames, setProjectNames] = React.useState<ReadonlyMap<string, string>>(
-    () => new Map(),
-  );
-  React.useEffect(() => {
-    let live = true;
-    projects().then(
-      (list) => {
-        if (live) setProjectNames(new Map(list.map((project) => [project.id, project.name])));
-      },
-      // A failed read keeps the id: the column is a convenience, not the run's evidence.
-      () => undefined,
-    );
-    return () => {
-      live = false;
-    };
-  }, [projects]);
+  const client = React.useMemo(() => qa ?? createQaClient(), [qa]);
+  const projectName = useProjectName(client);
+  // The status band says Home's release verdict for the same scope, read by the same loader.
+  const { projectId } = useScope();
+  const release = useResource(() => releaseReadiness(client, projectId), [client, projectId]);
   const [launching, setLaunching] = React.useState(false);
   // The table measures its own panel: a row is ~74px (the name and its id line) under a ~44px
   // head, with ~40px kept for the pager beneath it.
@@ -259,7 +247,7 @@ export function RunsListPage({
                   {showProject ? (
                     <TableHead className="hidden lg:table-cell">Project</TableHead>
                   ) : null}
-                  <TableHead className="hidden md:table-cell">Created</TableHead>
+                  <TableHead className="hidden md:table-cell">Started</TableHead>
                   {showDuration ? (
                     <TableHead className="hidden sm:table-cell text-end">Duration</TableHead>
                   ) : null}
@@ -293,17 +281,14 @@ export function RunsListPage({
                       <TableCell className="hidden lg:table-cell">
                         {run.projectId == null ? (
                           '—'
-                        ) : projectNames.has(run.projectId) ? (
-                          <UserText>{projectNames.get(run.projectId)}</UserText>
                         ) : (
-                          <Bdi className="tabular-nums text-xs text-fg-muted">
-                            {run.projectId.slice(0, 8)}
-                          </Bdi>
+                          <UserText>{projectName(run.projectId)}</UserText>
                         )}
                       </TableCell>
                     ) : null}
                     <TableCell className="hidden md:table-cell">
-                      <Timestamp value={run.createdAt} empty="Not started" />
+                      {/* The report's own start, not its upload: reports sent together read "just now". */}
+                      <Timestamp value={run.startedAt} empty="Not started" />
                     </TableCell>
                     {showDuration ? (
                       <TableCell numeric className="hidden sm:table-cell">
@@ -374,8 +359,10 @@ export function RunsListPage({
 
   const items = runAreaItems(runs, api, now());
   const red = items.filter((item) => item.tone === 'bad').length;
-  const warn = items.filter((item) => item.tone === 'warn').length;
-  const runsHero = areaHero({ bad: red, warn }, runVerdict(red));
+  const runsHero =
+    release.status === 'loading'
+      ? { verdict: 'unknown' as const, word: 'Reading', reason: 'Reading the release gates.' }
+      : settledHero(release);
   return (
     <>
       <AreaPage
@@ -394,6 +381,7 @@ export function RunsListPage({
               { label: 'Running', value: String(active), testId: 'stat-running' },
               { label: 'Total', value: String(runs.length), testId: 'stat-total' },
             ]}
+            eyebrow="Release readiness"
           />
         }
         items={items}

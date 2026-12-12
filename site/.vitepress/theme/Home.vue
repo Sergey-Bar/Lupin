@@ -1,52 +1,47 @@
 <script setup lang="ts">
 import { withBase } from 'vitepress';
-import focusPreview from '../../../docs/assets/focus.png';
-import insightsPreview from '../../../docs/assets/insights.png';
-import { githubUrl } from '../locales';
+import { computed, nextTick, onMounted, onUnmounted, ref } from 'vue';
+import manifest from '../../public/shots/manifest.json';
+import { githubUrl } from '../links';
+import type { HomeCopy } from './home-copy';
+import ProductShot from './ProductShot.vue';
+import { revealOnce } from './reveal';
+import StatusBand from './StatusBand.vue';
+
+/** The home page; its copy is `home-copy.ts`. */
+const props = defineProps<{ copy: HomeCopy }>();
+
+const root = ref<HTMLElement | null>(null);
+let stopReveal = (): void => {};
+onMounted(() => {
+  if (root.value) stopReveal = revealOnce(root.value);
+});
+onUnmounted(() => {
+  stopReveal();
+});
+
+/** The scenes in the manifest's order, so a shot the capture adds or renames cannot drift from the page. */
+const scenes = computed(() =>
+  manifest.shots.flatMap((shot) => props.copy.scenes.filter((scene) => scene.id === shot.id)),
+);
 
 /**
- * The hero's release decision is drawn in HTML, not as a picture: it is the product's
- * argument in one card, so it has to be readable, translatable and selectable. Every verdict
- * is a word beside its dot, because colour is never the only carrier.
+ * The status band's content is an example, and it says so in its label. Colour is never the
+ * only carrier: the verdict is a word, and each number has its word beside it.
  */
-const decision = {
-  release: 'Release 2.4.0',
-  branch: 'release/2.4',
-  verdict: 'Blocked',
-  rows: [
-    { domain: 'Browser tests', detail: '2 of 148 failed', word: 'Failed', tone: 'bad' },
-    { domain: 'Flaky', detail: 'checkout › basket refresh', word: 'Quarantined', tone: 'warn' },
-    { domain: 'API contract', detail: '312 of 312 passed', word: 'Passed', tone: 'good' },
-    {
-      domain: 'Security scan',
-      detail: 'no scanner connected',
-      word: 'Not configured',
-      tone: 'unknown',
-    },
+const sample = {
+  eyebrow: 'Example · Release 2.4.0 · release/2.4',
+  word: 'No-go',
+  reason: '2 browser tests fail on release/2.4, and the gate allows none.',
+  facts: [
+    { value: '2', label: 'failing' },
+    { value: '1', label: 'flaky' },
+    { value: '312', label: 'passed' },
   ],
-  footer: 'Decided from 4 runs on 7d02b5f · evidence attached',
-} as const;
+  action: 'See what is blocking',
+};
 
-const stages = [
-  {
-    title: 'Connect',
-    text: 'Point it at your repo and CI. Two minutes.',
-    link: '/guide/install',
-    action: 'Install',
-  },
-  {
-    title: 'Lupin watches',
-    text: 'Every run, flaky test and health signal, as you ship.',
-    link: '/guide/concepts',
-    action: 'What it reads',
-  },
-  {
-    title: 'You decide',
-    text: 'One thing first. One click to retry or quarantine.',
-    link: '/guide/quality-gates',
-    action: 'Gates and quarantine',
-  },
-];
+const stageLinks = ['/guide/install', '/guide/concepts', '/guide/quality-gates'];
 
 /** The three commands are the guides' own (install.md, cli.md); the quick start does not invent one. */
 const quickStart = [
@@ -70,132 +65,140 @@ const quickStart = [
     link: '/guide/quality-gates',
   },
 ];
+
+/**
+ * What the last copy did, in the page's one polite live region. Emptied first and set on the
+ * next tick, so copying the same command twice changes the region twice and is announced twice.
+ */
+const copyStatus = ref('');
+async function copyCommand(step: (typeof quickStart)[number]): Promise<void> {
+  let message = `Copied: ${step.title}`;
+  try {
+    await navigator.clipboard.writeText(step.command);
+  } catch {
+    message = `Copy failed — select the text: ${step.title}`;
+  }
+  copyStatus.value = '';
+  await nextTick();
+  copyStatus.value = message;
+}
 </script>
 
 <template>
-  <main class="lupin-home">
+  <main ref="root" class="lupin-home">
     <section class="lupin-hero" aria-labelledby="hero-title">
       <div class="lupin-hero-copy">
-        <p class="lupin-kicker lupin-arrive">
-          <span aria-hidden="true"></span> The QA copilot for AI-speed teams
-        </p>
+        <p class="lupin-kicker lupin-arrive"><span aria-hidden="true"></span> {{ copy.kicker }}</p>
         <h1 id="hero-title" class="lupin-arrive">
-          AI writes the code.<br /><span>Lupin keeps it shippable.</span>
-        </h1>
-        <p class="lupin-lead lupin-arrive">
-          It reads every test run, spots what broke, and fixes the obvious in one click.
-        </p>
-        <div class="lupin-actions lupin-arrive">
-          <a class="lupin-button primary" :href="withBase('/guide/install')"
-            >Get started <span aria-hidden="true">→</span></a
-          ><a class="lupin-button" :href="githubUrl" target="_blank" rel="noopener noreferrer"
-            >View on GitHub <span aria-hidden="true">↗</span></a
+          {{ copy.title
+          }}<template v-if="copy.titleAccent"
+            ><br /><span>{{ copy.titleAccent }}</span></template
           >
+        </h1>
+        <p class="lupin-lead lupin-arrive">{{ copy.lead }}</p>
+        <div class="lupin-actions lupin-arrive">
+          <a class="lupin-button primary" :href="withBase('/guide/install')">{{
+            copy.primary
+          }}</a><a class="lupin-button" :href="withBase('/guide/')">{{ copy.secondary }}</a>
         </div>
       </div>
 
-      <figure
-        class="lupin-decision lupin-arrive"
-        aria-label="Example release decision: Release 2.4.0 is blocked"
+      <StatusBand
+        class="lupin-arrive"
+        aria-label="Example release decision: Release 2.4.0 is No-go"
+        verdict="no-go"
+        :eyebrow="sample.eyebrow"
+        :word="sample.word"
+        :reason="sample.reason"
+        :facts="sample.facts"
       >
-        <header>
-          <div>
-            <strong>{{ decision.release }}</strong>
-            <span class="lupin-mono">{{ decision.branch }}</span>
-          </div>
-          <span class="lupin-verdict" data-tone="bad">
-            <span class="lupin-dot" data-tone="bad" aria-hidden="true"></span>{{ decision.verdict }}
-          </span>
-        </header>
-        <ul>
-          <li v-for="row in decision.rows" :key="row.domain">
-            <span class="lupin-dot" :data-tone="row.tone" aria-hidden="true"></span>
-            <span class="lupin-decision-domain">{{ row.domain }}</span>
-            <span class="lupin-decision-detail">{{ row.detail }}</span>
-            <span class="lupin-decision-word" :data-tone="row.tone">{{ row.word }}</span>
-          </li>
-        </ul>
-      </figure>
-    </section>
-
-    <section id="product" class="lupin-showcase" aria-labelledby="showcase-title">
-      <div class="lupin-section-line">
-        <h2 id="showcase-title">It already knows what to show you.</h2>
-        <a :href="withBase('/guide/concepts')"
-          >Explore the product <span aria-hidden="true">→</span></a
+        <a :href="withBase('/guide/branch-verdict')"
+          >{{ sample.action }} <span class="lupin-arrow" aria-hidden="true">→</span></a
         >
-      </div>
-      <div class="lupin-shots">
-        <figure class="lupin-frame">
-          <div class="lupin-frame-bar" aria-hidden="true">
-            <span></span><span></span><span></span>
-          </div>
-          <img
-            :src="focusPreview"
-            alt="Lupin&rsquo;s home: a greeting, one failing test on main to fix first, and a one-click Retry now button."
-            width="1440"
-            height="900"
-            fetchpriority="high"
-            decoding="async"
-          />
-        </figure>
-        <figure class="lupin-frame">
-          <div class="lupin-frame-bar" aria-hidden="true">
-            <span></span><span></span><span></span>
-          </div>
-          <img
-            :src="insightsPreview"
-            alt="Lupin Insights: release readiness, flaky tests ranked by flips, slowest tests and failures by suite and day."
-            width="1440"
-            height="900"
-            loading="lazy"
-            decoding="async"
-          />
-        </figure>
-      </div>
+      </StatusBand>
     </section>
 
-    <section id="how-it-works" class="lupin-section" aria-labelledby="how-title">
+    <section id="product" data-reveal class="lupin-section" aria-labelledby="product-title">
       <div class="lupin-section-heading">
-        <p class="lupin-kicker">How it works</p>
-        <h2 id="how-title">Connect. Forget it. Ship.</h2>
+        <h2 id="product-title">{{ copy.productTitle }}</h2>
+      </div>
+      <ol class="lupin-scenes">
+        <li v-for="scene in scenes" :key="scene.id" class="lupin-scene">
+          <div class="lupin-scene-copy">
+            <h3>{{ scene.title }}</h3>
+            <p>{{ scene.line }}</p>
+          </div>
+          <ProductShot :id="scene.id" :alt="scene.alt" />
+        </li>
+      </ol>
+    </section>
+
+    <section id="how-it-works" data-reveal class="lupin-section" aria-labelledby="how-title">
+      <div class="lupin-section-heading">
+        <h2 id="how-title">{{ copy.howTitle }}</h2>
       </div>
       <ol class="lupin-steps">
-        <li v-for="(stage, index) in stages" :key="stage.title">
+        <li v-for="(stage, index) in copy.steps" :key="stage.title">
           <span class="lupin-index">0{{ index + 1 }}</span>
           <h3>{{ stage.title }}</h3>
           <p>{{ stage.text }}</p>
-          <a :href="withBase(stage.link)">{{ stage.action }} <span aria-hidden="true">→</span></a>
+          <a :href="withBase(stageLinks[index] ?? '/guide/')"
+            >{{ stage.action }} <span class="lupin-arrow" aria-hidden="true">→</span></a
+          >
         </li>
       </ol>
-    </section>
 
-    <section id="get-started" class="lupin-section" aria-labelledby="start-title">
-      <div class="lupin-section-heading">
-        <p class="lupin-kicker">Get started</p>
-        <h2 id="start-title">Three commands.</h2>
+      <div id="get-started" class="lupin-start">
+        <h3 class="lupin-start-title">{{ copy.commandsTitle }}</h3>
+        <ol class="lupin-quickstart">
+          <li v-for="(step, index) in quickStart" :key="step.title">
+            <div>
+              <h4>
+                <a :href="withBase(step.link)">{{ step.title }}</a>
+              </h4>
+              <div class="lupin-command">
+                <pre><code>{{ step.command }}</code></pre>
+                <button
+                  type="button"
+                  class="lupin-copy"
+                  :aria-label="`Copy the ${step.title} command`"
+                  @click="copyCommand(step)"
+                >
+                  Copy
+                </button>
+              </div>
+              <p>{{ step.note }}</p>
+            </div>
+          </li>
+        </ol>
+        <p class="visually-hidden" aria-live="polite">{{ copyStatus }}</p>
       </div>
-      <ol class="lupin-quickstart">
-        <li v-for="(step, index) in quickStart" :key="step.title">
-          <span class="lupin-index">0{{ index + 1 }}</span>
-          <div>
-            <h3>
-              <a :href="withBase(step.link)">{{ step.title }}</a>
-            </h3>
-            <pre><code>{{ step.command }}</code></pre>
-            <p>{{ step.note }}</p>
-          </div>
-        </li>
-      </ol>
     </section>
 
-    <section class="lupin-closing" aria-labelledby="closing-title">
-      <p class="lupin-kicker">Lupin<span class="lupin-wordmark-dot" aria-hidden="true">.</span></p>
-      <h2 id="closing-title">Free. Forever.<br /><span>Open source, on your machines.</span></h2>
+    <section class="lupin-section lupin-honest" data-reveal aria-labelledby="honest-title">
+      <div class="lupin-honest-panel">
+        <h2 id="honest-title">{{ copy.honestTitle }}</h2>
+        <p>{{ copy.honestLine }}</p>
+        <p class="lupin-honest-links">
+          <a :href="withBase('/guide/not-covered')">{{ copy.notCovered }}</a><a
+            :href="withBase('/pages/capabilities')"
+            >{{ copy.capabilities }}</a
+          >
+        </p>
+      </div>
+    </section>
+
+    <section class="lupin-closing" data-reveal aria-labelledby="closing-title">
+      <h2 id="closing-title">
+        {{ copy.closingTitle }}<br /><span>{{ copy.closingAccent }}</span>
+      </h2>
       <div class="lupin-actions">
-        <a class="lupin-button primary" :href="withBase('/guide/install')"
-          >Get started <span aria-hidden="true">→</span></a
-        ><a class="lupin-button" :href="withBase('/guide/')">Read the docs</a>
+        <a class="lupin-button" :href="withBase('/guide/install')">{{ copy.primary }}</a><a
+          :href="githubUrl"
+          target="_blank"
+          rel="noopener noreferrer"
+          >{{ copy.github }}</a
+        >
       </div>
     </section>
   </main>

@@ -208,3 +208,128 @@ test('check 8 does not read a component template or script as motion', () => {
   // `steps: [` and "the next three steps" are prose and data, not easings.
   assert.doesNotMatch(built, /has a literal duration or easing/);
 });
+
+/**
+ * Check 8's filter rule: the nav bar is the one site surface admitted to the translucent
+ * material, so a `backdrop-filter` is legal only under `.VPNavBar`, inside `@supports`,
+ * blurred by the product's token.
+ *
+ * @param {string} rogue CSS appended to `lupin.css` for one doctor run
+ */
+function doctorWithLupinCss(rogue) {
+  const lupinTheme = path.join(sitePackage, '.vitepress', 'theme', 'lupin.css');
+  const original = readFileSync(lupinTheme, 'utf8');
+  try {
+    writeFileSync(lupinTheme, `${original}\n${rogue}\n`, 'utf8');
+    return runDoctor();
+  } finally {
+    writeFileSync(lupinTheme, original, 'utf8');
+  }
+}
+
+/** A filter block as CSS; the property name is assembled so the lint rule on the class is not tripped by a fixture. */
+const filterRule = (
+  /** @type {string} */ selector,
+  /** @type {string} */ value,
+  supports = true,
+) => {
+  const rule = `${selector} {\n  ${['backdrop', 'filter'].join('-')}: ${value};\n}`;
+  return supports
+    ? `@supports (${['backdrop', 'filter'].join('-')}: blur(1px)) {\n${rule}\n}`
+    : rule;
+};
+
+test('the translucent filter outside .VPNavBar fails check 8', () => {
+  const output = doctorWithLupinCss(
+    filterRule('.lupin-hero', 'blur(var(--lupin-translucent-blur))'),
+  );
+  assert.match(output, /lupin\.css.*\.lupin-hero.*only \.VPNavBar is admitted/s);
+});
+
+test('a literal blur radius fails check 8', () => {
+  const output = doctorWithLupinCss(filterRule('.VPNavBar', 'blur(20px)'));
+  assert.match(output, /lupin\.css.*\.VPNavBar.*--lupin-translucent-blur/s);
+});
+
+test('the translucent filter outside @supports fails check 8', () => {
+  const output = doctorWithLupinCss(
+    filterRule('.VPNavBar', 'blur(var(--lupin-translucent-blur))', false),
+  );
+  assert.match(output, /lupin\.css.*\.VPNavBar.*has a backdrop-filter outside an @supports block/s);
+});
+
+test('the property name is matched without regard to case', () => {
+  const output = doctorWithLupinCss(
+    filterRule('.lupin-hero', 'blur(20px)').replace(/backdrop-filter:/g, 'BACKDROP-FILTER:'),
+  );
+  assert.match(output, /lupin\.css.*\.lupin-hero.*only \.VPNavBar is admitted/s);
+});
+
+test('a literal blur beside the token still fails check 8', () => {
+  const output = doctorWithLupinCss(
+    filterRule('.VPNavBar', 'blur(20px) blur(var(--lupin-translucent-blur))'),
+  );
+  assert.match(output, /lupin\.css.*\.VPNavBar.*is not blur\(var\(--lupin-translucent-blur\)\)/s);
+});
+
+test('a filter nested under another selector fails check 8', () => {
+  const output = doctorWithLupinCss(
+    `.lupin-hero {\n${filterRule('.VPNavBar', 'blur(var(--lupin-translucent-blur))')}\n}`,
+  );
+  assert.match(output, /lupin\.css.*\.VPNavBar.*only \.VPNavBar is admitted/s);
+});
+
+test('a filter in a theme component <style> block fails check 8', () => {
+  const component = path.join(sitePackage, '.vitepress', 'theme', 'PageJourney.vue');
+  const original = readFileSync(component, 'utf8');
+  const rogue = filterRule('.rogue', 'blur(var(--lupin-translucent-blur))');
+  try {
+    writeFileSync(component, original.replace('</style>', `${rogue}\n</style>`), 'utf8');
+    assert.match(runDoctor(), /PageJourney\.vue` `\.rogue` has a backdrop-filter; only/);
+  } finally {
+    writeFileSync(component, original, 'utf8');
+  }
+  assert.equal(readFileSync(component, 'utf8'), original, 'PageJourney.vue was not restored');
+});
+
+test('the real site stylesheets pass check 8, nav bar material included', () => {
+  assert.match(built, /pass\s+8\./);
+  assert.match(
+    readFileSync(path.join(sitePackage, '.vitepress', 'theme', 'lupin.css'), 'utf8'),
+    /\.VPNavBar \{[^}]*blur\(var\(--lupin-translucent-blur\)\)/,
+  );
+});
+
+test('check 8 catches a physical direction in a site stylesheet or component style', () => {
+  // The site is written start/end so a right-to-left page mirrors. Each rogue is a different
+  // property family: margin, inset, border side, radius corner, text-align.
+  const component = path.join(sitePackage, '.vitepress', 'theme', 'PageJourney.vue');
+  const original = readFileSync(component, 'utf8');
+  for (const rogue of [
+    'margin-left: 1rem',
+    'inset: 0; right: 0',
+    'border-right: 1px solid var(--lupin-border)',
+    'border-top-left-radius: var(--radius-md)',
+    'text-align: left',
+  ]) {
+    try {
+      writeFileSync(
+        component,
+        original.replace('</style>', `.rogue { ${rogue}; }\n</style>`),
+        'utf8',
+      );
+      assert.match(
+        runDoctor(),
+        /PageJourney\.vue` has a physical direction/,
+        `a physical direction in a component style passed check 8: ${rogue}`,
+      );
+    } finally {
+      writeFileSync(component, original, 'utf8');
+    }
+  }
+  assert.match(
+    doctorWithLupinCss('.rogue { padding-left: 4px; }'),
+    /lupin\.css` has a physical direction/,
+  );
+  assert.doesNotMatch(built, /has a physical direction/);
+});

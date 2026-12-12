@@ -40,7 +40,7 @@ const scenario = computed(() => scenarios[selected.value]);
 <template>
   <section class="run-lab" aria-label="Explore test retries">
     <div class="run-lab__intro">
-      <span>TRY A SCENARIO</span>
+      <span>Try a scenario</span>
       <h3>What if the retry passes?</h3>
       <p>Choose an example. Watch how the attempt history determines the test status.</p>
     </div>
@@ -72,13 +72,13 @@ const scenario = computed(() => scenarios[selected.value]);
               <span class="run-lab__symbol" aria-hidden="true">{{
                 attempt === 'Passed' ? '✓' : attempt === 'Failed' ? '×' : '?'
               }}</span>
-              <small>ATTEMPT {{ index + 1 }}</small
+              <small>Attempt {{ index + 1 }}</small
               ><strong>{{ attempt }}</strong>
             </div>
           </template>
         </div>
         <div class="run-lab__verdict" :class="`tone-${scenario.tone}`">
-          <small>REPORTED TEST STATUS</small><strong>{{ scenario.outcome }}</strong>
+          <small>Reported test status</small><strong>{{ scenario.outcome }}</strong>
           <p>{{ scenario.explanation }}</p>
         </div>
       </div>
@@ -93,7 +93,7 @@ const scenario = computed(() => scenarios[selected.value]);
 .run-lab {
   margin: 1.5rem 0 2rem;
   border: 1px solid var(--lupin-border);
-  border-radius: 0.35rem;
+  border-radius: var(--radius-2xl);
   overflow: hidden;
   background: var(--lupin-surface);
 }
@@ -102,8 +102,9 @@ const scenario = computed(() => scenarios[selected.value]);
 }
 .run-lab__intro > span,
 .run-lab small {
-  font: 0.65rem var(--lupin-font-mono);
-  letter-spacing: 0.08em;
+  font: 500 var(--text-xs) / var(--text-xs--line-height) var(--lupin-font-sans);
+  letter-spacing: 0;
+  text-transform: none;
   color: var(--lupin-fg-muted);
 }
 .run-lab__intro h3 {
@@ -126,16 +127,17 @@ const scenario = computed(() => scenarios[selected.value]);
 .run-lab__choices button {
   padding: 0.6rem 0.8rem;
   border: 1px solid var(--lupin-border-strong);
-  border-radius: 0.25rem;
+  border-radius: var(--radius-full);
   background: var(--lupin-surface);
   color: var(--lupin-fg);
   font-size: 0.8rem;
   cursor: pointer;
 }
 .run-lab__choices button[aria-pressed='true'] {
-  background: var(--lupin-accent);
-  color: var(--lupin-on-fill);
-  border-color: var(--lupin-accent);
+  background: var(--lupin-surface-raised);
+  border-color: var(--lupin-border-strong);
+  color: var(--lupin-fg);
+  box-shadow: inset 0 -2px 0 var(--lupin-accent);
 }
 .run-lab__choices button:focus-visible {
   outline: 2px solid var(--lupin-accent);
@@ -144,7 +146,7 @@ const scenario = computed(() => scenarios[selected.value]);
 .run-lab__canvas {
   display: grid;
   grid-template-columns: 1.1fr 1fr;
-  border-top: 1px solid var(--lupin-border);
+  border-block-start: 1px solid var(--lupin-border);
   animation: run-arrive var(--lupin-duration-150) var(--lupin-ease-arrive);
 }
 .run-lab__timeline {
@@ -180,7 +182,7 @@ const scenario = computed(() => scenarios[selected.value]);
 }
 .run-lab__verdict {
   padding: 2rem;
-  border-left: 1px solid var(--lupin-border);
+  border-inline-start: 1px solid var(--lupin-border);
 }
 .run-lab__verdict > strong {
   display: block;
@@ -210,7 +212,7 @@ const scenario = computed(() => scenarios[selected.value]);
 .run-lab__note {
   margin: 0;
   padding: 0.9rem 1.5rem;
-  border-top: 1px solid var(--lupin-border);
+  border-block-start: 1px solid var(--lupin-border);
   font-size: 0.75rem;
   line-height: 1.5;
   color: var(--lupin-fg-muted);
@@ -230,8 +232,8 @@ const scenario = computed(() => scenarios[selected.value]);
     grid-template-columns: 1fr;
   }
   .run-lab__verdict {
-    border-left: 0;
-    border-top: 1px solid var(--lupin-border);
+    border-inline-start: 0;
+    border-block-start: 1px solid var(--lupin-border);
   }
 }
 @media (prefers-reduced-motion: reduce) {

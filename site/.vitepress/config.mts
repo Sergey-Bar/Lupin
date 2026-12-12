@@ -1,5 +1,7 @@
+import { fileURLToPath } from 'node:url';
 import { defineConfig } from 'vitepress';
-import { translations, githubUrl } from './locales';
+import { githubUrl } from './links';
+import { writeRetiredLocaleRedirects } from './retired-locales';
 
 /*
  * Share metadata. A crawler does not resolve a relative URL, so the preview image is absolute
@@ -15,15 +17,19 @@ const OG_IMAGE = `${SITE_URL}${SITE_BASE}og-image.png`;
 
 export default defineConfig({
   title: 'Lupin',
+  lang: 'en',
+  dir: 'ltr',
   appearance: false,
   head: [
+    // The nav bar's colour, `--lupin-surface-raised` in each theme. The meta without a media
+    // query is the one the boot script and the picker rewrite, so it follows the stored choice.
+    // It comes before the boot script, which runs where it stands and must find it.
+    ['meta', { name: 'theme-color', content: '#fcfcfe' }],
     [
       'script',
       {},
-      `(function(){var mode='light';try{mode=localStorage.getItem('lupin-site-theme')||'light'}catch(e){}var dark=mode==='dark'||(mode==='system'&&matchMedia('(prefers-color-scheme: dark)').matches);document.documentElement.classList.toggle('dark',dark);document.documentElement.setAttribute('data-theme',dark?'dark':'light')})()`,
+      `(function(){var mode='system';try{var s=localStorage.getItem('lupin-site-theme');if(s==='light'||s==='dark')mode=s}catch(e){}var dark=mode==='dark'||(mode==='system'&&matchMedia('(prefers-color-scheme: dark)').matches);document.documentElement.classList.toggle('dark',dark);document.documentElement.setAttribute('data-theme',dark?'dark':'light');var m=document.querySelector('meta[name="theme-color"]:not([media])');if(m)m.setAttribute('content',dark?'#161719':'#fcfcfe')})()`,
     ],
-    ['meta', { name: 'theme-color', content: '#FAFAF9', media: '(prefers-color-scheme: light)' }],
-    ['meta', { name: 'theme-color', content: '#101114', media: '(prefers-color-scheme: dark)' }],
     ['meta', { property: 'og:site_name', content: 'Lupin' }],
     ['meta', { property: 'og:type', content: 'website' }],
     ['meta', { property: 'og:title', content: SITE_TITLE }],
@@ -35,35 +41,13 @@ export default defineConfig({
       'meta',
       {
         property: 'og:image:alt',
-        content: 'The Lupin wordmark and the line "Know what broke. Know whether to ship."',
+        content:
+          'The Lupin wordmark, the line "AI writes the code. Lupin keeps it shippable.", and an example release status: No-go, with 2 failing, 1 flaky and 312 passed.',
       },
     ],
     ['meta', { name: 'twitter:card', content: 'summary_large_image' }],
     ['link', { rel: 'icon', type: 'image/svg+xml', href: `${SITE_BASE}favicon.svg` }],
   ],
-  locales: Object.fromEntries(
-    translations.map((copy) => [
-      copy.code === 'en' ? 'root' : copy.code,
-      {
-        label: copy.label,
-        lang: copy.lang,
-        dir: ['ar', 'he'].includes(copy.code) ? 'rtl' : 'ltr',
-        link: copy.code === 'en' ? '/' : `/${copy.code}/`,
-        description: copy.description,
-        themeConfig:
-          copy.code === 'en'
-            ? {}
-            : {
-                nav: [
-                  { text: 'Lupin', link: `/${copy.code}/` },
-                  { text: copy.docs, link: '/guide/' },
-                  { text: copy.start, link: '/guide/install' },
-                ],
-                sidebar: [],
-              },
-      },
-    ]),
-  ),
   description: SITE_DESCRIPTION,
   // Mermaid diagrams on the guide pages are rendered as code blocks; the source is the
   // diagram, and GitHub renders the same block natively.
@@ -82,6 +66,39 @@ export default defineConfig({
   // applies, and the first thing that fails is the secret scan reading minified
   // output as text.
   outDir: 'dist',
+  // The site went English only; a link to an old translated home redirects instead of 404ing.
+  buildEnd: (siteConfig) => writeRetiredLocaleRedirects(siteConfig.outDir, SITE_BASE),
+  // The product's tokens are declared in Tailwind `@theme` blocks, which a browser drops as an
+  // unknown at-rule; the type scale (`--text-*`) lives only there. The site has no Tailwind, so
+  // each `@theme` block is read as the `:root` rule it means, and the site reads the product's
+  // own scale rather than a copy of it.
+  // Guarded by site/tests/theme-step.test.mjs (the sources) and site:doctor check 8 (the build).
+  vite: {
+    resolve: {
+      alias: [
+        {
+          // VitePress's documented way to override an internal component (SiteDocFooter.vue
+          // is its doc footer with a `section` where VitePress has a second `contentinfo`).
+          find: /^.*\/VPDocFooter\.vue$/,
+          replacement: fileURLToPath(new URL('./theme/SiteDocFooter.vue', import.meta.url)),
+        },
+      ],
+    },
+    css: {
+      postcss: {
+        plugins: [
+          {
+            postcssPlugin: 'lupin-theme-as-root',
+            AtRule: {
+              theme: (atRule, { Rule }) => {
+                atRule.replaceWith(new Rule({ selector: ':root', nodes: atRule.nodes ?? [] }));
+              },
+            },
+          },
+        ],
+      },
+    },
+  },
   cleanUrls: true,
   lastUpdated: true,
   // `srcDir` points at `site/pages`, not at the package root.
@@ -94,13 +111,15 @@ export default defineConfig({
   // to overwrite a page without one, so a hand-written page is a conflict rather
   // than something a build overwrites.
   srcDir: '.',
+  // github-dark's comment grey (#6a737d) is 3.9:1 on the code block; this pair's is not.
+  markdown: { theme: { light: 'github-light', dark: 'github-dark-high-contrast' } },
   themeConfig: {
     socialLinks: [{ icon: 'github', link: githubUrl, ariaLabel: 'Lupin on GitHub' }],
     nav: [
       { text: 'Product', link: '/#product' },
       { text: 'How it works', link: '/#how-it-works' },
       { text: 'Documentation', link: '/guide/' },
-      { text: 'Get started', link: '/guide/install' },
+      { text: 'Install Lupin', link: '/guide/install' },
     ],
     /**
      * Section landing pages, and the sidebar points at them.

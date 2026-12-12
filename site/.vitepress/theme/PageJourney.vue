@@ -1,9 +1,20 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue';
-import { withBase } from 'vitepress';
+import { useData, withBase } from 'vitepress';
 import type { Journey } from './page-journeys';
 
 const props = defineProps<{ journey: Journey }>();
+const { page, frontmatter } = useData();
+const norm = (text: string) => text.trim().toLowerCase();
+// The journey's headline is dropped when it only repeats the page's h1.
+const showTitle = computed(
+  () => norm(props.journey.goal) !== norm(String(frontmatter.value.title ?? page.value.title)),
+);
+// "For …" reads on from the audience, so its first letter drops to lower case, but "QA", "SDETs"
+// and "AI" keep theirs: only a capital followed by a lower-case letter is lowered.
+const audience = computed(() =>
+  props.journey.audience.replace(/^([A-Z])(?=[a-z])/, (c) => c.toLowerCase()),
+);
 const selected = ref(0);
 const stage = computed(() => props.journey.stages[selected.value]);
 </script>
@@ -11,8 +22,8 @@ const stage = computed(() => props.journey.stages[selected.value]);
 <template>
   <section class="page-journey" aria-label="Understand this page">
     <div class="page-journey__intro">
-      <span>START WITH THE BIG PICTURE</span><strong>{{ journey.goal }}</strong>
-      <p>For {{ journey.audience.toLowerCase() }}</p>
+      <span>Start with the big picture</span><strong v-if="showTitle">{{ journey.goal }}</strong>
+      <p>For {{ audience }}</p>
     </div>
     <div class="page-journey__steps" role="group" aria-label="Explore the three steps">
       <button
@@ -42,7 +53,7 @@ const stage = computed(() => props.journey.stages[selected.value]);
       </button>
     </div>
     <div class="page-journey__detail" aria-live="polite">
-      <span>STEP 0{{ selected + 1 }}</span>
+      <span>Step 0{{ selected + 1 }}</span>
       <p :key="selected">{{ stage[1] }}</p>
     </div>
     <details>
@@ -60,7 +71,7 @@ const stage = computed(() => props.journey.stages[selected.value]);
   margin: 0 auto 2.5rem;
   max-width: 72rem;
   border: 1px solid var(--lupin-border);
-  border-radius: 0.4rem;
+  border-radius: var(--radius-2xl);
   overflow: hidden;
   background: var(--lupin-surface);
   color: var(--lupin-fg);
@@ -68,7 +79,7 @@ const stage = computed(() => props.journey.stages[selected.value]);
 .page-journey__glossary {
   display: block;
   padding: 0.85rem 1.5rem;
-  border-top: 1px solid var(--lupin-border);
+  border-block-start: 1px solid var(--lupin-border);
   color: var(--lupin-fg-muted);
   font-size: 0.8rem;
   text-underline-offset: 0.2em;
@@ -81,17 +92,18 @@ const stage = computed(() => props.journey.stages[selected.value]);
 }
 .page-journey__intro > span,
 .page-journey__detail > span {
-  font: 0.63rem var(--lupin-font-mono);
-  letter-spacing: 0.1em;
+  font-size: var(--text-sm);
   color: var(--lupin-fg-muted);
 }
 .page-journey__intro > strong {
   display: block;
   max-width: 42rem;
-  margin: 0.65rem 0;
-  font-size: clamp(1.2rem, 2.5vw, 1.7rem);
-  line-height: 1.25;
-  letter-spacing: -0.025em;
+  margin: 0.5rem 0;
+  /* The card's lead, a step below the page h1, which stays the only display-size text. */
+  font-size: var(--text-lg);
+  font-weight: 600;
+  line-height: var(--text-lg--line-height);
+  letter-spacing: var(--text-lg--letter-spacing);
 }
 .page-journey__intro > p {
   margin: 0;
@@ -112,15 +124,19 @@ const stage = computed(() => props.journey.stages[selected.value]);
   padding: 1.25rem;
   min-width: 0;
   border: 0;
-  border-right: 1px solid var(--lupin-border);
-  background: var(--lupin-surface-sunken);
+  border-inline-end: 1px solid var(--lupin-border);
+  background: transparent;
   color: var(--lupin-fg-muted);
-  text-align: left;
+  text-align: start;
   cursor: pointer;
   transition: background-color var(--lupin-duration-150);
 }
 .page-journey__steps button:last-child {
-  border-right: 0;
+  border-inline-end: 0;
+}
+.page-journey__steps button:hover {
+  background: var(--lupin-surface-raised);
+  color: var(--lupin-fg);
 }
 .page-journey__steps button[aria-pressed='true'] {
   background: var(--lupin-surface-raised);
@@ -143,8 +159,8 @@ const stage = computed(() => props.journey.stages[selected.value]);
 }
 .page-journey__steps .page-journey__arrow {
   position: absolute;
-  right: 0.8rem;
-  top: 1.5rem;
+  inset-inline-end: 0.8rem;
+  inset-block-start: 1.5rem;
   font-size: 1.2rem;
 }
 .page-journey__detail {
@@ -155,10 +171,10 @@ const stage = computed(() => props.journey.stages[selected.value]);
   margin: 0.4rem 0 0;
   font-size: 1rem;
   line-height: 1.6;
-  animation: journey-enter var(--lupin-duration-150) var(--lupin-ease-arrive);
+  animation: var(--animate-fade-in);
 }
 .page-journey > details {
-  border-top: 1px solid var(--lupin-border);
+  border-block-start: 1px solid var(--lupin-border);
   padding: 1rem 1.5rem;
 }
 .page-journey summary {
@@ -176,16 +192,6 @@ const stage = computed(() => props.journey.stages[selected.value]);
 .page-journey summary:focus-visible {
   outline: 2px solid var(--lupin-accent);
   outline-offset: -3px;
-}
-@keyframes journey-enter {
-  from {
-    opacity: 0;
-    transform: translateY(4px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
 }
 @media (max-width: 480px) {
   .page-journey__steps button {

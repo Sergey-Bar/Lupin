@@ -36,6 +36,94 @@ export const pageJourneys: Record<string, Journey> = {
     ],
     takeaway: 'The issue carries the evidence, and a busy Jira never loses a report.',
   },
+  'guide/first-hour.md': {
+    audience: 'Engineers working in the Lupin repository for the first time',
+    goal: 'Get from a cold checkout to a green change in the order the repository expects.',
+    stages: [
+      [
+        'Install and start',
+        'Install, copy the environment file, migrate, and run the dev servers.',
+      ],
+      ['Prove the fast path', 'verify:changed checks only the packages that changed since main.'],
+      [
+        'Run the full gate',
+        'verify is what a pull request runs; a not_configured step has not passed.',
+      ],
+    ],
+    takeaway: 'When a gate is red, the record it names is the place to look first.',
+  },
+  'guide/not-covered.md': {
+    audience: 'Anyone deciding how far to trust a result',
+    goal: 'See what Lupin does not do yet before you rely on a number.',
+    stages: [
+      ['Deferred', 'Mobile testing is not supported, and the API answers an explicit 501.'],
+      ['Declared only', 'Several tools are recipes or detection only, with no recorded run.'],
+      ['Needs the reference install', 'Upgrade, restore and soak drills are blocked, not passed.'],
+    ],
+    takeaway: 'A green page is not a claim about anything on this list.',
+  },
+  'guide/personas.md': {
+    audience: 'QA leads, engineers and managers choosing how Home opens',
+    goal: 'Change what Home puts first without changing what anyone may do.',
+    stages: [
+      ['Pick a persona', 'The Viewing as selector on Home stores the choice in this browser.'],
+      [
+        'See what changes',
+        'The order of what needs you and the shortcuts change; access does not.',
+      ],
+      ['Check the source', 'Every metric prints its source, its window and when it was read.'],
+    ],
+    takeaway: 'A persona is a view, never a permission, and a failure always outranks a caution.',
+  },
+  'guide/runner.md': {
+    audience: 'Engineers who run or extend the runner',
+    goal: 'Understand where a job runs and how a tool is added without code.',
+    stages: [
+      ['Pick a backend', 'host runs in the runner process tree; container isolates each job.'],
+      ['Read the recipe', 'A recipe declares the image, arguments, mounts, report and timeout.'],
+      ['Add a tool', 'A new tool is a recipe row, a fixture and a recorded run.'],
+    ],
+    takeaway: 'A job never falls back to a weaker backend than the one it named.',
+  },
+  'guide/tools.md': {
+    audience: 'Anyone asking whether Lupin supports a tool',
+    goal: 'Read a support level as a promise about what Lupin does with a tool.',
+    stages: [
+      [
+        'Learn the levels',
+        'execute, ingest, detect, recommend and deferred each promise one thing.',
+      ],
+      ['See what proves it', 'Each level needs a recorded run, an adapter, or a catalog row.'],
+      ['Find the matrix', 'docs/quality/tool-matrix.md holds the current level of every tool.'],
+    ],
+    takeaway: 'The matrix in the repository is the authority; this page explains its words.',
+  },
+  'guide/troubleshooting.md': {
+    audience: 'Operators of a new installation',
+    goal: 'Find the record that explains a failure before changing anything.',
+    stages: [
+      [
+        'Match the symptom',
+        'A 501, an offline runner, a missing report, a failed migration or a red gate.',
+      ],
+      ['Open its record', 'Each entry names the one place that is the authority for it.'],
+      [
+        'Fix, then retry',
+        'Fix the cause the record names, then retry; for a runner, restart it after fixing its volume.',
+      ],
+    ],
+    takeaway: 'Do not change the tree until the symptom disappears; read the record first.',
+  },
+  'guide/upgrading.md': {
+    audience: 'Administrators moving an installation to a newer version',
+    goal: 'Upgrade without losing data, and know what rollback does and does not cover.',
+    stages: [
+      ['Back up', 'Back up the database and artifact volume, and note the running image digests.'],
+      ['Upgrade', 'Pull the images, bring the stack up and run the migrations in order.'],
+      ['Roll back', 'Pin the previous image digests; restore the backup if data cannot be read.'],
+    ],
+    takeaway: 'Migrations only go forward, so the backup is the way back.',
+  },
   'guide/glossary.md': {
     audience: 'Anyone learning the product',
     goal: 'Turn an unfamiliar word into something you can recognize on screen.',
@@ -521,29 +609,6 @@ export const pageJourneys: Record<string, Journey> = {
 
 export const bespokeJourneyPages = [
   'index.md',
-  'he/index.md',
-  'zh/index.md',
-  'zht/index.md',
-  'ko/index.md',
-  'de/index.md',
-  'es/index.md',
-  'fr/index.md',
-  'it/index.md',
-  'da/index.md',
-  'ja/index.md',
-  'pl/index.md',
-  'ru/index.md',
-  'bs/index.md',
-  'ar/index.md',
-  'no/index.md',
-  'br/index.md',
-  'th/index.md',
-  'tr/index.md',
-  'uk/index.md',
-  'bn/index.md',
-  'gr/index.md',
-  'vi/index.md',
-
   'guide/index.md',
   'guide/concepts.md',
   'guide/sending-results.md',

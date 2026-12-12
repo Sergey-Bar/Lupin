@@ -155,12 +155,20 @@ const DEDICATED_SPECS = [
   PROFILE_MATRIX_SPEC,
 ];
 
+// Whole directories owned by `playwright.site.config.ts`, so a new site spec cannot leak into
+// `product`: the documentation site against its own `vitepress preview` (`pnpm site:e2e`), and
+// the product shots, which photograph an app somebody already started (`pnpm site:shots`).
+const DEDICATED_DIRS = ['/e2e/site/', '/e2e/site-shots/'];
+
 /** Normalized so the comparison is a suffix match on any platform's separator. */
 const baseNameOf = (file: string): string => file.replaceAll('\\', '/');
 
 const isDedicated = (file: string): boolean => {
   const normalized = baseNameOf(file);
-  return DEDICATED_SPECS.some((name) => normalized.endsWith(name));
+  return (
+    DEDICATED_SPECS.some((name) => normalized.endsWith(name)) ||
+    DEDICATED_DIRS.some((dir) => normalized.includes(dir))
+  );
 };
 
 const productSpecFiles = specFiles.filter((file) => !isDedicated(file));

@@ -8,7 +8,7 @@ type Scene = { title: string; summary: string; detail: string; token: string };
 const props = defineProps<{ kind: Kind }>();
 const content: Record<Kind, { eyebrow: string; title: string; scenes: Scene[] }> = {
   concepts: {
-    eyebrow: 'FOLLOW THE EVIDENCE',
+    eyebrow: 'Follow the evidence',
     title: 'A run is a story you can verify.',
     scenes: [
       {
@@ -52,7 +52,7 @@ const content: Record<Kind, { eyebrow: string; title: string; scenes: Scene[] }>
     ],
   },
   upload: {
-    eyebrow: 'FROM CI TO CONSOLE',
+    eyebrow: 'From CI to console',
     title: 'Keep your tools. Connect their output.',
     scenes: [
       {
@@ -83,7 +83,7 @@ const content: Record<Kind, { eyebrow: string; title: string; scenes: Scene[] }>
     ],
   },
   gates: {
-    eyebrow: 'RELEASE DECISIONS',
+    eyebrow: 'Release decisions',
     title: 'Every signal gets an explicit state.',
     scenes: [
       {
@@ -212,7 +212,7 @@ function next(): void {
     <div class="story__stage">
       <div class="story__visual">
         <div v-if="kind === 'concepts'" :key="selected" class="story__example">
-          <span class="story__example-label">ILLUSTRATIVE EXAMPLE / {{ current.token }}</span>
+          <span class="story__example-label">Illustrative example {{ current.token }}</span>
           <svg class="story__example-icon" viewBox="0 0 64 64" fill="none" aria-hidden="true">
             <rect x="10" y="8" width="44" height="48" rx="5" />
             <path d="M20 20h24M20 30h15M20 40h24" />
@@ -239,12 +239,12 @@ function next(): void {
             :class="{ 'is-selected': selected === index }"
           >
             <i></i><span>{{ scene.title }}</span
-            ><b>{{ index === selected ? 'IN FOCUS' : 'SIGNAL' }}</b>
+            ><b>{{ index === selected ? 'In focus' : 'Signal' }}</b>
           </div>
         </template>
         <template v-else>
           <div class="story__source">
-            <span>{{ kind === 'upload' ? 'YOUR CI' : 'EXECUTION' }}</span><strong>{{
+            <span>{{ kind === 'upload' ? 'Your CI' : 'Execution' }}</span><strong>{{
               kind === 'upload' ? 'Test report' : 'Run request'
             }}</strong>
           </div>
@@ -252,7 +252,7 @@ function next(): void {
             <span :style="{ '--progress': (selected + 1) / story.scenes.length }"></span>
           </div>
           <div class="story__destination">
-            <span>LUPIN</span><strong>{{ current.title }}</strong
+            <span>Lupin</span><strong>{{ current.title }}</strong
             ><small>{{ current.summary }}</small>
           </div>
         </template>
@@ -286,7 +286,7 @@ function next(): void {
         </button>
       </div>
       <figcaption>
-        <span>CLICK A NUMBER TO EXPLORE</span>
+        <span>Click a number to explore</span>
         <div aria-live="polite">
           <strong>{{ hotspots[hotspot].label }}</strong>
           <p>{{ hotspots[hotspot].explanation }}</p>
@@ -306,8 +306,9 @@ function next(): void {
 }
 .story__example-label {
   display: block;
-  font: 0.6rem var(--lupin-font-mono);
-  letter-spacing: 0.08em;
+  font: 500 var(--text-xs) / var(--text-xs--line-height) var(--lupin-font-sans);
+  letter-spacing: 0;
+  text-transform: none;
   color: var(--lupin-fg-muted);
 }
 .story__example-icon {
@@ -322,7 +323,7 @@ function next(): void {
 }
 .story__example > strong {
   display: block;
-  margin-bottom: 1rem;
+  margin-block-end: 1rem;
   font-size: 1.2rem;
   color: var(--lupin-fg);
 }
@@ -330,7 +331,7 @@ function next(): void {
   display: flex;
   gap: 0.7rem;
   padding: 0.65rem 0;
-  border-top: 1px solid var(--lupin-border);
+  border-block-start: 1px solid var(--lupin-border);
   font-size: 0.8rem;
   animation: scene-enter var(--lupin-duration-150) var(--lupin-ease-arrive) both;
   animation-delay: calc(
@@ -343,7 +344,7 @@ function next(): void {
 }
 .story__example > small {
   display: block;
-  margin-top: 1rem;
+  margin-block-start: 1rem;
   color: var(--lupin-fg-muted);
   line-height: 1.5;
 }
@@ -365,8 +366,8 @@ function next(): void {
   cursor: pointer;
 }
 .story__hotspot.is-selected {
-  background: var(--lupin-accent);
-  color: var(--lupin-on-fill);
+  background: var(--lupin-surface-raised);
+  box-shadow: 0 0 0 3px var(--lupin-accent);
 }
 .story__screenshot figcaption > div {
   max-width: 28rem;
@@ -383,7 +384,7 @@ function next(): void {
 .story {
   margin: 2rem 0 3rem;
   border: 1px solid var(--lupin-border);
-  border-radius: 0.35rem;
+  border-radius: var(--radius-2xl);
   background: var(--lupin-surface);
   overflow: hidden;
 }
@@ -395,17 +396,16 @@ function next(): void {
 .story__destination span,
 .story__explanation > span,
 .story__screenshot figcaption span {
-  font-family: var(--lupin-font-mono);
-  font-size: 0.66rem;
-  font-weight: 600;
-  letter-spacing: 0.1em;
+  font: 500 var(--text-xs) / var(--text-xs--line-height) var(--lupin-font-sans);
+  letter-spacing: 0;
+  text-transform: none;
   color: var(--lupin-fg-muted);
 }
 .story__header h2 {
   margin: 0.55rem 0 0;
-  font-size: clamp(1.5rem, 3vw, 2.25rem);
-  line-height: 1.12;
-  letter-spacing: -0.035em;
+  font-size: var(--text-2xl);
+  line-height: var(--text-2xl--line-height);
+  letter-spacing: var(--text-2xl--letter-spacing);
   color: var(--lupin-fg);
 }
 .story__header p {
@@ -416,8 +416,8 @@ function next(): void {
 .story__rail {
   display: flex;
   overflow-x: auto;
-  border-top: 1px solid var(--lupin-border);
-  border-bottom: 1px solid var(--lupin-border);
+  border-block-start: 1px solid var(--lupin-border);
+  border-block-end: 1px solid var(--lupin-border);
   scrollbar-width: thin;
 }
 .story__rail button {
@@ -428,17 +428,17 @@ function next(): void {
   gap: 0.25rem;
   padding: 1rem 0.8rem;
   border: 0;
-  border-right: 1px solid var(--lupin-border);
+  border-inline-end: 1px solid var(--lupin-border);
   background: var(--lupin-surface);
   color: var(--lupin-fg-muted);
-  text-align: left;
+  text-align: start;
   cursor: pointer;
   transition:
     background-color var(--lupin-duration-100) var(--lupin-ease-out),
     color var(--lupin-duration-100) var(--lupin-ease-out);
 }
 .story__rail button:last-child {
-  border-right: 0;
+  border-inline-end: 0;
 }
 .story__rail button:hover,
 .story__rail button.is-selected {
@@ -448,9 +448,9 @@ function next(): void {
 .story__rail button.is-selected::after {
   content: '';
   position: absolute;
-  bottom: 0;
-  left: 0;
-  right: 0;
+  inset-block-end: 0;
+  inset-inline-start: 0;
+  inset-inline-end: 0;
   height: 2px;
   background: var(--lupin-accent);
 }
@@ -477,7 +477,7 @@ function next(): void {
   justify-content: center;
   gap: 1rem;
   padding: clamp(1rem, 3vw, 2rem);
-  border-right: 1px solid var(--lupin-border);
+  border-inline-end: 1px solid var(--lupin-border);
   background: var(--lupin-surface-sunken);
 }
 .story__source,
@@ -517,9 +517,6 @@ function next(): void {
   transform-origin: left center;
   transition: transform var(--lupin-duration-200) var(--lupin-ease-arrive);
 }
-.story__line span:dir(rtl) {
-  transform-origin: right center;
-}
 .story__explanation {
   display: flex;
   flex-direction: column;
@@ -545,7 +542,7 @@ function next(): void {
   align-self: start;
   display: inline-flex;
   gap: 0.6rem;
-  margin-top: 1.7rem;
+  margin-block-start: 1.7rem;
   padding: 0;
   border: 0;
   background: none;
@@ -582,10 +579,8 @@ function next(): void {
   font-weight: 600;
 }
 .story__signal b {
-  margin-left: auto;
-  font-family: var(--lupin-font-mono);
-  font-size: 0.57rem;
-  font-weight: 600;
+  margin-inline-start: auto;
+  font: 500 var(--text-xs) / var(--text-xs--line-height) var(--lupin-font-sans);
 }
 .story__visual:has(.story__signal) {
   flex-direction: column;
@@ -593,7 +588,7 @@ function next(): void {
 }
 .story__screenshot {
   margin: 0;
-  border-top: 1px solid var(--lupin-border);
+  border-block-start: 1px solid var(--lupin-border);
 }
 .story__screenshot img {
   display: block;
@@ -605,7 +600,7 @@ function next(): void {
   justify-content: space-between;
   gap: 1rem;
   padding: 0.9rem 1.25rem;
-  border-top: 1px solid var(--lupin-border);
+  border-block-start: 1px solid var(--lupin-border);
   color: var(--lupin-fg-muted);
   font-size: 0.75rem;
   line-height: 1.4;
@@ -626,8 +621,8 @@ function next(): void {
   }
   .story__visual {
     min-height: 12rem;
-    border-right: 0;
-    border-bottom: 1px solid var(--lupin-border);
+    border-inline-end: 0;
+    border-block-end: 1px solid var(--lupin-border);
   }
   .story__screenshot figcaption {
     flex-direction: column;
