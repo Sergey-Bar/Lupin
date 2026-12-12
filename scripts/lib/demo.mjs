@@ -15,7 +15,7 @@ import path from 'node:path';
  * one test failed, and it is flaky rather than broken.
  */
 export const DEMO_SLUG = 'lupin-demo';
-export const DEMO_COMMIT = 'de30001a';
+export const DEMO_COMMIT = 'dec0de01';
 export const DEMO_BRANCH = 'main';
 
 /** The folder the demo registers. Its files are what the detector reads. */

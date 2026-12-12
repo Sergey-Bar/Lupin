@@ -156,21 +156,14 @@ export function QuarantinePage({
         <Kpi
           label="Pending"
           value={String(count('pending'))}
-          tone="text-warning"
           footer="still counted in the pass rate"
         />
         <Kpi
           label="Approved"
           value={String(count('approved'))}
-          tone="text-success"
           footer="removed from the pass rate"
         />
-        <Kpi
-          label="Rejected"
-          value={String(count('rejected'))}
-          tone="text-danger"
-          footer="sent back to be fixed"
-        />
+        <Kpi label="Rejected" value={String(count('rejected'))} footer="sent back to be fixed" />
       </section>
 
       {data.length === 0 ? (
@@ -209,7 +202,7 @@ export function QuarantinePage({
                           <span className="ms-2 text-xs text-fg-muted">Saving…</span>
                         ) : null}
                       </TableCell>
-                      <TableCell className="font-mono text-xs">{entry.testFile}</TableCell>
+                      <TableCell className="tabular-nums text-xs">{entry.testFile}</TableCell>
                       <TableCell className="text-fg-muted">
                         {entry.reason ?? 'no reason given'}
                       </TableCell>

@@ -243,7 +243,7 @@ export const CommandPalette = forwardRef<HTMLDivElement, CommandPaletteProps>(
         className={
           persistent
             ? 'relative z-dropdown mx-4 mb-3 h-16 shrink-0 sm:mx-6'
-            : 'fixed inset-0 z-modal bg-black/30 flex items-end justify-center p-4 pb-[max(1rem,env(safe-area-inset-bottom))] animate-fade-in'
+            : 'fixed inset-0 z-modal bg-black/30 flex items-start justify-center p-4 pt-[max(4rem,12dvh)] animate-fade-in'
         }
       >
         {!persistent && (
@@ -317,7 +317,7 @@ export const CommandPalette = forwardRef<HTMLDivElement, CommandPaletteProps>(
                   }
                 }}
                 onClick={() => setIsOpen(false)}
-                className="flex h-11 w-11 shrink-0 items-center justify-center rounded-md text-fg-muted hover:bg-surface-muted focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-border-focus"
+                className="flex h-11 w-11 shrink-0 items-center justify-center rounded-md text-fg-muted hover:bg-fg/8 focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-border-focus"
               >
                 <X size={18} aria-hidden="true" />
               </button>

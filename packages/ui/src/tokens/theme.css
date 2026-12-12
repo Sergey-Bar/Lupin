@@ -323,12 +323,12 @@
 :root,
 [data-theme='dark'] {
   /* The plane. Sunken is the page, surface is a panel, raised is a control. */
-  --lupin-surface-sunken: oklch(14.5% 0.002 286);
-  --lupin-surface: oklch(17.8% 0.003 286);
-  --lupin-surface-raised: oklch(20.3% 0.003 286);
-  --lupin-surface-muted: oklch(22.8% 0.004 286);
-  --lupin-fg: oklch(97% 0.002 286);
-  --lupin-fg-muted: oklch(72.5% 0.004 286);
+  --lupin-surface-sunken: oklch(13.2% 0.004 268);
+  --lupin-surface: oklch(17.4% 0.004 268);
+  --lupin-surface-raised: oklch(20.4% 0.004 268);
+  --lupin-surface-muted: oklch(23.4% 0.004 268);
+  --lupin-fg: oklch(97.5% 0.002 268);
+  --lupin-fg-muted: oklch(74% 0.004 268);
   /*
    * Two borders, because WCAG 1.4.11 applies to some of what this token draws
    * and not to the rest.
@@ -345,8 +345,8 @@
    * 1.31:1, so a low-vision keyboard user had no way to see where the field
    * ended.
    */
-  --lupin-border: oklch(26.5% 0.004 286);
-  --lupin-border-strong: oklch(52% 0.005 286);
+  --lupin-border: oklch(27% 0.004 268);
+  --lupin-border-strong: oklch(52% 0.004 268);
   /* The Lupin blue, lifted for the dark plane: focus, active, links, the primary fill. */
   --lupin-accent: oklch(77.5% 0.13 246);
   /*
@@ -354,6 +354,8 @@
    * fill's far end. Never text, never a status, so cyan can never be read as a verdict.
    */
   --lupin-accent-2: oklch(82% 0.11 200);
+  /* The third light behind the glass: a violet field, never text, never a status. */
+  --lupin-accent-3: oklch(66% 0.16 296);
   /*
    * The primary button: one solid, saturated blue under a white label, in both themes, as on
    * Apple and Linear. Its own token because the accent, which is link text on the dark plane,
@@ -361,10 +363,11 @@
    */
   --lupin-primary: oklch(54% 0.2 255);
   --lupin-on-primary: oklch(100% 0 0);
-  /* Restated off the Tailwind 500 steps. Hues 148 / 72 / 25. */
-  --lupin-success: oklch(74% 0.17 148);
-  --lupin-warning: oklch(79% 0.15 72);
-  --lupin-danger: oklch(66% 0.19 25);
+  /* Calm status, after iOS: the hues of green, amber and red with the neon taken out (chroma
+     0.11-0.13 against the Tailwind steps' 0.15-0.19), so a verdict reads as a fact, not an alarm. */
+  --lupin-success: oklch(74% 0.12 148);
+  --lupin-warning: oklch(80% 0.11 72);
+  --lupin-danger: oklch(68% 0.13 24);
   --lupin-info: oklch(68% 0.045 210);
   /*
    * The foreground for text sitting *on* a saturated fill — the primary button,
@@ -373,7 +376,11 @@
    * `text-white` or `text-fg` can be right for both. Dark here, because the
    * accent is a light blue: the primary button is light blue with a near-black label.
    */
-  --lupin-on-fill: oklch(14.5% 0.002 286);
+  --lupin-on-fill: oklch(13.2% 0.004 268);
+  /* The pane's tint over the shell (glass redesign, v4); `theme.test.ts` measures it. */
+  --lupin-pane-opacity: 54%;
+  /* The strongest field in the shell's light; no field passes it, and the pane is measured over it. */
+  --lupin-shell-strength: 48%;
   /* Okabe–Ito, lifted for a near-black plane: every mark is at least 3:1 on every step. */
   --lupin-chart-pass: oklch(73.96% 0.1327 167.66);
   --lupin-chart-fail: oklch(66% 0.19 25);
@@ -393,19 +400,20 @@
 [data-theme='light'] {
   /* The plane, inverted: elevation moves towards white rather than away from
      black, so a raised surface in light mode is the *nearest* to the page. */
-  --lupin-surface-sunken: oklch(94.2% 0.002 286);
+  --lupin-surface-sunken: oklch(94.2% 0.004 268);
   --lupin-surface: oklch(100% 0 0);
-  --lupin-surface-raised: oklch(99.2% 0.001 286);
-  --lupin-surface-muted: oklch(97.3% 0.002 286);
-  --lupin-fg: oklch(20% 0.004 286);
-  --lupin-fg-muted: oklch(48% 0.004 286);
-  --lupin-border: oklch(90.5% 0.002 286);
+  --lupin-surface-raised: oklch(99.2% 0.002 268);
+  --lupin-surface-muted: oklch(97.2% 0.003 268);
+  --lupin-fg: oklch(19% 0.004 268);
+  --lupin-fg-muted: oklch(46% 0.004 268);
+  --lupin-border: oklch(90.5% 0.003 268);
   /* 3:1 has to be measured against the *darkest* plane step, not the base. */
   --lupin-border-strong: oklch(56% 0.004 286);
   /* The Lupin blue: the primary button is blue with a white label, and a link is blue. */
   --lupin-accent: oklch(48% 0.16 240);
   /* Deep enough that the white label on the primary gradient's far end still reads. */
   --lupin-accent-2: oklch(50% 0.1 210);
+  --lupin-accent-3: oklch(55% 0.17 296);
   --lupin-primary: oklch(52% 0.2 255);
   --lupin-on-primary: oklch(100% 0 0);
   /*
@@ -416,12 +424,14 @@
    * the background luminance and *lowers* the contrast, so a ratio computed
    * against the untinted surface would pass while the shipped rendering failed.
    */
-  --lupin-success: oklch(50% 0.165 148);
-  --lupin-warning: oklch(52% 0.12 72);
-  --lupin-danger: oklch(53% 0.2 25);
+  --lupin-success: oklch(50% 0.12 148);
+  --lupin-warning: oklch(52% 0.1 72);
+  --lupin-danger: oklch(52% 0.135 24);
   /* The dark steel, one step down: the dark theme's steel is 2.5:1 on white. */
   --lupin-info: oklch(47% 0.05 210);
   --lupin-on-fill: oklch(100% 0 0);
+  --lupin-pane-opacity: 62%;
+  --lupin-shell-strength: 24%;
   /* Okabe–Ito, deepened for white: every mark is at least 3:1 on every step. */
   --lupin-chart-pass: oklch(55.06% 0.1223 161.18);
   --lupin-chart-fail: oklch(53% 0.2 25);
@@ -571,12 +581,19 @@
   /*
    * A vibrant material, Apple-style: the colour behind comes through blurred and saturated, so
    * the chrome reads as glass rather than a frosted slab. 88% is one step above 87%, the lowest tint at which every
-   * text token still clears 4.5:1 over pure black and pure white (`theme.test.ts`).
+   * text token still clears 4.5:1 over pure black and pure white (`theme.test.ts`). This is the
+   * overlay material: a menu or a dialog can float over anything, so it is measured over anything.
    */
   --lupin-translucent-opacity: 88%;
   --lupin-translucent-blur: 28px;
   /*
-   * The one ambient gradient: a faint violet light from the top of the page, for the
+   * The pane material (glass redesign, v4): panels and the sidebar sit on the shell and only on
+   * the shell, so their tint is measured over the shell's own darkest and brightest points rather
+   * than over black and white, and can be thin enough for the light behind to come through.
+   */
+  --lupin-pane-blur: 24px;
+  /*
+   * The one ambient gradient: a faint light from the top of the page, for the
    * sign-in screen, first-run and empty states only. Drawn from the accent and the page,
    * so it follows the theme, and faint enough that nothing printed on it changes contrast.
    */
@@ -586,19 +603,29 @@
     transparent 70%
   );
   /*
-   * The shell's light, Apple-style: one neutral highlight from the top, no hue. The blue and
-   * cyan glows of v3 read as generated; a room lit from above reads as a material.
+   * The shell's light: three soft fields (the blue, a violet, the steel of info) that the glass panes
+   * blur and saturate. Without colour behind it a glass pane is a grey slab, which is what the
+   * v3 shell looked like; with too much it is a screensaver, so no field passes the strength.
    */
   --lupin-gradient-shell:
     radial-gradient(
-      ellipse at 8% 0%,
-      color-mix(in oklab, var(--lupin-accent) 38%, transparent),
-      transparent 58%
+      60% 55% at 0% 0%,
+      color-mix(in oklab, var(--lupin-accent) var(--lupin-shell-strength), transparent),
+      transparent 70%
     ),
     radial-gradient(
-      ellipse at 100% 85%,
-      color-mix(in oklab, var(--lupin-info) 26%, transparent),
-      transparent 60%
+      50% 50% at 100% 8%,
+      color-mix(
+        in oklab,
+        var(--lupin-accent-3) calc(var(--lupin-shell-strength) * 0.85),
+        transparent
+      ),
+      transparent 70%
+    ),
+    radial-gradient(
+      70% 60% at 70% 100%,
+      color-mix(in oklab, var(--lupin-info) calc(var(--lupin-shell-strength) * 0.7), transparent),
+      transparent 70%
     );
   /* The one primary fill per screen: one solid colour, kept as a gradient token so the
      utility and its callers stay one recipe. */
@@ -630,6 +657,91 @@
   @media (forced-colors: active) {
     background-color: var(--lupin-surface-raised);
     backdrop-filter: none;
+  }
+}
+
+/*
+ * The pane: glass for what sits on the shell (glass redesign, v4).
+ *
+ * Panels and the sidebar. The blur is drawn on a `::before` layer behind the content rather than
+ * on the element, and that is the reason for the recipe: a `backdrop-filter` on an element makes
+ * it the containing block for every `position: fixed` descendant, and this product's menus and
+ * popovers are fixed elements anchored in the viewport. On the element, every menu inside a
+ * panel would open in the wrong place.
+ *
+ * The same four rules as the overlay material, each of them a test: opaque first, legible over
+ * the shell's extremes, never behind a dialog's evidence, and off when asked. The edge is a light
+ * hairline and a lit top edge, the way glass catches light from above; under forced colours it
+ * becomes a real border.
+ */
+@utility surface-pane {
+  background-color: var(--lupin-surface);
+  isolation: isolate;
+  box-shadow:
+    inset 0 0 0 1px color-mix(in oklab, var(--lupin-fg) 8%, transparent),
+    inset 0 1px 0 0 color-mix(in oklab, var(--lupin-fg) 10%, transparent),
+    var(--shadow-elevation-1);
+
+  &:where(:not(.absolute, .fixed, .sticky)) {
+    position: relative;
+  }
+
+  @supports (backdrop-filter: blur(1px)) {
+    background-color: transparent;
+
+    &::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      z-index: -1;
+      border-radius: inherit;
+      pointer-events: none;
+      background-color: color-mix(
+        in srgb,
+        var(--lupin-surface-raised) var(--lupin-pane-opacity),
+        transparent
+      );
+      backdrop-filter: blur(var(--lupin-pane-blur)) saturate(160%);
+    }
+
+    /* A pane inside a pane is a tint of the one it sits on: blurring an already blurred
+       backdrop costs a second composite and shows nothing, and the budget holds depth to 1. */
+    &:where(.surface-pane *) {
+      box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--lupin-fg) 6%, transparent);
+    }
+
+    &:where(.surface-pane *)::before {
+      background-color: color-mix(in oklab, var(--lupin-fg) 4%, transparent);
+      backdrop-filter: none;
+    }
+  }
+
+  @media (prefers-reduced-transparency: reduce) {
+    background-color: var(--lupin-surface);
+
+    &::before {
+      background-color: var(--lupin-surface);
+      backdrop-filter: none;
+    }
+  }
+
+  @media (prefers-contrast: more) {
+    background-color: var(--lupin-surface);
+
+    &::before {
+      background-color: var(--lupin-surface);
+      backdrop-filter: none;
+    }
+  }
+
+  @media (forced-colors: active) {
+    background-color: var(--lupin-surface);
+    border: 1px solid CanvasText;
+
+    &::before {
+      background-color: var(--lupin-surface);
+      backdrop-filter: none;
+    }
   }
 }
 

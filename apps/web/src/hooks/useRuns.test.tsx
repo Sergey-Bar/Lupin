@@ -1,7 +1,7 @@
 import { act, renderHook, waitFor } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import type { RunEventEnvelope } from '@lupin/shared-contracts';
-import { isRunActive, useRuns } from './useRuns.js';
+import { isRunActive, useLatestRuns, useRuns } from './useRuns.js';
 import {
   abortError,
   deferred,
@@ -36,6 +36,31 @@ describe('useRuns', () => {
 
     unmount();
     expect(unsubscribe).toHaveBeenCalledOnce();
+  });
+
+  it('shares a streamed run with the sidebar after rendering, never in the middle of it', async () => {
+    // `publishRuns` ran inside the `setRuns` updater, which React calls while it renders the
+    // page, so the sidebar's count was set during another component's render.
+    let subscription: RunEventSubscription | undefined;
+    const running = makeRun({ id: 'run-1', projectId: 'web', phase: 'running' });
+    const api = makeApi({
+      getRuns: vi.fn().mockResolvedValue([running]),
+      subscribeToRunEvents: vi.fn((value) => {
+        subscription = value;
+        return () => undefined;
+      }),
+    });
+    const errors = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    const { result } = renderHook(() => ({ page: useRuns(api), shared: useLatestRuns() }));
+    await waitFor(() => expect(result.current.page.isLoading).toBe(false));
+
+    act(() => subscription?.onEvent(makePhaseEvent({ phase: 'collecting' })));
+
+    expect(result.current.shared?.[0]?.phase).toBe('collecting');
+    expect(errors.mock.calls.flat().join(' ')).not.toMatch(
+      /while rendering a different component/u,
+    );
+    errors.mockRestore();
   });
 
   it('refetches instead of synthesizing unknown runs', async () => {

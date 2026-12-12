@@ -629,7 +629,6 @@ describe('shipped theme class resolution', () => {
    * a file here is a design decision a reviewer reads.
    */
   const TRANSLUCENT_LAYERS = [
-    'packages/ui/src/components/Kit/Kit.tsx',
     'packages/ui/src/components/CommandPalette/CommandPalette.tsx',
     'packages/ui/src/components/Dialog/Dialog.tsx',
     // A menu button's list is a popover that opens from a row: it floats over content like the
@@ -637,11 +636,12 @@ describe('shipped theme class resolution', () => {
     'packages/ui/src/components/MenuButton/MenuButton.tsx',
     'packages/ui/src/components/Popover/Popover.tsx',
     'packages/ui/src/components/Toast/Toast.tsx',
-    // The chrome, since the 2026-11 premium pass: the sidebar, the phone top bar and bottom
-    // tab bar (both in NavBar.tsx) and the copilot panel. They frost the shell's glow
-    // (`bg-shell`), never evidence: no table, chart or card is translucent, and the
-    // rendering budget's glass depth of 1 per route is what holds that.
+    // The chrome that floats over content: the phone top bar and bottom tab bar (both in
+    // NavBar.tsx) and the copilot panel. The desktop sidebar and the page panels sit on the
+    // shell only, so they take the thinner pane material (`surface-pane`) instead.
     'apps/web/src/components/CopilotPanel.tsx',
+    // The page guide opens as a panel over the page, like a popover.
+    'apps/web/src/components/PageGuide.tsx',
     'apps/web/src/components/NavBar.tsx',
     'apps/web/src/components/SideNav.tsx',
   ];
@@ -686,18 +686,66 @@ describe('shipped theme class resolution', () => {
    * corner is one of the cues that a surface is floating. A page panel at 12px reads as a
    * dialog that failed to open.
    */
-  it('keeps the overlay radius on the overlays, and gives every page surface the panel radius', () => {
-    const OVERLAYS = new Set([
-      'packages/ui/src/components/Kit/Kit.tsx',
-      'packages/ui/src/components/CommandPalette/CommandPalette.tsx',
-      'packages/ui/src/components/Dialog/Dialog.tsx',
-    ]);
-    const offenders = listComponentFiles()
-      .map((file) => ({ file, rel: path.relative(repoRoot, file).replaceAll('\\', '/') }))
-      .filter(({ rel }) => !OVERLAYS.has(rel))
-      .filter(({ file }) => /\brounded-(?:xl|2xl|3xl)\b/.test(readFileSync(file, 'utf8')))
-      .map(({ rel }) => rel);
-    expect(offenders, 'a page surface uses the overlay radius').toEqual([]);
+  it('draws every glass pane at the pane radius, so panes read as one family', () => {
+    // Glass redesign, v4 (after iOS): a pane is a 16px or 24px rounded rectangle, a button a
+    // capsule, a field 12px. A pane at a control's radius reads as a field, and one with square
+    // corners as a slab cut from the page.
+    const offenders: string[] = [];
+    for (const file of listComponentFiles()) {
+      for (const match of readFileSync(file, 'utf8').matchAll(
+        /['"`]([^'"`]*\bsurface-pane\b[^'"`]*)['"`]/gu,
+      )) {
+        if (!/\brounded-(?:2xl|3xl)\b/u.test(match[1] ?? '')) {
+          offenders.push(`${path.relative(repoRoot, file).replaceAll('\\', '/')}: ${match[1]}`);
+        }
+      }
+    }
+    expect(offenders, 'a pane without the pane radius').toEqual([]);
+  });
+
+  it('draws every word and number in the one sans face: no monospace anywhere in the product', () => {
+    // December 2026, the owner's call: the square mono face read as cheap on paths, ids and
+    // numbers alike. Figures keep tabular numerals, which is what lined them up.
+    const offenders: string[] = [];
+    for (const file of listComponentFiles()) {
+      if (/\bfont-mono\b/u.test(readFileSync(file, 'utf8'))) {
+        offenders.push(path.relative(repoRoot, file).replaceAll('\\', '/'));
+      }
+    }
+    expect(offenders, 'a component sets the mono face').toEqual([]);
+    expect(readFileSync(entryStylesheet, 'utf8')).not.toContain('var(--lupin-font-mono)');
+  });
+
+  it('finishes the browser surfaces from the palette instead of shipping its defaults', () => {
+    // A grey OS scrollbar, a system-blue selection and unsmoothed glyphs are the three places a
+    // careful interface most often gives away that nobody finished it.
+    const css = readFileSync(entryStylesheet, 'utf8');
+    expect(css).toMatch(/-webkit-font-smoothing:\s*antialiased/u);
+    expect(css).toMatch(/::selection\s*\{[^}]*var\(--lupin-accent\)/u);
+    expect(css).toMatch(/scrollbar-color:[^;]*var\(--lupin-fg\)/u);
+    expect(css).toMatch(/scrollbar-width:\s*thin/u);
+  });
+
+  it('pads every glass pane on one of three steps, so the page keeps one rhythm', () => {
+    // December 2026: one Home page had four panes padded 40, 16, 32 and 20px. A section pads 20
+    // then 24px, a lead band 24 then 32px, a tile 12-16 then 16-20px; the grouped Settings list
+    // insets its rows 6px. Any other step is a pane that reads as a different product.
+    const STEPS = new Set(['', 'p-5 sm:p-6', 'p-6 sm:p-8', 'px-4 py-3 sm:px-5 sm:py-4', 'p-1.5']);
+    const offenders: string[] = [];
+    for (const file of listComponentFiles()) {
+      for (const match of readFileSync(file, 'utf8').matchAll(
+        /['"`]([^'"`]*\bsurface-pane\b[^'"`]*)['"`]/gu,
+      )) {
+        const padding = (match[1] ?? '')
+          .split(/\s+/u)
+          .filter((token) => /^(?:sm:)?p[xy]?-[\d.]+$/u.test(token))
+          .join(' ');
+        if (!STEPS.has(padding)) {
+          offenders.push(`${path.relative(repoRoot, file).replaceAll('\\', '/')}: ${padding}`);
+        }
+      }
+    }
+    expect(offenders, 'a pane padded off the three steps').toEqual([]);
   });
 
   it('writes no backdrop utility and no retired glass or wash class', () => {

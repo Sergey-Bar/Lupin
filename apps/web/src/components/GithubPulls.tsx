@@ -242,7 +242,7 @@ function PullRowSummary({ item, now }: { item: GithubPullItem; now: Date }): Rea
       <span className="flex min-w-0 flex-1 flex-col gap-1">
         <UserText className="truncate font-medium">{item.title}</UserText>
         <span className="flex min-w-0 items-center gap-2 text-xs text-fg-muted">
-          <Bdi className="truncate font-mono">
+          <Bdi className="truncate tabular-nums">
             {item.repository}#{String(item.number)}
           </Bdi>
           {item.author === null ? null : <Bdi className="truncate">{item.author}</Bdi>}

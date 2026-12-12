@@ -9,11 +9,7 @@ import { cn } from '../../lib/utils.js';
  */
 const Card = forwardRef<HTMLDivElement, HTMLAttributes<HTMLDivElement>>(
   ({ className, ...props }, ref) => (
-    <div
-      ref={ref}
-      className={cn('rounded-lg border border-border bg-surface text-fg', className)}
-      {...props}
-    />
+    <div ref={ref} className={cn('rounded-2xl surface-pane text-fg', className)} {...props} />
   ),
 );
 Card.displayName = 'Card';

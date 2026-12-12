@@ -44,7 +44,7 @@ export function SummaryPanels({
 }) {
   return (
     <>
-      <div className="shrink-0 rounded-lg border border-border bg-surface-raised px-4 py-3">
+      <div className="shrink-0 rounded-2xl surface-pane px-4 py-3 sm:px-5 sm:py-4">
         <PhaseTimeline phase={run.phase} />
       </div>
 
@@ -71,7 +71,7 @@ export function SummaryPanels({
       </section>
       <section
         aria-label="Run context"
-        className="shrink-0 rounded-lg border border-border bg-surface-raised px-4 py-3"
+        className="shrink-0 rounded-2xl surface-pane px-4 py-3 sm:px-5 sm:py-4"
       >
         <dl className="m-0 grid grid-cols-2 gap-x-4 gap-y-2 text-sm sm:grid-cols-3 xl:grid-cols-9">
           {/*
@@ -121,7 +121,7 @@ export function SummaryPanels({
       {run.error ? (
         <div
           data-testid="run-error-context"
-          className="shrink-0 rounded-lg border border-danger px-4 py-2 text-sm"
+          className="shrink-0 rounded-xl border border-danger px-4 py-2 text-sm"
         >
           <span className="font-semibold text-danger">{run.error.code}</span>{' '}
           <span>{run.error.message}</span>
@@ -351,7 +351,7 @@ function Figure({
   hint?: string;
 }) {
   return (
-    <div className="min-w-0 rounded-lg border border-border bg-surface-raised px-3 py-2 sm:px-4 sm:py-3">
+    <div className="min-w-0 rounded-2xl surface-pane px-4 py-3 sm:px-5 sm:py-4">
       <div className="truncate text-xs font-medium text-fg-muted" title={label}>
         {label}
       </div>
@@ -409,13 +409,7 @@ export function LiveRunHero({
   const [busy, setBusy] = useState(false);
   const [retryError, setRetryError] = useState<string | null>(null);
   return (
-    <Hero
-      headingLevel={2}
-      verdict={hero.verdict}
-      word={hero.word}
-      reason={hero.reason}
-      eyebrow="This run"
-    >
+    <Hero headingLevel={2} verdict={hero.verdict} word={hero.word} reason={hero.reason}>
       {hero.verdict === 'no-go' && hero.failed > 0 ? (
         <div>
           <Button

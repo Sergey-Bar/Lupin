@@ -94,7 +94,7 @@ export function ConfirmCampaign({
                   {item.argv.map((token, index) => (
                     <li
                       key={`${String(index)}-${token}`}
-                      className="rounded border border-border-default bg-surface-muted px-1.5 py-0.5 font-mono text-xs text-fg"
+                      className="rounded border border-border-default bg-surface-muted px-1.5 py-0.5 tabular-nums text-xs text-fg"
                     >
                       {token}
                     </li>

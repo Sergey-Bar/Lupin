@@ -121,3 +121,8 @@ test('the demo refuses a non-loopback install before it sends anything', () => {
   assert.doesNotThrow(() => assertLoopback('http://127.0.0.1:3000'));
   assert.doesNotThrow(() => assertLoopback('http://localhost:3000'));
 });
+
+test('the demo commit is a hex sha the upload routes accept', () => {
+  // The API refuses a commit outside /^[0-9a-f]{7,64}$/i, so a non-hex id made every demo upload fail.
+  assert.match(DEMO_COMMIT, /^[0-9a-f]{7,64}$/iu);
+});

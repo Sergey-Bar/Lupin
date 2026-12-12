@@ -55,7 +55,7 @@ export function BulkBar({
     <div
       role="region"
       aria-label="Bulk actions"
-      className="flex shrink-0 flex-wrap items-center gap-2 rounded-lg border border-border bg-surface-muted px-4 py-2"
+      className="flex shrink-0 flex-wrap items-center gap-2 rounded-xl bg-fg/5 px-4 py-2"
     >
       <span className="text-sm font-medium" aria-live="polite">
         {String(subjects.length)} selected

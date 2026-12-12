@@ -334,7 +334,7 @@ function AccessBody({ health, who }: { health: HealthClient; who: WhoAmI }): Rea
                           )
                         }
                       />
-                      <span className="font-mono text-xs">{scope}</span>
+                      <span className="tabular-nums text-xs">{scope}</span>
                     </label>
                   ))}
                 </div>
@@ -344,9 +344,9 @@ function AccessBody({ health, who }: { health: HealthClient; who: WhoAmI }): Rea
           {issued === null ? null : (
             <div
               data-testid="issued-token"
-              className="mt-3 flex items-center gap-2 rounded-lg border border-border-strong p-3 text-sm"
+              className="mt-3 flex items-center gap-2 rounded-xl bg-fg/5 p-3 text-sm"
             >
-              <span className="min-w-0 flex-1 truncate font-mono">{issued}</span>
+              <span className="min-w-0 flex-1 truncate tabular-nums">{issued}</span>
               <CopyButton text={issued} label="Copy token" />
               <span className="text-xs text-fg-muted">Shown once.</span>
             </div>
@@ -388,14 +388,14 @@ function AccessBody({ health, who }: { health: HealthClient; who: WhoAmI }): Rea
                       </Badge>
                       {token.scopes === null || token.scopes === undefined ? null : (
                         <span
-                          className="ms-2 font-mono text-xs text-fg-muted"
+                          className="ms-2 tabular-nums text-xs text-fg-muted"
                           data-testid="token-scope-list"
                         >
                           {token.scopes.join(', ')}
                         </span>
                       )}
                     </TableCell>
-                    <TableCell className="hidden font-mono text-xs md:table-cell">
+                    <TableCell className="hidden tabular-nums text-xs md:table-cell">
                       {token.displayPrefix}…
                     </TableCell>
                     <TableCell className="hidden text-xs text-fg-muted sm:table-cell">

@@ -385,11 +385,11 @@ function ToolTile({
         type="button"
         onClick={onOpen}
         title={`${entry.name} — ${CAPABILITY_LABELS[entry.capability]}`}
-        className="group flex h-28 w-full flex-col items-center justify-center gap-1.5 rounded-lg px-2 text-center transition-colors hover:bg-surface-raised focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-border-focus"
+        className="group flex h-28 w-full flex-col items-center justify-center gap-1.5 rounded-lg px-2 text-center transition-colors hover:bg-fg/8 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-border-focus"
       >
         <span
           className={cn(
-            'relative flex rounded-lg border bg-surface-raised text-fg transition-transform group-hover:-translate-y-0.5 motion-reduce:transition-none motion-reduce:group-hover:translate-y-0',
+            'relative flex rounded-2xl border surface-pane text-fg transition-transform group-hover:-translate-y-0.5 motion-reduce:transition-none motion-reduce:group-hover:translate-y-0',
             entry.status === 'recommended' ? 'border-warning' : 'border-border',
           )}
         >
@@ -471,7 +471,7 @@ function ToolDialog({
             )}
           </div>
           <div className="mt-4 flex items-center gap-2">
-            <code className="min-w-0 flex-1 break-all rounded-md bg-surface-muted px-2 py-1.5 font-mono text-xs">
+            <code className="min-w-0 flex-1 break-all rounded-md bg-surface-muted px-2 py-1.5 tabular-nums text-xs">
               {entry.setup}
             </code>
             <CopyButton text={entry.setup} label={`${entry.name} setup`} />
@@ -480,7 +480,7 @@ function ToolDialog({
               target="_blank"
               rel="noreferrer noopener"
               aria-label={`${entry.name} documentation (opens in a new tab)`}
-              className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-lg text-fg-muted hover:bg-surface-muted hover:text-fg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-border-focus"
+              className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-lg text-fg-muted hover:bg-fg/8 hover:text-fg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-border-focus"
             >
               <ExternalLink size={14} aria-hidden="true" />
             </a>

@@ -50,7 +50,7 @@ for (const [stored, osDark, expected] of [
     assert.deepEqual(boot(stored, osDark), {
       dark: expected,
       theme: expected ? 'dark' : 'light',
-      color: expected ? '#161618' : '#fcfcfd',
+      color: expected ? '#161719' : '#fcfcfe',
     });
   });
 }

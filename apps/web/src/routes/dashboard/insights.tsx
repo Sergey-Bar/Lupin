@@ -22,12 +22,12 @@ import {
 import { ProjectGate } from '../../components/ProjectGate.js';
 import { RecoveryPanel } from '../../components/InsightsRecovery.js';
 import { AreaPage, type AreaItem } from '../../components/AreaPage.js';
-import { DailyBars } from '../../components/DailyBars.js';
 import { headline } from '../../components/Readiness.js';
 import { Responsive } from '../../components/responsive.js';
 import { useResource } from '../../hooks/useResource.js';
 import { defaultApiClient, type ApiClient } from '../../lib/api.js';
 import { formatDuration, shortDate } from '../../lib/insights.js';
+import { FailedPerDay, TrendHighlights } from './insights-trend.js';
 import { createQaClient, type QaClient } from '../../lib/qa-client.js';
 import { testHistoryPath } from '../../route-manifest.js';
 import type {
@@ -113,7 +113,10 @@ function InsightsBody({
     () => qa.getReadiness(project.id, 7),
     [qa, project.id],
   );
-  const trend = useResource<AnalyticsTrend>(() => qa.getTrend(Number(days)), [qa, days]);
+  const trend = useResource<AnalyticsTrend>(
+    () => qa.getTrend(Number(days), project.id),
+    [qa, days, project.id],
+  );
   if (insights.status === 'ready') {
     const items = testItems(insights.value, api);
     const testsHero = areaHero(
@@ -150,6 +153,7 @@ function InsightsBody({
             eyebrow={`Tests · last ${days} days`}
           />
         }
+        highlights={<TrendHighlights trend={trend} days={days} liveRuns={insights.value.runs} />}
         items={items}
         navigate={navigate}
         clear={`Every test in ${project.name} is steady.`}
@@ -159,22 +163,10 @@ function InsightsBody({
             <Segmented label="Window" options={WINDOWS} value={days} onChange={setDays} />
           </>
         }
-        detailsOpen
         detailsTitle="Everything else"
         details={
           <div data-testid="insights-page" className="flex flex-col gap-4">
-            {trend.status === 'ready' ? (
-              <Panel title={`Failed results per day · last ${days} days`} data-testid="flaky-trend">
-                <DailyBars
-                  days={trend.value.buckets.map((bucket) => ({
-                    date: bucket.date,
-                    value: bucket.failed,
-                  }))}
-                  label="Failed results per day"
-                  tone="text-chart-fail"
-                />
-              </Panel>
-            ) : null}
+            <FailedPerDay trend={trend} days={days} />
             <InsightsGrid
               api={api}
               insights={insights.value}

@@ -24,11 +24,11 @@ export default defineConfig({
     // The nav bar's colour, `--lupin-surface-raised` in each theme. The meta without a media
     // query is the one the boot script and the picker rewrite, so it follows the stored choice.
     // It comes before the boot script, which runs where it stands and must find it.
-    ['meta', { name: 'theme-color', content: '#fcfcfd' }],
+    ['meta', { name: 'theme-color', content: '#fcfcfe' }],
     [
       'script',
       {},
-      `(function(){var mode='system';try{var s=localStorage.getItem('lupin-site-theme');if(s==='light'||s==='dark')mode=s}catch(e){}var dark=mode==='dark'||(mode==='system'&&matchMedia('(prefers-color-scheme: dark)').matches);document.documentElement.classList.toggle('dark',dark);document.documentElement.setAttribute('data-theme',dark?'dark':'light');var m=document.querySelector('meta[name="theme-color"]:not([media])');if(m)m.setAttribute('content',dark?'#161618':'#fcfcfd')})()`,
+      `(function(){var mode='system';try{var s=localStorage.getItem('lupin-site-theme');if(s==='light'||s==='dark')mode=s}catch(e){}var dark=mode==='dark'||(mode==='system'&&matchMedia('(prefers-color-scheme: dark)').matches);document.documentElement.classList.toggle('dark',dark);document.documentElement.setAttribute('data-theme',dark?'dark':'light');var m=document.querySelector('meta[name="theme-color"]:not([media])');if(m)m.setAttribute('content',dark?'#161719':'#fcfcfe')})()`,
     ],
     ['meta', { property: 'og:site_name', content: 'Lupin' }],
     ['meta', { property: 'og:type', content: 'website' }],

@@ -65,7 +65,7 @@ export function FailureHeatmap({
         {rows.map((row, rowIndex) => (
           <React.Fragment key={row.suite}>
             <span
-              className="flex min-w-0 items-center truncate font-mono text-xs"
+              className="flex min-w-0 items-center truncate tabular-nums text-xs"
               title={row.suite}
             >
               {row.suite}

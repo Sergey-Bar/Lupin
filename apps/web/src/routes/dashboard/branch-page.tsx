@@ -213,7 +213,7 @@ function ImpactSection({ verdict }: { verdict: BranchVerdict }): React.ReactElem
     );
   }
   return (
-    <details className="rounded-md border border-border-default">
+    <details className="rounded-xl bg-fg/5">
       <summary className="cursor-pointer px-3 py-2 text-sm font-medium">
         Impact of {String(files.length)} changed file
         {files.length === 1 ? '' : 's'}
@@ -257,7 +257,7 @@ function ImpactTable({ files }: { files: readonly ImpactFile[] }): React.ReactEl
         {files.map((file) => (
           <tr key={`${file.path}:${file.status}`} className="border-t border-border-default">
             <td className="px-3 py-1.5">
-              <Bdi className="font-mono text-xs">{file.path}</Bdi>
+              <Bdi className="tabular-nums text-xs">{file.path}</Bdi>
               {file.tests.length === 0 ? null : (
                 <ul className="mt-1 list-disc ps-4 text-xs text-fg-muted">
                   {file.tests.map((test) => (
@@ -269,7 +269,7 @@ function ImpactTable({ files }: { files: readonly ImpactFile[] }): React.ReactEl
               )}
             </td>
             <td className="px-3 py-1.5">{STATE_WORD[file.state]}</td>
-            <td className="px-3 py-1.5 font-mono text-xs">
+            <td className="px-3 py-1.5 tabular-nums text-xs">
               {String(file.coveredLines)}/{String(file.changedExecutableLines)}
             </td>
             <td className="px-3 py-1.5 text-fg-muted">

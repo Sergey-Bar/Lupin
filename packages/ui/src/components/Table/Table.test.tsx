@@ -167,8 +167,8 @@ describe('Table keyboard operation', () => {
  *    since it was written and the product has had throughout.
  * 2. **`text-right`** — figures are compared down a column, and a right edge is the only
  *    alignment where the *last* digit is in the same place on every row.
- * 3. **`font-mono`** — the design language says the mono for anything a person
- *    compares character by character, and a column of scores is that.
+ * 3. **No mono face** — the product sets every figure in the one sans face (December 2026);
+ *    tabular numerals are what line a column up.
  */
 describe('a numeric cell', () => {
   function renderNumeric(extra?: { className?: string }): HTMLElement {
@@ -186,9 +186,10 @@ describe('a numeric cell', () => {
     return screen.getByRole('cell');
   }
 
-  it('aligns figures to the right, in tabular numerals, in the reading face', () => {
+  it('aligns figures to the right, in tabular numerals, in the sans face', () => {
     const cell = renderNumeric();
-    expect(cell).toHaveClass('tabular-nums', 'text-end', 'font-mono');
+    expect(cell).toHaveClass('tabular-nums', 'text-end');
+    expect(cell.className).not.toMatch(/\bfont-mono\b/u);
   });
 
   it('leaves a text cell alone', () => {
@@ -206,9 +207,9 @@ describe('a numeric cell', () => {
     expect(cell.className).not.toContain('font-mono');
   });
 
-  it('lets a caller add a class without losing the three', () => {
+  it('lets a caller add a class without losing the alignment', () => {
     const cell = renderNumeric({ className: 'text-fg-muted' });
-    expect(cell).toHaveClass('tabular-nums', 'text-end', 'font-mono', 'text-fg-muted');
+    expect(cell).toHaveClass('tabular-nums', 'text-end', 'text-fg-muted');
   });
 });
 
@@ -283,8 +284,8 @@ describe('the table row and header states', () => {
   it('draws the row a keyboard reader has walked to, not only the one under the pointer', () => {
     mount();
     const row = screen.getByTestId('row');
-    expect(row.className).toMatch(/\bhover:bg-surface-muted\b/);
-    expect(row.className).toMatch(/\bfocus-visible:bg-surface-muted\b/);
+    expect(row.className).toMatch(/\bhover:bg-fg\/8(?=\s|$)/);
+    expect(row.className).toMatch(/\bfocus-visible:bg-fg\/8(?=\s|$)/);
     expect(row.className).toMatch(/\bfocus-visible:outline-border-focus\b/);
   });
 

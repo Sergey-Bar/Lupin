@@ -170,7 +170,7 @@ function MetricReading({
       <div
         role="alert"
         data-testid="metric-error"
-        className="flex flex-col gap-2 rounded-lg border border-border bg-surface p-5"
+        className="flex flex-col gap-2 rounded-2xl surface-pane p-5 sm:p-6"
       >
         <p className="text-sm font-medium text-fg">This metric could not be read.</p>
         <p className="text-sm text-fg-muted">{state.message}</p>
@@ -209,7 +209,7 @@ function MetricBody({
       <section
         aria-label="Summary"
         data-testid="metric-summary"
-        className="flex flex-col gap-2 rounded-lg border border-border bg-surface p-5"
+        className="flex flex-col gap-2 rounded-2xl surface-pane p-5 sm:p-6"
       >
         <p className="text-5xl font-semibold tabular-nums tracking-tight">
           {formatValue(metric.unit, metric.value)}
@@ -241,7 +241,7 @@ function MetricBody({
             <li key={link.to}>
               <a
                 href={link.to}
-                className="flex min-h-11 flex-col rounded-lg border border-border p-3 no-underline hover:bg-surface-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-border-focus"
+                className="flex min-h-11 flex-col rounded-xl bg-fg/5 p-3 no-underline hover:bg-fg/8 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-border-focus"
               >
                 <span className="text-sm font-medium text-fg">{link.label}</span>
                 <span className="text-xs text-fg-muted">{link.description}</span>
@@ -391,7 +391,7 @@ function DriverRow({
   const external = safeHref(driver.url);
   const text = driverText(driver);
   return (
-    <li className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border p-3">
+    <li className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-fg/5 p-3">
       <div className="min-w-0">
         <p className="text-xs text-fg-muted">{KIND_LABEL[driver.kind]}</p>
         <p className="text-sm text-fg">

@@ -132,8 +132,8 @@ function RiskBody({ history, now }: { history: PullRequestRiskHistory; now: Date
         ]}
       />
       <p className="max-w-measure text-xs text-fg-muted">
-        At head <Bdi className="font-mono">{latest.headSha.slice(0, 12)}</Bdi>, scored with{' '}
-        <Bdi className="font-mono">{latest.risk.version}</Bdi>. Each point is a stated factor, so
+        At head <Bdi className="tabular-nums">{latest.headSha.slice(0, 12)}</Bdi>, scored with{' '}
+        <Bdi className="tabular-nums">{latest.risk.version}</Bdi>. Each point is a stated factor, so
         the score is their sum.
       </p>
       <div className="grid gap-4 lg:grid-cols-2">
@@ -228,7 +228,7 @@ function ReachPanel({ assessed }: { assessed: PullRequestRisk }) {
               : radius.teams.length === 0
                 ? 'No team owns these files.'
                 : radius.teams.map((team) => (
-                    <Bdi key={team} className="me-2 font-mono">
+                    <Bdi key={team} className="me-2 tabular-nums">
                       {team}
                     </Bdi>
                   ))}
@@ -243,7 +243,7 @@ function ReachPanel({ assessed }: { assessed: PullRequestRisk }) {
               <ul className="flex flex-col gap-1">
                 {radius.linkedTests.map((test) => (
                   <li key={test.testStableId} className="flex items-baseline gap-2">
-                    <Bdi className="min-w-0 truncate font-mono">{test.testStableId}</Bdi>
+                    <Bdi className="min-w-0 truncate tabular-nums">{test.testStableId}</Bdi>
                     <span className="shrink-0 text-fg-muted">
                       {String(test.failures)} {test.failures === 1 ? 'failure' : 'failures'}
                     </span>
@@ -269,7 +269,7 @@ function HistoryPanel({ history, now }: { history: readonly PullRequestRisk[]; n
       <ol data-page="" aria-label="Assessments, newest first" className="flex flex-col gap-1">
         {history.map((entry) => (
           <li key={entry.headSha} className="flex items-center gap-3 text-sm">
-            <Bdi className="w-28 shrink-0 font-mono text-fg-muted">
+            <Bdi className="w-28 shrink-0 tabular-nums text-fg-muted">
               {entry.headSha.slice(0, 12)}
             </Bdi>
             <Badge variant={RISK_BADGE[entry.risk.level]} className="shrink-0">

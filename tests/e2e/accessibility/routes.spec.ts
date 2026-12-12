@@ -92,6 +92,8 @@ const SENTINELS: Record<string, string> = {
   // A branch name. Without a commit query the branch page asks for one, which is a state
   // that has to render and be legible; it never calls the API with an empty sha.
   branch: 'main',
+  // A real persona, so the persona route draws its Home rather than redirecting.
+  persona: 'qa-engineer',
 };
 
 /**
@@ -257,11 +259,12 @@ const EMPTY_WORDS = /\bno \w+|nothing|all clear|none yet|not \w+ yet/iu;
 
 /**
  * Routes whose page reads no data, so no API state can show on them: the device-pairing form,
- * the appearance settings (kept in this browser), and test history before a test is named.
+ * the appearance settings (kept in this browser), test history before a test is named, and the
+ * branch verdict before a commit is named (it asks for one and never reads with an empty sha).
  * Checked both ways below: a route listed here that starts showing a loading or failed state
  * has begun reading data and must leave the list.
  */
-const STATIC_ROUTES = new Set(['pair', 'settings-appearance', 'test-history']);
+const STATIC_ROUTES = new Set(['pair', 'settings-appearance', 'test-history', 'branch-verdict']);
 
 async function expectStateSaid(
   page: Page,
@@ -515,6 +518,8 @@ test.describe('glass legibility evidence', () => {
       await seedDashboardRuns(request);
       await useTheme(page, theme);
       await page.goto(`${WEB_BASE}/dashboard`);
+      // The score cells and the queue are in the page's fold, under the verdict and its list.
+      await page.getByText('Everything else', { exact: true }).click();
 
       await expect(page.getByTestId('dashboard-queue')).toBeVisible();
       await expect(

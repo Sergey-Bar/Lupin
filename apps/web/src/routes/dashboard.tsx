@@ -187,7 +187,7 @@ export function LaunchRunForm({ api, onCreated }: { api: ApiClient; onCreated: (
           Run queued.{' '}
           <a
             href={`/dashboard/runs/${encodeURIComponent(createdRun.id)}`}
-            className="rounded-sm font-mono underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-border-focus"
+            className="rounded-sm tabular-nums underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-border-focus"
           >
             {createdRun.id}
           </a>

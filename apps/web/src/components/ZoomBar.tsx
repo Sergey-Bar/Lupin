@@ -20,10 +20,12 @@ export interface ZoomLevel {
   reading: Resource<ShapeReading>;
 }
 
+// "Checked", not "Measured": the reason before it may say what was not measured, and
+// "Not measured: grade. Measured 14 hours ago." contradicts itself.
 function freshnessText(reading: ShapeReading, now: Date): string {
-  if (reading.freshness === 'never' || reading.measuredAt === null) return 'Never measured';
+  if (reading.freshness === 'never' || reading.measuredAt === null) return 'Never checked';
   const when = formatRelative(reading.measuredAt, now);
-  return reading.freshness === 'stale' ? `Stale: last measured ${when}` : `Measured ${when}`;
+  return reading.freshness === 'stale' ? `Stale: last checked ${when}` : `Checked ${when}`;
 }
 
 function Chip({ reading }: { reading: Resource<ShapeReading> }): React.ReactElement {

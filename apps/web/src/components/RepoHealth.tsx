@@ -160,7 +160,7 @@ function GradeHero({
     <section
       aria-label="Health grade"
       data-testid="health-hero"
-      className="grid gap-4 rounded-lg border border-border-strong bg-surface p-5 sm:grid-cols-[auto_minmax(0,1fr)] sm:items-center sm:gap-8 sm:p-8"
+      className="grid gap-4 rounded-2xl surface-pane p-6 sm:p-8 sm:grid-cols-[auto_minmax(0,1fr)] sm:items-center sm:gap-8"
     >
       <div className="flex items-baseline gap-3">
         <span
@@ -250,7 +250,7 @@ function DimensionTile({ entry }: { entry: DimensionScore }): React.ReactElement
       data-testid={`dimension-${entry.dimension}`}
       data-measured={entry.measured ? 'true' : 'false'}
       data-opt-in={optIn ? 'true' : 'false'}
-      className="flex min-w-0 flex-col gap-2 rounded-lg border border-border bg-surface px-4 py-3"
+      className="flex min-w-0 flex-col gap-2 rounded-2xl surface-pane px-4 py-3 sm:px-5 sm:py-4"
     >
       <div className="flex items-baseline justify-between gap-2">
         <span className="truncate text-xs font-medium text-fg-muted">
@@ -514,14 +514,14 @@ function Findings({
                     <button
                       type="button"
                       onClick={() => setSelected(finding)}
-                      className="max-w-[28ch] truncate text-start font-mono text-xs underline decoration-border-strong underline-offset-4 hover:decoration-fg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-border-focus"
+                      className="max-w-[28ch] truncate text-start tabular-nums text-xs underline decoration-border-strong underline-offset-4 hover:decoration-fg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-border-focus"
                       title={finding.ruleId}
                     >
                       {finding.ruleId}
                     </button>
                   </TableCell>
                   <TableCell
-                    className="hidden max-w-[36ch] truncate font-mono text-xs md:table-cell"
+                    className="hidden max-w-[36ch] truncate tabular-nums text-xs md:table-cell"
                     title={finding.path ?? ''}
                   >
                     {finding.path === null
@@ -626,7 +626,7 @@ function FindingDrawer({
     >
       <DrawerContent data-testid="finding-drawer">
         <DrawerHeader>
-          <DrawerTitle id="finding-title" className="break-all font-mono text-base">
+          <DrawerTitle id="finding-title" className="break-all tabular-nums text-base">
             {finding.ruleId}
           </DrawerTitle>
           <p className="text-xs text-fg-muted">
@@ -638,7 +638,7 @@ function FindingDrawer({
           <p className="whitespace-pre-wrap text-pretty">{finding.message}</p>
           <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-1 text-xs">
             <dt className="text-fg-muted">Location</dt>
-            <dd className="break-all font-mono">
+            <dd className="break-all tabular-nums">
               {finding.path ?? '—'}
               {finding.line === null ? '' : `:${String(finding.line)}`}
             </dd>
@@ -732,7 +732,7 @@ function Reports({ value }: { value: ProjectHealth }): React.ReactElement {
       {value.reports.length === 0 ? (
         <Quiet>
           No report has been received. Run a scan, or upload SARIF and metric reports from CI to{' '}
-          <span className="font-mono">/api/v1/projects/{value.projectId}/health/reports</span>.
+          <span className="tabular-nums">/api/v1/projects/{value.projectId}/health/reports</span>.
         </Quiet>
       ) : (
         <ul className="divide-y divide-border text-sm">
@@ -741,7 +741,7 @@ function Reports({ value }: { value: ProjectHealth }): React.ReactElement {
               key={report.id}
               className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 py-2"
             >
-              <span className="font-mono text-xs">
+              <span className="tabular-nums text-xs">
                 {report.tools
                   .map((tool) => `${tool.name}${tool.version === null ? '' : ` ${tool.version}`}`)
                   .join(', ') || report.format}

@@ -110,7 +110,7 @@ function RunName({ run }: { run: Run }): React.ReactElement {
       >
         <Bdi className="truncate">{name}</Bdi>
       </a>
-      <p data-testid={`run-ref-${run.id}`} className="font-mono text-xs text-fg-muted">
+      <p data-testid={`run-ref-${run.id}`} className="tabular-nums text-xs text-fg-muted">
         {id}
         {run.commit === null ? null : ` · ${run.commit.slice(0, 7)}`}
         <span data-testid={`run-tests-inline-${run.id}`} className="sm:hidden">
@@ -188,7 +188,7 @@ export function RunsListPage({
   if (error) {
     return (
       <PageFrame>
-        <PageHeader visibleTitle title="Runs" />
+        <PageHeader title="Runs" />
         <EmptyState
           headingLevel={2}
           data-testid="runs-list-error"
@@ -232,7 +232,7 @@ export function RunsListPage({
         // The "Every run" section names this list; a second title on the panel said it twice.
         <div
           data-testid="runs-table"
-          className="flex min-h-0 min-w-0 flex-1 flex-col rounded-lg border border-border bg-surface p-4 sm:p-5"
+          className="flex min-h-0 min-w-0 flex-1 flex-col rounded-2xl surface-pane p-5 sm:p-6"
         >
           {/*
             A column no run fills is a column of dashes. Reporter-sent runs carry neither a
@@ -349,7 +349,7 @@ export function RunsListPage({
   if (runs.length === 0) {
     return (
       <PageFrame data-testid="runs-list-page">
-        <PageHeader visibleTitle title="Runs" subtitle={subtitle} actions={headerActions(true)} />
+        <PageHeader title="Runs" subtitle={subtitle} actions={headerActions(true)} />
         {table}
         {readiness}
         {launch}

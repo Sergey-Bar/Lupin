@@ -151,15 +151,16 @@ export function useRuns(api = defaultApiClient) {
     const unsubscribe = api.subscribeToRunEvents({
       onEvent: (event) => {
         const knownRun = runsRef.current.find((run) => run.id === event.runId);
-        setRuns((current) => {
-          const index = current.findIndex((run) => run.id === event.runId);
-          if (index < 0) return current;
-          const updated = [...current];
+        // Patched here, not in a `setRuns` updater: React runs updaters while it renders, and
+        // publishing from one would set the sidebar's state in the middle of this page's render.
+        const index = runsRef.current.findIndex((run) => run.id === event.runId);
+        if (index >= 0) {
+          const updated = [...runsRef.current];
           updated[index] = projectRunEvent(updated[index] as Run, event);
           runsRef.current = updated;
+          setRuns(updated);
           publishRuns(updated);
-          return updated;
-        });
+        }
         const needsRefresh =
           !knownRun ||
           event.type.startsWith('test.') ||

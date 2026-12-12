@@ -109,6 +109,23 @@ describe('router', { timeout: TEST_TIMEOUT_MS }, () => {
     expect(screen.getByTestId('dashboard-page')).toBeInTheDocument();
   });
 
+  it('says a mistyped address plainly and offers the way home, never a bare "Not Found"', async () => {
+    mockAuthenticatedApi();
+    render(<MemoryRouter initialEntries={['/dashboard/no-such-page']} />);
+    expect(
+      await screen.findByRole(
+        'heading',
+        { name: 'This page does not exist' },
+        { timeout: RENDER_TIMEOUT_MS },
+      ),
+    ).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Go to Home' })).toHaveAttribute(
+      'href',
+      '/dashboard/now',
+    );
+    expect(screen.queryByText('Not Found')).toBeNull();
+  });
+
   it('opens a campaign address, and explains itself when there is no project to read it from', async () => {
     mockAuthenticatedApi();
     render(<MemoryRouter initialEntries={['/dashboard/runs/campaign/c-1']} />);
@@ -129,7 +146,7 @@ describe('router', { timeout: TEST_TIMEOUT_MS }, () => {
         expect(
           screen.getByRole('heading', {
             level: 1,
-            name: /^Good (morning|afternoon|evening)|^Working late/u,
+            name: 'Home',
           }),
         ).toBeInTheDocument(),
       {
@@ -211,6 +228,24 @@ describe('router', { timeout: TEST_TIMEOUT_MS }, () => {
 describe('the application router', () => {
   it('runs every navigation as a view transition', () => {
     expect(router.options.defaultViewTransition).toBe(true);
+  });
+
+  it('swaps pages without a transition while the tab is hidden, so none is left to reject', async () => {
+    // A hidden document cannot run a view transition: the browser skips it and rejects its
+    // `ready` promise, which the router never awaits — an "Uncaught (in promise)" on every
+    // navigation a background tab makes.
+    const start = vi.fn();
+    Object.assign(document, { startViewTransition: start });
+    const hidden = vi.spyOn(document, 'hidden', 'get').mockReturnValue(true);
+    const update = vi.fn(() => Promise.resolve());
+    try {
+      await router.startViewTransition(update);
+      expect(update).toHaveBeenCalledOnce();
+      expect(start).not.toHaveBeenCalled();
+    } finally {
+      hidden.mockRestore();
+      Reflect.deleteProperty(document, 'startViewTransition');
+    }
   });
 });
 

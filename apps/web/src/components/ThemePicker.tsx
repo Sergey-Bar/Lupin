@@ -1,10 +1,10 @@
-import { Check, Monitor, Moon, Sun, cn } from '@lupin/ui';
+import { Monitor, Moon, Sun, cn } from '@lupin/ui';
 import type { Theme } from '../theme/ThemeProvider.js';
 
 const choices = [
-  { value: 'dark', label: 'Dark', Icon: Moon },
   { value: 'light', label: 'Light', Icon: Sun },
-  { value: 'system', label: 'System', Icon: Monitor },
+  { value: 'dark', label: 'Dark', Icon: Moon },
+  { value: 'system', label: 'Auto', Icon: Monitor },
 ] as const;
 
 /** Small material previews make the theme choice visible before it is applied. */
@@ -16,7 +16,7 @@ export function ThemePicker({
   onChange: (theme: Theme) => void;
 }) {
   return (
-    <div role="group" aria-label="Theme" className="flex gap-2">
+    <div role="group" aria-label="Theme" className="flex gap-3">
       {choices.map(({ value: choice, label, Icon }) => (
         <button
           key={choice}
@@ -24,16 +24,16 @@ export function ThemePicker({
           aria-pressed={value === choice}
           onClick={() => onChange(choice)}
           className={cn(
-            'relative flex min-h-11 w-16 flex-col items-center gap-2 rounded-lg border p-2 text-xs transition-colors duration-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-border-focus',
-            value === choice
-              ? 'border-accent bg-surface-muted text-fg'
-              : 'border-border text-fg-muted hover:bg-surface-muted',
+            // The iOS appearance picker: a preview, its name, and the chosen one ringed in accent.
+            'flex min-h-11 w-16 flex-col items-center gap-1.5 rounded-xl text-xs font-medium transition-colors duration-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-border-focus',
+            value === choice ? 'text-fg' : 'text-fg-muted hover:text-fg',
           )}
         >
           <span
             aria-hidden="true"
             className={cn(
-              'flex h-8 w-full items-center justify-center overflow-hidden rounded-sm border border-border',
+              'flex h-10 w-full items-center justify-center overflow-hidden rounded-lg ring-1 ring-fg/15',
+              value === choice && 'ring-2 ring-accent',
               choice === 'dark'
                 ? 'bg-black text-white'
                 : choice === 'light'
@@ -44,13 +44,6 @@ export function ThemePicker({
             <Icon size={16} />
           </span>
           {label}
-          {value === choice && (
-            <Check
-              size={12}
-              aria-hidden="true"
-              className="absolute end-0 top-0 rounded-full bg-surface text-accent"
-            />
-          )}
         </button>
       ))}
     </div>

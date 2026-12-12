@@ -144,7 +144,7 @@ function RunRow({ entry }: { entry: TestHistoryEntry }): React.ReactElement {
       </a>
       <Badge variant={TONE[entry.status] ?? 'default'}>{entry.status}</Badge>
       <span>{formatDate(entry.startedAt, 'not recorded')}</span>
-      <span className="font-mono text-xs text-fg-muted">
+      <span className="tabular-nums text-xs text-fg-muted">
         {`${entry.branch ?? '—'} @ ${entry.commitSha?.slice(0, 12) ?? '—'}`}
       </span>
       {entry.durationMs === null ? null : (
@@ -201,7 +201,7 @@ function TestHistoryContent({
     <PageFrame data-testid="test-history-page" className="gap-4">
       <PageHeader
         title={first?.title ?? 'Test history'}
-        subtitle={<span className="font-mono text-xs">{testKey}</span>}
+        subtitle={<span className="tabular-nums text-xs">{testKey}</span>}
       />
       {state === 'error' ? (
         <EmptyState

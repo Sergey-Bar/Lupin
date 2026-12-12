@@ -15,16 +15,16 @@ const buttonVariants = cva(
    * filtering it, `active:scale-press` is the press, and a loading button is `aria-busy`
    * and disabled, keeping its label so a screen reader still says what it is doing.
    */
-  'inline-flex items-center justify-center rounded-md font-medium transition-[color,background-color,border-color,opacity,transform] duration-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-border-focus active:scale-press',
+  'inline-flex items-center justify-center rounded-full font-medium transition-[color,background-color,border-color,opacity,transform] duration-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-border-focus active:scale-press',
   {
     variants: {
       variant: {
         primary: 'text-on-primary bg-primary-gradient shadow-elevation-1 hover:opacity-90',
         default: 'text-on-primary bg-primary-gradient shadow-elevation-1 hover:opacity-90',
-        secondary: 'border border-border-strong bg-transparent text-fg hover:bg-surface-muted',
+        secondary: 'border border-border-strong bg-fg/5 text-fg hover:bg-fg/10',
         destructive: 'text-on-fill bg-error hover:opacity-90',
-        outline: 'border border-border-strong bg-transparent text-fg hover:bg-surface-muted',
-        ghost: 'bg-transparent text-fg-muted hover:bg-surface-muted hover:text-fg',
+        outline: 'border border-border-strong bg-fg/5 text-fg hover:bg-fg/10',
+        ghost: 'bg-transparent text-fg-muted hover:bg-fg/8 hover:text-fg',
         link: 'bg-transparent text-fg underline decoration-border-strong underline-offset-4 hover:decoration-fg',
       },
       size: {

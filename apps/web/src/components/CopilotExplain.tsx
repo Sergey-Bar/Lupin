@@ -117,7 +117,7 @@ function Answer({
         <ul className="space-y-2">
           {answer.causes.map((cause) => (
             <li key={cause.message} className="space-y-1">
-              <p className="font-mono text-fg">
+              <p className="tabular-nums text-fg">
                 <span className="me-2 font-sans font-semibold text-danger">{cause.count}×</span>
                 {cause.message}
               </p>
@@ -172,7 +172,7 @@ function ActionCard({
   return (
     <div
       data-testid="copilot-confirm"
-      className="flex flex-wrap items-center gap-2 rounded-md border border-border-default p-2"
+      className="flex flex-wrap items-center gap-2 rounded-xl bg-fg/5 p-2"
     >
       <span className="text-fg">{action.label}?</span>
       <Button

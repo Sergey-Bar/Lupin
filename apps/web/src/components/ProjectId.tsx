@@ -7,7 +7,7 @@ import { CopyButton } from './kit.js';
 export function ProjectId({ id }: { id: string }): React.ReactElement {
   return (
     <span className="flex items-center gap-1 text-xs text-fg-muted">
-      Project id <Bdi className="font-mono">{id}</Bdi>
+      Project id <Bdi className="tabular-nums">{id}</Bdi>
       <CopyButton text={id} label="project id" />
     </span>
   );
@@ -25,7 +25,7 @@ export function ProjectSource({
       {project.repoPath === null ? (
         <span className="text-xs text-fg-muted">Cloned from git for each scan</span>
       ) : (
-        <Bdi className="truncate font-mono text-xs text-fg-muted">{project.repoPath}</Bdi>
+        <Bdi className="truncate tabular-nums text-xs text-fg-muted">{project.repoPath}</Bdi>
       )}
       <ProjectId id={project.id} />
     </div>

@@ -161,7 +161,7 @@ export function RepoMap({
       if (move(node, event.key)) event.preventDefault();
     },
     className: cn(
-      'flex min-w-0 items-center gap-2.5 rounded-lg border bg-surface px-3 text-start transition-opacity duration-150 motion-reduce:transition-none hover:bg-surface-muted',
+      'flex min-w-0 items-center gap-2.5 rounded-xl border bg-fg/5 px-3 text-start transition-opacity duration-150 motion-reduce:transition-none hover:bg-fg/8',
       FOCUS,
       STATUS_BORDER[node.status],
       active !== null && !trace.nodes.has(node.id) && 'opacity-40',
@@ -199,11 +199,9 @@ export function RepoMap({
           aria-pressed={state.path}
           onClick={() => onStateChange({ ...state, path: !state.path })}
           className={cn(
-            'inline-flex min-h-11 items-center gap-2 rounded-md border px-3 text-sm font-medium transition-colors',
+            'inline-flex min-h-11 items-center gap-2 rounded-full px-3 text-sm font-medium transition-colors',
             FOCUS,
-            state.path
-              ? 'border-danger text-danger'
-              : 'border-border-strong text-fg hover:bg-surface-muted',
+            state.path ? 'border-danger text-danger' : 'border-border-strong text-fg hover:bg-fg/8',
           )}
         >
           <RouteIcon size={16} aria-hidden="true" />
@@ -332,7 +330,7 @@ function Canvas({
       data-testid="map-canvas"
       role="group"
       aria-label={`Repository map, ${map.view} view`}
-      className="min-h-0 flex-1 overflow-auto rounded-lg border border-border bg-surface-sunken p-6"
+      className="min-h-0 flex-1 overflow-auto rounded-2xl bg-fg/4 p-6"
     >
       <div className="relative" style={{ width: layout.width, height: layout.height + HEADER }}>
         <svg
@@ -425,7 +423,10 @@ function Detail({ node }: { node: MapNode }): React.ReactElement {
             <div key={`${item.label}-${String(index)}`} className="py-2.5">
               <dt className="text-xs text-fg-muted">{item.label}</dt>
               <dd
-                className={cn('m-0 break-words text-sm text-fg', item.mono && 'font-mono text-xs')}
+                className={cn(
+                  'm-0 break-words text-sm text-fg',
+                  item.mono && 'tabular-nums text-xs',
+                )}
               >
                 {item.value}
               </dd>

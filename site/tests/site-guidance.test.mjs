@@ -36,5 +36,5 @@ test('a glossary term keeps its acronym in capitals', async () => {
   const { readFileSync } = await import('node:fs');
   const glossary = readFileSync(new URL('../guide/glossary.md', import.meta.url), 'utf8');
   // The sentence-case pass lowered every card label; an acronym is not a word to lower.
-  assert.doesNotMatch(glossary, /<span>(?:Ci|Api|Pr|Sha|Url|Ai|Qa)(?:\s[^<]*)?<\/span>/u);
+  assert.doesNotMatch(glossary, /<span>(?:Ci|Api|Pr|Sha|Url|Ai|Qa)[\s<]/u);
 });

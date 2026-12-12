@@ -172,7 +172,7 @@ function RepoRowSummary({ repo }: { repo: GithubRepoItem }): React.ReactElement 
         <UserText className="truncate font-medium">{repo.name}</UserText>
         <span className="flex min-w-0 items-center gap-2 text-xs text-fg-muted">
           {repo.repository === null ? null : (
-            <Bdi className="truncate font-mono">{repo.repository}</Bdi>
+            <Bdi className="truncate tabular-nums">{repo.repository}</Bdi>
           )}
           {worst === undefined ? null : <span className="truncate">{worst.title}</span>}
         </span>
@@ -207,7 +207,7 @@ function RepoPane({
             <UserText>{repo.name}</UserText>
           </h2>
           {repo.repository === null ? null : (
-            <Bdi className="font-mono text-xs text-fg-muted">{repo.repository}</Bdi>
+            <Bdi className="tabular-nums text-xs text-fg-muted">{repo.repository}</Bdi>
           )}
         </div>
         <GradeBadge repo={repo} />
@@ -555,7 +555,9 @@ export function RepoDetailPage({
         title={item.name}
         subtitle={
           <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
-            {item.repository === null ? null : <Bdi className="font-mono">{item.repository}</Bdi>}
+            {item.repository === null ? null : (
+              <Bdi className="tabular-nums">{item.repository}</Bdi>
+            )}
             <a
               href="/dashboard/repos"
               className="underline decoration-border-strong underline-offset-4 hover:decoration-fg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-border-focus"

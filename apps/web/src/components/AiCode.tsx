@@ -422,7 +422,7 @@ function Agents({ comparison }: { comparison: AiOutcomeComparisonRecord }): Reac
           <TableBody>
             {comparison.agents.map((agent) => (
               <TableRow key={agent.agent} data-testid={`agent-${agent.agent}`}>
-                <TableCell className="font-mono text-xs">{agent.agent}</TableCell>
+                <TableCell className="tabular-nums text-xs">{agent.agent}</TableCell>
                 <TableCell numeric>{agent.n}</TableCell>
                 <TableCell numeric>{rateText(agent.revert, comparison.minSample)}</TableCell>
                 <TableCell numeric>{rateText(agent.changeFailure, comparison.minSample)}</TableCell>
@@ -515,7 +515,7 @@ function PullRequestTable({
           {list.items.map((pr) => (
             <TableRow key={pr.number} data-testid={`pr-${String(pr.number)}`}>
               <TableCell>
-                <span className="font-mono text-xs text-fg-muted">{`#${String(pr.number)} `}</span>
+                <span className="tabular-nums text-xs text-fg-muted">{`#${String(pr.number)} `}</span>
                 <span className="text-sm">{pr.title}</span>
                 <span className="block text-xs text-fg-muted">{pr.state}</span>
               </TableCell>
@@ -524,7 +524,7 @@ function PullRequestTable({
                   {ATTRIBUTION_LABEL[pr.attribution]}
                 </Badge>
                 {pr.agent === null ? null : (
-                  <span className="ms-2 font-mono text-xs">{pr.agent}</span>
+                  <span className="ms-2 tabular-nums text-xs">{pr.agent}</span>
                 )}
               </TableCell>
               <TableCell numeric className="hidden md:table-cell">

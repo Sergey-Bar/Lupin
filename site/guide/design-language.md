@@ -1,6 +1,6 @@
 ---
 title: The design language
-description: A flat plane, the Lupin blue, Inter, calm motion and one translucent material for what floats — and the numbers every token has to clear.
+description: Glass after iOS — two materials, the Lupin blue, Apple's type, calm motion — and the numbers every token has to clear.
 ---
 
 # The design language
@@ -22,16 +22,46 @@ failure, and a colour in this page that is not in `theme.css` is a page that has
 drifted from the product.
 :::
 
-## Glass direction — November 2026
+## Glass, after iOS — December 2026 (v4)
 
-The requested visual direction is layered glass rather than a flat plane. Shared page panels
-and release summaries now use the existing `surface-translucent` material, a 16px radius
-and the first neutral elevation shadow. The shell carries accent and information-colour
-light behind the material. Text remains on the contrast-tested 88% tint; reduced transparency,
-high contrast and forced colours retain the solid fallback. Dense evidence remains readable,
-and nested glass must stay within the rendering budget.
+This section supersedes the radius, type and single-material rules further down; where a
+later section disagrees, this one is current.
 
-This direction supersedes the older flat-panel and overlay-only radius guidance below.
+- **Two materials.** `surface-translucent` stays for what floats over content (palette,
+  dialogs, popovers, menus, toasts, the phone bars, the copilot panel). `surface-pane` is the
+  page's own glass: the sidebar and every panel. It draws its blur on `::before`, because a
+  `backdrop-filter` on the element itself would make it the containing block for the
+  `position: fixed` menus inside it. A pane inside a pane is a 4% tint of the one it sits on,
+  never a second blur, so every route stays at glass depth 1. The rendering budget counts
+  `::before` and `::after` as well as elements, so the pane cannot hide from it.
+- **Legible over the light.** The pane is tested at 4.5:1 for body, muted text and the accent
+  over the sunken plane and over each of the shell's three light fields (accent, violet
+  `--lupin-accent-3`, info) at their full strength plus 10%, in both themes. The shell's
+  strength (`--lupin-shell-strength`) and the pane's opacity (`--lupin-pane-opacity`) are
+  per-theme tokens for that reason.
+- **Shapes.** A pane is 16px (`rounded-2xl`) and the floating sidebar 24px; a button is a
+  capsule; a field is 12px; a segmented control is a capsule track with a raised pill. A pane
+  at any other radius fails `theme-resolution.test.ts`.
+- **Type.** Apple's system face where the reader has it, Inter (the open face closest to it)
+  everywhere else, for everything in the product: words, numbers, commits, paths, digests and
+  failure messages alike, figures in tabular numerals so a column lines up. The product sets no
+  monospace (`theme-resolution.test.ts` refuses `font-mono`), and no technical, square sans;
+  Geist Mono is this site's code face only. Page titles are the large bold title iOS uses.
+- **Every page opens on its large title**, and the page corner at the end of that row holds
+  Light, Dark and Auto (`ThemeSwitch`) beside the guide's book. The menu's rows each carry an
+  icon of their own (`NavigationIcon.test.ts`), the group you are in folds like any other, and
+  the phone drawer is portalled so the frosted bar cannot clip it.
+- **Status is calm.** Green, amber and red sit between chroma 0.09 and 0.14 (`theme.test.ts`), a
+  dot has no halo, and a verdict word is written in ink with the colour on its mark alone.
+- **One rhythm.** A pane pads on one of three steps — a section `p-5 sm:p-6`, a lead band
+  `p-6 sm:p-8`, a tile `px-4 py-3 sm:px-5 sm:py-4` — and panes sit 24px apart
+  (`theme-resolution.test.ts`). A figure is ink; its verdict is the mark beside its label. The
+  browser's own surfaces (selection, scrollbars, glyph smoothing) are finished from the palette.
+- **No labels above titles.** A severity word ("Needs you") is screen-reader text beside the
+  dot, not a line above the heading; the verdict is said once per page.
+
+Still off when asked: reduced transparency, more contrast and forced colours each return the
+opaque plane step with no blur.
 
 ## The principle
 
@@ -179,14 +209,12 @@ in the decorative border.
 
 ## Type
 
-Two families, and the rule is which of them a string is.
+One face in the product, after iOS: `-apple-system` first, so a Mac, an iPhone or an iPad
+renders Apple's own type, then **Inter**, the open face drawn closest to it, everywhere else.
+Words, ids, paths and every column of numbers alike, numbers in `tabular-nums`. Geist was tried
+and read as a square, technical sans; **Geist Mono** stays as this site's code face only.
 
-- **Inter** for everything that is read.
-- **JetBrains Mono** for everything that is a reading: run ids, digests, stack traces, JUnit
-  output, and every column of numbers, in `tabular-nums`.
-
-The two faces share one vertical design, so a run id beside a sentence sits on the same
-baseline and x-height. Both are variable (`wght` 100–900), woff2, committed once in
+Both binaries are variable (`wght` 100–900), woff2, committed once in
 `packages/ui/src/assets/fonts/` with the upstream repository, the commit, the OFL licence
 file and a sha256 in `fonts-lock.json`; `fonts.test.ts` checks the lock in both directions.
 
@@ -198,11 +226,10 @@ relations rather than a list of values.
 
 ### The fallback faces
 
-`Inter Fallback` (local Arial) and `JetBrains Mono Fallback` (local Consolas) carry metrics
-overrides, so the swap does not move a line. `Inter Fallback` sets ascent 96.9%, descent 24.1%,
-line gap 0% and `size-adjust` 105.28%; `JetBrains Mono Fallback` sets ascent 102%, descent 30%,
-line gap 0% and `size-adjust` 103.97%. The values are declared in
-`packages/ui/src/tokens/fonts.css`.
+`Inter Fallback` (local Arial) and `Geist Mono Fallback` (local Consolas) carry metrics
+overrides read out of each binary's `hhea` and `OS/2` tables, so the swap does not move a
+line: Inter at ascent 96.9%, descent 24.1%, line gap 0% and `size-adjust` 105.28%; the mono at
+100.5%, 29.5%, 0% and 100.19%.
 
 ## Motion
 
@@ -354,7 +381,7 @@ system setting.
 
 The redesign keeps every rule above and adds these, each with its gate:
 
-- **A display face for numbers and verdicts.** Inter Display SemiBold is committed once with its sha256 and upstream in `fonts-lock.json` (`fonts.test.ts`) and exposed as `font-display`. Every `Metric` value and every verdict word draws in it, tight and tabular, so a number reads like an instrument and a column of them lines up; running text stays in Inter. Chart bars use `bg-chart-bar`, lit from the foot to the top in their own chart token.
+- **A display face for numbers and verdicts.** The product stack at SemiBold, exposed as `font-display`; Inter's optical-size axis draws the display cut, so there is no second binary. Every `Metric` value and every verdict word draws in it, tight and tabular, so a number reads like an instrument and a column of them lines up; running text is the same face at its text weight. Chart bars use `bg-chart-bar`, lit from the foot to the top in their own chart token.
 - **Depth.** Three elevations, `elevation-1` to `elevation-3`, each an existing plane step, so no new surface can fail contrast (`theme.test.ts`).
 - **The status band.** Every area page opens on one compact band (`Hero` in `@lupin/ui`): a status mark, the verdict word in its colour, one reason, the numbers behind it, and one action, on the neutral plane. It replaced the full-width poster hero, whose one-word verdict on a tinted panel said little and read as a placeholder. The `glow-*` tokens and the expressive `animate-reveal` tier are still defined and tested (`theme.test.ts`, `motion.test.ts`), and no component uses them now.
 - **One button system.** At most one solid primary per screen, outlined for secondary, text for tertiary. A link drawn as a button is `ButtonLink`, which shares `buttonVariants` with `Button`; `apps/web/src/button-rule.test.ts` fails on a hand-written solid button, and the page tests assert one primary with `expectOnePrimary`.

@@ -1,6 +1,9 @@
 import { createElement } from 'react';
 import { createMemoryHistory, createRouter, RouterProvider } from '@tanstack/react-router';
 import { Route as rootRoute } from './routes/__root.js';
+import { NotFound } from './components/NotFound.js';
+import { RouteError } from './components/RouteError.js';
+import { navDirection } from './lib/view-transition.js';
 import { Route as dashboardRoute } from './routes/dashboard.js';
 import { Route as analyticsRoute } from './routes/dashboard/analytics.js';
 import { Route as insightsRoute } from './routes/dashboard/insights.js';
@@ -137,7 +140,27 @@ const dashboardTree = dashboardRoute.addChildren([
  */
 export const routeTree = rootRoute.addChildren([dashboardTree]);
 
-export const router = createRouter({ routeTree, defaultViewTransition: true });
+export const router = createRouter({
+  routeTree,
+  defaultViewTransition: true,
+  defaultNotFoundComponent: NotFound,
+  defaultErrorComponent: RouteError,
+});
+
+// A hidden tab cannot run a view transition: the browser skips it and rejects a promise the
+// router never awaits. Swap the page directly there; nobody is looking at the animation.
+// Which way the page moves: set before the transition snapshots, read by motion.css.
+router.subscribe('onBeforeNavigate', ({ fromLocation, toLocation }) => {
+  if (typeof document === 'undefined') return;
+  document.documentElement.dataset['nav'] = navDirection(
+    fromLocation?.pathname,
+    toLocation.pathname,
+  );
+});
+
+const startTransition = router.startViewTransition;
+router.startViewTransition = (update) =>
+  typeof document !== 'undefined' && document.hidden ? update() : startTransition(update);
 
 export function MemoryRouter({
   initialEntries = ['/'],
@@ -146,6 +169,8 @@ export function MemoryRouter({
 } = {}) {
   const memoryRouter = createRouter({
     routeTree,
+    defaultNotFoundComponent: NotFound,
+    defaultErrorComponent: RouteError,
     history: createMemoryHistory({ initialEntries }),
   });
   return createElement(RouterProvider, { router: memoryRouter, context: {} });

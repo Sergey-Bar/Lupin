@@ -101,21 +101,21 @@ export function Shortcuts(): React.ReactElement {
         <dl className="grid grid-cols-[auto_1fr] gap-x-6 gap-y-2 text-sm">
           {Object.entries(GO_TO).map(([key, target]) => (
             <React.Fragment key={key}>
-              <dt className="font-mono">g {key}</dt>
+              <dt className="tabular-nums">g {key}</dt>
               <dd>Go to {target.label}</dd>
             </React.Fragment>
           ))}
-          <dt className="font-mono">a</dt>
+          <dt className="tabular-nums">a</dt>
           <dd>Take the page’s main action</dd>
-          <dt className="font-mono">e</dt>
+          <dt className="tabular-nums">e</dt>
           <dd>Explain this run (on a run)</dd>
-          <dt className="font-mono">j / k</dt>
+          <dt className="tabular-nums">j / k</dt>
           <dd>Next / previous row</dd>
-          <dt className="font-mono">Enter</dt>
+          <dt className="tabular-nums">Enter</dt>
           <dd>Open the focused row</dd>
-          <dt className="font-mono">Ctrl K</dt>
+          <dt className="tabular-nums">Ctrl K</dt>
           <dd>Command palette</dd>
-          <dt className="font-mono">?</dt>
+          <dt className="tabular-nums">?</dt>
           <dd>This list</dd>
         </dl>
       </DialogContent>

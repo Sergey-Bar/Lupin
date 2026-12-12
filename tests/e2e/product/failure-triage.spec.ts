@@ -82,6 +82,8 @@ test.describe('failure triage', () => {
     await authenticate(context, request);
     await page.addInitScript((id) => window.localStorage.setItem('lupin-project', id), project.id);
     await page.goto(`${WEB_BASE}/dashboard/insights`);
+    // The causes sit in the page's fold, under the verdict and its list; open it as a reader would.
+    await page.getByText('Everything else', { exact: true }).click({ timeout: 15_000 });
     await expect(page.getByText(/TimeoutError/u).first()).toBeVisible({ timeout: 15_000 });
   });
 });

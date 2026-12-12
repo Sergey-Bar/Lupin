@@ -23,7 +23,7 @@ let systemPreference: MediaQueryList | undefined;
 function syncThemeColor(): void {
   const meta = document.querySelector('meta[name="theme-color"]:not([media])');
   const dark = document.documentElement.classList.contains('dark');
-  meta?.setAttribute('content', dark ? '#161618' : '#fcfcfd');
+  meta?.setAttribute('content', dark ? '#161719' : '#fcfcfe');
 }
 
 function syncSystemTheme(): void {

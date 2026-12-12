@@ -123,7 +123,7 @@ describe('buildCockpit: the headline and the overall change', () => {
       delta: null,
       status: 'not_measured',
     });
-    expect(cockpit.headline).toBe('Nothing was measured in the last 7 days.');
+    expect(cockpit.headline).toBe('No quality score was recorded in the last 7 days.');
     for (const entry of cockpit.metrics) expect(entry.delta).toBeNull();
   });
 

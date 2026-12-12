@@ -66,7 +66,7 @@ html[data-theme='dark'] {
 body {
   font-family: var(--site-sans);
 }
-/* The wordmark (design-language "The brand"): Geist semibold, tight tracking, sentence case. */
+/* The wordmark (design-language "The brand"): the product face, semibold, tight tracking, sentence case. */
 .VPNavBarTitle .title {
   font-size: var(--text-xl);
   letter-spacing: -0.02em;
