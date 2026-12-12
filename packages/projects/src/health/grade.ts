@@ -31,7 +31,8 @@ import { weightedGeometric } from '../score/geometric.js';
  * - `findings`: every finding with its current state. Only `open` counts.
  * - `metrics`: numbers a tool reported on a 0–100 scale (coverage, duplication, Scorecard,
  *   Lighthouse, k6, the QA score).
- * - `failingTests`: from the latest test run on the default branch, `null` when none.
+ * - `failingTests`: tests that failed in the runs the QA score reads (every branch), `null`
+ *   when no run's results were read.
  *
  * ## What it refuses to do
  *
@@ -133,17 +134,22 @@ export function findingsScore(findings: readonly FindingObservation[]): number {
   return 100 * Math.exp(-penalty / FINDINGS_DECAY);
 }
 
-const GATE_STATEMENTS: Readonly<Record<HealthGateId, (count: number) => string>> = {
+/** `null` is a count nobody took; only failing tests can be unread. */
+const GATE_STATEMENTS: Readonly<Record<HealthGateId, (count: number | null) => string>> = {
   'open-secret': (count) =>
-    count === 0 ? 'No open secrets' : `${plural(count, 'open secret')} in the repository`,
+    !count ? 'No open secrets' : `${plural(count, 'open secret')} in the repository`,
   'fixable-critical-vulnerability': (count) =>
-    count === 0
+    !count
       ? 'No critical vulnerability with a fix available'
       : `${plural(count, 'critical vulnerability', 'critical vulnerabilities')} with a fix available`,
+  // Never "no failing tests" over an unread count: that claims a reading nobody took. The runs
+  // read span every branch, so the statement names recent runs rather than the default branch.
   'failing-tests': (count) =>
-    count === 0
-      ? 'No failing tests on the default branch'
-      : `${plural(count, 'failing test')} on the default branch`,
+    count === null
+      ? 'Failing tests are not measured yet'
+      : count === 0
+        ? 'No test failed in recent runs'
+        : `${plural(count, 'test')} failed in recent runs`,
 };
 
 function plural(count: number, one: string, many = `${one}s`): string {
@@ -271,7 +277,7 @@ function gateCount(
   id: HealthGateId,
   open: readonly FindingObservation[],
   inputs: HealthInputs,
-): number {
+): number | null {
   switch (id) {
     case 'open-secret':
       return open.filter((finding) => finding.kind === 'secret').length;
@@ -283,7 +289,7 @@ function gateCount(
           finding.fixAvailable === true,
       ).length;
     case 'failing-tests':
-      return inputs.failingTests ?? 0;
+      return inputs.failingTests;
   }
 }
 
@@ -293,7 +299,7 @@ function evaluateGates(open: readonly FindingObservation[], inputs: HealthInputs
     const count = gateCount(id, open, inputs);
     return {
       id,
-      tripped: count > 0,
+      tripped: (count ?? 0) > 0,
       enabled: !disabled.has(id),
       statement: GATE_STATEMENTS[id](count),
     };
@@ -346,7 +352,7 @@ function gateItems(gains: Gains, gates: readonly HealthGate[]): FixNext[] {
       items.push({
         key: 'gate:failing-tests',
         dimension: 'tests',
-        title: 'Fix the failing tests on the default branch',
+        title: 'Fix the tests that failed in recent runs',
         findings: 0,
         gain: gains.gain({ ...gains.inputs, failingTests: 0 }),
         helpUri: null,

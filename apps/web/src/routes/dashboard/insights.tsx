@@ -27,7 +27,7 @@ import { headline } from '../../components/Readiness.js';
 import { Responsive } from '../../components/responsive.js';
 import { useResource } from '../../hooks/useResource.js';
 import { defaultApiClient, type ApiClient } from '../../lib/api.js';
-import { formatDuration, orDash, shortDate } from '../../lib/insights.js';
+import { formatDuration, shortDate } from '../../lib/insights.js';
 import { createQaClient, type QaClient } from '../../lib/qa-client.js';
 import { testHistoryPath } from '../../route-manifest.js';
 import type {
@@ -498,7 +498,7 @@ function InsightKpis({
       <Kpi
         data-testid="insight-mttr"
         label="Median time to recover"
-        value={orDash(overall.medianMs, formatDuration)}
+        value={overall.medianMs === null ? 'Not enough data' : formatDuration(overall.medianMs)}
         footer={
           overall.openSince === null
             ? `${String(overall.recoveries)} recover${overall.recoveries === 1 ? 'y' : 'ies'}`

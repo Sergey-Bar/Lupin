@@ -1,5 +1,7 @@
 import type { HeroVerdict } from '@lupin/ui';
 import type { ReleaseReadinessCard } from './qa.js';
+import type { Resource } from '../hooks/useResource.js';
+import { isNothingYet } from './nothing-yet.js';
 
 /**
  * The release verdict as the hero says it: one word, the one reason that decided it, and the
@@ -59,7 +61,34 @@ export function heroVerdict(card: ReleaseReadinessCard | null): Hero {
 }
 
 /**
- * An area's verdict as the hero says it (Runs, Tests): failing when anything is red, caution
+ * The release verdict once its card has been read or has failed to be, with the sentence a
+ * failure gets: Home's hero and the Runs status band say the same words for the same card.
+ * `empty` is a bare "not found": nothing is set up yet, which is not a broken read.
+ */
+export function settledHero(
+  card: Exclude<Resource<ReleaseReadinessCard>, { status: 'loading' }>,
+): Hero & { empty: boolean } {
+  const empty = card.status === 'error' && isNothingYet(card.message);
+  const hero = heroVerdict(card.status === 'ready' ? card.value : null);
+  if (empty) {
+    return {
+      ...hero,
+      reason: 'No release data is available yet. Connect a repository and send its first run.',
+      empty,
+    };
+  }
+  if (card.status === 'error') {
+    return {
+      ...hero,
+      reason: `Lupin could not read the release gates (${card.message.replace(/\.$/u, '')}).`,
+      empty,
+    };
+  }
+  return { ...hero, empty };
+}
+
+/**
+ * An area's verdict as the hero says it (Tests, Delivery): failing when anything is red, caution
  * when only warnings are left, green otherwise. The reason is the area's own sentence.
  */
 export function areaHero(

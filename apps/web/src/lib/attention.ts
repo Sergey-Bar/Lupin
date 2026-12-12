@@ -270,7 +270,10 @@ export function pullItems(pulls: readonly GithubPullItem[]): AttentionItem[] {
  * sidebar's count can never disagree about what needs you.
  */
 export function runsNeedingYou(runs: readonly Run[], now: Date): { red: Run[]; stuck: Run[] } {
-  const ordered = [...runs].sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+  // Newest by when the run started, else when it was recorded: reports uploaded together after
+  // the fact carry their own start, and the upload order is not the order they ran in.
+  const began = (run: Run) => Date.parse(run.startedAt ?? run.createdAt);
+  const ordered = [...runs].sort((a, b) => began(b) - began(a));
   const red = [...newestFinishedPerBranch(ordered)].filter(
     (run) => run.outcome === 'failed' || run.outcome === 'blocked',
   );
