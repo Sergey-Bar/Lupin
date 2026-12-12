@@ -46,3 +46,7 @@ jobs:
         uses: ./actions/check
         with:
           reports: tools/lupin-cli/reports/junit.xml
+          # The action defaults to `tools/lupin-cli/package.json`'s version, and `v5.2.0`'s
+          # release run stopped at Verify before publishing assets. Pin the dogfood gate to
+          # the last release that exists; drop this when `v5.2.0` is republished.
+          version: '5.1.0'
