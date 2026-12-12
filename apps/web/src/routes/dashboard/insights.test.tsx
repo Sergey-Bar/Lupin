@@ -157,6 +157,8 @@ describe('the insights page', () => {
     expect(screen.getAllByText('No runs in this window.')).toHaveLength(2);
     expect(screen.getByTestId('history-collecting')).toHaveTextContent('Collecting since');
     expect(screen.getByTestId('insight-mttr')).toHaveTextContent('0 recoveries');
+    // No failure was followed by a pass, so there is no recovery to take a median of.
+    expect(screen.getByTestId('insight-mttr')).toHaveTextContent('Not enough data');
     expect(screen.getByTestId('insight-slowest')).toHaveTextContent('no durations reported');
   });
 

@@ -130,9 +130,9 @@ export function buildInsights(
   const currentFrom = today - (days - 1) * DAY_MS;
   const previousFrom = currentFrom - days * DAY_MS;
   const dates = Array.from({ length: days }, (_, index) => dayKey(currentFrom + index * DAY_MS));
-  const oldestFirst = [...runs].sort(
-    (left, right) => Date.parse(left.createdAt) - Date.parse(right.createdAt),
-  );
+  // In the order the runs happened, not the order they were uploaded: reports sent together
+  // after the fact would otherwise pair a failure with the wrong next pass.
+  const oldestFirst = [...runs].sort((left, right) => began(left) - began(right));
   const created = (run: ExecutionRun) => Date.parse(run.createdAt);
   const current = oldestFirst.filter((run) => created(run) >= currentFrom);
   const previous = oldestFirst.filter(
@@ -418,8 +418,17 @@ function heatmap(runs: readonly ExecutionRun[], dates: readonly string[]): Heatm
     .slice(0, HEATMAP_SUITES);
 }
 
+/** When the run started: the report's own start time, else when Lupin recorded it. */
+function began(run: ExecutionRun): number {
+  return Date.parse(run.startedAt ?? run.createdAt);
+}
+
+/**
+ * When the run ended, else began. Never the upload time when the run says when it ran: three
+ * reports uploaded within a second made a one-hour recovery read as 48 ms.
+ */
 function finished(run: ExecutionRun): number {
-  return Date.parse(run.completedAt ?? run.createdAt);
+  return Date.parse(run.completedAt ?? run.startedAt ?? run.createdAt);
 }
 
 /** One suite's completed recoveries, and the run that opened an incident still open. */
@@ -461,7 +470,11 @@ function mttr(runs: readonly ExecutionRun[]): QaInsights['mttr'] {
     );
     all.push(...recoveries);
     if (recoveries.length === 0 && openedAt === null) continue;
-    suites.push({ suite, ...summarise(recoveries), openSince: openedAt?.createdAt ?? null });
+    suites.push({
+      suite,
+      ...summarise(recoveries),
+      openSince: openedAt === null ? null : (openedAt.startedAt ?? openedAt.createdAt),
+    });
   }
   const open = suites
     .map((entry) => entry.openSince)
