@@ -55,7 +55,7 @@ import { withBase } from 'vitepress';
 .lupin-not-found__links a {
   padding: 0.6rem 1rem;
   border: 1px solid var(--lupin-border-strong);
-  border-radius: var(--radius-md);
+  border-radius: var(--radius-full);
   color: var(--lupin-fg);
   font-size: var(--text-sm);
   font-weight: 500;

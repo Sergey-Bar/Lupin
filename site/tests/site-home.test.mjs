@@ -211,3 +211,19 @@ test('the scenes keep DOM order: no `order`, no area swap', () => {
   assert.doesNotMatch(scenes, /(?<![-\w])order:/u);
   assert.doesNotMatch(scenes, /grid-template-areas|nth-child\(even\)/u);
 });
+
+test('a button is a capsule and a panel a rounded-2xl pane, as in the app', () => {
+  // The app's Button is `rounded-full` and its Card `rounded-2xl surface-pane`; the site's
+  // controls and panels read the same tokens, or the two stop looking like one product.
+  // The first rule for each: later ones are the reduced-motion and forced-colours overrides.
+  const first = (selector) => {
+    const at = css.indexOf(`\n${selector} {`);
+    return at < 0 ? '' : css.slice(at, css.indexOf('}', at));
+  };
+  for (const selector of ['.lupin-button', '.lupin-copy']) {
+    assert.match(first(selector), /border-radius:\s*var\(--radius-full\)/u, selector);
+  }
+  const pane = rule('.lupin-steps > li,\n.lupin-quickstart,\n.lupin-honest-panel');
+  assert.match(pane, /border-radius:\s*var\(--radius-2xl\)/u);
+  assert.match(pane, /box-shadow:\s*var\(--shadow-elevation-1\)/u);
+});

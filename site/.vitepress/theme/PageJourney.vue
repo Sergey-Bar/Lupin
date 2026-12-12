@@ -71,7 +71,7 @@ const stage = computed(() => props.journey.stages[selected.value]);
   margin: 0 auto 2.5rem;
   max-width: 72rem;
   border: 1px solid var(--lupin-border);
-  border-radius: var(--radius-lg);
+  border-radius: var(--radius-2xl);
   overflow: hidden;
   background: var(--lupin-surface);
   color: var(--lupin-fg);

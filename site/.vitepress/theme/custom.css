@@ -144,7 +144,7 @@
   padding: 0 1rem;
   margin: 0;
   border: 1px solid var(--lupin-primary);
-  border-radius: var(--radius-md);
+  border-radius: var(--radius-full);
 }
 
 .VPNavBarMenuLink:last-child:hover,
@@ -206,7 +206,7 @@
 
 .vp-doc details {
   border: 1px solid var(--lupin-border);
-  border-radius: var(--radius-lg);
+  border-radius: var(--radius-2xl);
   background: var(--lupin-surface);
 }
 
@@ -225,7 +225,7 @@
   padding: 1.5rem;
   border: 1px solid var(--lupin-border);
   background: var(--lupin-surface);
-  border-radius: var(--radius-lg);
+  border-radius: var(--radius-2xl);
 }
 .concept-comparison > div > span {
   font: 500 var(--text-xs) / var(--text-xs--line-height) var(--lupin-font-sans);
@@ -293,7 +293,7 @@
   min-height: 12rem;
   padding: 1.5rem;
   border: 1px solid var(--lupin-border);
-  border-radius: var(--radius-lg);
+  border-radius: var(--radius-2xl);
   background: var(--lupin-surface);
   color: var(--lupin-fg);
   text-decoration: none;

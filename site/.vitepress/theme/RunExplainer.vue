@@ -93,7 +93,7 @@ const scenario = computed(() => scenarios[selected.value]);
 .run-lab {
   margin: 1.5rem 0 2rem;
   border: 1px solid var(--lupin-border);
-  border-radius: var(--radius-lg);
+  border-radius: var(--radius-2xl);
   overflow: hidden;
   background: var(--lupin-surface);
 }
@@ -127,7 +127,7 @@ const scenario = computed(() => scenarios[selected.value]);
 .run-lab__choices button {
   padding: 0.6rem 0.8rem;
   border: 1px solid var(--lupin-border-strong);
-  border-radius: var(--radius-md);
+  border-radius: var(--radius-full);
   background: var(--lupin-surface);
   color: var(--lupin-fg);
   font-size: 0.8rem;

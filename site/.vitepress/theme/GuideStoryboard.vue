@@ -384,7 +384,7 @@ function next(): void {
 .story {
   margin: 2rem 0 3rem;
   border: 1px solid var(--lupin-border);
-  border-radius: var(--radius-lg);
+  border-radius: var(--radius-2xl);
   background: var(--lupin-surface);
   overflow: hidden;
 }

@@ -447,13 +447,13 @@ test('the product scenes read in DOM order', async ({ page }) => {
   expect(sides).toEqual([true, true, true]);
 });
 
-test('the steps, the commands and the honest note sit on panels like the app, not between rules', async ({
+test('the steps, the commands and the honest note sit on panes like the app, not between rules', async ({
   page,
 }) => {
   await page.goto('/');
   const panels = await page.evaluate(() => {
     const panelRadius = getComputedStyle(document.documentElement)
-      .getPropertyValue('--radius-xl')
+      .getPropertyValue('--radius-2xl')
       .trim();
     const probe = document.createElement('div');
     probe.style.borderRadius = panelRadius;
