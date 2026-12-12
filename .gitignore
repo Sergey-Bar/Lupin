@@ -139,3 +139,14 @@ semantic-review/
 /run-local.ps1
 .claude/
 
+# Recipe caches the executor mounts for a tool whose image expects a pulled volume
+# (Cypress). Hundreds of megabytes, produced by `lupin tools pull`; never source.
+local/recipe-cache/
+
+# The npm cache a fixture's in-container install writes into its own checkout, and the
+# interpreters' caches a fixture recipe leaves behind.
+**/.npm-cache/
+**/__pycache__/
+**/.hypothesis/
+**/.pytest_cache/
+

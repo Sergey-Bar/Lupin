@@ -1,0 +1,31 @@
+{
+  "testSuite": "BackstopJS",
+  "tests": [
+    {
+      "pair": {
+        "reference": "../bitmaps_reference/lupin_index_0_document_0_desktop.png",
+        "referenceLog": "../bitmaps_reference/lupin_index_0_document_0_desktop.log.json",
+        "test": "../bitmaps_test/20261212-171116/lupin_index_0_document_0_desktop.png",
+        "testLog": "../bitmaps_test/20261212-171116/lupin_index_0_document_0_desktop.log.json",
+        "selector": "document",
+        "fileName": "lupin_index_0_document_0_desktop.png",
+        "label": "index",
+        "requireSameDimensions": true,
+        "misMatchThreshold": 0.1,
+        "url": "http://127.0.0.1:8080/index.html",
+        "expect": 0,
+        "viewportLabel": "desktop",
+        "diff": {
+          "isSameDimensions": true,
+          "dimensionDifference": {
+            "width": 0,
+            "height": 0
+          },
+          "misMatchPercentage": "0.00"
+        }
+      },
+      "status": "pass"
+    }
+  ],
+  "id": "lupin"
+}

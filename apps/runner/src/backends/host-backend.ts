@@ -28,6 +28,9 @@ export class HostBackend implements ExecutionBackend {
         'The host backend cannot enforce a network policy; use the container backend',
       );
     }
+    if (request.entrypoint !== undefined) {
+      throw new RunnerConfigurationError('An entrypoint override is a container-only option');
+    }
     const [file, ...args] = request.argv;
     if (file === undefined) throw new Error('a host run needs an argv');
     const child = spawn(file, args, {

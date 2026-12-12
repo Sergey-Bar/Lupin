@@ -19,11 +19,47 @@ function matrix(...rows) {
   return [...HEADER, ...rows].join('\n');
 }
 
+const DIGEST = `sha256:${'b'.repeat(64)}`;
 const RECIPES = [
-  { id: 'playwright', support: 'execute' },
-  { id: 'k6-load', support: 'execute' },
-  { id: 'alpine-smoke', support: 'execute' },
+  {
+    id: 'playwright',
+    support: 'execute',
+    image: `mcr.microsoft.com/playwright@${DIGEST}`,
+    reportFormat: 'playwright-json',
+  },
+  {
+    id: 'k6-load',
+    support: 'execute',
+    image: `grafana/k6@${DIGEST}`,
+    reportFormat: 'k6-json',
+  },
+  { id: 'alpine-smoke', support: 'execute', image: `alpine@${DIGEST}`, reportFormat: null },
 ];
+
+/** The record a passing run leaves behind. */
+function recording(overrides = {}) {
+  return {
+    recipeId: 'playwright',
+    recordedAt: '2026-12-12T00:00:00.000Z',
+    host: { platform: 'linux', arch: 'x64', docker: '29.9.2' },
+    image: RECIPES[0]?.image,
+    version: null,
+    fixture: 'tests/fixtures/qa-os/playwright',
+    argv: ['sh', '-c', 'true'],
+    network: 'none',
+    exitCode: 0,
+    status: 'passed',
+    durationMs: 10,
+    report: {
+      file: 'docs/quality/recipe-recordings/reports/playwright.json',
+      sha256: 'c'.repeat(64),
+      bytes: 1,
+    },
+    stdout: { sha256: 'd'.repeat(64), bytes: 1 },
+    stderr: { sha256: 'e'.repeat(64), bytes: 0 },
+    ...overrides,
+  };
+}
 
 test('the parser reads data rows and skips the header and separator', () => {
   const rows = parseToolMatrix(
@@ -67,9 +103,91 @@ test('an execute target with no recipe is a finding, and one with a recipe is no
   const present = auditToolMatrix({
     markdown: matrix('| Performance | k6 | detect | execute | `apps/runner/src/k6-execution.ts` |'),
     recipes: RECIPES,
+    recordings: {
+      'k6-load': recording({ recipeId: 'k6-load', image: RECIPES[1]?.image }),
+    },
     exists: () => true,
   });
   assert.deepEqual(present.findings, []);
+});
+
+test('an execute row with a recipe but no recording is a finding', () => {
+  const result = auditToolMatrix({
+    markdown: matrix('| Browser | Playwright | ingest | execute | `packages/reporter/src/x.ts` |'),
+    recipes: RECIPES,
+    exists: () => true,
+  });
+  assert.ok(result.findings.some((finding) => finding.kind === 'no-recording'));
+});
+
+test('a recording that did not pass, or named another image, is a finding', () => {
+  const failed = auditToolMatrix({
+    markdown: matrix('| Browser | Playwright | ingest | execute | `packages/reporter/src/x.ts` |'),
+    recipes: RECIPES,
+    recordings: { playwright: recording({ status: 'failed', exitCode: 1 }) },
+    exists: () => true,
+  });
+  assert.ok(failed.findings.some((finding) => finding.kind === 'recording-failed'));
+
+  const otherImage = auditToolMatrix({
+    markdown: matrix('| Browser | Playwright | ingest | execute | `packages/reporter/src/x.ts` |'),
+    recipes: RECIPES,
+    recordings: { playwright: recording({ image: 'other@sha256:' + 'f'.repeat(64) }) },
+    exists: () => true,
+  });
+  assert.ok(otherImage.findings.some((finding) => finding.kind === 'recording-image'));
+});
+
+test('a recording whose report is malformed, missing or absent is a finding', () => {
+  const markdown = matrix(
+    '| Browser | Playwright | ingest | execute | `packages/reporter/src/x.ts` |',
+  );
+  const noReport = auditToolMatrix({
+    markdown,
+    recipes: RECIPES,
+    recordings: { playwright: recording({ report: null }) },
+    exists: () => true,
+  });
+  assert.ok(noReport.findings.some((finding) => finding.kind === 'recording-report'));
+
+  const badDigest = auditToolMatrix({
+    markdown,
+    recipes: RECIPES,
+    recordings: { playwright: recording({ report: { file: 'x.json', sha256: 'nope', bytes: 1 } }) },
+    exists: () => true,
+  });
+  assert.ok(badDigest.findings.some((finding) => finding.kind === 'recording-report'));
+
+  const missingFile = auditToolMatrix({
+    markdown,
+    recipes: RECIPES,
+    recordings: { playwright: recording() },
+    exists: () => false,
+  });
+  assert.ok(missingFile.findings.some((finding) => finding.kind === 'recording-report'));
+});
+
+test('an ingest row does not need a recording, and an exit-code-only run needs no report', () => {
+  const ingest = auditToolMatrix({
+    markdown: matrix('| Visual | Percy / Applitools | — | ingest | none |'),
+    recipes: RECIPES,
+    exists: () => true,
+  });
+  assert.deepEqual(ingest.findings, []);
+
+  const exitOnly = auditToolMatrix({
+    markdown: matrix('| Health | Alpine smoke | — | execute | `apps/runner/src/x.ts` |'),
+    recipes: RECIPES,
+    recordings: {
+      'alpine-smoke': recording({
+        recipeId: 'alpine-smoke',
+        image: RECIPES[2]?.image,
+        report: null,
+      }),
+    },
+    exists: () => true,
+  });
+  assert.deepEqual(exitOnly.findings, []);
 });
 
 test('a cited evidence path that does not exist is a finding', () => {

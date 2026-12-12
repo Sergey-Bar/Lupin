@@ -1,0 +1,21 @@
+meta {
+  name: index responds
+  type: http
+  seq: 1
+}
+
+get {
+  url: http://127.0.0.1:8080/index.html
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("the page names Lupin", function () {
+    expect(res.body).to.contain("Lupin");
+  });
+}

@@ -1,0 +1,39 @@
+{
+  "recipeId": "grype",
+  "recordedAt": "2026-12-12T14:10:56.837Z",
+  "host": {
+    "platform": "win32",
+    "arch": "x64",
+    "docker": "29.9.2"
+  },
+  "image": "anchore/grype@sha256:661583704a253c0448ed63998b5ea2cd9d5a76ee71eedc4aed439b8ce3e93a1c",
+  "version": "0.122.1",
+  "fixture": "tests/fixtures/qa-os/grype",
+  "argv": [
+    "dir:/work",
+    "-o",
+    "sarif",
+    "--file",
+    "/out/grype.sarif",
+    "-c",
+    "/work/.grype.yaml",
+    "-q"
+  ],
+  "network": "egress-allowlist",
+  "exitCode": 0,
+  "status": "passed",
+  "durationMs": 64677,
+  "report": {
+    "file": "docs/quality/recipe-recordings/reports/grype/grype.sarif",
+    "sha256": "531d9d8ccc5c121333ef8ea43ad1ba63b8d8865c1fe7cbdd2ca8373c8af6fe0e",
+    "bytes": 357
+  },
+  "stdout": {
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "bytes": 0
+  },
+  "stderr": {
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "bytes": 0
+  }
+}

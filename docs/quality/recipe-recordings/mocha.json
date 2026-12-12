@@ -1,0 +1,34 @@
+{
+  "recipeId": "mocha",
+  "recordedAt": "2026-12-12T12:00:16.240Z",
+  "host": {
+    "platform": "win32",
+    "arch": "x64",
+    "docker": "29.9.2"
+  },
+  "image": "mcr.microsoft.com/playwright:v1.55.0-noble@sha256:b27e719ecbfef153e13fd24e8341736733bf2658b229677eb21ff57ff5d7fb29",
+  "version": "11.7.5",
+  "fixture": "tests/fixtures/qa-os/mocha",
+  "argv": [
+    "sh",
+    "-c",
+    "npm_config_cache=/work/.npm-cache npm install --no-save --prefix /work mocha@11.7.5 mocha-junit-reporter@2.2.1 && /work/node_modules/.bin/mocha mocha --reporter mocha-junit-reporter --reporter-options mochaFile=/out/mocha.xml"
+  ],
+  "network": "egress-allowlist",
+  "exitCode": 0,
+  "status": "passed",
+  "durationMs": 22877,
+  "report": {
+    "file": "docs/quality/recipe-recordings/reports/mocha/mocha.xml",
+    "sha256": "dc2baf4ea9fcf55a3a7d6aa7c556adb4f3e68d4ec231a1ca312c271e84547fb3",
+    "bytes": 475
+  },
+  "stdout": {
+    "sha256": "c024e843f0f065081991a11127daecfe50efce99cbb4498f644f8fdb6fbd1096",
+    "bytes": 93
+  },
+  "stderr": {
+    "sha256": "f9cc35fb86da70ec0a4d2cff3cca4fbc3256707c17e6c486bf9439e834c53376",
+    "bytes": 485
+  }
+}

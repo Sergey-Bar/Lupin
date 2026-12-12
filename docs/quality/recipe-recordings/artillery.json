@@ -1,0 +1,34 @@
+{
+  "recipeId": "artillery",
+  "recordedAt": "2026-12-12T16:15:23.347Z",
+  "host": {
+    "platform": "win32",
+    "arch": "x64",
+    "docker": "29.9.2"
+  },
+  "image": "mcr.microsoft.com/playwright:v1.55.0-noble@sha256:b27e719ecbfef153e13fd24e8341736733bf2658b229677eb21ff57ff5d7fb29",
+  "version": "1.7.9",
+  "fixture": "tests/fixtures/qa-os/artillery",
+  "argv": [
+    "sh",
+    "-c",
+    "mkdir -p /tmp/artillery-home; python3 -m http.server 8080 --bind 127.0.0.1 -d /work >/tmp/http.log 2>&1 & sleep 2; npm_config_cache=/work/.npm-cache npm install --no-save --prefix /work artillery@1.7.9 >/tmp/npm.log 2>&1 && HOME=/tmp/artillery-home /work/node_modules/.bin/artillery run /work/load.yml --output /out/artillery.json; test -s /out/artillery.json"
+  ],
+  "network": "egress-allowlist",
+  "exitCode": 0,
+  "status": "passed",
+  "durationMs": 54766,
+  "report": {
+    "file": "docs/quality/recipe-recordings/reports/artillery/artillery.json",
+    "sha256": "9f892b28839c27febfdce5c80f5639f801cd9510a25256a585edd6037a099673",
+    "bytes": 1560
+  },
+  "stdout": {
+    "sha256": "3a2fc4be5d0e8b6e8937da259bf1c8110bf7f7dea2a5f7287ca52962508d352f",
+    "bytes": 763
+  },
+  "stderr": {
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "bytes": 0
+  }
+}

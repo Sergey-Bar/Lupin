@@ -265,31 +265,46 @@ Landed and green in this tree:
   recipes, evidence paths and declared counts; advisory by default, `--strict` for release.
   `pnpm verify:local` is green.
 
-Recorded on 2026-12-12 against a live Docker 29.9.2 daemon (the daemon was started after the
-earlier blocked report), using the recipe executor and `lupin-egress`:
+Passed on 2026-12-12 against a live Docker 29.9.2 daemon on the maintainer's host (the daemon was
+started after the earlier blocked report), using the recipe executor and `lupin-egress`. **These
+runs are not committed evidence:** neither `docs/quality/recipe-recordings/` nor
+`tests/fixtures/qa-os/` is in this tree, so the table below is a local observation until plan
+T0.2 and W1c land, not something a checkout can reproduce:
 
-| Recipe | Result | Report | Image |
+| Recipe | Result (local) | Report | Image |
 | --- | --- | --- | --- |
 | `alpine-smoke` | passed | exit code only | alpine 3.22 |
 | `k6-load` | passed | `k6.json` (731 bytes) | grafana/k6 2.4.0 |
 | `playwright` | passed | `playwright.json` (2478 bytes) | mcr playwright 1.55.0 |
 | `vitest` | passed | `vitest.json` | mcr playwright 1.55.0 |
 | `jest` | passed | `jest.json` | mcr playwright 1.55.0 |
+| `mocha` | passed | `mocha.xml` | mcr playwright 1.55.0 |
+| `lighthouse` | passed | `lighthouse.json` | mcr playwright 1.55.0 |
+| `newman` | passed | `newman.json` | mcr playwright 1.55.0 |
+| `pytest` | passed | `pytest.json` | python 3.13-slim |
+| `go-test` | passed | `go-test.json` | golang 1.25 |
+| `cypress` | passed | `junit.xml` (461 bytes) | cypress/included 14.5.4 |
+| `zap-baseline` | passed (warnings only) | `zap.xml` (21,929 bytes) | zaproxy 2.17.0 |
+| `playwright-snapshots` | passed | `playwright-snapshots.json` | mcr playwright 1.55.0 |
 
-`vitest` and `jest` were added to the catalog after their recordings; `playwright`'s argv was
+`vitest`, `jest`, `mocha`, `lighthouse`, `newman`, `pytest`, `go-test` and
+`playwright-snapshots` were added to the catalog after their recordings; `playwright`'s argv was
 replaced with the command that actually ran (the previous `npx playwright` form could not resolve
-the package under the hardened profile). The browser image is shared by the three JavaScript
-recipes through `PLAYWRIGHT_IMAGE`.
+the package under the hardened profile). The browser image is shared by the JavaScript recipes
+through `PLAYWRIGHT_IMAGE`.
 
-Still open, on the images rather than the runner:
+Two hardened-profile defects were found and fixed while recording:
 
-- **`cypress`:** the `cypress/included` image verifies its binary under `/root/.cache`, which the
-  65532:65532 read-only-root profile cannot write. The recipe's argv was corrected for the
-  image's `cypress run` entrypoint, but it is not recorded and must not be claimed until it runs.
-- **`zap-baseline`:** ZAP cannot start under the hardened profile with a read-only rootfs; the
-  daemon never connects, so no report is produced. It needs either a writable image path or a
-  documented operator override, and is not recorded.
-- **Phase 3 breadth:** the other 31 `execute` matrix rows still have no recipe. The audit
+- **Cypress** needs its binary cache writable and more than 256 pids. The recipe now mounts a
+  pulled cache at `/root/.cache/Cypress` and declares `limits: { pids: 4096 }`; the container
+  backend also provides `--shm-size 512m` and a 256m `/tmp` for browser runtimes.
+- **ZAP** derives `user.home` from a passwd entry the unknown uid lacks. The recipe sets
+  `_JAVA_OPTIONS=-Duser.home=/work/.zap-home`, keeps its report relative to `/zap/wrk`, and runs
+  the baseline script with `-I` so warnings do not fail the scan.
+
+Still open:
+
+- **Phase 3 breadth:** 23 `execute` matrix rows still have no recipe. The audit
   (`node scripts/tool-matrix-audit.mjs`) prints every gap; no level is raised without a recording.
 - **Phase 6:** `lupin tools pull`, offline runs and clean-host install transcripts are not
   implemented; a clean Windows/Linux host is not available here.

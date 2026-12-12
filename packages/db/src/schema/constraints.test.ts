@@ -314,6 +314,17 @@ describe('execution schema referential intent', () => {
       schema.connectorConfigs,
       schema.vaultEntries,
       schema.canonicalRunResults,
+      schema.testSuites,
+      schema.testCases,
+      schema.testCaseHistory,
+      schema.requirements,
+      schema.requirementLinks,
+      schema.testPlans,
+      schema.testPlanCases,
+      schema.manualRuns,
+      schema.manualResults,
+      schema.exploratorySessions,
+      schema.caseAutomationLinks,
     ]) {
       expect(targets(table)['workspace_id'], getTableName(table)).toBe(
         'workspaces.id on delete restrict',

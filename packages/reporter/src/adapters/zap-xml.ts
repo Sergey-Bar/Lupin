@@ -56,6 +56,8 @@ interface ZapAlert {
   riskdesc: string;
   cweid: string;
   host: string;
+  /** The first instance's URI. Two alerts can share a plugin id; this is what tells them apart. */
+  uri: string;
 }
 
 const OPEN_ITEM = '<alertitem>';
@@ -105,6 +107,7 @@ function readAlerts(document: string): ZapAlert[] {
       riskdesc: decode(tag(body, 'riskdesc')),
       cweid: tag(body, 'cweid'),
       host: host?.[1] ?? '',
+      uri: decode(tag(body, 'uri')),
     });
   }
   return alerts;
@@ -183,14 +186,22 @@ export function parseZapReport(input: Uint8Array, context: ProducerContext): Can
     );
   }
 
+  const order = new Map<string, number>();
   const attempts: CanonicalAttemptInput[] = alerts.map((alert, position) => {
     const status = statusForRisk(alert.riskcode);
     const occurrences = Number(alert.count);
     const count = Number.isFinite(occurrences) ? occurrences : 1;
     const title = `${alert.alert}${count > 1 ? ` (${count} occurrences)` : ''}`;
+    // A plugin id is not unique: ZAP repeats one alert per instance, so three
+    // "missing header" items share plugin 90004. The URI is the instance, and two
+    // alerts on one instance are two entries of the same test, numbered in order.
+    const base = `zap.${alert.pluginId || position}`;
+    const testId = alert.uri === '' ? base : `${base}@${alert.uri}`;
+    const index = (order.get(testId) ?? 0) + 1;
+    order.set(testId, index);
     return {
-      index: 1,
-      testId: `zap.${alert.pluginId || position}`,
+      index,
+      testId,
       specPath: `zap/${alert.host || 'unknown-host'}/${alert.pluginId || position}`,
       title,
       status,

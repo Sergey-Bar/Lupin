@@ -1,0 +1,31 @@
+{
+  "swagger": "2.0",
+  "info": { "title": "Lupin fixture", "version": "1.0.0" },
+  "host": "127.0.0.1:8080",
+  "basePath": "/",
+  "schemes": ["http"],
+  "paths": {
+    "/items": {
+      "get": {
+        "responses": {
+          "200": {
+            "description": "a list of items",
+            "schema": {
+              "type": "array",
+              "items": { "$ref": "#/definitions/Item" }
+            }
+          }
+        }
+      }
+    }
+  },
+  "definitions": {
+    "Item": {
+      "type": "object",
+      "properties": {
+        "id": { "type": "integer" },
+        "name": { "type": "string" }
+      }
+    }
+  }
+}

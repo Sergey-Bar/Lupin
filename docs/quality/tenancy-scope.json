@@ -24,10 +24,10 @@
   ],
   "whatDoesNotBlock": "Workspace-scoped tables without a hard boundary. That is real debt, counted and reported by `pnpm tenancy:check`, because failing on it would make the gate permanently red — and a permanently red gate stops catching the regressions above.",
   "tally": {
-    "total": 81,
+    "total": 93,
     "global": 11,
-    "workspaceScoped": 70,
-    "workspaceScopedWithHardBoundary": 70,
+    "workspaceScoped": 82,
+    "workspaceScopedWithHardBoundary": 82,
     "workspaceScopedNullable": 0,
     "workspaceScopedAbsent": 0,
     "note": "**Derived, not asserted.** An earlier version of this file carried a hand-written tally of 19 / 37 / 18, which was wrong in every field — the numbers had been written from memory rather than measured. `scripts/lib/tenancy-scope.test.mjs` now recomputes all six from the schema and this register and fails if any disagree, so they cannot drift again. That is the `no-second-authority` failure this repository records as `P-6` and `P-5`, committed by the author of the skill that describes it.",
@@ -438,6 +438,66 @@
       "scope": "workspace",
       "column": "not-null",
       "reason": "The changed files and base a tenant's CI supplied for one commit of one of its projects, from which the branch verdict is derived on read. Hard-scoped from its first migration (`0068_branch_verdict_inputs.sql`), with a unique key on (project, branch, commit) and an index leading with workspace_id. Isolation: `apps/api/src/services/branch-verdict-service.test.ts`."
+    },
+    "test_suites": {
+      "scope": "workspace",
+      "column": "not-null",
+      "reason": "A tenant's manual test suite, named. Workspace-level: manual QA is not tied to a project. `(workspace_id, name)` is unique among live suites only, so a soft-deleted name is reusable. Hard-scoped from its first migration (`0070_quality_desk.sql`). Isolation: `tests/integration/src/quality-desk.test.ts`."
+    },
+    "test_cases": {
+      "scope": "workspace",
+      "column": "not-null",
+      "reason": "A tenant's manual test case, with ordered steps, tags, a controlled priority/type/status and an append-only version. Soft delete (`deleted_at`), never a hard delete, so its history survives. Hard-scoped from its first migration (`0070_quality_desk.sql`). Isolation: `tests/integration/src/quality-desk.test.ts`."
+    },
+    "test_case_history": {
+      "scope": "workspace",
+      "column": "not-null",
+      "reason": "The append-only snapshot of each version of a tenant's manual case, unique on `(case_id, version)`. It is why a case is never hard-deleted. Hard-scoped from its first migration (`0070_quality_desk.sql`). Isolation: `tests/integration/src/quality-desk.test.ts`."
+    },
+    "requirements": {
+      "scope": "workspace",
+      "column": "not-null",
+      "reason": "A tenant's imported requirement (source, external id, title, link), unique on `(workspace_id, source, external_id)` so a re-import cannot duplicate it. Hard-scoped from its first migration (`0070_quality_desk.sql`). Isolation: `tests/integration/src/quality-desk.test.ts`."
+    },
+    "requirement_links": {
+      "scope": "workspace",
+      "column": "not-null",
+      "reason": "The many-to-many traceability link from a tenant's requirement to a manual case, unique on `(requirement_id, case_id)`. Hard-scoped from its first migration (`0070_quality_desk.sql`). Isolation: `tests/integration/src/quality-desk.test.ts`."
+    },
+    "test_plans": {
+      "scope": "workspace",
+      "column": "not-null",
+      "reason": "A tenant's test plan: release, scope, start/end dates and a controlled status. Workspace-level, not project-scoped. Hard-scoped from its first migration (`0070_quality_desk.sql`). Isolation: `tests/integration/src/quality-desk.test.ts`."
+    },
+    "test_plan_cases": {
+      "scope": "workspace",
+      "column": "not-null",
+      "reason": "Which manual cases a tenant's test plan includes, unique on `(plan_id, case_id)`. Hard-scoped from its first migration (`0070_quality_desk.sql`). Isolation: `tests/integration/src/quality-desk.test.ts`."
+    },
+    "manual_runs": {
+      "scope": "workspace",
+      "column": "not-null",
+      "reason": "One execution of a tenant's test plan by a person, with a controlled status. Its optional `plan_id` is nulled rather than cascaded when a plan goes. Hard-scoped from its first migration (`0070_quality_desk.sql`). Isolation: `tests/integration/src/quality-desk.test.ts`."
+    },
+    "manual_results": {
+      "scope": "workspace",
+      "column": "not-null",
+      "reason": "Per-case manual result in a run, unique on `(run_id, case_id)`, with notes and artifact ids (not a second evidence store). Cascades with its run. Hard-scoped from its first migration (`0070_quality_desk.sql`). Isolation: `tests/integration/src/quality-desk.test.ts`."
+    },
+    "exploratory_sessions": {
+      "scope": "workspace",
+      "column": "not-null",
+      "reason": "A tenant's exploratory testing session: charter, duration, notes, findings and a controlled status. Hard-scoped from its first migration (`0070_quality_desk.sql`). Isolation: `tests/integration/src/quality-desk.test.ts`."
+    },
+    "case_automation_links": {
+      "scope": "workspace",
+      "column": "not-null",
+      "reason": "The association from a tenant's manual case to an automated test's existing `tests.stable_id`, unique on `(case_id, test_stable_id)`. Not a second identity parser and not a foreign key. Hard-scoped from its first migration (`0070_quality_desk.sql`). Isolation: `tests/integration/src/quality-desk.test.ts`."
+    },
+    "quality_index_snapshots": {
+      "scope": "workspace",
+      "column": "not-null",
+      "reason": "A tenant's daily Quality Index: the computed index verbatim plus composite and confidence, unique on `(workspace_id, project_id, day, window_key)` so the nightly writer's upsert is idempotent. Hard-scoped from its first migration (`0071_quality_index_snapshots.sql`). Isolation: `tests/integration/src/quality-index.test.ts`."
     }
   }
 }

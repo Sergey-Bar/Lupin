@@ -1,0 +1,34 @@
+{
+  "recipeId": "dredd",
+  "recordedAt": "2026-12-12T17:41:46.859Z",
+  "host": {
+    "platform": "win32",
+    "arch": "x64",
+    "docker": "29.9.2"
+  },
+  "image": "mcr.microsoft.com/playwright:v1.55.0-noble@sha256:b27e719ecbfef153e13fd24e8341736733bf2658b229677eb21ff57ff5d7fb29",
+  "version": "14.1.0",
+  "fixture": "tests/fixtures/qa-os/dredd",
+  "argv": [
+    "sh",
+    "-c",
+    "mkdir -p /tmp/dredd-home; export HOME=/tmp/dredd-home; python3 server.py >/tmp/server.log 2>&1 & sleep 1; npm_config_cache=/work/.npm-cache npm install --no-save --prefix /work dredd@14.1.0 >/tmp/npm.log 2>&1 && /work/node_modules/.bin/dredd /work/swagger.json http://127.0.0.1:8080 --reporter=xunit --output=/out/dredd.xml"
+  ],
+  "network": "egress-allowlist",
+  "exitCode": 0,
+  "status": "passed",
+  "durationMs": 94788,
+  "report": {
+    "file": "docs/quality/recipe-recordings/reports/dredd/dredd.xml",
+    "sha256": "109af48dd38a82dbd20d6f002016b40087c15c9717bf8e81d4235f43c82379fd",
+    "bytes": 229
+  },
+  "stdout": {
+    "sha256": "de668dfc417b7bda95524362b6b8f6cbcf5488f61011a194d2cc8938cf929305",
+    "bytes": 155
+  },
+  "stderr": {
+    "sha256": "03a5a9bdbb5e10710ece97cc3548533f636cfaf98d5b5529d9b6004532d8d42a",
+    "bytes": 294
+  }
+}

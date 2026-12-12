@@ -1,0 +1,33 @@
+{
+  "recipeId": "cypress",
+  "recordedAt": "2026-12-12T12:29:55.898Z",
+  "host": {
+    "platform": "win32",
+    "arch": "x64",
+    "docker": "29.9.2"
+  },
+  "image": "cypress/included:14.5.4@sha256:848fb0d361178e695aa3ebd0f9632f2966232907c0fc02fbd6432e07d4d08d8b",
+  "version": "14.5.4",
+  "fixture": "tests/fixtures/qa-os/cypress",
+  "argv": [
+    "-c",
+    "mkdir -p /tmp/cypress-home; HOME=/tmp/cypress-home CYPRESS_VERIFY_TIMEOUT=180000 node serve.js >/tmp/serve.log 2>&1 & sleep 1; HOME=/tmp/cypress-home CYPRESS_VERIFY_TIMEOUT=180000 cypress run --spec cypress/e2e/example.cy.js --reporter junit --reporter-options mochaFile=/out/junit.xml --config video=false"
+  ],
+  "network": "egress-allowlist",
+  "exitCode": 0,
+  "status": "passed",
+  "durationMs": 83759,
+  "report": {
+    "file": "docs/quality/recipe-recordings/reports/cypress/junit.xml",
+    "sha256": "1ad85650f83d6830a8b6febab2cc39a161b456140f0843ee35787c129f0d3af6",
+    "bytes": 505
+  },
+  "stdout": {
+    "sha256": "a11f54fbb9777b1395c71b25b3e89db9380fdb559b0888ad8403dfdfe8fae623",
+    "bytes": 12165
+  },
+  "stderr": {
+    "sha256": "20471d2fad9029c2236f3be93b165b5e9e5b5397f70266215101fa428a52d47e",
+    "bytes": 131
+  }
+}

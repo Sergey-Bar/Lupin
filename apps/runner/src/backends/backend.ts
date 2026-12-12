@@ -44,6 +44,8 @@ export interface BackendRunRequest {
   readonly argv: readonly string[];
   /** The OCI image, digest-pinned, for a container backend. Ignored by `host`. */
   readonly image?: string;
+  /** A container entrypoint override, for an image whose default would swallow argv. */
+  readonly entrypoint?: string;
   readonly cwd: string;
   readonly env: Readonly<Record<string, string>>;
   readonly mounts: readonly BackendMount[];

@@ -1,0 +1,33 @@
+{
+  "recipeId": "schemathesis",
+  "recordedAt": "2026-12-12T17:35:29.511Z",
+  "host": {
+    "platform": "win32",
+    "arch": "x64",
+    "docker": "29.9.2"
+  },
+  "image": "python@sha256:168d3a5d10f2152f8e8d77b6843ac82c22a846cfefeef7afdf9aa630404e82a7",
+  "version": "3.38.5",
+  "fixture": "tests/fixtures/qa-os/schemathesis",
+  "argv": [
+    "-c",
+    "mkdir -p /tmp/schema-home /cache/site /cache/piptmp; TMPDIR=/cache/piptmp HOME=/tmp/schema-home pip install --no-cache-dir --quiet --target /cache/site schemathesis==3.38.5 hypothesis==6.123.2 >/tmp/pip.log 2>&1 && PYTHONPATH=/cache/site:/work HOME=/tmp/schema-home /cache/site/bin/schemathesis run /work/openapi.json --app=app:app --checks not_a_server_error --hypothesis-max-examples=3 --junit-xml=/out/schemathesis.xml"
+  ],
+  "network": "egress-allowlist",
+  "exitCode": 0,
+  "status": "passed",
+  "durationMs": 142710,
+  "report": {
+    "file": "docs/quality/recipe-recordings/reports/schemathesis/schemathesis.xml",
+    "sha256": "c36ce23b68d2c52dc3a216b2ac9eae289a9983b817c9cc3e5492ca6deff9377e",
+    "bytes": 325
+  },
+  "stdout": {
+    "sha256": "64549fc7a4f0f80d03560273e053cd7ad0b4fe7cbf85477136cace800bf13639",
+    "bytes": 1203
+  },
+  "stderr": {
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "bytes": 0
+  }
+}

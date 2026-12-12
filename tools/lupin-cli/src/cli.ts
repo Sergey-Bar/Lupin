@@ -8,6 +8,7 @@ import { runProject } from './run-command.js';
 import { shard } from './shard-command.js';
 import { test } from './test-command.js';
 import { doctor, tools } from './tools-command.js';
+import { quality } from './quality-command.js';
 import { verdict } from './verdict-command.js';
 
 export const HELP = `lupin — send CI evidence to a Lupin install.
@@ -29,6 +30,7 @@ Usage:
   lupin run [--recipe <ids>] [--exclude <ids>] [--dry-run] [--yes] [--json] [--timeout 15m]
   lupin tools [--json]
   lupin doctor [--json]
+  lupin quality [--window 7d|30d] [--project <id>] [--json]
   lupin report --out <path> [--window 7d|release] [--branch <b>]
 
 \`test\` runs the command, sends its report, and exits with the command's own code, or 0 when
@@ -46,6 +48,10 @@ turn and exits 1 on a failed test, 3 on infrastructure. It sends no configuratio
 
 \`report\` saves the cockpit as one HTML file that fetches nothing, to attach to a message or
 publish as a CI artifact. It writes the file only if the server answered with a page.
+
+\`quality\` prints the Quality Index: the composite, all six dimensions with the ones this
+install could not measure marked \`unknown\`, the drivers that moved them, and the one action
+with the largest expected gain. \`--json\` prints the API's answer verbatim.
 
 \`gate --post\` posts the gate's status, check run and comment to the pull request with the
 job's own GITHUB_TOKEN, when the install holds no token of its own. GITHUB_TOKEN goes only to
@@ -92,6 +98,7 @@ const COMMANDS: Readonly<Record<string, Command>> = {
   'test-hygiene': testHygiene,
   run: runProject,
   tools,
+  quality,
   doctor,
 };
 

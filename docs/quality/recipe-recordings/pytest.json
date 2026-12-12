@@ -1,0 +1,34 @@
+{
+  "recipeId": "pytest",
+  "recordedAt": "2026-12-12T12:00:52.309Z",
+  "host": {
+    "platform": "win32",
+    "arch": "x64",
+    "docker": "29.9.2"
+  },
+  "image": "python:3.13-slim@sha256:168d3a5d10f2152f8e8d77b6843ac82c22a846cfefeef7afdf9aa630404e82a7",
+  "version": "8.3.5",
+  "fixture": "tests/fixtures/qa-os/pytest",
+  "argv": [
+    "sh",
+    "-c",
+    "TMPDIR=/work/.tmp python -m pip install --no-cache-dir --target /work/.deps pytest==8.3.5 pytest-json-report==1.5.0 >/tmp/pip.log 2>&1 && PYTHONPATH=/work/.deps python -m pytest pytest --json-report --json-report-file=/out/pytest.json"
+  ],
+  "network": "egress-allowlist",
+  "exitCode": 0,
+  "status": "passed",
+  "durationMs": 12527,
+  "report": {
+    "file": "docs/quality/recipe-recordings/reports/pytest/pytest.json",
+    "sha256": "95f7cddc90e3f7ff61d824788345d4e6b2d6994f36331e81e5937e769ce1a0de",
+    "bytes": 875
+  },
+  "stdout": {
+    "sha256": "beadfd68ed42b2e1e337f64ca596a1e3af6d68480dcb7320ae14a0584c00245c",
+    "bytes": 495
+  },
+  "stderr": {
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "bytes": 0
+  }
+}

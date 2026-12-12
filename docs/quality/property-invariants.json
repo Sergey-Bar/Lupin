@@ -666,6 +666,38 @@
       "testFile": "packages/reporting/src/branch-verdict.property.test.ts",
       "seed": 20261129,
       "shownToFail": "Returning the first project's verdict rather than the aggregate fails the property on a mixed list."
+    },
+    {
+      "id": "QI-1",
+      "statement": "Every Quality Index score, the composite and the confidence stay inside their ranges, and all six dimensions are present whether measured or not.",
+      "package": "packages/reporting",
+      "testFile": "packages/reporting/src/quality-index.property.test.ts",
+      "seed": 20261212,
+      "shownToFail": "Dropping an unmeasured dimension from the array instead of rendering it as unknown fails the length-and-order assertion."
+    },
+    {
+      "id": "QI-2",
+      "statement": "Missing evidence never reads as 100: a partial dimension is capped below the ceiling, and a window with any unmeasured dimension keeps the composite below 100.",
+      "package": "packages/reporting",
+      "testFile": "packages/reporting/src/quality-index.property.test.ts",
+      "seed": 20261212,
+      "shownToFail": "Filling a missing reading with the metric target (instead of excluding it) makes a partial dimension report 100 and fails the property."
+    },
+    {
+      "id": "QI-3",
+      "statement": "Improving a higher-is-better reading never lowers its dimension or the composite.",
+      "package": "packages/reporting",
+      "testFile": "packages/reporting/src/quality-index.property.test.ts",
+      "seed": 20261212,
+      "shownToFail": "Inverting the higher-is-better normalization fails the monotonicity property on the first increasing pair."
+    },
+    {
+      "id": "QI-4",
+      "statement": "Scaling every dimension weight by one positive constant leaves the composite, the dimension scores and the confidence unchanged.",
+      "package": "packages/reporting",
+      "testFile": "packages/reporting/src/quality-index.property.test.ts",
+      "seed": 20261212,
+      "shownToFail": "Treating weights as absolute (dividing by 100 instead of by their sum) changes the composite under scaling and fails the property."
     }
   ]
 }

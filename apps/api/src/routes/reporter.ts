@@ -269,11 +269,21 @@ function looksLikeXml(document: UploadDocument): boolean {
 }
 
 /**
+ * The body's first bytes are a Locust stats CSV. The header is the tool's own, so this is a
+ * narrow recognition rather than "anything with a comma": a CSV from another producer is not
+ * the format this door reads.
+ */
+function looksLikeLocustCsv(document: UploadDocument): boolean {
+  const head = new TextDecoder().decode(document.bytes.slice(0, 512));
+  return /^\s*Type,Name,/u.test(head);
+}
+
+/**
  * Reject a declared format whose bytes are the other encoding.
  *
  * Refusing rather than guessing: the parsers fail in opposite ways, and a caller who
  * mislabelled a k6 summary as ZAP would otherwise get "this document contains no test
- * cases" — a message about the wrong file, produced by the wrong parser, about a document
+ * cases" â€” a message about the wrong file, produced by the wrong parser, about a document
  * that does contain something the right parser reads.
  *
  * **The message names the canonical id, not only the wrong one**, so the caller is told
@@ -301,9 +311,11 @@ function assertFormatMatches(adapter: ProducerAdapter, document: UploadDocument)
     }
     return;
   }
-  const mismatched = declared.encoding === 'xml' ? !xml : xml;
-  if (!mismatched) return;
-  const actual = xml ? 'xml' : 'json';
+  // A text format has no first byte that proves it, so its declared encoding is the only
+  // claim there is; only the encodings with a recognisable shape are checked.
+  if (declared.encoding === 'text') return;
+  const actual = xml ? 'xml' : looksLikeLocustCsv(document) ? 'csv' : 'json';
+  if (declared.encoding === actual) return;
   // Every declarable format whose encoding matches the bytes, read out of the same table
   // that produced the declared id. Naming one of them would be a guess; naming the set is
   // the fix, and it is derived rather than written beside the message.

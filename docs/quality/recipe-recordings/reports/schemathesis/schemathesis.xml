@@ -1,0 +1,6 @@
+<?xml version="1.0" ?>
+<testsuites disabled="0" errors="0" failures="0" tests="1" time="1.497794626000541">
+	<testsuite disabled="0" errors="0" failures="0" name="schemathesis" skipped="0" tests="1" time="1.497794626000541" hostname="5b95293f9051">
+		<testcase name="GET /items" time="1.497795"/>
+	</testsuite>
+</testsuites>

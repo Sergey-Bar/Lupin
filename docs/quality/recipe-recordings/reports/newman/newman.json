@@ -1,0 +1,442 @@
+{
+  "collection": {
+    "item": [
+      {
+        "id": "b0a40155-7127-40f2-9491-971b49b0db19",
+        "name": "the fixture page answers",
+        "request": {
+          "url": {
+            "protocol": "http",
+            "port": "8080",
+            "path": [
+              "index.html"
+            ],
+            "host": [
+              "127",
+              "0",
+              "0",
+              "1"
+            ],
+            "query": [],
+            "variable": []
+          },
+          "method": "GET"
+        },
+        "response": [],
+        "event": [
+          {
+            "listen": "test",
+            "script": {
+              "id": "b93093c0-de16-4b43-b3eb-fcc4482f9265",
+              "type": "text/javascript",
+              "exec": [
+                "pm.test('status is 200', () => pm.response.to.have.status(200));",
+                "pm.test('page names Lupin', () => pm.expect(pm.response.text()).to.include('Lupin'));"
+              ],
+              "_lastExecutionId": "8c54d34a-767a-4bcd-8acc-c1244c72103f"
+            }
+          }
+        ]
+      }
+    ],
+    "event": [],
+    "variable": [],
+    "info": {
+      "_postman_id": "ad38891e-9479-484c-9e87-92be91f498e7",
+      "name": "qa-os-smoke",
+      "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+    }
+  },
+  "environment": {
+    "id": "62b2dc7f-4679-4a28-9df5-02157872424b",
+    "values": []
+  },
+  "globals": {
+    "id": "14d5470f-21fb-4acb-9bf7-29a69bf58e35",
+    "values": []
+  },
+  "run": {
+    "stats": {
+      "iterations": {
+        "total": 1,
+        "pending": 0,
+        "failed": 0
+      },
+      "items": {
+        "total": 1,
+        "pending": 0,
+        "failed": 0
+      },
+      "scripts": {
+        "total": 1,
+        "pending": 0,
+        "failed": 0
+      },
+      "prerequests": {
+        "total": 1,
+        "pending": 0,
+        "failed": 0
+      },
+      "requests": {
+        "total": 1,
+        "pending": 0,
+        "failed": 0
+      },
+      "tests": {
+        "total": 1,
+        "pending": 0,
+        "failed": 0
+      },
+      "assertions": {
+        "total": 2,
+        "pending": 0,
+        "failed": 0
+      },
+      "testScripts": {
+        "total": 1,
+        "pending": 0,
+        "failed": 0
+      },
+      "prerequestScripts": {
+        "total": 0,
+        "pending": 0,
+        "failed": 0
+      }
+    },
+    "timings": {
+      "responseAverage": 43,
+      "responseMin": 43,
+      "responseMax": 43,
+      "responseSd": 0,
+      "dnsAverage": 0,
+      "dnsMin": 0,
+      "dnsMax": 0,
+      "dnsSd": 0,
+      "firstByteAverage": 0,
+      "firstByteMin": 0,
+      "firstByteMax": 0,
+      "firstByteSd": 0,
+      "started": 1797077241383,
+      "completed": 1797077241451
+    },
+    "executions": [
+      {
+        "cursor": {
+          "position": 0,
+          "iteration": 0,
+          "length": 1,
+          "cycles": 1,
+          "empty": false,
+          "eof": false,
+          "bof": true,
+          "cr": false,
+          "ref": "c0f874bc-1081-464e-8e30-8ec956b5f2b4",
+          "httpRequestId": "6452b3ec-ae87-41ac-9f60-57bcf2549761"
+        },
+        "item": {
+          "id": "b0a40155-7127-40f2-9491-971b49b0db19",
+          "name": "the fixture page answers",
+          "request": {
+            "url": {
+              "protocol": "http",
+              "port": "8080",
+              "path": [
+                "index.html"
+              ],
+              "host": [
+                "127",
+                "0",
+                "0",
+                "1"
+              ],
+              "query": [],
+              "variable": []
+            },
+            "method": "GET"
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "id": "b93093c0-de16-4b43-b3eb-fcc4482f9265",
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 200', () => pm.response.to.have.status(200));",
+                  "pm.test('page names Lupin', () => pm.expect(pm.response.text()).to.include('Lupin'));"
+                ],
+                "_lastExecutionId": "8c54d34a-767a-4bcd-8acc-c1244c72103f"
+              }
+            }
+          ]
+        },
+        "request": {
+          "url": {
+            "protocol": "http",
+            "port": "8080",
+            "path": [
+              "index.html"
+            ],
+            "host": [
+              "127",
+              "0",
+              "0",
+              "1"
+            ],
+            "query": [],
+            "variable": []
+          },
+          "header": [
+            {
+              "key": "User-Agent",
+              "value": "PostmanRuntime/7.39.1",
+              "system": true
+            },
+            {
+              "key": "Accept",
+              "value": "*/*",
+              "system": true
+            },
+            {
+              "key": "Cache-Control",
+              "value": "no-cache",
+              "system": true
+            },
+            {
+              "key": "Postman-Token",
+              "value": "75537f0e-eec2-4e1a-a95d-a48dac7dcdf6",
+              "system": true
+            },
+            {
+              "key": "Host",
+              "value": "127.0.0.1:8080",
+              "system": true
+            },
+            {
+              "key": "Accept-Encoding",
+              "value": "gzip, deflate, br",
+              "system": true
+            },
+            {
+              "key": "Connection",
+              "value": "keep-alive",
+              "system": true
+            }
+          ],
+          "method": "GET"
+        },
+        "response": {
+          "id": "0dbb333b-5e5e-4d24-a35b-62e5352ed6f5",
+          "status": "OK",
+          "code": 200,
+          "header": [
+            {
+              "key": "Server",
+              "value": "SimpleHTTP/0.6 Python/3.12.3"
+            },
+            {
+              "key": "Date",
+              "value": "Sat, 12 Dec 2026 12:07:21 GMT"
+            },
+            {
+              "key": "Content-type",
+              "value": "text/html"
+            },
+            {
+              "key": "Content-Length",
+              "value": "160"
+            },
+            {
+              "key": "Last-Modified",
+              "value": "Sat, 12 Dec 2026 11:56:27 GMT"
+            }
+          ],
+          "stream": {
+            "type": "Buffer",
+            "data": [
+              60,
+              33,
+              100,
+              111,
+              99,
+              116,
+              121,
+              112,
+              101,
+              32,
+              104,
+              116,
+              109,
+              108,
+              62,
+              10,
+              60,
+              104,
+              116,
+              109,
+              108,
+              32,
+              108,
+              97,
+              110,
+              103,
+              61,
+              34,
+              101,
+              110,
+              34,
+              62,
+              10,
+              32,
+              32,
+              60,
+              104,
+              101,
+              97,
+              100,
+              62,
+              10,
+              32,
+              32,
+              32,
+              32,
+              60,
+              109,
+              101,
+              116,
+              97,
+              32,
+              99,
+              104,
+              97,
+              114,
+              115,
+              101,
+              116,
+              61,
+              34,
+              117,
+              116,
+              102,
+              45,
+              56,
+              34,
+              32,
+              47,
+              62,
+              10,
+              32,
+              32,
+              32,
+              32,
+              60,
+              116,
+              105,
+              116,
+              108,
+              101,
+              62,
+              76,
+              117,
+              112,
+              105,
+              110,
+              32,
+              102,
+              105,
+              120,
+              116,
+              117,
+              114,
+              101,
+              60,
+              47,
+              116,
+              105,
+              116,
+              108,
+              101,
+              62,
+              10,
+              32,
+              32,
+              60,
+              47,
+              104,
+              101,
+              97,
+              100,
+              62,
+              10,
+              32,
+              32,
+              60,
+              98,
+              111,
+              100,
+              121,
+              62,
+              10,
+              32,
+              32,
+              32,
+              32,
+              60,
+              104,
+              49,
+              62,
+              76,
+              117,
+              112,
+              105,
+              110,
+              60,
+              47,
+              104,
+              49,
+              62,
+              10,
+              32,
+              32,
+              60,
+              47,
+              98,
+              111,
+              100,
+              121,
+              62,
+              10,
+              60,
+              47,
+              104,
+              116,
+              109,
+              108,
+              62,
+              10
+            ]
+          },
+          "cookie": [],
+          "responseTime": 43,
+          "responseSize": 160
+        },
+        "id": "b0a40155-7127-40f2-9491-971b49b0db19",
+        "assertions": [
+          {
+            "assertion": "status is 200",
+            "skipped": false
+          },
+          {
+            "assertion": "page names Lupin",
+            "skipped": false
+          }
+        ]
+      }
+    ],
+    "transfers": {
+      "responseTotal": 160
+    },
+    "failures": [],
+    "error": null
+  }
+}

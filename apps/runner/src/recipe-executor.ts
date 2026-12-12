@@ -1,4 +1,5 @@
-import { mkdir, cp, glob, mkdtemp, readFile, stat, writeFile } from 'node:fs/promises';
+import { constants } from 'node:fs';
+import { chmod, mkdir, cp, glob, mkdtemp, readFile, rm, stat, writeFile } from 'node:fs/promises';
 import { createHash } from 'node:crypto';
 import { tmpdir } from 'node:os';
 import { join, relative } from 'node:path';
@@ -102,6 +103,7 @@ function runMain(run: RecipeRun, prepared: PreparedRun): Promise<BackendResult> 
   return run.backend.run({
     argv: suiteArgv(run),
     ...(run.recipe.image === null ? {} : { image: run.recipe.image }),
+    ...(run.recipe.entrypoint === undefined ? {} : { entrypoint: run.recipe.entrypoint }),
     cwd: prepared.workspacePath,
     env: prepared.env,
     mounts: prepared.mounts,
@@ -110,6 +112,21 @@ function runMain(run: RecipeRun, prepared: PreparedRun): Promise<BackendResult> 
     workspaceMode: run.recipe.workspace,
     timeoutMs: prepared.timeoutMs,
     signal: run.signal,
+  });
+}
+
+/**
+ * Writes one evidence file, refusing to follow a name that already exists.
+ *
+ * The directory may be a job's output directory, not the fresh one this executor made, so a
+ * symlink planted under a fixed name (`stdout.log`) would otherwise redirect the write. The
+ * name is removed first and then created exclusively, for this user alone.
+ */
+async function writeEvidenceFile(path: string, data: string): Promise<void> {
+  await rm(path, { force: true });
+  await writeFile(path, data, {
+    flag: constants.O_CREAT | constants.O_EXCL | constants.O_WRONLY,
+    mode: 0o600,
   });
 }
 
@@ -123,9 +140,9 @@ async function writeEvidence(
   const stdoutPath = join(run.artifactsPath, 'stdout.log');
   const stderrPath = join(run.artifactsPath, 'stderr.log');
   const resultPath = join(run.artifactsPath, 'result.json');
-  await writeFile(stdoutPath, result.stdout);
-  await writeFile(stderrPath, result.stderr);
-  await writeFile(
+  await writeEvidenceFile(stdoutPath, result.stdout);
+  await writeEvidenceFile(stderrPath, result.stderr);
+  await writeEvidenceFile(
     resultPath,
     JSON.stringify(
       {
@@ -182,6 +199,9 @@ async function prepareWorkspace(run: RecipeRun): Promise<string> {
   const root = await mkdtemp(join(tmpdir(), 'lupin-job-'));
   const copy = join(root, 'workspace');
   await cp(run.workspacePath, copy, { recursive: true });
+  // `mkdtemp` makes the root 0700. The container runs as uid 65532, so the directory it is
+  // handed must be traversable by that user or every mount is unreadable to the job.
+  await chmod(copy, 0o755);
   return copy;
 }
 
@@ -238,6 +258,7 @@ async function ensureSetup(run: RecipeRun, prepared: PreparedRun): Promise<Setup
   const result = await run.backend.run({
     argv,
     ...(run.recipe.image === null ? {} : { image: run.recipe.image }),
+    ...(run.recipe.entrypoint === undefined ? {} : { entrypoint: run.recipe.entrypoint }),
     cwd: prepared.workspacePath,
     env: prepared.env,
     mounts: setupMounts,

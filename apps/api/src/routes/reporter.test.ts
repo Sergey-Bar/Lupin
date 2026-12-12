@@ -845,6 +845,41 @@ describe('Reporter routes — upload ingestion', () => {
     expect(tests.length).toBeGreaterThan(0);
   });
 
+  it('reads a declared Locust stats CSV with the Locust adapter', async () => {
+    const repo = new InMemoryRunRepository();
+    const app = buildAppWithRepo(repo);
+    const locustCsv =
+      'Type,Name,Request Count,Failure Count,Median Response Time,Average Response Time,Min Response Time,Max Response Time,Average Content Size,Requests/s,Failures/s\n' +
+      'GET,/index.html,2,0,10,12,8,20,10,1.0,0.0';
+
+    const res = await app.request('/api/v1/reporter/upload', {
+      method: 'POST',
+      body: uploadForm('locust', 'locust_stats.csv', locustCsv, 'text/csv'),
+    });
+
+    expect(res.status).toBe(202);
+    const tests = await repo.listTests('upload-runner-tool-001');
+    expect(tests.some((test) => test.title.includes('/index.html'))).toBe(true);
+  });
+
+  it('refuses a Locust CSV declared as JUnit, and names the Locust spelling', async () => {
+    const repo = new InMemoryRunRepository();
+    const app = buildAppWithRepo(repo);
+    const locustCsv =
+      'Type,Name,Request Count,Failure Count,Median Response Time,Average Response Time,Min Response Time,Max Response Time,Average Content Size,Requests/s,Failures/s\n' +
+      'GET,/index.html,2,0,10,12,8,20,10,1.0,0.0';
+
+    const res = await app.request('/api/v1/reporter/upload', {
+      method: 'POST',
+      body: uploadForm('junit', 'locust_stats.csv', locustCsv, 'text/csv'),
+    });
+
+    expect(res.status).toBe(400);
+    const body = (await res.json()) as ErrorBody;
+    expect(body.error.message).toContain('locust');
+    expect(body.error.message).toContain('CSV');
+  });
+
   it('refuses a k6 summary declared as ZAP, and names the spelling to use', async () => {
     const repo = new InMemoryRunRepository();
     const app = buildAppWithRepo(repo);

@@ -38,6 +38,11 @@ import { RiskSection } from './CockpitRisks.js';
 import { HomeSignoff, type SignoffSource } from './ReleaseSignoff.js';
 import { DailyBars } from './DailyBars.js';
 import { HomePulse, type PulseSource } from './PulseLine.js';
+import {
+  HomeQualityIndex,
+  type QualityIndexSource,
+  type QualityIndexTrendSource,
+} from './QualityIndexPanel.js';
 
 /**
  * The cockpit: is the product better or worse than it was, and why.
@@ -67,6 +72,9 @@ export interface CockpitSources {
   /** Release sign-off for the chosen project; absent, or with no project chosen, none drawn. */
   signoff?: SignoffSource;
   pulse?: PulseSource;
+  /** The six-dimension Quality Index and its daily trend (QA OS W2); absent, Home draws neither. */
+  quality?: QualityIndexSource;
+  qualityTrend?: QualityIndexTrendSource;
 }
 
 /** Which Home a reader opens on: Triage for the engineer, Release for the lead. Kept per browser. */
@@ -160,6 +168,12 @@ export function CockpitPage({
           />
         )}
         <HomePulse source={sources.pulse} projectId={projectId} />
+        <HomeQualityIndex
+          source={sources.quality}
+          trend={sources.qualityTrend}
+          projectId={projectId}
+          navigate={navigate}
+        />
         <HomeSignoff source={sources.signoff} projectId={projectId} />
         {view === 'release' ? null : (
           <AttentionSection

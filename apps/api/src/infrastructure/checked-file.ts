@@ -1,4 +1,4 @@
-import type { Stats } from 'node:fs';
+import { constants, type Stats } from 'node:fs';
 import { open } from 'node:fs/promises';
 
 /**
@@ -21,7 +21,8 @@ export async function readCheckedFile(
   checked: Pick<Stats, 'dev' | 'ino'>,
   maxBytes: number,
 ): Promise<Buffer | null> {
-  const handle = await open(file, 'r');
+  // Read-only, and never following a symlink: the handle is the checked file or it is refused.
+  const handle = await open(file, constants.O_RDONLY | constants.O_NOFOLLOW);
   try {
     const now = await handle.stat();
     if (!now.isFile() || now.dev !== checked.dev || now.ino !== checked.ino) return null;

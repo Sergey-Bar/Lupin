@@ -39,6 +39,26 @@ export const pageGuidance = {
     remember:
       'The cause is named only when a commit was recorded. Otherwise it says it is unknown.',
   },
+  quality: {
+    purpose:
+      'Read the six-dimension Quality Index: one composite, its confidence, the drivers that moved it and the next action.',
+    steps: [
+      'Read the composite and the confidence beside it; a low confidence means this install measured less this window.',
+      'Look at What moved it: the positive and negative readings with the most effect.',
+      'Open a dimension to see the readings, their sources and their windows.',
+    ],
+    remember:
+      'A dimension this install could not measure says unknown. It is never drawn as a zero or as a pass.',
+  },
+  'quality-dimension': {
+    purpose: 'See the readings behind one Quality Index dimension and where each value came from.',
+    steps: [
+      'Read the dimension score, its confidence and its change against the previous window.',
+      'Check each reading: the value, the source and the window it covers.',
+      'Go back to the index and act on the reading with the largest expected gain.',
+    ],
+    remember: 'A reading with no value is not a zero; it is evidence the window did not carry yet.',
+  },
   portfolio: {
     purpose: 'Compare the repositories you work on and choose one to investigate.',
     steps: [

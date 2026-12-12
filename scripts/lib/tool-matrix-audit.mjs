@@ -118,11 +118,12 @@ export function recipeIdForLabel(label) {
 }
 
 /**
- * Audit the matrix against the recipe catalogue and the tree.
+ * Audit the matrix against the recipe catalogue, the recordings and the tree.
  *
  * @param {object} input
  * @param {string} input.markdown the matrix document
- * @param {readonly { id: string, support: string }[]} input.recipes the parsed tool catalog
+ * @param {readonly { id: string, support: string, image?: string | null, reportFormat?: string | null }[]} input.recipes the parsed tool catalog
+ * @param {Readonly<Record<string, unknown>>} [input.recordings] the recordings, keyed by recipe id
  * @param {(path: string) => boolean} input.exists whether a cited path exists in the tree
  * @param {{ execute: number, ingest: number, deferred: number }} [input.required] the counts the matrix declares
  * @returns {{ findings: Array<{ kind: string, tool: string, message: string }>, counts: { execute: number, ingest: number, deferred: number, rows: number } }}
@@ -132,7 +133,8 @@ export function auditToolMatrix(input) {
   /** @type {Array<{ kind: string, tool: string, message: string }>} */
   const findings = [];
   const counts = { execute: 0, ingest: 0, deferred: 0, rows: rows.length };
-  const recipeIds = new Set(input.recipes.map((recipe) => recipe.id));
+  const recipesById = new Map(input.recipes.map((recipe) => [recipe.id, recipe]));
+  const recordings = input.recordings ?? {};
 
   if (rows.length === 0) {
     findings.push({
@@ -147,7 +149,12 @@ export function auditToolMatrix(input) {
     findings.push(...levelFindings(row, levels, counts));
     if (levels.length === 0) continue;
     findings.push(...evidenceFindings(row, input.exists));
-    findings.push(...recipeFindings(row, levels, recipeIds));
+    const recipeId = recipeIdForLabel(row.tool);
+    const recipe = recipeId === undefined ? undefined : recipesById.get(recipeId);
+    if (levels.includes('execute')) {
+      if (recipe === undefined) findings.push(...recipeFindings(row, recipeId));
+      else findings.push(...recordingFindings(row, recipe, recordings[recipe.id], input.exists));
+    }
   }
   findings.push(...countFindings(counts, input.required));
   return { findings, counts };
@@ -208,13 +215,9 @@ function evidenceFindings(row, exists) {
 /**
  * An execute target needs a recipe this install carries.
  * @param {{ tool: string, line: number }} row
- * @param {string[]} levels
- * @param {ReadonlySet<string>} recipeIds
+ * @param {string | undefined} recipeId
  */
-function recipeFindings(row, levels, recipeIds) {
-  if (!levels.includes('execute')) return [];
-  const recipeId = recipeIdForLabel(row.tool);
-  if (recipeId !== undefined && recipeIds.has(recipeId)) return [];
+function recipeFindings(row, recipeId) {
   return [
     {
       kind: 'no-recipe',
@@ -222,6 +225,129 @@ function recipeFindings(row, levels, recipeIds) {
       message: `line ${String(row.line)}: ${row.tool} targets execute but this install carries no \`${String(recipeId)}\` recipe`,
     },
   ];
+}
+
+const SHA256 = /^[a-f0-9]{64}$/u;
+// Fixed-width fields and one optional fraction; there is no nested quantifier over the same
+// characters, so matching is linear. `detect-unsafe-regex` is the text heuristic that cannot
+// see the fixed widths, and this is the one place it can be answered rather than obeyed.
+// eslint-disable-next-line security/detect-unsafe-regex
+const DATE = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|[+-]\d{2}:\d{2})$/u;
+
+/**
+ * An execute target needs a recorded run, and the recording must describe this recipe.
+ *
+ * The audit does not re-run the tool: that is `apps/runner/src/recipe-replay.test.ts`, which
+ * needs a Docker daemon. What it decides is that the evidence the matrix claims exists, names
+ * the image the catalog pins, and carries a report digest whose file is in the tree.
+ *
+ * @param {{ tool: string, line: number }} row
+ * @param {{ id: string, image?: string | null, reportFormat?: string | null }} recipe
+ * @param {unknown} recording
+ * @param {(path: string) => boolean} exists
+ */
+function recordingFindings(row, recipe, recording, exists) {
+  /** @type {Array<{ kind: string, tool: string, message: string }>} */
+  const findings = [];
+  const at = `line ${String(row.line)}: ${row.tool}`;
+  const path = `docs/quality/recipe-recordings/${recipe.id}.json`;
+  if (recording === undefined) {
+    return [
+      {
+        kind: 'no-recording',
+        tool: row.tool,
+        message: `${at} targets execute but has no recording at \`${path}\``,
+      },
+    ];
+  }
+  if (!isRecord(recording)) {
+    return [
+      {
+        kind: 'recording-invalid',
+        tool: row.tool,
+        message: `${at} has a recording that is not an object`,
+      },
+    ];
+  }
+  if (recording['recipeId'] !== recipe.id) {
+    findings.push({
+      kind: 'recording-invalid',
+      tool: row.tool,
+      message: `${at} recording names \`${String(recording['recipeId'])}\`, not \`${recipe.id}\``,
+    });
+  }
+  if (typeof recording['recordedAt'] !== 'string' || !DATE.test(recording['recordedAt'])) {
+    findings.push({
+      kind: 'recording-invalid',
+      tool: row.tool,
+      message: `${at} recording has no ISO 8601 \`recordedAt\``,
+    });
+  }
+  if (recording['status'] !== 'passed') {
+    findings.push({
+      kind: 'recording-failed',
+      tool: row.tool,
+      message: `${at} recording is \`${String(recording['status'])}\`; only a passed run is evidence`,
+    });
+  }
+  if ('image' in recipe && recording['image'] !== recipe.image) {
+    findings.push({
+      kind: 'recording-image',
+      tool: row.tool,
+      message: `${at} recording ran \`${String(recording['image'])}\`, not the catalog's \`${String(recipe.image)}\``,
+    });
+  }
+  findings.push(...reportFindings(row, recipe, recording['report'], exists));
+  return findings;
+}
+
+/**
+ * The report a recording carries must be the one the recipe promised, with a digest and a file.
+ * @param {{ tool: string, line: number }} row
+ * @param {{ reportFormat?: string | null }} recipe
+ * @param {unknown} report
+ * @param {(path: string) => boolean} exists
+ */
+function reportFindings(row, recipe, report, exists) {
+  const at = `line ${String(row.line)}: ${row.tool}`;
+  if (recipe.reportFormat === null || recipe.reportFormat === undefined) {
+    return report === null
+      ? []
+      : [
+          {
+            kind: 'recording-report',
+            tool: row.tool,
+            message: `${at} promises no report but its recording carries one`,
+          },
+        ];
+  }
+  if (!isRecord(report)) {
+    return [
+      {
+        kind: 'recording-report',
+        tool: row.tool,
+        message: `${at} declares \`${String(recipe.reportFormat)}\` but its recording has no report`,
+      },
+    ];
+  }
+  const file = report['file'];
+  const sha256 = report['sha256'];
+  const findings = [];
+  if (typeof sha256 !== 'string' || !SHA256.test(sha256)) {
+    findings.push({
+      kind: 'recording-report',
+      tool: row.tool,
+      message: `${at} recording report has no sha256 digest`,
+    });
+  }
+  if (typeof file !== 'string' || !exists(file)) {
+    findings.push({
+      kind: 'recording-report',
+      tool: row.tool,
+      message: `${at} recording cites report \`${String(file)}\`, which does not exist`,
+    });
+  }
+  return findings;
 }
 
 /**

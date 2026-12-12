@@ -58,8 +58,13 @@ const ISOLATION_FLAGS = [
   '65532:65532',
   '--workdir',
   '/work',
+  '--shm-size',
+  '512m',
   '--tmpfs',
-  '/tmp:rw,noexec,nosuid,size=64m',
+  // `mode=1777` because a distroless image (Grype) has a root-owned `/tmp` in its rootfs and
+  // Docker's default mode left it unwritable for the job uid; every other image happened to
+  // ship a world-writable one, which hid the difference.
+  '/tmp:rw,noexec,nosuid,size=256m,mode=1777',
 ];
 
 /** The limit flags, when the recipe set them. */
@@ -122,6 +127,7 @@ export function containerArgs(
     ...ISOLATION_FLAGS,
     ...networkArgs(request.network, options),
     ...limitArgs(request.limits),
+    ...(request.entrypoint === undefined ? [] : ['--entrypoint', request.entrypoint]),
     ...mountArgs(request.mounts, request.workspaceMode),
     ...envArgs(request.env),
     image,

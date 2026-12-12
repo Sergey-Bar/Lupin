@@ -476,6 +476,30 @@ describe('a job that names a recipe', () => {
     expect(backend.run).toHaveBeenCalledOnce();
   });
 
+  it('passes a recipe’s entrypoint override to the backend', async () => {
+    const backend = fakeBackend();
+    const base = TOOL_RECIPES.find((recipe) => recipe.id === 'alpine-smoke');
+    expect(base).toBeDefined();
+    const recipe = { ...base!, entrypoint: 'sh' };
+    const router = new RoutingExecutionAdapter(
+      stubProvider(),
+      stubProvider(),
+      stubProvider(),
+      undefined,
+      undefined,
+      [backend],
+      { recipes: [recipe] },
+    );
+    const source = mkdtempSync(join(tmpdir(), 'lupin-router-work-'));
+    const artifacts = mkdtempSync(join(tmpdir(), 'lupin-router-out-'));
+    const result = await router.execute(
+      context({ recipeId: 'alpine-smoke', inputDirectory: source, outputDirectory: artifacts }),
+    );
+    expect(result.status).toBe('passed');
+    const request = backend.run.mock.calls[0]?.[0] as BackendRunRequest | undefined;
+    expect(request?.entrypoint).toBe('sh');
+  });
+
   it('refuses a recipe that also names another mode', async () => {
     const router = new RoutingExecutionAdapter(
       stubProvider(),

@@ -87,6 +87,10 @@ lupin run --yes
 # What this install can run, and at what level (from the recipe catalog).
 lupin tools
 
+# The Quality Index: the composite, all six dimensions (an unmeasured one is `unknown`), the
+# drivers that moved them, and the one action with the largest expected gain.
+lupin quality --window 7d
+
 # Whether this host can reach a verdict: configuration, server health, credential and Docker.
 lupin doctor
 

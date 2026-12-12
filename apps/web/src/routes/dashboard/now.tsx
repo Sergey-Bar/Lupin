@@ -9,6 +9,7 @@ import { createQaClient } from '../../lib/qa-client.js';
 import { createGithubClient } from '../../lib/github-client.js';
 import { getSelfChecks } from '../../lib/self-checks-client.js';
 import { getPulse } from '../../lib/pulse-client.js';
+import { getQualityIndex, getQualityIndexHistory } from '../../lib/quality-client.js';
 import { useScope } from '../../hooks/useScope.js';
 
 /**
@@ -47,6 +48,15 @@ export function useCockpitSources(): CockpitSources {
       pulse: async (projectId) => {
         const id = projectId ?? (await qa.listProjects())[0]?.id;
         return id === undefined ? null : getPulse(id, 7);
+      },
+      // The six-dimension index (QA OS W2): the same project the verdict reads.
+      quality: async (projectId) => {
+        const id = projectId ?? (await qa.listProjects())[0]?.id;
+        return id === undefined ? null : getQualityIndex(id, 7);
+      },
+      qualityTrend: async (projectId) => {
+        const id = projectId ?? (await qa.listProjects())[0]?.id;
+        return id === undefined ? null : getQualityIndexHistory(id, 30, '7d');
       },
       attention: {
         runs: () => defaultApiClient.getRuns(),

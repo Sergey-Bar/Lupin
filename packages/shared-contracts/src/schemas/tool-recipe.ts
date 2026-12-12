@@ -75,6 +75,8 @@ export const ToolRecipeSchema = z.object({
   backend: z.enum(TOOL_BACKENDS),
   /** `null` only for a host recipe. A container recipe requires one; see `imageProblem`. */
   image: z.string().min(1).nullable(),
+  /** A container entrypoint override, for an image whose default would swallow argv. */
+  entrypoint: z.string().min(1).optional(),
   argv: z.array(z.string().min(1)).min(1).readonly(),
   /** An optional dependency install, run once per cache key in `egress-allowlist`. */
   setup: z.array(z.string().min(1)).min(1).readonly().optional(),

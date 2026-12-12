@@ -1,0 +1,3 @@
+Type,Name,Request Count,Failure Count,Median Response Time,Average Response Time,Min Response Time,Max Response Time,Average Content Size,Requests/s,Failures/s,50%,66%,75%,80%,90%,95%,98%,99%,99.9%,99.99%,100%
+GET,/index.html,12,0,6,10.758004166442939,4.4754720001947135,49.64082600054098,160.0,12.642270621133878,0.0,7,8,10,10,17,50,50,50,50,50,50
+,Aggregated,12,0,6,10.758004166442939,4.4754720001947135,49.64082600054098,160.0,12.642270621133878,0.0,7,8,10,10,17,50,50,50,50,50,50

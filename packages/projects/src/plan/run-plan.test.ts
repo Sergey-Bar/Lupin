@@ -12,7 +12,9 @@ describe('the run plan', () => {
     expect(recipeForTool('zap')?.id).toBe('zap-baseline');
     expect(recipeForTool('playwright')?.id).toBe('playwright');
     expect(recipeForTool('vitest')?.id).toBe('vitest');
-    expect(recipeForTool('mocha')).toBeUndefined();
+    expect(recipeForTool('mocha')?.id).toBe('mocha');
+    expect(recipeForTool('selenium')?.id).toBe('selenium');
+    expect(recipeForTool('webdriverio')).toBeUndefined();
   });
 
   it('plans the detected tools it can execute, and names the rest as gaps', () => {
@@ -21,15 +23,15 @@ describe('the run plan', () => {
         detected('playwright', 'e2e'),
         detected('k6', 'performance'),
         detected('vitest', 'unit'),
-        detected('mocha', 'unit'),
+        detected('webdriverio', 'e2e'),
       ],
     });
     expect(plan.steps.map((step) => step.recipeId)).toEqual(['playwright', 'k6-load', 'vitest']);
     expect(plan.gaps).toEqual([
       {
-        toolId: 'mocha',
-        capability: 'unit',
-        reason: 'no recipe for mocha in this install',
+        toolId: 'webdriverio',
+        capability: 'e2e',
+        reason: 'no recipe for webdriverio in this install',
       },
     ]);
   });

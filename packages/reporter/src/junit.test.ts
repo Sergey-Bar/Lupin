@@ -59,6 +59,19 @@ describe('JUnit adapter', () => {
     expect(result.status).toBe('failed');
   });
 
+  it('reduces an absolute file a container writes to its relative form', () => {
+    const result = junitXmlAdapter.parse(
+      new TextEncoder().encode(
+        '<testsuite file="/work/mocha/add.test.js"><testcase name="adds" classname="add"/></testsuite>',
+      ),
+      context,
+    );
+    expect(result.attempts[0]?.specPath).toBe('add.test.js');
+    expect(result.attempts[0]?.testId).toBe(
+      testIdentity({ file: 'add.test.js', describePath: ['add'], title: 'adds' }),
+    );
+  });
+
   it('reports a retried test as flaky rather than a clean pass', () => {
     const result = junitXmlAdapter.parse(
       new TextEncoder().encode(

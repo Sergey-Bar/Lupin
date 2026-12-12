@@ -57,6 +57,11 @@ describe('the tool recipe schema', () => {
     expect(parsed.suite).toEqual(['npx', 'vitest', 'run', '--reporter=json']);
   });
 
+  it('accepts an entrypoint override for an image whose default swallows argv', () => {
+    const parsed = ToolRecipeSchema.parse(recipe({ entrypoint: 'sh' }));
+    expect(parsed.entrypoint).toBe('sh');
+  });
+
   it('refuses a workspace mode it cannot enforce', () => {
     expect(() => ToolRecipeSchema.parse(recipe({ workspace: 'writable' }))).toThrow();
   });

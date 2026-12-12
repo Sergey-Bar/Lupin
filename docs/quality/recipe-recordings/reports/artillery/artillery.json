@@ -1,0 +1,86 @@
+{
+  "aggregate": {
+    "timestamp": "2026-12-12T16:15:23.050Z",
+    "scenariosCreated": 2,
+    "scenariosCompleted": 2,
+    "requestsCompleted": 2,
+    "latency": {
+      "min": 2,
+      "max": 20,
+      "median": 11,
+      "p95": 20,
+      "p99": 20
+    },
+    "rps": {
+      "count": 2,
+      "mean": 1.33
+    },
+    "scenarioDuration": {
+      "min": 5.6,
+      "max": 30.6,
+      "median": 18.1,
+      "p95": 30.6,
+      "p99": 30.6
+    },
+    "scenarioCounts": {
+      "index": 2
+    },
+    "errors": {},
+    "codes": {
+      "200": 2
+    },
+    "matches": 0,
+    "customStats": {},
+    "counters": {},
+    "scenariosAvoided": 0,
+    "phases": [
+      {
+        "duration": 2,
+        "arrivalRate": 1
+      }
+    ]
+  },
+  "intermediate": [
+    {
+      "timestamp": "2026-12-12T16:15:23.049Z",
+      "scenariosCreated": 2,
+      "scenariosCompleted": 2,
+      "requestsCompleted": 2,
+      "latency": {
+        "min": 2,
+        "max": 20,
+        "median": 11,
+        "p95": 20,
+        "p99": 20
+      },
+      "rps": {
+        "count": 2,
+        "mean": 1.33
+      },
+      "scenarioDuration": {
+        "min": 5.6,
+        "max": 30.6,
+        "median": 18.1,
+        "p95": 30.6,
+        "p99": 30.6
+      },
+      "scenarioCounts": {
+        "index": 2
+      },
+      "errors": {},
+      "codes": {
+        "200": 2
+      },
+      "matches": 0,
+      "latencies": [
+        20000000,
+        2000000
+      ],
+      "customStats": {},
+      "counters": {},
+      "concurrency": 0,
+      "pendingRequests": 0,
+      "scenariosAvoided": 0
+    }
+  ]
+}

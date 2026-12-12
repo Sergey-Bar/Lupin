@@ -668,7 +668,7 @@ function recordTautology(
   match: RegExpMatchArray,
   reason: string,
 ): void {
-  if (match[1] !== match[2]) return;
+  if ((match[1] ?? '').trim() !== (match[2] ?? '').trim()) return;
   findings.add(
     'test-hygiene/tautological-assertion',
     path,
@@ -684,12 +684,12 @@ function checkTautology(
   findings: Findings,
 ): void {
   for (const match of code.matchAll(
-    /\bexpect\s*\(\s*(true|false|-?\d[\d.]*)\s*\)\s*\.\s*to(?:Be|Equal|StrictEqual)\s*\(\s*([^)\n]*)\s*\)/gu,
+    /\bexpect\s*\(\s*(true|false|-?\d[\d.]*)\s*\)\s*\.\s*to(?:Be|Equal|StrictEqual)\s*\(\s*([^\s)\n][^)\n]*?)\)/gu,
   )) {
     recordTautology(path, starts, findings, match, 'literal-equals-itself');
   }
   for (const match of code.matchAll(
-    /\bassert(?:Equals?|Equal)\s*\(\s*(-?\d[\d.]*)\s*,\s*([^,)\n]*)\s*\)/gu,
+    /\bassert(?:Equals?|Equal)\s*\(\s*(-?\d[\d.]*)\s*,\s*([^\s,)\n][^,)\n]*?)\)/gu,
   )) {
     recordTautology(path, starts, findings, match, 'literal-equals-itself');
   }

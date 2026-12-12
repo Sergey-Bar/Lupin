@@ -8962,6 +8962,48 @@
       ],
       "confirmedOn": "2026-12-11",
       "confirmedBy": "Read while writing the test-hygiene vertical slice: the same service pattern was being copied and the truncation path had no `complete` flag."
+    },
+    {
+      "id": "MNT-213",
+      "title": "Dependency-Check cannot run without an NVD API key",
+      "band": "Minor",
+      "provenance": "hand",
+      "status": "debt",
+      "wave": "W1",
+      "summary": "Confirmed by running OWASP dependency-check 13.0.0 (`owasp/dependency-check@sha256:0e8f69ad5b00d62000937f4e57189812343f6903d9c83ee712012d51542a020a`) on 2026-12-12 against `tests/fixtures/qa-os/dependency-check`: the update step failed with `NvdApiException: Invalid API Key, length of 0 too short to provided a masked partial key`, then `No documents exist` and exit 13, so no SARIF was written. The tool refuses to scan without a populated NVD database, and the NVD API requires a key; this host has none. The matrix row therefore moves from target `execute` to `deferred` with this row as the recorded reason, and the catalog carries a `dependency-check` recipe at support `deferred` with the exact command and `NVD_API_KEY` in its env allowlist. What this does not close: the security family still has no file-to-CVE mapping in a recorded run; the five scanners that do run (Trivy, Grype, Gitleaks, Semgrep, Nuclei) are recorded and replayed, and this row is the one gap between them and the row's former target.",
+      "owner": "The QA platform owner, together with the operator who provisions `NVD_API_KEY` for the runner image.",
+      "removalCondition": "Set `NVD_API_KEY` for the runner, let dependency-check populate `/cache/dc-data` (a multi-GB NVD feed), record the `dependency-check` recipe so `docs/quality/recipe-recordings/dependency-check.json` exists with a passed run and its SARIF digest, then raise the matrix row's target back to `execute`.",
+      "evidence": [
+        {
+          "path": "docs/quality/tool-matrix.md",
+          "asserts": "The Dependency-Check row's target is `deferred` and names MNT-213; the counts are 35 execute, 7 ingest, 4 deferred."
+        },
+        {
+          "path": "packages/shared-contracts/src/tool-catalog.ts",
+          "asserts": "`dependency-check` is a recipe with `support: 'deferred'`, `env: ['NVD_API_KEY']`, the SARIF report at `/out/dc.sarif`, and `network: 'egress-allowlist'`."
+        }
+      ]
+    },
+    {
+      "id": "MNT-214",
+      "title": "The Quality Index routes have no recorded rendering ceiling",
+      "band": "Minor",
+      "provenance": "hand",
+      "status": "debt",
+      "wave": "W2",
+      "summary": "The QA OS W2 acceptance asks for a rendering budget on the new `/dashboard/quality` route. `tests/performance/rendering-budget.json` records ceilings for the four primary routes, and the ceilings are `ceilingFor(observed)` from the reference install — not from this development host. Adding the route without a measured baseline would either compare against an invented number or make `test:render` red for the wrong reason. The route is implemented and covered by component and route-manifest tests; what is missing is the reference measurement, which no amount of code can supply. The W2 routes are not among the four primary routes the rendering job measures today, so no existing gate is weakened by the absence.",
+      "owner": "The release owner with access to the self-hosted reference install.",
+      "removalCondition": "On the reference install, add `/dashboard/quality` to the rendering-budget project's route list, run `pnpm render:baseline`, and commit the recorded ceiling together with the route; then this row moves to fixed with the recorded file as evidence.",
+      "evidence": [
+        {
+          "path": "tests/performance/rendering-budget.json",
+          "asserts": "The budget records the four primary routes and their ceilings; no quality route appears in it."
+        },
+        {
+          "path": "apps/web/src/routes/dashboard/quality.tsx",
+          "asserts": "The route exists and is in the router tree; its measurement is what the reference install must record."
+        }
+      ]
     }
   ]
 }

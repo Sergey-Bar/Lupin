@@ -1,0 +1,33 @@
+{
+  "recipeId": "cargo-test",
+  "recordedAt": "2026-12-12T17:03:57.308Z",
+  "host": {
+    "platform": "win32",
+    "arch": "x64",
+    "docker": "29.9.2"
+  },
+  "image": "rust@sha256:e227f20ec42af3ea9a3c9c1dd1b2012aa15f12279b5e9d5fb890ca1c2bb5726c",
+  "version": "1.90",
+  "fixture": "tests/fixtures/qa-os/cargo-test",
+  "argv": [
+    "-c",
+    "mkdir -p /tmp/cargo-home /cache/bin; curl -fsSL https://github.com/nextest-rs/nextest/releases/download/cargo-nextest-0.9.152/cargo-nextest-0.9.152-x86_64-unknown-linux-gnu.tar.gz | tar zxf - -C /cache/bin; PATH=/cache/bin:$PATH HOME=/tmp/cargo-home CARGO_HOME=/cache/cargo CARGO_TARGET_DIR=/out cargo nextest run --profile ci"
+  ],
+  "network": "egress-allowlist",
+  "exitCode": 0,
+  "status": "passed",
+  "durationMs": 4548,
+  "report": {
+    "file": "docs/quality/recipe-recordings/reports/cargo-test/nextest-junit.xml",
+    "sha256": "56a85d67e6159ebd3fb715564b854c63de98e089b98fb39e67a8908528dad7de",
+    "bytes": 450
+  },
+  "stdout": {
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "bytes": 0
+  },
+  "stderr": {
+    "sha256": "c1ad70aa5a96aafb9bd24e81e24e58732cdaafe45d5beee41c51d71230a68238",
+    "bytes": 417
+  }
+}

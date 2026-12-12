@@ -9,7 +9,7 @@
  * before it is a capability, and a gate that is red for every unlanded row until Phase 3
  * finishes is a gate people learn to ignore.
  */
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { auditToolMatrix, declaredCounts, isRecipeRow } from './lib/tool-matrix-audit.mjs';
@@ -17,8 +17,10 @@ import { auditToolMatrix, declaredCounts, isRecipeRow } from './lib/tool-matrix-
 const root = path.resolve(import.meta.dirname, '..');
 const strict = process.argv.includes('--strict');
 const matrixPath = path.join(root, 'docs', 'quality', 'tool-matrix.md');
+const recordingsPath = path.join(root, 'docs', 'quality', 'recipe-recordings');
 
 const matrix = readFileSync(matrixPath, 'utf8');
+const recordings = loadRecordings(recordingsPath);
 const cataloguePath = path.join(root, 'packages', 'shared-contracts', 'dist', 'index.js');
 if (!existsSync(cataloguePath)) {
   console.error('packages/shared-contracts/dist is missing; run `pnpm build` first.');
@@ -37,6 +39,7 @@ const required = declaredCounts(matrix);
 const { findings, counts } = auditToolMatrix({
   markdown: matrix,
   recipes,
+  recordings,
   exists: (relative) => existsSync(path.join(root, relative)),
   ...(required === undefined ? {} : { required }),
 });
@@ -62,4 +65,27 @@ console.log(`${String(findings.length)} gap(s) between the matrix and the instal
 if (strict) {
   console.error('The matrix is not yet the capability it declares.');
   process.exit(1);
+}
+
+/**
+ * The recordings, keyed by recipe id. A missing directory is an install with no evidence, and
+ * every execute row then reports `no-recording`; an unreadable file is a measurement failure,
+ * not an empty recording, so it exits non-zero rather than being skipped.
+ * @param {string} directory
+ */
+function loadRecordings(directory) {
+  /** @type {Record<string, unknown>} */
+  const recordings = {};
+  if (!existsSync(directory)) return recordings;
+  for (const file of readdirSync(directory).filter((name) => name.endsWith('.json'))) {
+    try {
+      recordings[file.slice(0, -'.json'.length)] = JSON.parse(
+        readFileSync(path.join(directory, file), 'utf8'),
+      );
+    } catch (error) {
+      console.error(`Could not read recipe recording ${file}: ${String(error)}`);
+      process.exit(2);
+    }
+  }
+  return recordings;
 }

@@ -1,5 +1,5 @@
 import { spawnSync } from 'node:child_process';
-import { mkdtempSync, writeFileSync } from 'node:fs';
+import { chmodSync, mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it, test } from 'vitest';
@@ -22,7 +22,11 @@ const backend = new ContainerBackend({ solo: true });
 const signal = new AbortController().signal;
 
 function workspace(): string {
-  return mkdtempSync(join(tmpdir(), 'lupin-iso-'));
+  const directory = mkdtempSync(join(tmpdir(), 'lupin-iso-'));
+  // `mkdtemp` makes 0700, and the container runs as uid 65532; the mounted workspace must be
+  // traversable by the job user, exactly as `prepareWorkspace` leaves a copied workspace.
+  chmodSync(directory, 0o755);
+  return directory;
 }
 
 if (dockerAvailable) {

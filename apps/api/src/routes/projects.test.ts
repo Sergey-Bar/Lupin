@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from 'vitest';
+﻿import { describe, expect, it, vi } from 'vitest';
 import { eq } from 'drizzle-orm';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
@@ -19,6 +19,8 @@ import {
   CopilotAnswerSchema,
   ProjectHistorySchema,
   QaScoreSchema,
+  QualityIndexSchema,
+  QualityPortfolioSchema,
   QualityPulseSchema,
   ReleaseReadinessCardSchema,
   RepoScanSchema,
@@ -64,8 +66,8 @@ function migrationSql(): string {
   ) as { entries: Array<{ idx: number; tag: string }> };
   // Each file is split on its own statement breakpoints and rejoined with a
   // semicolon, exactly as `routes/execution.test.ts` does it. Joining the files
-  // *with* a literal `--> statement-breakpoint` instead — the obvious reading of
-  // the format — produces `--> ;` where a file already ended in one, which PGlite
+  // *with* a literal `--> statement-breakpoint` instead â€” the obvious reading of
+  // the format â€” produces `--> ;` where a file already ended in one, which PGlite
   // rejects at position 4 of the whole script.
   return journal.entries
     .slice()
@@ -242,7 +244,7 @@ describe('registering a repository', () => {
       expect(body.project.profile.ecosystem).toBe('node');
       expect(body.project.detectorVersion).toBe(1);
       expect(body.commands.length).toBeGreaterThan(0);
-      // argv, never a string — the shape that makes a shell unavailable.
+      // argv, never a string â€” the shape that makes a shell unavailable.
       expect(Array.isArray(body.commands[0]?.argv)).toBe(true);
       // The screen renders `label` and nothing else (`ConnectRepository.tsx`), and the web
       // client refuses a command without one, so a registration that drops it reads as a
@@ -613,7 +615,7 @@ describe('stopping a run records why', () => {
   it('404s a run that does not exist', async () => {
     // A well-formed uuid that names no row. A *malformed* id is a different
     // answer: `runs.id` is a uuid column, so `'missing'` is rejected by
-    // PostgreSQL as `22P02` and correctly surfaces as a 400 rather than a 404 —
+    // PostgreSQL as `22P02` and correctly surfaces as a 400 rather than a 404 â€”
     // the client sent a broken request, not a request for something absent.
     const { client, db } = await migrated();
     try {
@@ -680,7 +682,7 @@ describe('every remaining endpoint of the group is reachable and validated', () 
         method: 'POST',
       });
       // **200, not 422.** This used to answer 422 for every project, always, because
-      // it re-registered the row with its own slug and collided with itself — and it
+      // it re-registered the row with its own slug and collided with itself â€” and it
       // is the button a reader presses after changing their `package.json`.
       expect(response.status).toBe(200);
       const body = (await response.json()) as {
@@ -705,8 +707,8 @@ describe('every remaining endpoint of the group is reachable and validated', () 
     const { client, db, app, projectId } = await registered();
     try {
       // A row migrated in from before the column existed, or one whose path was
-      // cleared. Re-running detection would otherwise read `.` — the runner's own
-      // working directory — and report whatever manifests happened to be there as this
+      // cleared. Re-running detection would otherwise read `.` â€” the runner's own
+      // working directory â€” and report whatever manifests happened to be there as this
       // customer's project. The refusal is the whole value of this branch.
       await db
         .update(schema.projects)
@@ -728,7 +730,7 @@ describe('every remaining endpoint of the group is reachable and validated', () 
     try {
       // The project has never run, so both readings read no rows and nothing moved.
       // **This used to answer 200 with an empty `contributions` array**, and the
-      // comment beside it called that "a true answer rather than an error" — which is
+      // comment beside it called that "a true answer rather than an error" â€” which is
       // what let the defect survive review. It is not an answer: nothing was compared.
       // A `ScoreDelta` whose every contribution must cite evidence would otherwise
       // have rendered a confident, sourced, wrong diff.
@@ -747,12 +749,12 @@ describe('every remaining endpoint of the group is reachable and validated', () 
     try {
       // Two runs, one either side of `since`. The first observes a passing security
       // test; the second observes it failing. Before this fix the two reads were
-      // unfiltered, so both ends saw both runs and the diff was empty — which the
+      // unfiltered, so both ends saw both runs and the diff was empty â€” which the
       // endpoint's own comment called "a true answer rather than an error".
       //
       // **Dated in 2020, deliberately.** The current reading is taken at
       // `new Date().toISOString()`, so any fixture near "today" makes this test
-      // correct until the calendar moves past it — and a test that expires is a
+      // correct until the calendar moves past it â€” and a test that expires is a
       // test that was lying about the time it proved something.
       await client.query(
         `INSERT INTO runs (id, workspace_id, project_id, started_at, phase, outcome)
@@ -810,7 +812,7 @@ describe('every remaining endpoint of the group is reachable and validated', () 
   it('refuses a diff with no `since`, because an instant is the only anchor there is', async () => {
     const { client, app, projectId } = await registered();
     try {
-      // There is no stored score to diff against, and that is deliberate — a
+      // There is no stored score to diff against, and that is deliberate â€” a
       // `health_scores` table would be a fourth `no-second-authority` number. So the
       // caller names the instant to recompute from, and omitting it would mean guessing
       // one.
@@ -885,7 +887,7 @@ describe('every remaining endpoint of the group is reachable and validated', () 
     const { client, app, projectId } = await registered();
     try {
       // `context.req.json()` **rejects** on a malformed body. A route that only
-      // throws `DomainError` would surface that rejection as a 500 — telling an
+      // throws `DomainError` would surface that rejection as a 500 â€” telling an
       // operator their request was our fault when they sent one byte of punctuation
       // short of JSON.
       const response = await app.request(`/api/v1/projects/${projectId}/run.start`, {
@@ -907,7 +909,7 @@ describe('every remaining endpoint of the group is reachable and validated', () 
         literalView({ ...NODE_REPO, 'lupin.config.json': '{ "version": 1, ' }),
       );
       // A customer with one missing brace must be told **which file** to fix. The
-      // alternative — treating it as absent and silently falling back to detection —
+      // alternative â€” treating it as absent and silently falling back to detection â€”
       // would make the override they wrote look like it had been honoured.
       const response = await post(app, '/api/v1/projects', {
         name: 'Service',
@@ -1078,7 +1080,7 @@ describe('history and readiness', () => {
     }
   });
 
-  it('never serves one workspace’s history to another', async () => {
+  it('never serves one workspaceâ€™s history to another', async () => {
     const { client, db } = await migrated();
     try {
       const now = () => new Date('2026-10-20T10:05:00.000Z');
@@ -1101,7 +1103,7 @@ describe('history and readiness', () => {
     }
   });
 
-  it('cascades a project’s history away with the project', async () => {
+  it('cascades a projectâ€™s history away with the project', async () => {
     const { client, db } = await migrated();
     try {
       const app = withReliability(db, { now: () => new Date('2026-10-20T10:05:00.000Z') });
@@ -1138,7 +1140,7 @@ describe('history and readiness', () => {
     }
   });
 
-  it('reads the release branch only, under the workspace policy, with this project’s quarantine', async () => {
+  it('reads the release branch only, under the workspace policy, with this projectâ€™s quarantine', async () => {
     const { client, db } = await migrated();
     try {
       const store = new InMemoryExecutionStore();
@@ -1211,7 +1213,7 @@ describe('history and readiness', () => {
     }
   });
 
-  it('reads the project’s runs and its coverage readings into the card', async () => {
+  it('reads the projectâ€™s runs and its coverage readings into the card', async () => {
     const { client, db } = await migrated();
     try {
       const store = new InMemoryExecutionStore();
@@ -1373,6 +1375,240 @@ describe('GET /api/v1/projects/:id/pulse (plan 1795712849115 task 14)', () => {
       expect(
         (await app(db, storeOf([]), 'ws-2').request(`/api/v1/projects/${id}/pulse`)).status,
       ).toBe(404);
+    } finally {
+      await client.close();
+    }
+  });
+});
+
+describe('GET /api/v1/quality/index (QA OS W2)', () => {
+  function storeOf(runs: unknown[]) {
+    return {
+      listRuns: async () => ({ runs, hasMore: false }),
+    } as unknown as InMemoryExecutionStore;
+  }
+
+  const finished = (
+    projectId: string,
+    createdAt: string,
+    outcome: 'passed' | 'failed',
+    durationMs: number,
+    failing: string[] = [],
+  ) => ({
+    id: `${createdAt}-${outcome}`,
+    projectId,
+    createdAt,
+    startedAt: createdAt,
+    outcome,
+    policyEvaluation: null,
+    tests: failing.map((title) => ({ id: title, title, file: 'a.spec.ts', status: 'failed' })),
+    summary: {
+      total: 10,
+      passed: 10 - failing.length,
+      failed: failing.length,
+      flaky: 0,
+      skipped: 0,
+      blocked: 0,
+      unknown: 0,
+      durationMs,
+    },
+  });
+
+  function app(
+    db: Awaited<ReturnType<typeof migrated>>['db'],
+    store: InMemoryExecutionStore,
+    workspaceId = 'ws-1',
+  ) {
+    return mounted(
+      createProjectsRoutes({
+        db: db as never,
+        workspaceId,
+        defaultWorkspace: 'ws-1',
+        viewFor: () => literalView(NODE_REPO),
+        startRun: async () => ({ runId: 'run-1', jobId: 'job-1', phase: 'queued' }),
+        reliability: {
+          store,
+          openQuarantine: async () => 0,
+          now: () => new Date('2026-10-20T12:00:00.000Z'),
+        },
+      }),
+    );
+  }
+
+  async function projectIdOf(routes: ReturnType<typeof app>): Promise<string> {
+    const response = await post(routes, '/api/v1/projects', {
+      name: 'Svc',
+      slug: 'svc',
+      repoPath: '/repos/svc',
+    });
+    return ((await response.json()) as { project: { id: string } }).project.id;
+  }
+
+  it('returns six dimensions and marks the ones this install cannot measure unknown', async () => {
+    const { client, db } = await migrated();
+    try {
+      const id = await projectIdOf(app(db, storeOf([])));
+      const withRuns = app(
+        db,
+        storeOf([
+          finished(id, '2026-10-19T09:00:00.000Z', 'passed', 120_000),
+          finished(id, '2026-10-19T10:00:00.000Z', 'failed', 60_000, ['checkout']),
+        ]),
+      );
+      const index = QualityIndexSchema.parse(
+        await (await withRuns.request(`/api/v1/quality/index?projectId=${id}`)).json(),
+      );
+
+      expect(index.dimensions).toHaveLength(6);
+      expect(
+        index.dimensions.find((dimension) => dimension.dimension === 'stability')?.status,
+      ).toBe('measured');
+      // Speed is partial: the stores measure run and queue durations but not the slow-test
+      // share, and a partial dimension is capped below 100 rather than filled.
+      expect(index.dimensions.find((dimension) => dimension.dimension === 'speed')?.status).toBe(
+        'partial',
+      );
+      expect(index.dimensions.find((dimension) => dimension.dimension === 'security')?.status).toBe(
+        'unknown',
+      );
+      expect(index.composite).not.toBeNull();
+      expect(index.composite).toBeLessThan(100);
+      expect(index.unavailable).toContain('security');
+    } finally {
+      await client.close();
+    }
+  });
+
+  it('refuses a read with no projectId', async () => {
+    const { client, db } = await migrated();
+    try {
+      const response = await app(db, storeOf([])).request('/api/v1/quality/index');
+      expect(response.status).toBe(400);
+    } finally {
+      await client.close();
+    }
+  });
+
+  it("does not read another workspace's project", async () => {
+    const { client, db } = await migrated();
+    try {
+      const routes = app(db, storeOf([]));
+      const id = await projectIdOf(routes);
+      const response = await app(db, storeOf([]), 'ws-2').request(
+        `/api/v1/quality/index?projectId=${id}`,
+      );
+      expect(response.status).toBe(404);
+    } finally {
+      await client.close();
+    }
+  });
+
+  it('lists the release sign-offs of a project', async () => {
+    const { client, db } = await migrated();
+    try {
+      const routes = app(db, storeOf([]));
+      const id = await projectIdOf(routes);
+      const response = await routes.request(`/api/v1/projects/${id}/signoffs`);
+      expect(response.status).toBe(200);
+      expect(await response.json()).toEqual({ signoffs: [] });
+    } finally {
+      await client.close();
+    }
+  });
+
+  it('refuses a sign-off that carries no body', async () => {
+    const { client, db } = await migrated();
+    try {
+      const routes = app(db, storeOf([]));
+      const id = await projectIdOf(routes);
+      const response = await routes.request(`/api/v1/projects/${id}/signoffs`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: '{}',
+      });
+      expect(response.status).toBe(400);
+    } finally {
+      await client.close();
+    }
+  });
+
+  it('records one idempotent snapshot and serves it from the history', async () => {
+    const { client, db } = await migrated();
+    try {
+      const routes = app(db, storeOf([]));
+      const id = await projectIdOf(routes);
+      const first = await routes.request(`/api/v1/quality/index/snapshot?projectId=${id}`, {
+        method: 'POST',
+      });
+      const second = await routes.request(`/api/v1/quality/index/snapshot?projectId=${id}`, {
+        method: 'POST',
+      });
+      expect(first.status, await first.clone().text()).toBe(200);
+      expect(second.status).toBe(200);
+
+      const history = await routes.request(`/api/v1/quality/index/history?projectId=${id}&days=30`);
+      expect(history.status).toBe(200);
+      const body = (await history.json()) as { points: Array<{ day: string }> };
+      expect(body.points).toHaveLength(1);
+      expect(body.points[0]?.day).toBe('2026-10-20');
+    } finally {
+      await client.close();
+    }
+  });
+
+  it('refuses a snapshot and a history read with no projectId', async () => {
+    const { client, db } = await migrated();
+    try {
+      const routes = app(db, storeOf([]));
+      expect(
+        (await routes.request('/api/v1/quality/index/snapshot', { method: 'POST' })).status,
+      ).toBe(400);
+      expect((await routes.request('/api/v1/quality/index/history')).status).toBe(400);
+    } finally {
+      await client.close();
+    }
+  });
+
+  it('names the best and worst measured project, and never ranks an unmeasured one', async () => {
+    const { client, db } = await migrated();
+    try {
+      const routes = app(db, storeOf([]));
+      const idA = await projectIdOf(routes);
+      const createdB = await post(routes, '/api/v1/projects', {
+        name: 'Bee',
+        slug: 'bee',
+        repoPath: '/repos/bee',
+      });
+      const idB = ((await createdB.json()) as { project: { id: string } }).project.id;
+      const createdC = await post(routes, '/api/v1/projects', {
+        name: 'See',
+        slug: 'see',
+        repoPath: '/repos/see',
+      });
+      const idC = ((await createdC.json()) as { project: { id: string } }).project.id;
+
+      const withRuns = app(
+        db,
+        storeOf([
+          finished(idA, '2026-10-19T09:00:00.000Z', 'passed', 120_000),
+          finished(idB, '2026-10-19T09:00:00.000Z', 'failed', 600_000, ['checkout']),
+          // Project C has no run: it is listed but cannot be picked as worst.
+        ]),
+      );
+      const portfolio = QualityPortfolioSchema.parse(
+        await (await withRuns.request('/api/v1/quality/portfolio')).json(),
+      );
+      expect(portfolio.projects.map((row) => row.projectId).sort()).toEqual([idA, idB, idC].sort());
+      expect(portfolio.best).toBe(idA);
+      expect(portfolio.worst).toBe(idB);
+      expect(portfolio.projects.find((row) => row.projectId === idC)?.composite).toBeNull();
+
+      const unmeasured = app(db, storeOf([]));
+      const empty = QualityPortfolioSchema.parse(
+        await (await unmeasured.request('/api/v1/quality/portfolio')).json(),
+      );
+      expect(empty.best).toBeNull();
+      expect(empty.worst).toBeNull();
     } finally {
       await client.close();
     }

@@ -41,6 +41,12 @@ import { z } from 'zod/v4';
  * --format sarif`), not as a test run, and OTLP is not a test report at all — and
  * `generic` exists for a result whose writer could not be named. Naming them here rather
  * than omitting them is what makes their absence a decision rather than a gap.
+ *
+ * **`sarif-json` is the exception that proves the note above.** A scanner's findings are also
+ * a run: `sarif-json.ts` maps one result to one attempt so Semgrep, Gitleaks, Trivy, Grype,
+ * Nuclei and Dependency-Check reach the runner's verdict through the same door as a test
+ * report. The health adapter stays the reader of severity and age; this one answers "did the
+ * scan pass", and the two are different consumers of one document.
  */
 export const REPORT_PRODUCERS = [
   'playwright',
@@ -61,6 +67,13 @@ export const REPORT_PRODUCERS = [
   'go',
   'newman',
   'lighthouse',
+  'axe',
+  'pa11y',
+  'jmeter',
+  'artillery',
+  'locust',
+  'gatling',
+  'backstop',
   'sarif',
   'otel',
   'generic',
@@ -71,7 +84,7 @@ export const ReportProducerSchema = z.enum(REPORT_PRODUCERS);
 export type ReportProducer = z.infer<typeof ReportProducerSchema>;
 
 /** How a format's bytes are encoded, which is what a mislabelled upload is caught on. */
-export const REPORT_ENCODINGS = ['json', 'xml'] as const;
+export const REPORT_ENCODINGS = ['json', 'xml', 'csv', 'text'] as const;
 
 /**
  * One ingestible format.
@@ -116,6 +129,66 @@ export const REPORT_FORMATS = [
     encoding: 'xml',
     spellings: ['zap', 'zap-xml'],
     detectable: true,
+  },
+  {
+    id: 'sarif-json',
+    producer: 'sarif',
+    encoding: 'json',
+    spellings: ['sarif', 'sarif-json'],
+    // Not detected from a file name: `results.sarif` is a scanner's output, not a project's own.
+    detectable: false,
+  },
+  {
+    id: 'axe-json',
+    producer: 'axe',
+    encoding: 'json',
+    spellings: ['axe', 'axe-json', 'axe-core'],
+    // `axe.json` is a saved scan, not a project's own test output.
+    detectable: false,
+  },
+  {
+    id: 'pa11y-json',
+    producer: 'pa11y',
+    encoding: 'json',
+    spellings: ['pa11y', 'pa11y-json'],
+    detectable: false,
+  },
+  {
+    id: 'jmeter-xml',
+    producer: 'jmeter',
+    encoding: 'xml',
+    spellings: ['jmeter', 'jmeter-xml', 'jtl'],
+    // A `.jtl` is a results file whose format the run decides; not a project's own output.
+    detectable: false,
+  },
+  {
+    id: 'artillery-json',
+    producer: 'artillery',
+    encoding: 'json',
+    spellings: ['artillery', 'artillery-json'],
+    detectable: false,
+  },
+  {
+    id: 'locust-csv',
+    producer: 'locust',
+    encoding: 'csv',
+    spellings: ['locust', 'locust-csv'],
+    // Locust writes `*_stats.csv`; a CSV from an unknown tool is not this one.
+    detectable: false,
+  },
+  {
+    id: 'backstop-json',
+    producer: 'backstop',
+    encoding: 'json',
+    spellings: ['backstop', 'backstopjs', 'backstop-json'],
+    detectable: false,
+  },
+  {
+    id: 'gatling-log',
+    producer: 'gatling',
+    encoding: 'text',
+    spellings: ['gatling', 'gatling-log', 'simulation-log'],
+    detectable: false,
   },
   { id: 'legacy-upload', producer: 'legacy', encoding: 'json', spellings: [], detectable: false },
   {

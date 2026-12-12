@@ -89,3 +89,5 @@ export * from './test-identity.js';
 export * from './test-reports.js';
 export * from './settings.js';
 export * from './tool-recipe.js';
+export * from './quality-index.js';
+export * from './recipe-recording.js';
