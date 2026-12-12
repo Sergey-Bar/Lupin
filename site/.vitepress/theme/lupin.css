@@ -286,8 +286,6 @@ body {
 }
 .lupin-section {
   padding-block: clamp(80px, 9vw, 160px);
-  max-width: var(--site-composition);
-  margin-inline: auto;
   border-block-end: 1px solid var(--site-border);
   scroll-margin-top: 88px;
 }
@@ -668,6 +666,7 @@ body {
 .lupin-hero h1 {
   font-size: clamp(var(--text-4xl), 6vw, var(--site-text-8xl));
 }
+.lupin-section,
 .lupin-closing {
   max-width: var(--site-composition);
   margin-inline: auto;
