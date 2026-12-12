@@ -48,27 +48,10 @@
 @import '../../../packages/ui/src/tokens/theme.css';
 @import '../../../packages/ui/src/tokens/motion.css';
 
-/* The plane, and the accent, behind every VitePress surface. */
+/* The VitePress palette is mapped once, in lupin.css; this block is only what that one leaves out. */
 :root {
-  --vp-c-bg: var(--lupin-surface-sunken);
-  --vp-c-bg-soft: var(--lupin-surface);
-  --vp-c-bg-alt: var(--lupin-surface-muted);
-  --vp-c-bg-elv: var(--lupin-surface-raised);
-  --vp-c-divider: var(--lupin-border);
   --vp-c-gutter: var(--lupin-border);
-
-  --vp-c-text-1: var(--lupin-fg);
-  --vp-c-text-2: var(--lupin-fg-muted);
   --vp-c-text-3: var(--lupin-fg-muted);
-
-  /* The accent, in both of the roles VitePress gives it. `--vp-c-brand-1` is the
-     link colour in prose, so it is measured as text: 4.5:1 on the page background,
-     which is why the light theme uses the 800 step rather than the 500 the product's
-     dark theme can get away with. See `theme.test.ts` for both numbers. */
-  --vp-c-brand-1: var(--lupin-accent);
-  --vp-c-brand-2: var(--lupin-accent);
-  --vp-c-brand-3: var(--lupin-accent);
-  --vp-c-brand-soft: color-mix(in oklab, var(--lupin-accent) 14%, transparent);
 
   --vp-c-default-1: var(--lupin-accent);
   --vp-c-default-2: var(--lupin-surface-raised);
@@ -79,30 +62,6 @@
   --vp-c-code-2: var(--lupin-fg-muted);
   --vp-c-code-3: var(--lupin-surface-muted);
   --vp-c-code-bg: var(--lupin-surface);
-
-  --vp-font-family-base: var(--lupin-font-sans);
-  --vp-font-family-mono: var(--lupin-font-mono);
-
-  --vp-layout-max-width: 100%;
-  color-scheme: dark;
-}
-
-/*
- * The light theme, mapped rather than inverted.
- *
- * Every value above is a `var()` into a token that both themes define, so this
- * block only has to change `color-scheme` and let the tokens do the rest. That is
- * the payoff of importing the product's theme instead of copying it: a second
- * palette is a file nobody reviews against the first, and a light-mode block here
- * that drifted from `theme.css` would be invisible until somebody compared them.
- */
-html[data-theme='light'] {
-  color-scheme: light;
-}
-
-/* Dark is the mode the design was drawn in and the pre-script default; the picker then follows the system. */
-html:not([data-theme='light']) {
-  color-scheme: dark;
 }
 
 /*
