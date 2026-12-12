@@ -44,6 +44,15 @@ for (const theme of THEMES) {
         });
         expect(measure.width, 'paragraph width in px').toBeLessThanOrEqual(measure.limit + 0.5);
 
+        const sizes = await page.evaluate(() => ({
+          h1: parseFloat(getComputedStyle(document.querySelector('h1') as Element).fontSize),
+          goal: parseFloat(
+            getComputedStyle(document.querySelector('.page-journey__intro > strong') as Element)
+              .fontSize,
+          ),
+        }));
+        expect(sizes.goal, 'journey goal vs page h1, px').toBeLessThan(sizes.h1 * 0.6);
+
         const colours = await page.evaluate(() => {
           const active = document.querySelector(
             '.VPSidebarItem.is-active > .item .text',

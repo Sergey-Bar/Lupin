@@ -98,10 +98,12 @@ const stage = computed(() => props.journey.stages[selected.value]);
 .page-journey__intro > strong {
   display: block;
   max-width: 42rem;
-  margin: 0.65rem 0;
-  font-size: clamp(1.2rem, 2.5vw, 1.7rem);
-  line-height: 1.25;
-  letter-spacing: -0.025em;
+  margin: 0.5rem 0;
+  /* The card's lead, a step below the page h1, which stays the only display-size text. */
+  font-size: var(--text-lg);
+  font-weight: 600;
+  line-height: var(--text-lg--line-height);
+  letter-spacing: var(--text-lg--letter-spacing);
 }
 .page-journey__intro > p {
   margin: 0;
