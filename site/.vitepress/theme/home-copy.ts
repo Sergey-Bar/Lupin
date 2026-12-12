@@ -29,13 +29,13 @@ export interface HomeCopy {
 }
 
 const english: HomeCopy = {
-  kicker: 'The QA copilot for AI-speed teams',
+  kicker: 'Open-source test results and release gates, self-hosted',
   title: 'AI writes the code.',
   titleAccent: 'Lupin keeps it shippable.',
-  lead: 'It reads every test run, spots what broke, and fixes the obvious in one click.',
-  primary: 'Get started',
+  lead: 'It reads every test run, shows what broke and why, and puts retry and quarantine one click away.',
+  primary: 'Install Lupin',
   secondary: 'Read the docs',
-  productTitle: 'It already knows what to show you.',
+  productTitle: 'What you see when you open it.',
   scenes: [
     {
       id: 'verdict',
@@ -56,11 +56,11 @@ const english: HomeCopy = {
       alt: 'Lupin’s repository health for main: grade F, 49 out of 100, limited by 4 high security findings from gitleaks, ruff, semgrep and trivy; areas with no report say Not measured.',
     },
   ],
-  howTitle: 'Connect. Forget it. Ship.',
+  howTitle: 'How it works',
   steps: [
     {
       title: 'Connect',
-      text: 'Point it at your repo and CI. Two minutes.',
+      text: 'Point it at your repo and CI.',
       action: 'Install',
     },
     {
@@ -75,12 +75,12 @@ const english: HomeCopy = {
     },
   ],
   commandsTitle: 'Three commands.',
-  honestTitle: 'Honest by design.',
+  honestTitle: 'It says what it has not measured.',
   honestLine: 'When Lupin has no report for something, it says Not measured instead of guessing.',
   notCovered: 'What Lupin does not cover',
   capabilities: 'What each feature can prove',
-  closingTitle: 'Free. Forever.',
-  closingAccent: 'Open source, on your machines.',
+  closingTitle: 'Free and open source.',
+  closingAccent: 'MIT licensed, on your own machines.',
   github: 'View on GitHub',
 };
 

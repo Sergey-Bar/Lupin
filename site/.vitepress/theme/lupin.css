@@ -30,6 +30,8 @@
   --site-width: 100%;
   --site-gutter: clamp(24px, 4vw, 96px);
   --site-home-width: 100%;
+  /* One composition width for the home's hero, sections and closing. */
+  --site-composition: 88rem;
   --site-radius: 8px;
   --site-space: 8px;
 }
@@ -501,19 +503,10 @@ body {
   border-block-start: 1px solid var(--site-border);
 }
 .lupin-quickstart li {
-  display: grid;
-  grid-template-columns: 48px minmax(0, 1fr);
-  gap: 24px;
   padding-block: 28px;
   border-block-end: 1px solid var(--site-border);
 }
 /* After the base rule: equal specificity, so the later one wins. */
-@media (max-width: 767px) {
-  .lupin-quickstart li {
-    grid-template-columns: 1fr;
-    gap: 8px;
-  }
-}
 .lupin-quickstart h4 {
   margin: 0 0 12px;
   font-size: 20px;
@@ -594,7 +587,8 @@ body {
   padding: clamp(24px, 3vw, 40px);
   background: var(--lupin-surface-raised);
   border: 1px solid var(--site-border);
-  border-radius: var(--site-radius);
+  border-radius: var(--radius-2xl);
+  box-shadow: var(--shadow-elevation-1);
 }
 .lupin-band[data-verdict='go'] {
   --band-tone: var(--lupin-success);
@@ -627,11 +621,11 @@ body {
 }
 .lupin-band-mark {
   flex: none;
-  width: 12px;
-  height: 12px;
-  border-radius: 3px;
+  width: 8px;
+  height: 8px;
+  border-radius: var(--radius-sm);
   background: var(--band-tone);
-  box-shadow: 0 0 0 4px color-mix(in oklab, var(--band-tone) 18%, transparent);
+  box-shadow: 0 0 0 3px color-mix(in oklab, var(--band-tone) 20%, transparent);
 }
 .lupin-band-reason {
   margin-block-start: 12px !important;
@@ -644,12 +638,14 @@ body {
 .lupin-band-facts {
   list-style: none;
   margin: 0;
-  padding: 16px 20px;
+  padding: 20px;
   display: flex;
   flex-wrap: wrap;
-  gap: 16px 40px;
+  align-self: flex-start;
+  width: fit-content;
+  gap: 16px 32px;
   border: 1px solid var(--site-border);
-  border-radius: 6px;
+  border-radius: var(--radius-lg);
   background: var(--lupin-surface-muted);
 }
 .lupin-band-facts li {
@@ -674,7 +670,7 @@ body {
   font-weight: 500;
 }
 
-/* home: the product scenes. Stacked below lg; from lg up they alternate sides. */
+/* home: the product scenes. Stacked below lg; from lg up the copy sits beside the shot, in DOM order. */
 .lupin-scenes {
   list-style: none;
   margin: 0;
@@ -714,12 +710,6 @@ body {
     align-items: center;
     gap: 64px;
   }
-  .lupin-scene:nth-child(even) {
-    grid-template-columns: minmax(0, 2.2fr) minmax(0, 1fr);
-  }
-  .lupin-scene:nth-child(even) .lupin-scene-copy {
-    order: 2;
-  }
 }
 
 /* home: honest by design. One sentence and where to check it. */
@@ -741,15 +731,15 @@ body {
 .lupin-closing h2 span {
   color: var(--site-muted);
 }
-.lupin-closing .lupin-wordmark {
-  margin: 0 0 24px;
-}
 
 /* Full-bleed hero band: the first screen is the whole window, edge to edge. */
 .lupin-hero {
   min-height: calc(100svh - var(--vp-nav-height, 64px));
   margin-inline: calc(-1 * var(--site-gutter));
-  padding-inline: var(--site-gutter);
+  padding-inline: max(
+    var(--site-gutter),
+    calc((100% - var(--site-composition)) / 2 + var(--site-gutter))
+  );
   background: var(--lupin-surface);
   border-block-end: 1px solid var(--site-border);
 }
@@ -762,6 +752,11 @@ body {
 }
 .lupin-section {
   padding-block: clamp(80px, 9vw, 160px);
+}
+.lupin-section,
+.lupin-closing {
+  max-width: var(--site-composition);
+  margin-inline: auto;
 }
 .lupin-footer {
   padding-inline: var(--site-gutter) !important;

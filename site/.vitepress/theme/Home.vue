@@ -97,9 +97,9 @@ async function copyCommand(step: (typeof quickStart)[number]): Promise<void> {
         </h1>
         <p class="lupin-lead lupin-arrive">{{ copy.lead }}</p>
         <div class="lupin-actions lupin-arrive">
-          <a class="lupin-button primary" :href="withBase('/guide/install')"
-            >{{ copy.primary }} <span class="lupin-arrow" aria-hidden="true">→</span></a
-          ><a class="lupin-button" :href="withBase('/guide/')">{{ copy.secondary }}</a>
+          <a class="lupin-button primary" :href="withBase('/guide/install')">{{
+            copy.primary
+          }}</a><a class="lupin-button" :href="withBase('/guide/')">{{ copy.secondary }}</a>
         </div>
       </div>
 
@@ -123,7 +123,7 @@ async function copyCommand(step: (typeof quickStart)[number]): Promise<void> {
         <h2 id="product-title">{{ copy.productTitle }}</h2>
       </div>
       <ol class="lupin-scenes">
-        <li v-for="(scene, index) in scenes" :key="scene.id" class="lupin-scene">
+        <li v-for="scene in scenes" :key="scene.id" class="lupin-scene">
           <div class="lupin-scene-copy">
             <h3>{{ scene.title }}</h3>
             <p>{{ scene.line }}</p>
@@ -152,7 +152,6 @@ async function copyCommand(step: (typeof quickStart)[number]): Promise<void> {
         <h3 class="lupin-start-title">{{ copy.commandsTitle }}</h3>
         <ol class="lupin-quickstart">
           <li v-for="(step, index) in quickStart" :key="step.title">
-            <span class="lupin-index">0{{ index + 1 }}</span>
             <div>
               <h4>
                 <a :href="withBase(step.link)">{{ step.title }}</a>
@@ -180,24 +179,23 @@ async function copyCommand(step: (typeof quickStart)[number]): Promise<void> {
       <h2 id="honest-title">{{ copy.honestTitle }}</h2>
       <p>{{ copy.honestLine }}</p>
       <p class="lupin-honest-links">
-        <a :href="withBase('/guide/not-covered')"
-          >{{ copy.notCovered }} <span class="lupin-arrow" aria-hidden="true">→</span></a
-        ><a :href="withBase('/pages/capabilities')"
-          >{{ copy.capabilities }} <span class="lupin-arrow" aria-hidden="true">→</span></a
+        <a :href="withBase('/guide/not-covered')">{{ copy.notCovered }}</a><a
+          :href="withBase('/pages/capabilities')"
+          >{{ copy.capabilities }}</a
         >
       </p>
     </section>
 
     <section class="lupin-closing" data-reveal aria-labelledby="closing-title">
-      <p class="lupin-wordmark" lang="en" dir="ltr">Lupin<span aria-hidden="true">.</span></p>
       <h2 id="closing-title">
         {{ copy.closingTitle }}<br /><span>{{ copy.closingAccent }}</span>
       </h2>
       <div class="lupin-actions">
-        <a class="lupin-button" :href="withBase('/guide/install')"
-          >{{ copy.primary }} <span class="lupin-arrow" aria-hidden="true">→</span></a
-        ><a :href="githubUrl" target="_blank" rel="noopener noreferrer"
-          >{{ copy.github }} <span class="lupin-arrow" aria-hidden="true">↗</span></a
+        <a class="lupin-button" :href="withBase('/guide/install')">{{ copy.primary }}</a><a
+          :href="githubUrl"
+          target="_blank"
+          rel="noopener noreferrer"
+          >{{ copy.github }}</a
         >
       </div>
     </section>
