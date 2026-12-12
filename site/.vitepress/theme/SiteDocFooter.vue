@@ -2,7 +2,9 @@
   The doc footer VitePress ships, with one change: a `section` named for what it holds in place of
   the `footer`, because a `footer` is a `contentinfo` landmark and SiteFooter is the page's one.
   `config.mts` aliases VitePress's VPDocFooter.vue to this file, so the server HTML is right and
-  nothing is patched after hydration. The script, markup order, classes and styles are VitePress's.
+  nothing is patched after hydration. The script, markup order, classes and styles are VitePress's,
+  copied from VitePress 1.6.4 (the version this copy tracks), except that its physical properties are
+  logical here so the pager and the edit link mirror in right-to-left locales.
 -->
 <script setup>
 import { computed } from 'vue';
@@ -98,7 +100,7 @@ const showFooter = computed(
 }
 
 .edit-link-icon {
-  margin-right: 8px;
+  margin-inline-end: 8px;
 }
 
 .prev-next {
@@ -130,8 +132,8 @@ const showFooter = computed(
 }
 
 .pager-link.next {
-  margin-left: auto;
-  text-align: right;
+  margin-inline-start: auto;
+  text-align: end;
 }
 
 .desc {
