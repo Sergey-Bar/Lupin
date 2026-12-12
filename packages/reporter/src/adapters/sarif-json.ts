@@ -39,7 +39,7 @@ function toolName(run: Json): string {
     name
       .toLowerCase()
       .replaceAll(/[^a-z0-9]+/gu, '.')
-      .replaceAll(/^\.+|\.+$/gu, '') || 'sarif'
+      .replaceAll(/^\.|\.$/gu, '') || 'sarif'
   );
 }
 

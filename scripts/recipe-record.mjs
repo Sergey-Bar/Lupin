@@ -19,11 +19,40 @@ import { cp, mkdir, mkdtemp, readFile, writeFile } from 'node:fs/promises';
 import { existsSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { basename, join, resolve } from 'node:path';
-import { RecipeRecordingSchema, TOOL_RECIPES } from '../packages/shared-contracts/dist/index.js';
-import { ContainerBackend } from '../apps/runner/dist/backends/container-backend.js';
-import { executeRecipe } from '../apps/runner/dist/recipe-executor.js';
+import { pathToFileURL } from 'node:url';
+
+/**
+ * The recipe fields this writer reads.
+ *
+ * @typedef {object} CatalogRecipe
+ * @property {string} id
+ * @property {string|null} image
+ * @property {string|null} reportFormat
+ * @property {string} [version]
+ * @property {readonly string[]} [suite]
+ * @property {readonly string[]} argv
+ * @property {string} network
+ */
+/** @typedef {{ status: string, error?: { message?: string }, stdout: string, stderr: string, resultPath: string }} RunResult */
+/** @typedef {{ parse: (value: unknown) => unknown }} RecordingSchema */
 
 const root = resolve(import.meta.dirname, '..');
+const distUrl = (/** @type {string} */ path) => pathToFileURL(join(root, path)).href;
+
+// The built packages, loaded at run time rather than by a static import: `pnpm typecheck`
+// runs this file before any package is built, so a static specifier into `dist/` is a
+// module TypeScript cannot find on a clean checkout. This script is `never-in-ci`.
+const { TOOL_RECIPES, RecipeRecordingSchema } =
+  /** @type {{ TOOL_RECIPES: readonly CatalogRecipe[], RecipeRecordingSchema: RecordingSchema }} */ (
+    await import(distUrl('packages/shared-contracts/dist/index.js'))
+  );
+const { ContainerBackend } =
+  /** @type {{ ContainerBackend: new (options: { solo: boolean, networks?: Record<string, string> }) => object }} */ (
+    await import(distUrl('apps/runner/dist/backends/container-backend.js'))
+  );
+const { executeRecipe } = /** @type {{ executeRecipe: (run: object) => Promise<RunResult> }} */ (
+  await import(distUrl('apps/runner/dist/recipe-executor.js'))
+);
 const recordings = join(root, 'docs', 'quality', 'recipe-recordings');
 const ids = process.argv.slice(2);
 

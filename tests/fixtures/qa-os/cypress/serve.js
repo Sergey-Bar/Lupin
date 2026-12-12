@@ -1,6 +1,6 @@
 const { createServer } = require('node:http');
 const { createReadStream } = require('node:fs');
-const { extname, join } = require('node:path');
+const { extname, join, normalize, sep } = require('node:path');
 
 const types = {
   '.html': 'text/html; charset=utf-8',
@@ -8,12 +8,18 @@ const types = {
   '.css': 'text/css; charset=utf-8',
 };
 
+const root = normalize(process.cwd());
+
 createServer((request, response) => {
-  const path = join(
-    process.cwd(),
+  const requested =
     decodeURIComponent((request.url ?? '/').split('?')[0] ?? '/').replace(/^\/+/u, '') ||
-      'index.html',
-  );
+    'index.html';
+  const path = normalize(join(root, requested));
+  if (path !== root && !path.startsWith(root + sep)) {
+    response.statusCode = 403;
+    response.end('forbidden');
+    return;
+  }
   const stream = createReadStream(path);
   stream.on('error', () => {
     response.statusCode = 404;

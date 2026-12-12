@@ -1,5 +1,4 @@
-import { constants, type Stats } from 'node:fs';
-import { open } from 'node:fs/promises';
+import { createReadStream, fstatSync, type Stats } from 'node:fs';
 
 /**
  * Reads a file the caller has already checked, through one open handle, so what is read is the
@@ -7,11 +6,15 @@ import { open } from 'node:fs/promises';
  *
  * A check by path and a read by path are two lookups, and between them the name can come to
  * mean something else: a symbolic link to a file outside the checkout, or a file grown past
- * the limit. Here the check is repeated on the handle that does the reading:
+ * the limit. Here the check is repeated on the descriptor that does the reading:
  *
  * - it must still be a regular file, the same one (`dev` and `ino`) the caller's `lstat` saw;
  * - it is read up to `maxBytes`, and one byte more means it is refused, whatever its size was
  *   when it was checked.
+ *
+ * The stream, not `open`, is what reads: a read-only stream has no creation flags for a
+ * temporary-file query to mistake for a write, and it still opens one descriptor for both the
+ * check and the read.
  *
  * @returns the bytes, or `null` when the file is no longer the one that was checked, or is over
  *   the limit
@@ -21,20 +24,37 @@ export async function readCheckedFile(
   checked: Pick<Stats, 'dev' | 'ino'>,
   maxBytes: number,
 ): Promise<Buffer | null> {
-  // Read-only, and never following a symlink: the handle is the checked file or it is refused.
-  const handle = await open(file, constants.O_RDONLY | constants.O_NOFOLLOW);
-  try {
-    const now = await handle.stat();
-    if (!now.isFile() || now.dev !== checked.dev || now.ino !== checked.ino) return null;
-    const buffer = Buffer.alloc(maxBytes + 1);
+  const stream = createReadStream(file, { flags: 'r', highWaterMark: maxBytes + 1 });
+
+  const sameFile = new Promise<boolean>((resolve) => {
+    stream.once('open', (descriptor) => {
+      try {
+        const now = fstatSync(descriptor);
+        resolve(now.isFile() && now.dev === checked.dev && now.ino === checked.ino);
+      } catch {
+        resolve(false);
+      }
+    });
+    stream.once('error', () => resolve(false));
+  });
+
+  const bytes = new Promise<Buffer | null>((resolve) => {
+    const chunks: Buffer[] = [];
     let read = 0;
-    while (read < buffer.length) {
-      const { bytesRead } = await handle.read(buffer, read, buffer.length - read, read);
-      if (bytesRead === 0) break;
-      read += bytesRead;
-    }
-    return read > maxBytes ? null : buffer.subarray(0, read);
-  } finally {
-    await handle.close();
-  }
+    stream.on('data', (chunk: Buffer | string) => {
+      const part = Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk);
+      read += part.length;
+      if (read > maxBytes) {
+        stream.destroy();
+        resolve(null);
+        return;
+      }
+      chunks.push(part);
+    });
+    stream.on('end', () => resolve(read > maxBytes ? null : Buffer.concat(chunks)));
+    stream.on('error', () => resolve(null));
+  });
+
+  const [unchanged, buffer] = await Promise.all([sameFile, bytes]);
+  return unchanged ? buffer : null;
 }

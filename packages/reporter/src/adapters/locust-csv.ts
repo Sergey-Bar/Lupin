@@ -48,7 +48,7 @@ function slug(name: string): string {
       .replace(/^\/+/u, '')
       .toLowerCase()
       .replaceAll(/[^a-z0-9]+/gu, '-')
-      .replaceAll(/^-+|-+$/gu, '') || 'request'
+      .replaceAll(/^-|-$/gu, '') || 'request'
   );
 }
 

@@ -25,7 +25,7 @@ function slug(value: string): string {
     value
       .toLowerCase()
       .replaceAll(/[^a-z0-9]+/gu, '-')
-      .replaceAll(/^-+|-+$/gu, '') || 'comparison'
+      .replaceAll(/^-|-$/gu, '') || 'comparison'
   );
 }
 
