@@ -191,7 +191,7 @@ const path = computed(() => paths[selected.value]);
 .start-here__choices button {
   padding: 0.85rem 1.1rem;
   border: 1px solid var(--lupin-border-strong);
-  border-radius: 0.3rem;
+  border-radius: var(--radius-md);
   background: var(--lupin-surface);
   color: var(--lupin-fg-muted);
   font: inherit;
@@ -211,7 +211,7 @@ const path = computed(() => paths[selected.value]);
   display: grid;
   grid-template-columns: 0.9fr 1.1fr;
   border: 1px solid var(--lupin-border);
-  border-radius: 0.4rem;
+  border-radius: var(--radius-lg);
   overflow: hidden;
   animation: path-enter var(--lupin-duration-150) var(--lupin-ease-arrive);
 }

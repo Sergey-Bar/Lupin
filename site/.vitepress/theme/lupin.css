@@ -32,7 +32,7 @@
   --site-home-width: 100%;
   /* One composition width for the home's hero, sections and closing. */
   --site-composition: 88rem;
-  --site-radius: 8px;
+  --site-radius: var(--radius-lg);
   --site-space: 8px;
 }
 html.dark,
@@ -84,7 +84,7 @@ body {
   font-weight: 500;
 }
 .VPNavBarMenuLink:last-child {
-  border-radius: 6px;
+  border-radius: var(--radius-md);
   height: 38px;
   padding-inline: 16px;
   line-height: 36px;
@@ -145,7 +145,7 @@ body {
   }
 }
 .language-dialog {
-  border-radius: 8px !important;
+  border-radius: var(--radius-lg) !important;
 }
 .lupin-home {
   max-width: var(--site-home-width);
@@ -226,7 +226,7 @@ body {
   min-height: 44px;
   padding: 10px 18px;
   border: 1px solid var(--lupin-border-strong);
-  border-radius: 6px;
+  border-radius: var(--radius-md);
   font-size: 14px;
   font-weight: 500;
   line-height: 22px;
@@ -521,7 +521,7 @@ body {
   overflow-x: auto;
   background: var(--site-surface);
   border: 1px solid var(--site-border);
-  border-radius: 8px;
+  border-radius: var(--radius-lg);
 }
 .lupin-quickstart code {
   font: 13px/1.6 var(--site-mono);
@@ -565,7 +565,7 @@ body {
   min-height: 44px;
   padding-inline: 14px;
   border: 1px solid var(--site-border);
-  border-radius: 6px;
+  border-radius: var(--radius-md);
   background: var(--site-surface);
   color: var(--site-text);
   font-size: 13px;
@@ -908,5 +908,5 @@ body {
 .vp-doc [class*='language-'] {
   background-color: var(--lupin-surface-sunken);
   border: 1px solid var(--lupin-border);
-  border-radius: 8px;
+  border-radius: var(--radius-lg);
 }

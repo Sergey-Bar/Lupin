@@ -120,7 +120,7 @@ const showFooter = computed(
 .pager-link {
   display: block;
   border: 1px solid var(--vp-c-divider);
-  border-radius: 8px;
+  border-radius: var(--radius-lg);
   padding: 11px 16px 13px;
   width: 100%;
   height: 100%;

@@ -128,7 +128,7 @@ onBeforeUnmount(() => document.removeEventListener('pointerdown', onOutside));
   width: 44px;
   height: 44px;
   padding: 0;
-  border-radius: 6px;
+  border-radius: var(--radius-md);
   color: var(--lupin-fg);
   cursor: pointer;
 }
