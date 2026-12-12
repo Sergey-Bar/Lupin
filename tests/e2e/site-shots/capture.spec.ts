@@ -77,6 +77,55 @@ async function settle(page: Page, ready: string): Promise<void> {
   await page.addStyleTag({ content: '[data-testid="toast"] { display: none !important; }' });
 }
 
+/**
+ * The frame is a fixed 1440x900, so the page's scroll area ends wherever the content happens to
+ * be. A card cut mid-text at that edge reads as a broken page, so whatever crosses it is hidden
+ * (`opacity`, so nothing moves and no child can opt back in): a block that holds a whole card is opened and its whole cards
+ * kept, and a block with no whole card, heading and all, goes.
+ */
+async function endOnABoundary(page: Page): Promise<void> {
+  await page.evaluate(() => {
+    // The page's own scroller, which sits inside <main> and clips above the command bar.
+    const scrollers = [...document.querySelectorAll('main, main *')].filter(
+      (element) =>
+        /auto|scroll/u.test(getComputedStyle(element).overflowY) &&
+        element.scrollHeight > element.clientHeight + 1,
+    );
+    const root = scrollers.sort((a, b) => b.clientHeight - a.clientHeight)[0];
+    if (root === undefined) return;
+    const edge = root.getBoundingClientRect().bottom;
+    const isCard = (element: Element): boolean => {
+      const style = getComputedStyle(element);
+      const painted =
+        parseFloat(style.borderTopWidth) > 0 ||
+        !/rgba\(.*, 0\)$|transparent/u.test(style.backgroundColor);
+      return (
+        painted &&
+        parseFloat(style.borderTopLeftRadius) > 0 &&
+        element.getBoundingClientRect().width > 200
+      );
+    };
+    const crosses = (element: Element): boolean => {
+      const box = element.getBoundingClientRect();
+      return box.top < edge && box.bottom > edge;
+    };
+    const trim = (element: Element): void => {
+      for (const child of element.children) {
+        // A whole card is kept whole, even when something inside it overflows (a chart's tooltip).
+        if (isCard(child) && child.getBoundingClientRect().bottom <= edge) continue;
+        const nodes = [child, ...child.querySelectorAll('*')];
+        if (!nodes.some(crosses)) continue;
+        const keeps = nodes.some(
+          (node) => isCard(node) && node.getBoundingClientRect().bottom <= edge,
+        );
+        if (keeps) trim(child);
+        else (child as HTMLElement).style.opacity = '0';
+      }
+    };
+    trim(root);
+  });
+}
+
 for (const theme of THEMES) {
   test.describe(theme, () => {
     test.use({ colorScheme: theme });
@@ -90,6 +139,7 @@ for (const theme of THEMES) {
         await page.goto(scene.route.replace(':projectId', encodeURIComponent(projectId)));
         await settle(page, scene.ready);
         await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
+        await endOnABoundary(page);
         await page.screenshot({ path: path.join(OUT, `${scene.id}-${theme}.png`) });
         // The same frame at 1x CSS pixels, the `srcset` candidate a phone downloads.
         await page.screenshot({
