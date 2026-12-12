@@ -323,7 +323,7 @@ function next(): void {
 }
 .story__example > strong {
   display: block;
-  margin-bottom: 1rem;
+  margin-block-end: 1rem;
   font-size: 1.2rem;
   color: var(--lupin-fg);
 }
@@ -331,7 +331,7 @@ function next(): void {
   display: flex;
   gap: 0.7rem;
   padding: 0.65rem 0;
-  border-top: 1px solid var(--lupin-border);
+  border-block-start: 1px solid var(--lupin-border);
   font-size: 0.8rem;
   animation: scene-enter var(--lupin-duration-150) var(--lupin-ease-arrive) both;
   animation-delay: calc(
@@ -344,7 +344,7 @@ function next(): void {
 }
 .story__example > small {
   display: block;
-  margin-top: 1rem;
+  margin-block-start: 1rem;
   color: var(--lupin-fg-muted);
   line-height: 1.5;
 }
@@ -384,7 +384,7 @@ function next(): void {
 .story {
   margin: 2rem 0 3rem;
   border: 1px solid var(--lupin-border);
-  border-radius: 0.35rem;
+  border-radius: var(--radius-lg);
   background: var(--lupin-surface);
   overflow: hidden;
 }
@@ -416,8 +416,8 @@ function next(): void {
 .story__rail {
   display: flex;
   overflow-x: auto;
-  border-top: 1px solid var(--lupin-border);
-  border-bottom: 1px solid var(--lupin-border);
+  border-block-start: 1px solid var(--lupin-border);
+  border-block-end: 1px solid var(--lupin-border);
   scrollbar-width: thin;
 }
 .story__rail button {
@@ -428,17 +428,17 @@ function next(): void {
   gap: 0.25rem;
   padding: 1rem 0.8rem;
   border: 0;
-  border-right: 1px solid var(--lupin-border);
+  border-inline-end: 1px solid var(--lupin-border);
   background: var(--lupin-surface);
   color: var(--lupin-fg-muted);
-  text-align: left;
+  text-align: start;
   cursor: pointer;
   transition:
     background-color var(--lupin-duration-100) var(--lupin-ease-out),
     color var(--lupin-duration-100) var(--lupin-ease-out);
 }
 .story__rail button:last-child {
-  border-right: 0;
+  border-inline-end: 0;
 }
 .story__rail button:hover,
 .story__rail button.is-selected {
@@ -448,9 +448,9 @@ function next(): void {
 .story__rail button.is-selected::after {
   content: '';
   position: absolute;
-  bottom: 0;
-  left: 0;
-  right: 0;
+  inset-block-end: 0;
+  inset-inline-start: 0;
+  inset-inline-end: 0;
   height: 2px;
   background: var(--lupin-accent);
 }
@@ -477,7 +477,7 @@ function next(): void {
   justify-content: center;
   gap: 1rem;
   padding: clamp(1rem, 3vw, 2rem);
-  border-right: 1px solid var(--lupin-border);
+  border-inline-end: 1px solid var(--lupin-border);
   background: var(--lupin-surface-sunken);
 }
 .story__source,
@@ -542,7 +542,7 @@ function next(): void {
   align-self: start;
   display: inline-flex;
   gap: 0.6rem;
-  margin-top: 1.7rem;
+  margin-block-start: 1.7rem;
   padding: 0;
   border: 0;
   background: none;
@@ -579,7 +579,7 @@ function next(): void {
   font-weight: 600;
 }
 .story__signal b {
-  margin-left: auto;
+  margin-inline-start: auto;
   font: 500 var(--text-xs) / var(--text-xs--line-height) var(--lupin-font-sans);
 }
 .story__visual:has(.story__signal) {
@@ -588,7 +588,7 @@ function next(): void {
 }
 .story__screenshot {
   margin: 0;
-  border-top: 1px solid var(--lupin-border);
+  border-block-start: 1px solid var(--lupin-border);
 }
 .story__screenshot img {
   display: block;
@@ -600,7 +600,7 @@ function next(): void {
   justify-content: space-between;
   gap: 1rem;
   padding: 0.9rem 1.25rem;
-  border-top: 1px solid var(--lupin-border);
+  border-block-start: 1px solid var(--lupin-border);
   color: var(--lupin-fg-muted);
   font-size: 0.75rem;
   line-height: 1.4;
@@ -621,8 +621,8 @@ function next(): void {
   }
   .story__visual {
     min-height: 12rem;
-    border-right: 0;
-    border-bottom: 1px solid var(--lupin-border);
+    border-inline-end: 0;
+    border-block-end: 1px solid var(--lupin-border);
   }
   .story__screenshot figcaption {
     flex-direction: column;

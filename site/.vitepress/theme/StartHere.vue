@@ -158,7 +158,7 @@ const path = computed(() => paths[selected.value]);
 }
 .start-here__heading {
   max-width: 40rem;
-  margin-bottom: 2rem;
+  margin-block-end: 2rem;
 }
 .start-here__heading > span,
 .start-here__intro > span,
@@ -186,12 +186,12 @@ const path = computed(() => paths[selected.value]);
   display: flex;
   gap: 0.5rem;
   flex-wrap: wrap;
-  margin-bottom: 1.5rem;
+  margin-block-end: 1.5rem;
 }
 .start-here__choices button {
   padding: 0.85rem 1.1rem;
   border: 1px solid var(--lupin-border-strong);
-  border-radius: 0.3rem;
+  border-radius: var(--radius-md);
   background: var(--lupin-surface);
   color: var(--lupin-fg-muted);
   font: inherit;
@@ -211,7 +211,7 @@ const path = computed(() => paths[selected.value]);
   display: grid;
   grid-template-columns: 0.9fr 1.1fr;
   border: 1px solid var(--lupin-border);
-  border-radius: 0.4rem;
+  border-radius: var(--radius-lg);
   overflow: hidden;
   animation: path-enter var(--lupin-duration-150) var(--lupin-ease-arrive);
 }
@@ -232,12 +232,12 @@ const path = computed(() => paths[selected.value]);
   color: var(--lupin-fg-muted);
 }
 .start-here__outcome {
-  border-top: 1px solid var(--lupin-border);
-  padding-top: 1.5rem;
-  margin-top: 2rem;
+  border-block-start: 1px solid var(--lupin-border);
+  padding-block-start: 1.5rem;
+  margin-block-start: 2rem;
 }
 .start-here__outcome p {
-  margin-top: 0.5rem;
+  margin-block-start: 0.5rem;
 }
 .start-here__steps {
   margin: 0;
@@ -246,10 +246,10 @@ const path = computed(() => paths[selected.value]);
 }
 .start-here__steps li {
   margin: 0;
-  border-bottom: 1px solid var(--lupin-border);
+  border-block-end: 1px solid var(--lupin-border);
 }
 .start-here__steps li:last-child {
-  border-bottom: 0;
+  border-block-end: 0;
 }
 .start-here__steps a {
   display: grid;
@@ -266,7 +266,7 @@ const path = computed(() => paths[selected.value]);
 .start-here__number {
   font: 0.7rem var(--lupin-font-mono);
   color: var(--lupin-fg-muted);
-  padding-top: 0.25rem;
+  padding-block-start: 0.25rem;
 }
 .start-here__steps strong {
   font-size: 1.1rem;

@@ -93,7 +93,7 @@ const scenario = computed(() => scenarios[selected.value]);
 .run-lab {
   margin: 1.5rem 0 2rem;
   border: 1px solid var(--lupin-border);
-  border-radius: 0.35rem;
+  border-radius: var(--radius-lg);
   overflow: hidden;
   background: var(--lupin-surface);
 }
@@ -127,7 +127,7 @@ const scenario = computed(() => scenarios[selected.value]);
 .run-lab__choices button {
   padding: 0.6rem 0.8rem;
   border: 1px solid var(--lupin-border-strong);
-  border-radius: 0.25rem;
+  border-radius: var(--radius-md);
   background: var(--lupin-surface);
   color: var(--lupin-fg);
   font-size: 0.8rem;
@@ -146,7 +146,7 @@ const scenario = computed(() => scenarios[selected.value]);
 .run-lab__canvas {
   display: grid;
   grid-template-columns: 1.1fr 1fr;
-  border-top: 1px solid var(--lupin-border);
+  border-block-start: 1px solid var(--lupin-border);
   animation: run-arrive var(--lupin-duration-150) var(--lupin-ease-arrive);
 }
 .run-lab__timeline {
@@ -182,7 +182,7 @@ const scenario = computed(() => scenarios[selected.value]);
 }
 .run-lab__verdict {
   padding: 2rem;
-  border-left: 1px solid var(--lupin-border);
+  border-inline-start: 1px solid var(--lupin-border);
 }
 .run-lab__verdict > strong {
   display: block;
@@ -212,7 +212,7 @@ const scenario = computed(() => scenarios[selected.value]);
 .run-lab__note {
   margin: 0;
   padding: 0.9rem 1.5rem;
-  border-top: 1px solid var(--lupin-border);
+  border-block-start: 1px solid var(--lupin-border);
   font-size: 0.75rem;
   line-height: 1.5;
   color: var(--lupin-fg-muted);
@@ -232,8 +232,8 @@ const scenario = computed(() => scenarios[selected.value]);
     grid-template-columns: 1fr;
   }
   .run-lab__verdict {
-    border-left: 0;
-    border-top: 1px solid var(--lupin-border);
+    border-inline-start: 0;
+    border-block-start: 1px solid var(--lupin-border);
   }
 }
 @media (prefers-reduced-motion: reduce) {

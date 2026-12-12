@@ -68,11 +68,11 @@ const showFooter = computed(
 
 <style scoped>
 .VPDocFooter {
-  margin-top: 64px;
+  margin-block-start: 64px;
 }
 
 .edit-info {
-  padding-bottom: 18px;
+  padding-block-end: 18px;
 }
 
 @media (min-width: 640px) {
@@ -80,7 +80,7 @@ const showFooter = computed(
     display: flex;
     justify-content: space-between;
     align-items: center;
-    padding-bottom: 14px;
+    padding-block-end: 14px;
   }
 }
 
@@ -89,7 +89,7 @@ const showFooter = computed(
   align-items: center;
   border: 0;
   line-height: 32px;
-  font-size: 14px;
+  font-size: var(--text-base);
   font-weight: 500;
   color: var(--vp-c-brand-1);
   transition: color var(--lupin-duration-100) var(--lupin-ease-out);
@@ -104,8 +104,8 @@ const showFooter = computed(
 }
 
 .prev-next {
-  border-top: 1px solid var(--vp-c-divider);
-  padding-top: 24px;
+  border-block-start: 1px solid var(--vp-c-divider);
+  padding-block-start: 24px;
   display: grid;
   grid-row-gap: 8px;
 }
@@ -120,7 +120,7 @@ const showFooter = computed(
 .pager-link {
   display: block;
   border: 1px solid var(--vp-c-divider);
-  border-radius: 8px;
+  border-radius: var(--radius-lg);
   padding: 11px 16px 13px;
   width: 100%;
   height: 100%;
@@ -139,7 +139,7 @@ const showFooter = computed(
 .desc {
   display: block;
   line-height: 20px;
-  font-size: 12px;
+  font-size: var(--text-xs);
   font-weight: 500;
   color: var(--vp-c-text-2);
 }
@@ -147,7 +147,7 @@ const showFooter = computed(
 .title {
   display: block;
   line-height: 20px;
-  font-size: 14px;
+  font-size: var(--text-base);
   font-weight: 500;
   color: var(--vp-c-brand-1);
   transition: color var(--lupin-duration-100) var(--lupin-ease-out);

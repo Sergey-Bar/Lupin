@@ -537,13 +537,17 @@ function checkSitePalette() {
   // nothing holds its curve to the product's. Read in the `.vue` files too, because that is
   // where the site's component styles live.
   for (const file of siteMotionSources()) {
-    problems.push(...literalMotion(read(file), file));
-  }
-  for (const file of siteMotionSources()) {
-    problems.push(...backdropFilterProblems(read(file), file));
+    problems.push(...componentStyleProblems(read(file), file));
   }
   return problems;
 }
+
+/** Motion, backdrop-filter and direction rules for one site stylesheet or component. */
+const componentStyleProblems = (/** @type {string} */ source, /** @type {string} */ file) => [
+  ...literalMotion(source, file),
+  ...backdropFilterProblems(source, file),
+  ...physicalDirectionProblems(source, file),
+];
 
 /**
  * The only selectors in the site that may carry `backdrop-filter`: the nav bar is the one
@@ -682,6 +686,35 @@ function literalMotion(source, label) {
       ({ line, number }) =>
         `\`${label}:${String(number)}\` has a literal duration or easing: ${line.trim()}`,
     );
+}
+
+/**
+ * A physical margin, padding, inset, border side, radius corner, or `text-align: left|right`.
+ * The interface is written start/end so a right-to-left page mirrors; `*-block-*` is the
+ * block axis' logical form and is the repository's spelling there too.
+ */
+const PHYSICAL_PROPERTY =
+  /^(?:(?:margin|padding)-(?:left|right|top|bottom)|(?:left|right|top|bottom)|border-(?:left|right|top|bottom)(?:-(?:width|style|color))?|border-(?:top|bottom)-(?:left|right)-radius)$/;
+
+/** @param {string} declaration */
+function isPhysical(declaration) {
+  const [property = '', ...rest] = declaration.split(':');
+  const name = property.trim().toLowerCase();
+  if (name === 'text-align') return /^(?:left|right)\b/i.test(rest.join(':').trim());
+  return PHYSICAL_PROPERTY.test(name);
+}
+
+/**
+ * Every physical-direction declaration in a stylesheet or component style, as problems.
+ *
+ * @param {string} source
+ * @param {string} label
+ * @returns {string[]}
+ */
+function physicalDirectionProblems(source, label) {
+  return [...declarations(styleText(source, label))]
+    .filter(({ text }) => isPhysical(text))
+    .map(({ text }) => `\`${label}\` has a physical direction: ${text}. Use the logical property.`);
 }
 
 /** The site theme's stylesheets and components, sorted. */
