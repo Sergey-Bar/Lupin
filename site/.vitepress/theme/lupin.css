@@ -166,6 +166,17 @@ body {
   gap: 64px;
   align-items: center;
   padding-block: 112px 88px;
+  /* Full-bleed band: the first screen is the whole window, edge to edge. */
+  min-height: calc(100svh - var(--vp-nav-height, 64px));
+  margin-inline: calc(-1 * var(--site-gutter));
+  padding-inline: max(
+    var(--site-gutter),
+    calc((100% - var(--site-composition)) / 2 + var(--site-gutter))
+  );
+  background: var(--lupin-surface);
+  border-block-end: 1px solid var(--site-border);
+  position: relative;
+  isolation: isolate;
 }
 .lupin-kicker {
   display: flex;
@@ -200,10 +211,10 @@ body {
   color: var(--site-muted);
 }
 .lupin-lead {
-  max-width: 560px;
+  max-width: 44rem;
   margin: 28px 0 0;
   color: var(--site-muted);
-  font-size: 18px;
+  font-size: clamp(var(--text-lg), 1.2vw, 1.3125rem);
   line-height: 1.7;
   text-wrap: pretty;
 }
@@ -268,16 +279,15 @@ body {
 .lupin-home a:not(.lupin-button) {
   color: var(--site-accent);
 }
-.lupin-text-link {
-  font-size: 14px;
-}
 .lupin-home a:hover:not(.lupin-button),
 .lupin-footer a:hover {
   text-decoration: underline;
   text-underline-offset: 4px;
 }
 .lupin-section {
-  padding-block: 96px;
+  padding-block: clamp(80px, 9vw, 160px);
+  max-width: var(--site-composition);
+  margin-inline: auto;
   border-block-end: 1px solid var(--site-border);
   scroll-margin-top: 88px;
 }
@@ -295,9 +305,7 @@ body {
   text-wrap: balance;
   margin: 0 0 20px;
 }
-.lupin-section-heading > p:last-child,
-.lupin-install p,
-.lupin-open p {
+.lupin-section-heading > p:last-child {
   font-size: 17px;
   line-height: 1.75;
   color: var(--site-muted);
@@ -313,15 +321,13 @@ body {
   font: 12px var(--site-mono);
   color: var(--site-accent);
 }
-.lupin-steps h3,
-.lupin-capabilities h3 {
+.lupin-steps h3 {
   font-size: 22px;
   line-height: 1.4;
   letter-spacing: -0.025em;
   margin-block: 20px 12px;
 }
-.lupin-steps p,
-.lupin-capabilities p {
+.lupin-steps p {
   font-size: 16px;
   line-height: 1.75;
   color: var(--site-muted);
@@ -330,59 +336,6 @@ body {
   display: inline-block;
   margin-block-start: 20px;
   font-size: 14px;
-}
-.lupin-capabilities {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 0 40px;
-}
-.lupin-capabilities article {
-  border-block-start: 1px solid var(--site-border);
-  padding-block: 28px 36px;
-}
-.lupin-capabilities h3 a {
-  color: var(--site-text) !important;
-}
-.lupin-capabilities h3 span {
-  color: var(--site-accent);
-  font-size: 16px;
-}
-.lupin-integrations {
-  list-style: none;
-  padding: 0;
-  display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
-  border-block: 1px solid var(--site-border);
-  margin-block-end: 24px;
-}
-.lupin-integrations li {
-  padding: 28px 12px 28px 0;
-}
-.lupin-integrations strong {
-  display: block;
-  font-size: 19px;
-  font-weight: 550;
-  margin-block-end: 12px;
-}
-.lupin-integrations span {
-  color: var(--site-muted);
-  font-size: 12px;
-  line-height: 1.7;
-  display: block;
-}
-.lupin-open {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 80px;
-  align-items: center;
-}
-.lupin-technical-note {
-  font-size: 12px;
-  line-height: 1.8;
-  color: var(--site-muted);
-}
-.lupin-technical-note code {
-  font-size: inherit;
 }
 .lupin-closing {
   text-align: center;
@@ -431,15 +384,6 @@ body {
     grid-template-columns: 1fr;
     gap: 48px;
   }
-  .lupin-open {
-    gap: 40px;
-  }
-  .lupin-integrations {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
-  .lupin-capabilities {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
   .lupin-footer {
     flex-direction: column;
   }
@@ -454,15 +398,7 @@ body {
   .lupin-hero {
     padding-block: 64px 48px;
   }
-  .lupin-lead {
-    font-size: 16px;
-  }
-  .lupin-section {
-    padding-block: 64px;
-  }
-  .lupin-steps,
-  .lupin-capabilities,
-  .lupin-open {
+  .lupin-steps {
     grid-template-columns: 1fr;
   }
   .lupin-steps {
@@ -470,9 +406,6 @@ body {
   }
   .lupin-section-heading {
     margin-block-end: 32px;
-  }
-  .lupin-integrations {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
   .lupin-closing {
     padding-block: 72px;
@@ -732,28 +665,9 @@ body {
   color: var(--site-muted);
 }
 
-/* Full-bleed hero band: the first screen is the whole window, edge to edge. */
-.lupin-hero {
-  min-height: calc(100svh - var(--vp-nav-height, 64px));
-  margin-inline: calc(-1 * var(--site-gutter));
-  padding-inline: max(
-    var(--site-gutter),
-    calc((100% - var(--site-composition)) / 2 + var(--site-gutter))
-  );
-  background: var(--lupin-surface);
-  border-block-end: 1px solid var(--site-border);
-}
 .lupin-hero h1 {
   font-size: clamp(var(--text-4xl), 6vw, var(--site-text-8xl));
 }
-.lupin-lead {
-  max-width: 44rem;
-  font-size: clamp(17px, 1.2vw, 21px);
-}
-.lupin-section {
-  padding-block: clamp(80px, 9vw, 160px);
-}
-.lupin-section,
 .lupin-closing {
   max-width: var(--site-composition);
   margin-inline: auto;
@@ -785,12 +699,8 @@ body {
 .lupin-band.lupin-arrive {
   animation-delay: var(--lupin-duration-300);
 }
-.lupin-capabilities article,
 .lupin-quickstart pre {
   transition: border-color var(--lupin-duration-100) var(--lupin-ease-out);
-}
-.lupin-capabilities article:hover {
-  border-block-start-color: var(--site-accent);
 }
 /*
  * Sections 2 to 5 reveal once, on the expressive tier (`--animate-reveal`). The hero is not one of
@@ -812,7 +722,6 @@ body {
     opacity: 1;
     animation: none;
   }
-  .lupin-capabilities article,
   .lupin-quickstart pre {
     transition: none;
   }
@@ -850,10 +759,6 @@ body {
 }
 
 /* Shared material language: luminous entry surface, quiet reading surfaces. */
-.lupin-hero {
-  position: relative;
-  isolation: isolate;
-}
 .lupin-hero::before {
   content: '';
   position: absolute;
@@ -862,15 +767,6 @@ body {
   pointer-events: none;
   background-image: var(--lupin-gradient-shell);
   opacity: 0.5;
-}
-.lupin-capabilities article {
-  border: 1px solid var(--site-border);
-  border-radius: 16px;
-  padding: 24px;
-  background: var(--site-surface);
-}
-.lupin-capabilities article:focus-within {
-  border-color: var(--site-accent);
 }
 @media (prefers-reduced-transparency: reduce), (forced-colors: active) {
   .lupin-hero::before {

@@ -83,7 +83,6 @@
 }
 
 .vp-doc table {
-  display: table;
   width: 100%;
   border-collapse: collapse;
 }
@@ -127,7 +126,8 @@
   line-height: 1.18;
   letter-spacing: -0.025em;
   font-weight: 600;
-  margin-block-start: 3.5rem;
+  margin-block-start: 4.5rem;
+  padding-block-start: 2rem;
 }
 
 /* Keep the documentation readable and give the product a restrained site chrome.
@@ -341,16 +341,6 @@
   }
 }
 
-.VPHome .VPHero .name {
-  font-weight: 700;
-  letter-spacing: -0.03em;
-}
-
-.VPHome .VPHero .text {
-  font-weight: 600;
-  letter-spacing: -0.02em;
-}
-
 /*
  * Admonitions, and they are four run states.
  *
@@ -546,10 +536,6 @@
     max-width: 224px !important;
     padding-inline-start: 24px !important;
   }
-}
-.vp-doc h2 {
-  margin-block-start: 4.5rem;
-  padding-block-start: 2rem;
 }
 .vp-doc h3 {
   margin-block-start: 2.5rem;
