@@ -190,16 +190,20 @@ for (const theme of THEMES) {
     });
 
     for (const route of ['/guide/', '/guide/concepts']) {
-      test(`${route} has at most one solid accent control`, async ({ page }) => {
+      test(`${route} has at most one solid accent or primary control`, async ({ page }) => {
         await page.goto(route);
         const solid = await page.evaluate(() => {
-          const probe = document.createElement('span');
-          probe.style.backgroundColor = 'var(--lupin-accent)';
-          document.body.append(probe);
-          const accent = getComputedStyle(probe).backgroundColor;
-          probe.remove();
+          // Both solid fills count: the accent, and the primary the buttons now use.
+          const fills = ['var(--lupin-accent)', 'var(--lupin-primary)'].map((token) => {
+            const probe = document.createElement('span');
+            probe.style.backgroundColor = token;
+            document.body.append(probe);
+            const colour = getComputedStyle(probe).backgroundColor;
+            probe.remove();
+            return colour;
+          });
           return [...document.querySelectorAll('a, button, [role="button"]')]
-            .filter((el) => getComputedStyle(el).backgroundColor === accent)
+            .filter((el) => fills.includes(getComputedStyle(el).backgroundColor))
             .map((el) => `${el.tagName}.${el.className}`);
         });
         expect(solid.length, solid.join(', ')).toBeLessThanOrEqual(1);

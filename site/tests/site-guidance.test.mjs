@@ -31,3 +31,10 @@ test('each page introduction names an audience, a goal, three explained steps an
     for (const [title, explanation] of journey.stages) assert.ok(title && explanation, filename);
   }
 });
+
+test('a glossary term keeps its acronym in capitals', async () => {
+  const { readFileSync } = await import('node:fs');
+  const glossary = readFileSync(new URL('../guide/glossary.md', import.meta.url), 'utf8');
+  // The sentence-case pass lowered every card label; an acronym is not a word to lower.
+  assert.doesNotMatch(glossary, /<span>(?:Ci|Api|Pr|Sha|Url|Ai|Qa)(?:\s[^<]*)?<\/span>/u);
+});

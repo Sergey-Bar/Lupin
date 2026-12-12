@@ -54,3 +54,11 @@ for (const [stored, osDark, expected] of [
     });
   });
 }
+
+test('the theme-color meta is in the head before the boot script, so the script finds it', () => {
+  // The script runs where it stands. A meta written after it does not exist yet, so a dark first
+  // load kept a light browser bar until hydration; the mock above cannot see that order.
+  const meta = config.indexOf("name: 'theme-color'");
+  assert.ok(meta > -1, 'no theme-color meta');
+  assert.ok(meta < start, 'the theme-color meta comes after the boot script');
+});

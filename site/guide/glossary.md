@@ -19,7 +19,7 @@ on the screen you are looking at.
   <div class="guide-hub__card"><span>Quality gate</span><strong>A decision using agreed rules</strong><small>A policy evaluates the available evidence against thresholds. The resulting verdict explains whether the policy was satisfied.</small></div>
   <div class="guide-hub__card"><span>Quarantine</span><strong>A recorded exception for an unstable test</strong><small>A proposal needs a reason and a decision. Pending proposals still count; approved tests remain visible.</small></div>
   <div class="guide-hub__card"><span>Runner</span><strong>The process that does the work</strong><small>A runner claims an execution job and runs it. A lost runner is an infrastructure problem, not automatically a failed test.</small></div>
-  <div class="guide-hub__card"><span>Ci</span><strong>Automation around a code change</strong><small>Your CI job can run tests and send their reports to Lupin. You can keep your existing test framework.</small></div>
+  <div class="guide-hub__card"><span>CI</span><strong>Automation around a code change</strong><small>Your CI job can run tests and send their reports to Lupin. You can keep your existing test framework.</small></div>
   <div class="guide-hub__card"><span>Not configured</span><strong>No setup for this signal</strong><small>The installation has not configured the capability needed to collect that signal. It does not mean the check passed.</small></div>
 </div>
 
