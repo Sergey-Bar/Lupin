@@ -50,7 +50,7 @@ for (const theme of THEMES) {
           });
           expect(primaries, 'solid primary buttons').toBe(1);
 
-          const images = page.locator('main img');
+          const images = page.locator('main img:visible');
           await expect(images).toHaveCount(3);
           for (const image of await images.all()) {
             await image.scrollIntoViewIfNeeded();
@@ -77,13 +77,30 @@ for (const theme of THEMES) {
 // mounted, so this fails if `ProductShot.vue` stops swapping on `isDark`.
 test.describe('a stored light theme on a dark system', () => {
   test.use({ colorScheme: 'dark' });
+  test("requests only the stored theme's shots", async ({ page }) => {
+    await page.addInitScript(() => {
+      window.localStorage.setItem('lupin-site-theme', 'light');
+    });
+    const requested: string[] = [];
+    page.on('request', (request) => {
+      if (/\/shots\/.+\.png$/u.test(request.url())) requested.push(request.url());
+    });
+    await page.goto('/');
+    for (const image of await page.locator('main img:visible').all()) {
+      await image.scrollIntoViewIfNeeded();
+    }
+    await page.waitForLoadState('networkidle');
+    expect(requested.length).toBeGreaterThan(0);
+    expect(requested.filter((url) => url.includes('-dark'))).toEqual([]);
+  });
+
   test('shows the light shots', async ({ page }) => {
     await page.addInitScript(() => {
       window.localStorage.setItem('lupin-site-theme', 'light');
     });
     await page.goto('/');
     await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
-    const images = page.locator('main img');
+    const images = page.locator('main img:visible');
     await expect(images).toHaveCount(3);
     for (const image of await images.all()) {
       await image.scrollIntoViewIfNeeded();
@@ -298,7 +315,7 @@ test('no product shot is fetched at high priority, and each waits until it is ne
   page,
 }) => {
   await page.goto('/');
-  const shots = await page.locator('main img').evaluateAll((images) =>
+  const shots = await page.locator('main img:visible').evaluateAll((images) =>
     images.map((img) => ({
       priority: img.getAttribute('fetchpriority'),
       loading: img.getAttribute('loading'),

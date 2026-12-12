@@ -2,7 +2,7 @@
  * The product shots on the documentation site's home page, captured from the running app.
  *
  * Run by hand (`pnpm site:shots`, tier `never-in-ci`) against an app that is already up and
- * seeded: `pnpm dev`, then `pnpm demo`. It writes six PNGs and `manifest.json` into
+ * seeded: `pnpm dev`, then `pnpm demo`. It writes twelve PNGs (each scene and theme at 2x, and at 1x as `-sm`) and `manifest.json` into
  * `site/public/shots/`, and `site/tests/site-shots.test.mjs` holds them to size, dimensions and
  * the manifest. The shots are of the product as it is at `appCommit`, never a mock-up.
  *
@@ -91,6 +91,11 @@ for (const theme of THEMES) {
         await settle(page, scene.ready);
         await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
         await page.screenshot({ path: path.join(OUT, `${scene.id}-${theme}.png`) });
+        // The same frame at 1x CSS pixels, the `srcset` candidate a phone downloads.
+        await page.screenshot({
+          path: path.join(OUT, `${scene.id}-${theme}-sm.png`),
+          scale: 'css',
+        });
       });
     }
   });
@@ -101,7 +106,12 @@ test('the manifest names the commit and the scenes', async () => {
   const manifest = {
     appCommit,
     capturedAt: new Date().toISOString(),
-    shots: SCENES.map((scene) => ({ id: scene.id, route: scene.route, themes: [...THEMES] })),
+    shots: SCENES.map((scene) => ({
+      id: scene.id,
+      route: scene.route,
+      themes: [...THEMES],
+      sm: true,
+    })),
   };
   // Formatted as the pre-commit hook checks it, so a fresh capture commits without a rewrite.
   const json = await format(JSON.stringify(manifest), { parser: 'json' });

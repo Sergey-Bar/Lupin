@@ -13,7 +13,10 @@ const shots = fileURLToPath(new URL('../public/shots/', import.meta.url));
 const BUDGET = 1024 * 1024;
 const THEMES = ['light', 'dark'];
 
-/** @returns {{ appCommit: unknown; capturedAt: unknown; shots: Array<{ id: string; route: string; themes: string[] }> }} */
+// The phone-size candidate: 1440x900 at 1x. Asserted only for scenes the manifest marks `sm`, so the suite goes green-to-stricter when the recapture records them.
+const SM_BUDGET = 350 * 1024;
+
+/** @returns {{ appCommit: unknown; capturedAt: unknown; shots: Array<{ id: string; route: string; themes: string[]; sm?: boolean }> }} */
 const manifest = () => JSON.parse(readFileSync(`${shots}manifest.json`, 'utf8'));
 
 /** Width and height from the IHDR chunk, which a PNG always carries first. */
@@ -51,9 +54,26 @@ test('every shot exists in each theme, at 2880x1800, within the budget', () => {
   }
 });
 
+test('every scene the manifest marks sm has its -sm shots at 1440x900, within the sm budget', () => {
+  for (const shot of manifest().shots.filter((entry) => entry.sm === true)) {
+    for (const theme of shot.themes) {
+      const file = `${shots}${shot.id}-${theme}-sm.png`;
+      assert.ok(existsSync(file), file);
+      assert.deepEqual(pngSize(file), { width: 1440, height: 900 }, file);
+      const size = statSync(file).size;
+      assert.ok(size <= SM_BUDGET, `${file} is ${String(size)} bytes, over ${String(SM_BUDGET)}`);
+    }
+  }
+});
+
 test('no image in the folder without a manifest row', () => {
   const expected = new Set(
-    manifest().shots.flatMap((shot) => shot.themes.map((theme) => `${shot.id}-${theme}.png`)),
+    manifest().shots.flatMap((shot) =>
+      shot.themes.flatMap((theme) => [
+        `${shot.id}-${theme}.png`,
+        ...(shot.sm === true ? [`${shot.id}-${theme}-sm.png`] : []),
+      ]),
+    ),
   );
   const present = readdirSync(shots).filter((name) => name !== 'manifest.json');
   assert.deepEqual(present.sort(), [...expected].sort());
