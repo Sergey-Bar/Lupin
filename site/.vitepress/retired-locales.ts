@@ -41,7 +41,7 @@ export function redirectPage(target: string): string {
 <link rel="canonical" href="${target}">
 <meta http-equiv="refresh" content="0; url=${target}">
 </head>
-<body><p>The site is in English now: <a href="${target}">go to the Lupin home</a>.</p></body>
+<body><h1>Lupin is in English now</h1><p><a href="${target}">Go to the Lupin home</a></p></body>
 </html>
 `;
 }

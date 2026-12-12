@@ -926,7 +926,9 @@ function hasLangAttribute(html) {
   // a check nobody has run is not a check that works. The search is now over the
   // document rather than over its first line, which is what "does this page declare a
   // language" actually asks.
-  const tag = /<html\b[^>]*>/.exec(html)?.[0];
+  // The attributes only, without the closing `>`: when `lang` is the last attribute
+  // (`<html lang="en">`) the token would otherwise read `lang="en">` and fail.
+  const tag = /<html\b([^>]*)>/.exec(html)?.[1];
   if (tag === undefined) return false;
   // The attribute is read off the tag rather than matched out of the whole document, so
   // the pattern is a single anchored literal with no adjacent quantifier — which is what
