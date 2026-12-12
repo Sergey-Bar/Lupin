@@ -56,9 +56,10 @@ for (const theme of THEMES) {
         '.VPNavBarSearch button',
         '.lupin-button.primary',
       ]) {
+        // A key press first, so the focus is a keyboard one; then focus the control itself,
+        // because WebKit's Tab skips links by default (Safari's setting) and the primary is one.
+        await page.keyboard.press('Shift');
         await page.locator(selector).first().focus();
-        await page.keyboard.press('Shift+Tab');
-        await page.keyboard.press('Tab');
         rings.push(await ring(page, selector));
       }
       expect(rings[0]).toContain('solid 2px');
