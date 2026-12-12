@@ -70,7 +70,6 @@ body {
   letter-spacing: -0.02em;
   text-transform: none;
   font-weight: 600;
-  /* The full stop follows the name in every locale; RTL would draw it first. */
   direction: ltr;
 }
 .lupin-wordmark-dot {
@@ -564,35 +563,8 @@ body {
   color: var(--site-accent);
 }
 
-/* Arrows point the way the line reads, so they turn round in a right-to-left run. */
 .lupin-arrow {
   display: inline-block;
-}
-.lupin-arrow:dir(rtl) {
-  transform: scaleX(-1);
-}
-
-/* home: the locale banner, above the claim on every translated home. */
-.lupin-locale-banner {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  align-items: baseline;
-  width: fit-content;
-  max-width: 100%;
-  margin: 0 0 32px;
-  padding: 8px 14px;
-  border: 1px solid var(--site-border);
-  border-radius: var(--site-radius);
-  background: var(--lupin-surface-raised);
-  color: var(--site-muted);
-  font-size: 14px;
-  line-height: 1.6;
-}
-.lupin-locale-banner a {
-  font-weight: 550;
-  text-decoration: underline;
-  text-underline-offset: 4px;
 }
 
 /* home: the status band, the site's port of the app's `Hero`. A flat panel on the plane:

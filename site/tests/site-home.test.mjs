@@ -9,7 +9,7 @@ const home = read('Home.vue');
 const template = home.slice(home.indexOf('<template>'));
 const css = read('lupin.css');
 const copySource = read('home-copy.ts');
-/** The English copy and the merge, loaded only once they exist, so a missing file fails a test rather than the run. */
+/** The English copy, loaded only once it exists, so a missing file fails a test rather than the run. */
 const homeCopyModule = async () => import(path('home-copy.ts').href);
 const manifest = JSON.parse(
   readFileSync(new URL('../public/shots/manifest.json', import.meta.url), 'utf8'),
@@ -28,7 +28,7 @@ test('every image has a written description', async () => {
   assert.equal(images.length, 1);
   assert.match(images[0], /:alt="alt"/u);
   const { homeCopy } = await homeCopyModule();
-  for (const scene of homeCopy('en').scenes) assert.ok(scene.alt.length >= 20, scene.id);
+  for (const scene of homeCopy().scenes) assert.ok(scene.alt.length >= 20, scene.id);
 });
 
 test('the hero shows a release decision a reader can read, not a decoration', () => {
@@ -101,15 +101,9 @@ test('the page is minimal: at most five sections, and a lead under twenty words'
   const sections = template.match(/<section\b/gu) ?? [];
   assert.ok(sections.length <= 5, `${sections.length} sections`);
   assert.match(template, /class="lupin-lead[^"]*"[^>]*>\{\{ copy\.lead \}\}<\/p>/u);
-  // The lead is copy, so it is counted in every language the home is drawn in.
   const { homeCopy } = await homeCopyModule();
-  const { translations } = await import(new URL('../.vitepress/locales.ts', import.meta.url).href);
-  const long = translations
-    .map(({ lang }) => [lang, homeCopy(lang).lead.trim().split(/\s+/u).filter(Boolean).length])
-    // Vietnamese spaces syllables, not words, so its count is a cap on growth, not a word count.
-    .filter(([lang, words]) => words === 0 || words >= (lang === 'vi' ? 33 : 20))
-    .map(([lang, words]) => `${lang}: ${words} words`);
-  assert.deepEqual(long, [], 'leads of twenty words or more');
+  const words = homeCopy().lead.trim().split(/\s+/u).filter(Boolean).length;
+  assert.ok(words > 0 && words < 20, `lead: ${words} words`);
 });
 
 test('no step or capability paragraph runs past one short line', () => {
@@ -123,7 +117,7 @@ test('no step or capability paragraph runs past one short line', () => {
 
 test('the page says what Lupin is for in the AI era, and that it is free for good', async () => {
   const { homeCopy } = await homeCopyModule();
-  const en = homeCopy('en');
+  const en = homeCopy();
   assert.match(`${en.title} ${en.titleAccent}`, /\bAI\b/u);
   assert.equal(en.closingTitle, 'Free. Forever.');
   assert.ok(en.lead.split(/\s+/u).length < 20, en.lead);
@@ -137,40 +131,14 @@ test('the product section shows the three manifest scenes', async () => {
   assert.match(template.slice(template.indexOf('id="product"')), /<ProductShot\b/u);
   const { homeCopy } = await homeCopyModule();
   assert.deepEqual(
-    homeCopy('en').scenes.map((scene) => scene.id),
+    homeCopy().scenes.map((scene) => scene.id),
     manifest.shots.map((shot) => shot.id),
   );
   assert.doesNotMatch(home, /docs\/assets\//u);
 });
 
-test('every locale renders the same Home component', () => {
-  assert.equal(existsSync(path('LocalizedHome.vue')), false, 'LocalizedHome.vue is gone');
-  const layout = read('Layout.vue');
-  assert.match(layout, /<Home :copy="homeCopy\(lang\)" \/>/u);
-  assert.doesNotMatch(layout, /LocalizedHome|v-if="lang === 'en'"/u);
-  assert.doesNotMatch(css, /localized-home/u);
-});
-
-test('homeCopy falls back to English for a missing string', async () => {
-  const { homeCopy } = await homeCopyModule();
-  const en = homeCopy('en');
-  const he = homeCopy('he');
-  // The locale's own strings win...
-  assert.notEqual(he.title, en.title);
-  assert.notEqual(he.lead, en.lead);
-  assert.notEqual(he.primary, en.primary);
-  assert.notEqual(he.secondary, en.secondary);
-  assert.equal(he.titleAccent, '');
-  assert.equal(he.dir, 'rtl');
-  // ...and what it does not provide is English, and says so, so it is read in English.
-  assert.deepEqual(he.scenes, en.scenes);
-  assert.equal(he.honestLine, en.honestLine);
-  assert.ok(he.fallback.includes('scenes') && he.fallback.includes('kicker'));
-  assert.ok(!he.fallback.includes('title'));
-  assert.deepEqual(en.fallback, []);
-  // An unknown language is English throughout.
-  assert.deepEqual(homeCopy('xx').title, en.title);
-  assert.match(template, /v-bind="en\('scenes'\)"/u);
+test('the layout renders the Home component with the copy', () => {
+  assert.match(read('Layout.vue'), /<Home :copy="homeCopy\(\)" \/>/u);
 });
 
 test('exactly one primary button per home', () => {
@@ -178,7 +146,6 @@ test('exactly one primary button per home', () => {
   assert.match(template, /class="lupin-closing"[\s\S]*class="lupin-button"/u);
 });
 
-test('the arrows point the reading direction, so they mirror in right-to-left', () => {
-  assert.match(css, /\.lupin-arrow:dir\(rtl\)\s*\{[^}]*transform:\s*scaleX\(-1\)/su);
+test('the home arrow exists', () => {
   assert.match(template, /class="lupin-arrow"/u);
 });

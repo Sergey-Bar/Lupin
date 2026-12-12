@@ -1,21 +1,14 @@
 <script setup lang="ts">
 import { computed } from 'vue';
-import { useData } from 'vitepress';
 type SiteTheme = 'dark' | 'light' | 'system';
 const props = defineProps<{ modelValue: SiteTheme }>();
 const emit = defineEmits<{ 'update:modelValue': [value: SiteTheme] }>();
-const { lang } = useData();
 const next = computed<SiteTheme>(() =>
   props.modelValue === 'light' ? 'dark' : props.modelValue === 'dark' ? 'system' : 'light',
 );
 const label = computed(() => {
-  const names =
-    lang.value === 'he'
-      ? { light: 'בהיר', dark: 'כהה', system: 'לפי המכשיר' }
-      : { light: 'Light', dark: 'Dark', system: 'System' };
-  return lang.value === 'he'
-    ? `מראה: ${names[props.modelValue]}. מעבר למצב ${names[next.value]}`
-    : `Appearance: ${names[props.modelValue]}. Switch to ${names[next.value]}`;
+  const names = { light: 'Light', dark: 'Dark', system: 'System' };
+  return `Appearance: ${names[props.modelValue]}. Switch to ${names[next.value]}`;
 });
 </script>
 <template>
@@ -25,7 +18,6 @@ const label = computed(() => {
     data-testid="site-theme-toggle"
     :aria-label="label"
     :title="label"
-    :lang="lang === 'he' ? undefined : 'en'"
     @click="emit('update:modelValue', next)"
   >
     <svg

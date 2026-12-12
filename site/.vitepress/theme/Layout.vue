@@ -5,13 +5,12 @@ import { onMounted, onUnmounted, ref } from 'vue';
 import Home from './Home.vue';
 import PageJourney from './PageJourney.vue';
 import ThemePicker from './ThemePicker.vue';
-import LanguagePicker from './LanguagePicker.vue';
 import SiteFooter from './SiteFooter.vue';
 import { pageJourneys } from './page-journeys';
 import { homeCopy } from './home-copy';
 
 /** Public-site shell. Lupin theme preference is independent of the application console. */
-const { isDark, page, lang } = useData();
+const { isDark, page } = useData();
 
 type SiteTheme = 'dark' | 'light' | 'system';
 
@@ -84,7 +83,6 @@ function apply(next: SiteTheme, persist = true): void {
       <span class="lupin-wordmark-dot" aria-hidden="true">.</span>
     </template>
     <template #nav-bar-content-after>
-      <LanguagePicker />
       <ThemePicker
         class="desktop-theme-picker"
         :model-value="siteTheme"
@@ -94,7 +92,7 @@ function apply(next: SiteTheme, persist = true): void {
 
     <template #layout-bottom><SiteFooter /></template>
     <template #home-hero-after>
-      <Home :copy="homeCopy(lang)" />
+      <Home :copy="homeCopy()" />
     </template>
   </DefaultTheme.Layout>
 </template>

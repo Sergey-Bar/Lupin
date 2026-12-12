@@ -1,6 +1,6 @@
 import { fileURLToPath } from 'node:url';
 import { defineConfig } from 'vitepress';
-import { translations, githubUrl } from './locales';
+import { githubUrl } from './links';
 
 /*
  * Share metadata. A crawler does not resolve a relative URL, so the preview image is absolute
@@ -16,6 +16,8 @@ const OG_IMAGE = `${SITE_URL}${SITE_BASE}og-image.png`;
 
 export default defineConfig({
   title: 'Lupin',
+  lang: 'en',
+  dir: 'ltr',
   appearance: false,
   head: [
     [
@@ -43,29 +45,6 @@ export default defineConfig({
     ['meta', { name: 'twitter:card', content: 'summary_large_image' }],
     ['link', { rel: 'icon', type: 'image/svg+xml', href: `${SITE_BASE}favicon.svg` }],
   ],
-  locales: Object.fromEntries(
-    translations.map((copy) => [
-      copy.code === 'en' ? 'root' : copy.code,
-      {
-        label: copy.label,
-        lang: copy.lang,
-        dir: copy.dir,
-        link: copy.code === 'en' ? '/' : `/${copy.code}/`,
-        description: copy.description,
-        themeConfig:
-          copy.code === 'en'
-            ? {}
-            : {
-                nav: [
-                  { text: 'Lupin', link: `/${copy.code}/` },
-                  { text: copy.docs, link: '/guide/' },
-                  { text: copy.start, link: '/guide/install' },
-                ],
-                sidebar: [],
-              },
-      },
-    ]),
-  ),
   description: SITE_DESCRIPTION,
   // Mermaid diagrams on the guide pages are rendered as code blocks; the source is the
   // diagram, and GitHub renders the same block natively.
