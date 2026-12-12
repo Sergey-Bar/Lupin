@@ -164,3 +164,157 @@ test('the start-here kickers are not tracked out', async ({ page }) => {
     'normal',
   );
 });
+
+/** Resolve any CSS colour (oklab, color-mix, var) to [r, g, b, a] through a 1px canvas. */
+async function paintOf(page: import('@playwright/test').Page, selector: string, prop: string) {
+  return page.evaluate(
+    ({ selector, prop }) => {
+      const el = document.querySelector(selector) as HTMLElement;
+      const value = getComputedStyle(el)[prop as 'color'];
+      const ctx = document.createElement('canvas').getContext('2d', { willReadFrequently: true })!;
+      ctx.clearRect(0, 0, 1, 1);
+      ctx.fillStyle = value;
+      ctx.fillRect(0, 0, 1, 1);
+      return [...ctx.getImageData(0, 0, 1, 1).data];
+    },
+    { selector, prop },
+  );
+}
+const luminance = ([r, g, b]: number[]) =>
+  [r, g, b].reduce((sum, c, i) => {
+    const s = (c as number) / 255;
+    const lin = s <= 0.03928 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4;
+    return sum + lin * [0.2126, 0.7152, 0.0722][i]!;
+  }, 0);
+const contrast = (a: number[], b: number[]) => {
+  const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x) as [number, number];
+  return (hi + 0.05) / (lo + 0.05);
+};
+
+for (const theme of THEMES) {
+  test.describe(`guide design polish, ${theme}`, () => {
+    test.use({ colorScheme: theme });
+    test.beforeEach(async ({ page }) => {
+      await page.addInitScript((value) => {
+        window.localStorage.setItem('lupin-site-theme', value);
+      }, theme);
+      await page.setViewportSize({ width: 1440, height: 900 });
+    });
+
+    for (const route of ['/guide/', '/guide/concepts']) {
+      test(`${route} has at most one solid accent control`, async ({ page }) => {
+        await page.goto(route);
+        const solid = await page.evaluate(() => {
+          const probe = document.createElement('span');
+          probe.style.backgroundColor = 'var(--lupin-accent)';
+          document.body.append(probe);
+          const accent = getComputedStyle(probe).backgroundColor;
+          probe.remove();
+          return [...document.querySelectorAll('a, button, [role="button"]')]
+            .filter((el) => getComputedStyle(el).backgroundColor === accent)
+            .map((el) => `${el.tagName}.${el.className}`);
+        });
+        expect(solid.length, solid.join(', ')).toBeLessThanOrEqual(1);
+      });
+    }
+
+    for (const route of ['/guide/concepts', '/guide/first-verdict', '/guide/']) {
+      test(`${route} h1 is larger than every h2 and h3`, async ({ page }) => {
+        await page.goto(route);
+        const sizes = await page.evaluate(() => {
+          const px = (el: Element) => parseFloat(getComputedStyle(el).fontSize);
+          return {
+            h1: px(document.querySelector('.VPDoc h1')!),
+            others: [...document.querySelectorAll('.VPDoc h2, .VPDoc h3')].map(
+              (el) => `${el.textContent}:${String(px(el))}`,
+            ),
+            max: Math.max(...[...document.querySelectorAll('.VPDoc h2, .VPDoc h3')].map(px)),
+          };
+        });
+        expect(sizes.max, sizes.others.join(' | ')).toBeLessThan(sizes.h1);
+      });
+    }
+
+    test('guide eyebrows are sentence case at the app eyebrow size', async ({ page }) => {
+      const found: string[] = [];
+      for (const route of ['/guide/', '/guide/concepts']) {
+        await page.goto(route);
+        const rows = await page.evaluate(() =>
+          [
+            '.start-here__heading > span',
+            '.start-here__intro > span',
+            '.start-here__outcome > span',
+            '.guide-hub__card > span',
+            '.story__header > span',
+            '.story__explanation > span',
+            '.story__example-label',
+            '.story__screenshot figcaption span',
+            '.run-lab__intro > span',
+            '.concept-comparison > div > span',
+          ].flatMap((sel) =>
+            [...document.querySelectorAll(sel)].map((el) => {
+              const cs = getComputedStyle(el);
+              const text = el.textContent ?? '';
+              return {
+                sel,
+                text,
+                caps:
+                  cs.textTransform !== 'none' ||
+                  (/[A-Z]{2}/.test(text) && text === text.toUpperCase()),
+                size: parseFloat(cs.fontSize),
+                weight: cs.fontWeight,
+                tracking: cs.letterSpacing,
+              };
+            }),
+          ),
+        );
+        expect(rows.length, route).toBeGreaterThan(0);
+        for (const r of rows) {
+          if (r.caps || r.size < 12 || r.weight === '600' || r.weight === '700') {
+            found.push(`${route} ${r.sel} "${r.text}" ${String(r.size)}px w${r.weight}`);
+          }
+        }
+      }
+      expect(found).toEqual([]);
+    });
+
+    test('a collapsed details block is not a grey slab', async ({ page }) => {
+      await page.goto('/guide/concepts');
+      const surface = await page.evaluate(() => {
+        const probe = document.createElement('span');
+        probe.style.backgroundColor = 'var(--lupin-surface)';
+        document.body.append(probe);
+        const bg = getComputedStyle(probe).backgroundColor;
+        probe.remove();
+        return bg;
+      });
+      await expect(page.locator('.vp-doc .custom-block.details').first()).toHaveCSS(
+        'background-color',
+        surface,
+      );
+    });
+
+    test('journey step buttons are legible and use the shared arrival', async ({ page }) => {
+      await page.goto('/guide/install');
+      const steps = '.page-journey__steps button:not([aria-pressed="true"])';
+      const text = await paintOf(page, steps, 'color');
+      const card = await paintOf(page, '.page-journey', 'backgroundColor');
+      expect(contrast(text, card)).toBeGreaterThanOrEqual(3);
+      expect((await paintOf(page, steps, 'backgroundColor'))[3], 'idle step is transparent').toBe(
+        0,
+      );
+      await page.locator(steps).first().hover();
+      await expect
+        .poll(async () => (await paintOf(page, steps, 'backgroundColor'))[3], 'hover paints')
+        .toBeGreaterThan(0);
+      await expect(page.locator('.page-journey__detail p')).not.toHaveCSS(
+        'animation-name',
+        'journey-enter',
+      );
+      await expect(page.locator('.page-journey__detail p')).toHaveCSS(
+        'animation-name',
+        'lupin-enter',
+      );
+    });
+  });
+}

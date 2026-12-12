@@ -8,7 +8,7 @@ type Scene = { title: string; summary: string; detail: string; token: string };
 const props = defineProps<{ kind: Kind }>();
 const content: Record<Kind, { eyebrow: string; title: string; scenes: Scene[] }> = {
   concepts: {
-    eyebrow: 'FOLLOW THE EVIDENCE',
+    eyebrow: 'Follow the evidence',
     title: 'A run is a story you can verify.',
     scenes: [
       {
@@ -52,7 +52,7 @@ const content: Record<Kind, { eyebrow: string; title: string; scenes: Scene[] }>
     ],
   },
   upload: {
-    eyebrow: 'FROM CI TO CONSOLE',
+    eyebrow: 'From CI to console',
     title: 'Keep your tools. Connect their output.',
     scenes: [
       {
@@ -83,7 +83,7 @@ const content: Record<Kind, { eyebrow: string; title: string; scenes: Scene[] }>
     ],
   },
   gates: {
-    eyebrow: 'RELEASE DECISIONS',
+    eyebrow: 'Release decisions',
     title: 'Every signal gets an explicit state.',
     scenes: [
       {
@@ -212,7 +212,7 @@ function next(): void {
     <div class="story__stage">
       <div class="story__visual">
         <div v-if="kind === 'concepts'" :key="selected" class="story__example">
-          <span class="story__example-label">ILLUSTRATIVE EXAMPLE / {{ current.token }}</span>
+          <span class="story__example-label">Illustrative example {{ current.token }}</span>
           <svg class="story__example-icon" viewBox="0 0 64 64" fill="none" aria-hidden="true">
             <rect x="10" y="8" width="44" height="48" rx="5" />
             <path d="M20 20h24M20 30h15M20 40h24" />
@@ -239,12 +239,12 @@ function next(): void {
             :class="{ 'is-selected': selected === index }"
           >
             <i></i><span>{{ scene.title }}</span
-            ><b>{{ index === selected ? 'IN FOCUS' : 'SIGNAL' }}</b>
+            ><b>{{ index === selected ? 'In focus' : 'Signal' }}</b>
           </div>
         </template>
         <template v-else>
           <div class="story__source">
-            <span>{{ kind === 'upload' ? 'YOUR CI' : 'EXECUTION' }}</span><strong>{{
+            <span>{{ kind === 'upload' ? 'Your CI' : 'Execution' }}</span><strong>{{
               kind === 'upload' ? 'Test report' : 'Run request'
             }}</strong>
           </div>
@@ -252,7 +252,7 @@ function next(): void {
             <span :style="{ '--progress': (selected + 1) / story.scenes.length }"></span>
           </div>
           <div class="story__destination">
-            <span>LUPIN</span><strong>{{ current.title }}</strong
+            <span>Lupin</span><strong>{{ current.title }}</strong
             ><small>{{ current.summary }}</small>
           </div>
         </template>
@@ -286,7 +286,7 @@ function next(): void {
         </button>
       </div>
       <figcaption>
-        <span>CLICK A NUMBER TO EXPLORE</span>
+        <span>Click a number to explore</span>
         <div aria-live="polite">
           <strong>{{ hotspots[hotspot].label }}</strong>
           <p>{{ hotspots[hotspot].explanation }}</p>
@@ -306,8 +306,9 @@ function next(): void {
 }
 .story__example-label {
   display: block;
-  font: 0.6rem var(--lupin-font-mono);
-  letter-spacing: 0.08em;
+  font: 500 var(--text-xs) / var(--text-xs--line-height) var(--lupin-font-sans);
+  letter-spacing: 0;
+  text-transform: none;
   color: var(--lupin-fg-muted);
 }
 .story__example-icon {
@@ -365,8 +366,8 @@ function next(): void {
   cursor: pointer;
 }
 .story__hotspot.is-selected {
-  background: var(--lupin-accent);
-  color: var(--lupin-on-fill);
+  background: var(--lupin-surface-raised);
+  box-shadow: 0 0 0 3px var(--lupin-accent);
 }
 .story__screenshot figcaption > div {
   max-width: 28rem;
@@ -395,17 +396,16 @@ function next(): void {
 .story__destination span,
 .story__explanation > span,
 .story__screenshot figcaption span {
-  font-family: var(--lupin-font-mono);
-  font-size: 0.66rem;
-  font-weight: 600;
-  letter-spacing: 0.1em;
+  font: 500 var(--text-xs) / var(--text-xs--line-height) var(--lupin-font-sans);
+  letter-spacing: 0;
+  text-transform: none;
   color: var(--lupin-fg-muted);
 }
 .story__header h2 {
   margin: 0.55rem 0 0;
-  font-size: clamp(1.5rem, 3vw, 2.25rem);
-  line-height: 1.12;
-  letter-spacing: -0.035em;
+  font-size: var(--text-2xl);
+  line-height: var(--text-2xl--line-height);
+  letter-spacing: var(--text-2xl--letter-spacing);
   color: var(--lupin-fg);
 }
 .story__header p {
@@ -583,9 +583,7 @@ function next(): void {
 }
 .story__signal b {
   margin-left: auto;
-  font-family: var(--lupin-font-mono);
-  font-size: 0.57rem;
-  font-weight: 600;
+  font: 500 var(--text-xs) / var(--text-xs--line-height) var(--lupin-font-sans);
 }
 .story__visual:has(.story__signal) {
   flex-direction: column;

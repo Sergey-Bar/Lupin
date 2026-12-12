@@ -40,7 +40,7 @@ const scenario = computed(() => scenarios[selected.value]);
 <template>
   <section class="run-lab" aria-label="Explore test retries">
     <div class="run-lab__intro">
-      <span>TRY A SCENARIO</span>
+      <span>Try a scenario</span>
       <h3>What if the retry passes?</h3>
       <p>Choose an example. Watch how the attempt history determines the test status.</p>
     </div>
@@ -72,13 +72,13 @@ const scenario = computed(() => scenarios[selected.value]);
               <span class="run-lab__symbol" aria-hidden="true">{{
                 attempt === 'Passed' ? '✓' : attempt === 'Failed' ? '×' : '?'
               }}</span>
-              <small>ATTEMPT {{ index + 1 }}</small
+              <small>Attempt {{ index + 1 }}</small
               ><strong>{{ attempt }}</strong>
             </div>
           </template>
         </div>
         <div class="run-lab__verdict" :class="`tone-${scenario.tone}`">
-          <small>REPORTED TEST STATUS</small><strong>{{ scenario.outcome }}</strong>
+          <small>Reported test status</small><strong>{{ scenario.outcome }}</strong>
           <p>{{ scenario.explanation }}</p>
         </div>
       </div>
@@ -102,8 +102,9 @@ const scenario = computed(() => scenarios[selected.value]);
 }
 .run-lab__intro > span,
 .run-lab small {
-  font: 0.65rem var(--lupin-font-mono);
-  letter-spacing: 0.08em;
+  font: 500 var(--text-xs) / var(--text-xs--line-height) var(--lupin-font-sans);
+  letter-spacing: 0;
+  text-transform: none;
   color: var(--lupin-fg-muted);
 }
 .run-lab__intro h3 {
@@ -133,9 +134,10 @@ const scenario = computed(() => scenarios[selected.value]);
   cursor: pointer;
 }
 .run-lab__choices button[aria-pressed='true'] {
-  background: var(--lupin-accent);
-  color: var(--lupin-on-fill);
-  border-color: var(--lupin-accent);
+  background: var(--lupin-surface-raised);
+  border-color: var(--lupin-border-strong);
+  color: var(--lupin-fg);
+  box-shadow: inset 0 -2px 0 var(--lupin-accent);
 }
 .run-lab__choices button:focus-visible {
   outline: 2px solid var(--lupin-accent);

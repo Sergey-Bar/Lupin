@@ -129,7 +129,7 @@ const path = computed(() => paths[selected.value]);
           <h3>{{ path.title }}</h3>
           <p>{{ path.intro }}</p>
           <div class="start-here__outcome">
-            <span>BY THE END</span>
+            <span>By the end</span>
             <p>{{ path.outcome }}</p>
           </div>
         </div>
@@ -163,16 +163,18 @@ const path = computed(() => paths[selected.value]);
 .start-here__heading > span,
 .start-here__intro > span,
 .start-here__outcome > span {
-  font-size: var(--text-sm);
+  font: 500 var(--text-xs) / var(--text-xs--line-height) var(--lupin-font-sans);
+  letter-spacing: 0;
+  text-transform: none;
   color: var(--lupin-fg-muted);
 }
 .start-here__heading h2 {
   border: 0;
   padding: 0;
   margin: 0.8rem 0 1rem;
-  font-size: clamp(2rem, 4vw, 3.5rem);
-  line-height: 1.08;
-  letter-spacing: -0.045em;
+  font-size: var(--text-2xl);
+  line-height: var(--text-2xl--line-height);
+  letter-spacing: var(--text-2xl--letter-spacing);
 }
 .start-here__heading p {
   font-size: 1.1rem;
@@ -200,9 +202,10 @@ const path = computed(() => paths[selected.value]);
     color var(--lupin-duration-150);
 }
 .start-here__choices button[aria-pressed='true'] {
-  background: var(--lupin-accent);
-  border-color: var(--lupin-accent);
-  color: var(--lupin-on-fill);
+  background: var(--lupin-surface-raised);
+  border-color: var(--lupin-border-strong);
+  color: var(--lupin-fg);
+  box-shadow: inset 0 -2px 0 var(--lupin-accent);
 }
 .start-here__path {
   display: grid;
@@ -218,9 +221,9 @@ const path = computed(() => paths[selected.value]);
 }
 .start-here__intro h3 {
   margin: 1rem 0;
-  font-size: clamp(1.6rem, 2.8vw, 2.5rem);
-  line-height: 1.12;
-  letter-spacing: -0.035em;
+  font-size: var(--text-xl);
+  line-height: var(--text-xl--line-height);
+  letter-spacing: var(--text-xl--letter-spacing);
 }
 .start-here__intro p {
   margin: 0;
