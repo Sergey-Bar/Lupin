@@ -6,10 +6,12 @@ import { MAX_EXECUTION_BODY_BYTES, requestId, workspace } from './execution/shar
 import type { ExecutionRouteContext } from './execution/shared.js';
 import { registerArtifactRoutes } from './execution/artifacts.routes.js';
 import { registerJobRoutes } from './execution/jobs.routes.js';
+import { registerPlanRoutes } from './execution/plan.routes.js';
 import { registerPolicyRoutes } from './execution/policies.routes.js';
 import { registerRunRoutes } from './execution/runs.routes.js';
 import { registerRunnerRoutes } from './execution/runners.routes.js';
 import { registerSelfCheckRoutes } from './execution/self-checks.routes.js';
+import { registerToolRoutes } from './execution/tools.routes.js';
 
 /**
  * execution.ts — the execution API, composed from five route groups.
@@ -71,6 +73,8 @@ export function createExecutionRoutes(options: ExecutionRoutesOptions): Hono {
   // the resulting route set against the mounted app, so this list and the app cannot
   // drift apart without a test failing.
   registerRunRoutes(app, context);
+  registerPlanRoutes(app, context);
+  registerToolRoutes(app, context);
   registerArtifactRoutes(app, context);
   registerPolicyRoutes(app, context);
   registerRunnerRoutes(app, context);

@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
-import { basename } from 'node:path';
+import { tmpdir } from 'node:os';
+import { basename, join } from 'node:path';
 import {
   spoolBackoffDelayMs,
   type SpoolConflictReason,
@@ -448,6 +449,16 @@ export class RunnerService {
         stringValue(specification['targetUrl']) ?? stringValue(specification['baseUrl']);
       const result = await this.options.executor.execute({
         jobId: claim.jobId,
+        ...optionalString(
+          'recipeId',
+          stringValue(specification['recipe']) ?? stringValue(specification['recipeId']),
+        ),
+        ...optionalString(
+          'inputDirectory',
+          cloned?.path ?? stringValue(specification['workspacePath']),
+        ),
+        outputDirectory: join(tmpdir(), `lupin-artifacts-${claim.jobId}`),
+        ...optionalString('cacheDirectory', stringValue(specification['cacheDirectory'])),
         targetUrl,
         project,
         playwrightProject: project,

@@ -12,6 +12,8 @@ export interface SendOptions {
   method: 'GET' | 'POST' | 'PUT';
   body?: Uint8Array<ArrayBuffer> | string;
   contentType?: string;
+  /** Extra request headers, such as `idempotency-key`; authorization is not overridable. */
+  headers?: Readonly<Record<string, string>>;
 }
 
 interface ErrorBody {
@@ -50,6 +52,7 @@ export async function send(
       method: options.method,
       redirect: 'error',
       headers: {
+        ...options.headers,
         authorization: `Bearer ${target.token}`,
         accept: 'application/json',
         // An install behind Cloudflare Access: the service token gets the request through

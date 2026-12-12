@@ -64,6 +64,7 @@ import type { AiGateway } from '@lupin/automation';
 import { agentRuntimeReading } from '../services/genai-span-service.js';
 import { evalGateReading } from '../services/eval-service.js';
 import { scanLocalAgentConfig, type AgentConfigOptions } from '../services/agent-config-service.js';
+import { scanLocalTestHygiene } from '../services/test-hygiene-service.js';
 import { createAgentQualityRoutes } from './agent-quality.js';
 import { deliveryReading } from '../services/delivery-service.js';
 import {
@@ -425,6 +426,7 @@ export function createProjectsRoutes(options: ProjectsRouteOptions): Hono {
     evalGateReading: (projectId, branch, commit) =>
       evalGateReading(store, projectId, branch, commit),
     agentConfigScan: (projectId) => scanLocalAgentConfig({ ...store, ingestParsed }, projectId),
+    testHygieneScan: (projectId) => scanLocalTestHygiene({ ...store, ingestParsed }, projectId),
     // The branch verdict's named-test selection and its one flakiness allowance.
     viewFor: options.viewFor,
     flakyLimit: async () =>

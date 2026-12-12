@@ -76,6 +76,20 @@ lupin deploy --environment production --status success --sha "$SHA"
 # Needs a branch: --branch, LUPIN_BRANCH, or GitHub Actions' own
 lupin agent-config --dir .
 
+# Test source and CI workflows under a directory, for the whole-tree test-hygiene scan.
+# --heuristics adds the four low-confidence rules; off by default.
+lupin test-hygiene --dir . --heuristics
+
+# The universal run: plans from the project's own scan, prints the steps, and with --yes starts
+# each recipe in turn. --recipe/--exclude name ids; --dry-run and --json preview without work.
+lupin run --yes
+
+# What this install can run, and at what level (from the recipe catalog).
+lupin tools
+
+# Whether this host can reach a verdict: configuration, server health, credential and Docker.
+lupin doctor
+
 # The dashboard as one HTML file that fetches nothing: attach it, or publish it as a CI artifact.
 # Reads the project's default branch unless --branch names another; --window 7d|release.
 lupin report --out artifacts/dashboard.html
@@ -193,6 +207,7 @@ A refusal prints the server's own error code and sentence, never the token.
       lcov:coverage/lcov.info
       git-diff:changes.diff
     agent-config: 'true'
+    test-hygiene: 'true'
     deployment-environment: production
 ```
 
@@ -206,6 +221,7 @@ A refusal prints the server's own error code and sentence, never the token.
 | `gate`                   | `'true'`  | Ask for the gate, and fail the job when it fails. Output `verdict`.    |
 | `allow-no-tests`         | `'false'` | Pass the gate on a commit with no test results, for scan-only jobs.    |
 | `agent-config`           | `'false'` | Send the tracked agent instruction and MCP configuration files.        |
+| `test-hygiene`           | `'false'` | Send tracked test source and CI workflows for the test-hygiene scan.   |
 | `deployment-environment` | `''`      | Record a deployment of this commit to the named environment.           |
 | `deployment-status`      | `success` | `success` or `failure`, for that deployment.                           |
 

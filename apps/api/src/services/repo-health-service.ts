@@ -226,6 +226,11 @@ export interface RepoHealthOptions extends Options {
    */
   agentConfigScan?: (projectId: string) => Promise<string | null>;
   /**
+   * The built-in test-hygiene scan of a local checkout, run by `POST /health/scan`. Returns
+   * the scanner id it ran as, or `null` when the project has no checkout here to read.
+   */
+  testHygieneScan?: (projectId: string) => Promise<string | null>;
+  /**
    * The AI-governance rules on one pull request, `null` when the policy does not enable them.
    * Absent: the gate never applies them.
    */
@@ -326,6 +331,11 @@ export interface ParsedReport {
   tools: ScannerRun[];
   findings: CanonicalFinding[] | null;
   metrics: DimensionMetric[];
+  /**
+   * Whether the report looked at everything the previous one did. A scan that stopped at a
+   * limit sets this `false`, and its silence about a finding is not read as a fix.
+   */
+  complete?: boolean;
   sbom?: SbomDocument;
   vex?: VexDocument;
   provenance?: ParsedProvenance;
@@ -364,6 +374,11 @@ function readReport(
       throw new HealthReportError(
         'unsupported',
         'lupin-agent-config is written by the built-in agent-config scanner only; send the files to POST /health/agent-config',
+      );
+    case 'lupin-test-hygiene':
+      throw new HealthReportError(
+        'unsupported',
+        'lupin-test-hygiene is written by the built-in test-hygiene scanner only; send the files to POST /health/test-hygiene',
       );
     case 'sarif': {
       const parsed = parseSarif(bytes, sourceRoot === undefined ? {} : { sourceRoot });
@@ -647,6 +662,7 @@ export async function ingestParsedReport(
       findings: parsed.findings,
       reportId,
       now,
+      ...(parsed.complete === false ? { fixAbsent: false } : {}),
       ...(rules === null ? {} : { ownerOf: (path: string | null) => ownerOf(rules, path) }),
     });
   }
@@ -1300,13 +1316,22 @@ export async function startHealthScan(
 }
 
 /**
- * The scanners this API runs itself over a local checkout: today, the agent-config scanner.
- * A git-sourced project has no checkout here; its CI sends the files instead.
+ * The scanners this API runs itself over a local checkout: the agent-config scanner and the
+ * test-hygiene scanner. A git-sourced project has no checkout here; its CI sends the files
+ * instead.
  */
 async function builtInScans(options: HealthScanOptions, project: ProjectRow): Promise<string[]> {
-  if (project.repoPath === null || options.agentConfigScan === undefined) return [];
-  const ran = await options.agentConfigScan(project.id);
-  return ran === null ? [] : [ran];
+  if (project.repoPath === null) return [];
+  const ran: string[] = [];
+  if (options.agentConfigScan !== undefined) {
+    const scanner = await options.agentConfigScan(project.id);
+    if (scanner !== null) ran.push(scanner);
+  }
+  if (options.testHygieneScan !== undefined) {
+    const scanner = await options.testHygieneScan(project.id);
+    if (scanner !== null) ran.push(scanner);
+  }
+  return ran;
 }
 
 /**

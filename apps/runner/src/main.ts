@@ -1,7 +1,10 @@
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { DurableSpool, readOrCreateSpoolKey } from '@lupin/runner-sdk';
+import { TOOL_RECIPES } from '@lupin/shared-contracts';
 import { ApiExecutionAdapter } from './api-run.js';
+import { ContainerBackend } from './backends/container-backend.js';
+import { HostBackend } from './backends/host-backend.js';
 import { AxePassAdapter, createHealthReportUploader } from './axe-pass.js';
 import { RunnerApiClient } from './client.js';
 import { parseRunnerConfig } from './config.js';
@@ -140,6 +143,10 @@ async function runRunner(env: Record<string, string | undefined>): Promise<void>
     logMaxBytes: config.logMaxBytes,
     redactions: config.redactions,
   });
+  // The names of the Docker networks a recipe's policy may use. A policy with no name is
+  // refused by the container backend rather than silently run on the default bridge.
+  const egressNetwork = process.env['LUPIN_JOB_EGRESS_NETWORK'];
+  const internalNetwork = process.env['LUPIN_JOB_INTERNAL_NETWORK'];
   const executor = new RoutingExecutionAdapter(
     genericExecutor,
     new AxePassAdapter(
@@ -188,6 +195,21 @@ async function runRunner(env: Record<string, string | undefined>): Promise<void>
       ...(config.zapWorkDir === undefined ? {} : { workDir: config.zapWorkDir }),
       redactions: config.redactions,
     }),
+    [
+      new HostBackend(),
+      new ContainerBackend({
+        solo: false,
+        ...(egressNetwork === undefined && internalNetwork === undefined
+          ? {}
+          : {
+              networks: {
+                ...(egressNetwork === undefined ? {} : { 'egress-allowlist': egressNetwork }),
+                ...(internalNetwork === undefined ? {} : { internal: internalNetwork }),
+              },
+            }),
+      }),
+    ],
+    { recipes: TOOL_RECIPES, solo: false },
   );
   const spoolKey =
     config.spoolKey ?? (await readOrCreateSpoolKey(join(config.spoolRoot, 'spool.key')));

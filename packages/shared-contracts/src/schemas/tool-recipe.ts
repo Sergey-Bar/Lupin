@@ -45,6 +45,22 @@ export const TOOL_SUPPORT_LEVELS = [
 ] as const;
 export type ToolSupportLevel = (typeof TOOL_SUPPORT_LEVELS)[number];
 
+export const TOOL_WORKSPACE_MODES = ['copy', 'readonly'] as const;
+export type ToolWorkspaceMode = (typeof TOOL_WORKSPACE_MODES)[number];
+
+export const TOOL_LIMIT_DEFAULTS = {
+  cpus: 2,
+  memoryMb: 2048,
+  pids: 256,
+} as const;
+
+export const ToolLimitsSchema = z.object({
+  cpus: z.number().positive().max(64).optional(),
+  memoryMb: z.number().int().positive().max(1_048_576).optional(),
+  pids: z.number().int().positive().max(1_000_000).optional(),
+});
+export type ToolLimits = z.infer<typeof ToolLimitsSchema>;
+
 export const ToolMountSchema = z.object({
   /** What the mount is made from; the executor resolves it to a host path. */
   source: z.enum(TOOL_MOUNT_SOURCES),
@@ -60,6 +76,18 @@ export const ToolRecipeSchema = z.object({
   /** `null` only for a host recipe. A container recipe requires one; see `imageProblem`. */
   image: z.string().min(1).nullable(),
   argv: z.array(z.string().min(1)).min(1).readonly(),
+  /** An optional dependency install, run once per cache key in `egress-allowlist`. */
+  setup: z.array(z.string().min(1)).min(1).readonly().optional(),
+  /** The lockfiles whose digest names the cache volume; empty means a per-run cache. */
+  cacheKey: z.array(z.string().min(1)).readonly().default([]),
+  /** A per-job copy by default; `readonly` only when the recipe cannot write the workspace. */
+  workspace: z.enum(TOOL_WORKSPACE_MODES).default('copy'),
+  /** The container resource limits; the executor applies `TOOL_LIMIT_DEFAULTS` when absent. */
+  limits: ToolLimitsSchema.optional(),
+  /** The tool version this recipe's report shape was recorded against. */
+  version: z.string().min(1).optional(),
+  /** A project's own test command, overriding `argv` when the recipe runs a suite. */
+  suite: z.array(z.string().min(1)).min(1).readonly().optional(),
   /** The only environment keys the executor may pass. */
   env: z.array(z.string().regex(/^[A-Za-z_][A-Za-z0-9_]*$/u)).readonly(),
   mounts: z.array(ToolMountSchema).readonly(),

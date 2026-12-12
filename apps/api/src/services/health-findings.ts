@@ -94,6 +94,11 @@ export interface SyncInput {
   now: Date;
   /** CODEOWNERS, when the caller has it; fills only what nobody assigned. */
   ownerOf?: (path: string | null) => string | null;
+  /**
+   * Whether this report looked at everything the previous one did. `false` for a scan that
+   * stopped at a limit: its silence about a finding is not proof that the finding is gone.
+   */
+  fixAbsent?: boolean;
 }
 
 export interface SyncResult {
@@ -191,7 +196,8 @@ export async function syncFindings(
   const gone = [...known.entries()]
     .filter(([fingerprint, state]) => state === 'open' && !present.has(fingerprint))
     .map(([fingerprint]) => fingerprint);
-  for (let start = 0; start < gone.length; start += INSERT_CHUNK) {
+  const fixAbsent = input.fixAbsent !== false;
+  for (let start = 0; fixAbsent && start < gone.length; start += INSERT_CHUNK) {
     await options.db
       .update(healthFindings)
       .set({ state: 'fixed' })
@@ -199,7 +205,7 @@ export async function syncFindings(
         and(scope, inArray(healthFindings.fingerprint, gone.slice(start, start + INSERT_CHUNK))),
       );
   }
-  return { created, persisting, fixed: gone.length, added };
+  return { created, persisting, fixed: fixAbsent ? gone.length : 0, added };
 }
 
 /** Days an automated acceptance (VEX, an SBOM producer's analysis) stands without being re-asserted. */

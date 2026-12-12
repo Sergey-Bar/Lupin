@@ -424,7 +424,7 @@ export const HEALTH_EVIDENCE_FORMATS = [
  * agent-config scanner's findings are stored as a report of this kind so the finding
  * lifecycle and the grade read them like any scanner's.
  */
-export const BUILT_IN_REPORT_FORMATS = ['lupin-agent-config'] as const;
+export const BUILT_IN_REPORT_FORMATS = ['lupin-agent-config', 'lupin-test-hygiene'] as const;
 
 /** The report formats the upload door reads. `sarif` covers most scanners. */
 export const HEALTH_REPORT_FORMATS = [
@@ -452,6 +452,7 @@ export const FINDING_REPORT_FORMATS = [
   'axe-json',
   'skillspector-json',
   'lupin-agent-config',
+  'lupin-test-hygiene',
 ] as const satisfies readonly HealthReportFormat[];
 export type FindingReportFormat = (typeof FINDING_REPORT_FORMATS)[number];
 

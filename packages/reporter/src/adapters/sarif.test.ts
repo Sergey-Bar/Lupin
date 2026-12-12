@@ -115,6 +115,50 @@ describe('parseSarif over each scanner the health profile runs', () => {
     expect(byRule.get('F401')?.dimension).toBe('code-quality');
     expect(byRule.get('S105')?.dimension).toBe('security');
   });
+
+  it('reads the Mjölnir family as test-effectiveness evidence, preserving the rule id', () => {
+    const parsed = parseSarif(fixture('mjolnir.sarif'));
+    expect(parsed.tools).toEqual([
+      { tool: { name: 'mjolnir-qa', version: '6.1.0' }, dimensions: ['test-effectiveness'] },
+    ]);
+    const byRule = new Map(parsed.findings.map((finding) => [finding.ruleId, finding]));
+    expect(byRule.get('TH001')).toMatchObject({
+      tool: 'mjolnir-qa',
+      kind: 'issue',
+      severity: 'high',
+      dimension: 'test-effectiveness',
+      path: 'src/a.test.ts',
+      line: 3,
+    });
+    expect(byRule.get('TH014')?.dimension).toBe('test-effectiveness');
+    for (const finding of parsed.findings)
+      expect(CanonicalFindingSchema.parse(finding)).toEqual(finding);
+  });
+
+  it('does not relabel a real CVE a Mjölnir report carries', () => {
+    const parsed = parseSarif(
+      bytes({
+        version: '2.1.0',
+        runs: [
+          {
+            tool: { driver: { name: 'mjolnir', semanticVersion: '6.1.0' } },
+            results: [
+              {
+                ruleId: 'CVE-2024-1234',
+                level: 'error',
+                message: { text: 'A vulnerable dependency.' },
+                properties: { tags: ['vulnerability'] },
+              },
+            ],
+          },
+        ],
+      }),
+    );
+    expect(parsed.findings[0]).toMatchObject({
+      kind: 'vulnerability',
+      dimension: 'dependencies',
+    });
+  });
 });
 
 describe('finding identity', () => {

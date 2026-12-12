@@ -1,5 +1,10 @@
+import { existsSync, mkdtempSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { describe, expect, it, vi } from 'vitest';
+import { TOOL_RECIPES } from '@lupin/shared-contracts';
 import { RoutingExecutionAdapter, readGenericCommand } from './execution-router.js';
+import type { BackendRunRequest, ExecutionBackend } from './backends/backend.js';
 import {
   RunnerConfigurationError,
   type ExecutionContext,
@@ -287,6 +292,13 @@ describe('a command is read out of a job spec, and validated before it spawns', 
     expect(command?.env).toEqual({});
   });
 
+  it('drops a declared name that is not a string or is empty', () => {
+    const command = readGenericCommand({
+      command: { argv: ['pytest'], env: [42, '', null] },
+    });
+    expect(command?.env).toEqual({});
+  });
+
   it('defaults the working directory and drops a non-string glob rather than passing it on', () => {
     const command = readGenericCommand({
       command: { argv: ['pytest'], artifactGlobs: ['a.xml', 42, null] },
@@ -319,5 +331,169 @@ describe('the execution backend seam', () => {
       }),
     );
     expect(generic.execute).toHaveBeenCalledOnce();
+  });
+
+  it('leaves cleanup of a workspace outside the managed temp root to the generic adapter', async () => {
+    const generic = stubProvider();
+    const router = new RoutingExecutionAdapter(generic, stubProvider(), stubProvider());
+    await router.cleanup('C:/somewhere/not-a-job-copy');
+    expect(generic.cleanup).toHaveBeenCalledWith('C:/somewhere/not-a-job-copy');
+  });
+});
+
+function fakeBackend(): ExecutionBackend & { run: ReturnType<typeof vi.fn> } {
+  return {
+    name: 'container',
+    capabilities: { isolation: 'container', platforms: ['linux'], network: true },
+    run: vi.fn(async (_request: BackendRunRequest) => ({
+      exitCode: 0,
+      stdout: 'ok',
+      stderr: '',
+    })),
+  };
+}
+
+describe('a job that names a recipe', () => {
+  it('runs the recipe through the recipe executor and its declared backend', async () => {
+    const backend = fakeBackend();
+    const router = new RoutingExecutionAdapter(
+      stubProvider(),
+      stubProvider(),
+      stubProvider(),
+      undefined,
+      undefined,
+      [backend],
+      { recipes: TOOL_RECIPES },
+    );
+    const source = mkdtempSync(join(tmpdir(), 'lupin-router-work-'));
+    const artifacts = mkdtempSync(join(tmpdir(), 'lupin-router-out-'));
+    const result = await router.execute(
+      context({
+        recipeId: 'alpine-smoke',
+        inputDirectory: source,
+        outputDirectory: artifacts,
+      }),
+    );
+    expect(result.status).toBe('passed');
+    expect(backend.run).toHaveBeenCalledOnce();
+    expect(result.workspacePath).not.toBe(source);
+    expect(existsSync(result.workspacePath)).toBe(true);
+    await router.cleanup(result.workspacePath);
+    expect(existsSync(result.workspacePath)).toBe(false);
+  });
+
+  it('refuses a recipe this runner does not carry, or a workspace it was not given', async () => {
+    const router = new RoutingExecutionAdapter(
+      stubProvider(),
+      stubProvider(),
+      stubProvider(),
+      undefined,
+      undefined,
+      [fakeBackend()],
+      { recipes: TOOL_RECIPES },
+    );
+    await expect(
+      router.execute(context({ recipeId: 'not-a-recipe', inputDirectory: tmpdir() })),
+    ).rejects.toBeInstanceOf(RunnerConfigurationError);
+    await expect(router.execute(context({ recipeId: 'alpine-smoke' }))).rejects.toBeInstanceOf(
+      RunnerConfigurationError,
+    );
+  });
+
+  it('creates an artifacts directory when the job named none, and passes the allowlisted env', async () => {
+    const backend = fakeBackend();
+    const base = TOOL_RECIPES.find((recipe) => recipe.id === 'alpine-smoke');
+    expect(base).toBeDefined();
+    const recipe = { ...base!, env: ['LUPIN_TEST_RECIPE_ENV'] };
+    const router = new RoutingExecutionAdapter(
+      stubProvider(),
+      stubProvider(),
+      stubProvider(),
+      undefined,
+      undefined,
+      [backend],
+      { recipes: [recipe] },
+    );
+    const source = mkdtempSync(join(tmpdir(), 'lupin-router-work-'));
+    process.env['LUPIN_TEST_RECIPE_ENV'] = 'visible';
+    try {
+      const result = await router.execute(
+        context({ recipeId: 'alpine-smoke', inputDirectory: source }),
+      );
+      expect(result.status).toBe('passed');
+      const request = backend.run.mock.calls[0]?.[0] as BackendRunRequest | undefined;
+      expect(request?.env).toEqual({ LUPIN_TEST_RECIPE_ENV: 'visible' });
+      expect(result.artifacts.some((artifact) => artifact.kind === 'stdout')).toBe(true);
+    } finally {
+      delete process.env['LUPIN_TEST_RECIPE_ENV'];
+    }
+  });
+
+  it('omits an unset env key and passes the cache path a job named', async () => {
+    const backend = fakeBackend();
+    const base = TOOL_RECIPES.find((recipe) => recipe.id === 'alpine-smoke');
+    expect(base).toBeDefined();
+    const recipe = { ...base!, env: ['LUPIN_TEST_DEFINITELY_ABSENT_ENV'] };
+    const router = new RoutingExecutionAdapter(
+      stubProvider(),
+      stubProvider(),
+      stubProvider(),
+      undefined,
+      undefined,
+      [backend],
+      { recipes: [recipe] },
+    );
+    const source = mkdtempSync(join(tmpdir(), 'lupin-router-work-'));
+    const cache = mkdtempSync(join(tmpdir(), 'lupin-router-cache-'));
+    const result = await router.execute(
+      context({
+        recipeId: 'alpine-smoke',
+        inputDirectory: source,
+        cacheDirectory: cache,
+      }),
+    );
+    expect(result.status).toBe('passed');
+    const request = backend.run.mock.calls[0]?.[0] as BackendRunRequest | undefined;
+    expect(request?.env).toEqual({});
+  });
+
+  it('falls back to the catalog when the runner names no recipes', async () => {
+    const backend = fakeBackend();
+    const router = new RoutingExecutionAdapter(
+      stubProvider(),
+      stubProvider(),
+      stubProvider(),
+      undefined,
+      undefined,
+      [backend],
+    );
+    const source = mkdtempSync(join(tmpdir(), 'lupin-router-work-'));
+    const artifacts = mkdtempSync(join(tmpdir(), 'lupin-router-out-'));
+    const result = await router.execute(
+      context({ recipeId: 'alpine-smoke', inputDirectory: source, outputDirectory: artifacts }),
+    );
+    expect(result.status).toBe('passed');
+    expect(backend.run).toHaveBeenCalledOnce();
+  });
+
+  it('refuses a recipe that also names another mode', async () => {
+    const router = new RoutingExecutionAdapter(
+      stubProvider(),
+      stubProvider(),
+      stubProvider(),
+      undefined,
+      undefined,
+      [fakeBackend()],
+      { recipes: TOOL_RECIPES },
+    );
+    await expect(
+      router.execute(
+        context({
+          recipeId: 'alpine-smoke',
+          inputDirectory: tmpdir(),
+          command: { argv: ['true'], workingDirectory: '.', artifactGlobs: [] },
+        }),
+      ),
+    ).rejects.toBeInstanceOf(RunnerConfigurationError);
   });
 });

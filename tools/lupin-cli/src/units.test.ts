@@ -6,11 +6,15 @@ import { isLoopbackBind } from '@lupin/config';
 import {
   AGENT_CONFIG_PATHS as SERVER_PATHS,
   isAgentConfigPath as serverMatches,
+  TEST_HYGIENE_PATHS as SERVER_TEST_PATHS,
+  isTestHygienePath as serverTestMatches,
 } from '@lupin/projects';
 import {
   MAX_AGENT_CONFIG_FILE_BYTES as SERVER_FILE_BYTES,
   MAX_AGENT_CONFIG_FILES as SERVER_FILES,
   MAX_DIFF_GUARD_FINDINGS,
+  MAX_TEST_HYGIENE_FILE_BYTES as SERVER_TEST_FILE_BYTES,
+  MAX_TEST_HYGIENE_FILES as SERVER_TEST_FILES,
   TEST_TAMPER_KINDS,
 } from '@lupin/shared-contracts';
 import {
@@ -20,6 +24,12 @@ import {
   isAgentConfigPath,
 } from './agent-config.js';
 import { MAX_FINDINGS, TAMPER_KINDS } from './diff-guard.js';
+import {
+  TEST_HYGIENE_PATHS,
+  MAX_TEST_HYGIENE_FILE_BYTES,
+  MAX_TEST_HYGIENE_FILES,
+  isTestHygienePath,
+} from './test-hygiene.js';
 import { CliError, EXIT } from './errors.js';
 import { send } from './http.js';
 import { isLoopbackHost, projectUrl, resolveTarget } from './target.js';
@@ -73,6 +83,71 @@ describe('one list of agent-config paths, held twice', () => {
         ? [pattern.slice(3), `*/${pattern.slice(3)}`]
         : [pattern.replace('/**/', '/')],
     );
+    expect(inAction.length).toBeGreaterThan(20);
+    expect(new Set(inAction)).toEqual(new Set(expected));
+  });
+});
+
+describe('one list of test-hygiene paths and limits, held twice', () => {
+  it('is the server’s list, and the server’s limits', () => {
+    expect([...TEST_HYGIENE_PATHS]).toEqual([...SERVER_TEST_PATHS]);
+    expect(MAX_TEST_HYGIENE_FILES).toBe(SERVER_TEST_FILES);
+    expect(MAX_TEST_HYGIENE_FILE_BYTES).toBe(SERVER_TEST_FILE_BYTES);
+  });
+
+  it.each([
+    'tests/a.test.ts',
+    'src/a.test.tsx',
+    'src/a.spec.ts',
+    'src/a.cy.js',
+    'pkg/a_test.go',
+    'test_a.py',
+    'tests/test_a.py',
+    'src/FooTest.java',
+    'src/FooTests.kt',
+    'src/FooTest.cs',
+    'conftest.py',
+    '__tests__/a.ts',
+    'e2e/login.ts',
+    '.github/workflows/ci.yml',
+    '.github/actions/a/action.yml',
+    '.gitlab-ci.yml',
+    'ci/Jenkinsfile',
+    'azure-pipelines.yml',
+    'bitbucket-pipelines.yml',
+    '.travis.yml',
+    'src/index.ts',
+    'README.md',
+    '.github/ISSUE_TEMPLATE/a.yml',
+    'docs/guide.md',
+  ])('matches %s exactly when the server does', (candidate) => {
+    expect(isTestHygienePath(candidate)).toBe(serverTestMatches(candidate));
+  });
+
+  it('is the composite action’s list too, as the bash patterns it matches with', () => {
+    const action = readFileSync(
+      path.join(
+        path.dirname(fileURLToPath(import.meta.url)),
+        '../../../.github/actions/lupin-health/action.yml',
+      ),
+      'utf8',
+    );
+    const block =
+      action.split('# test-hygiene-patterns:begin')[1]?.split('# test-hygiene-patterns:end')[0] ??
+      '';
+    const inAction = [...block.matchAll(/'([^']+)'/gu)].map((match) => match[1]);
+    const expected = TEST_HYGIENE_PATHS.flatMap((pattern) => {
+      if (pattern.endsWith('/**')) {
+        const base = pattern.slice(0, -3);
+        const directory = base.startsWith('**/') ? base.slice(3) : base;
+        return [`${directory}/*`, `*/${directory}/*`];
+      }
+      if (pattern.startsWith('**/')) {
+        const rest = pattern.slice(3);
+        return [rest, `*/${rest}`];
+      }
+      return pattern.startsWith('.') ? [pattern, `*/${pattern}`] : [pattern];
+    });
     expect(inAction.length).toBeGreaterThan(20);
     expect(new Set(inAction)).toEqual(new Set(expected));
   });

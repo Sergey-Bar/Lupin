@@ -1,7 +1,9 @@
 import { spawn } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
+import type { ToolNetworkPolicy, ToolWorkspaceMode } from '@lupin/shared-contracts';
 import {
   collectOutput,
+  type BackendCapabilities,
   type BackendLimits,
   type BackendMount,
   type BackendResult,
@@ -25,6 +27,11 @@ export interface ContainerOptions {
   /** Solo mode allows a tag beside a digest; otherwise the digest is mandatory. */
   readonly solo: boolean;
   readonly docker?: string;
+  /**
+   * The Docker network that realises each non-`none` policy. A policy with no mapping is
+   * refused here rather than silently run on the default bridge.
+   */
+  readonly networks?: Partial<Record<Exclude<ToolNetworkPolicy, 'none'>, string>>;
 }
 
 /**
@@ -42,8 +49,6 @@ export interface ContainerOptions {
 const ISOLATION_FLAGS = [
   'run',
   '--rm',
-  '--network',
-  'none',
   '--read-only',
   '--cap-drop',
   'ALL',
@@ -67,15 +72,34 @@ function limitArgs(limits: BackendLimits | undefined): string[] {
 }
 
 /** The mounts, refusing one that would replace the root filesystem. */
-function mountArgs(mounts: readonly BackendMount[]): string[] {
+function mountArgs(
+  mounts: readonly BackendMount[],
+  workspaceMode: ToolWorkspaceMode | undefined,
+): string[] {
   const args: string[] = [];
   for (const mount of mounts) {
     if (mount.target === '/' || mount.target === '') {
       throw new RunnerConfigurationError('A container mount may not replace the root filesystem');
     }
-    args.push('--volume', `${mount.source}:${mount.target}${mount.readOnly ? ':ro' : ''}`);
+    const readOnly =
+      mount.target === '/work' && workspaceMode !== undefined
+        ? workspaceMode === 'readonly'
+        : mount.readOnly;
+    args.push('--volume', `${mount.source}:${mount.target}${readOnly ? ':ro' : ''}`);
   }
   return args;
+}
+
+/** The network flag a policy resolves to, or a refusal when it is not configured. */
+function networkArgs(policy: ToolNetworkPolicy | undefined, options: ContainerOptions): string[] {
+  if (policy === undefined || policy === 'none') return ['--network', 'none'];
+  const name = options.networks?.[policy];
+  if (name === undefined || name.trim() === '') {
+    throw new RunnerConfigurationError(
+      `This runner has no Docker network configured for the \`${policy}\` policy`,
+    );
+  }
+  return ['--network', name];
 }
 
 /** The allowlisted environment, already filtered by the executor. */
@@ -96,8 +120,9 @@ export function containerArgs(
   }
   return [
     ...ISOLATION_FLAGS,
+    ...networkArgs(request.network, options),
     ...limitArgs(request.limits),
-    ...mountArgs(request.mounts),
+    ...mountArgs(request.mounts, request.workspaceMode),
     ...envArgs(request.env),
     image,
     ...request.argv,
@@ -105,13 +130,15 @@ export function containerArgs(
 }
 export class ContainerBackend implements ExecutionBackend {
   readonly name = 'container' as const;
-  readonly capabilities = {
-    isolation: 'container' as const,
-    platforms: ['linux', 'win32'] as NodeJS.Platform[],
-    network: false,
-  };
+  readonly capabilities: BackendCapabilities;
 
-  constructor(private readonly options: ContainerOptions) {}
+  constructor(private readonly options: ContainerOptions) {
+    this.capabilities = {
+      isolation: 'container' as const,
+      platforms: ['linux', 'win32'] as NodeJS.Platform[],
+      network: options.networks !== undefined,
+    };
+  }
 
   async run(request: BackendRunRequest): Promise<BackendResult> {
     const image = request.image;

@@ -18,6 +18,7 @@
 
 import { z } from 'zod/v4';
 import {
+  DetectedToolSchema,
   ExecutionEventLineSchema,
   RunEventTypeSchema,
   type RunEventType,
@@ -58,6 +59,18 @@ export const CreateRunSchema = z
     idempotencyKey: z.string().min(1).optional(),
   })
   .passthrough();
+
+/**
+ * A run plan request: the scan's own detected-tool rows, plus the caller's include/exclude.
+ *
+ * `detected` is optional so a preview of the catalog default is one empty body, and it is
+ * bounded because this is a request body that becomes a list the response echoes.
+ */
+export const PlanRunSchema = z.object({
+  detected: z.array(DetectedToolSchema).max(500).optional(),
+  include: z.array(z.string().min(1)).max(50).optional(),
+  exclude: z.array(z.string().min(1)).max(50).optional(),
+});
 
 export const PolicySchema = z
   .object({
