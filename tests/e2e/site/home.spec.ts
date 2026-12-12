@@ -94,8 +94,14 @@ test.describe('a stored light theme on a dark system', () => {
   });
 });
 
-test('copying the same command twice announces it twice', async ({ page, context }) => {
-  await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+test('copying the same command twice announces it twice', async ({
+  page,
+  context,
+  browserName,
+}) => {
+  // Only Chromium has these permission names; the click is a user gesture in the other engines.
+  if (browserName === 'chromium')
+    await context.grantPermissions(['clipboard-read', 'clipboard-write']);
   await page.goto('/');
   const region = page.locator('#get-started [aria-live="polite"]');
   await region.evaluate((element) => {
