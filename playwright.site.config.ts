@@ -50,5 +50,16 @@ export default defineConfig({
       testMatch: '**/e2e/site/**/*.spec.ts',
       use: { ...devices['Desktop Chrome'], baseURL: `http://localhost:${String(SITE_PORT)}` },
     },
+    // The same specs in the other two engines (`pnpm site:e2e:engines`); not in `site:e2e`.
+    {
+      name: 'site-firefox',
+      testMatch: '**/e2e/site/**/*.spec.ts',
+      use: { ...devices['Desktop Firefox'], baseURL: `http://localhost:${String(SITE_PORT)}` },
+    },
+    {
+      name: 'site-webkit',
+      testMatch: '**/e2e/site/**/*.spec.ts',
+      use: { ...devices['Desktop Safari'], baseURL: `http://localhost:${String(SITE_PORT)}` },
+    },
   ],
 });

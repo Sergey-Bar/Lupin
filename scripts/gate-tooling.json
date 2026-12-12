@@ -135,6 +135,7 @@
     "demo": "never-in-ci",
     "site:shots": "never-in-ci",
     "site:e2e": "pr-reporting",
+    "site:e2e:engines": "never-in-ci",
     "authz:check": "pr-blocking",
     "authz:matrix": "never-in-ci"
   },
@@ -226,6 +227,10 @@
     "site:shots": {
       "requires": [],
       "why": "**`never-in-ci`: it needs a running, seeded stack.** It photographs the app `pnpm dev` serves after `pnpm demo` has seeded it, writes six PNGs and a manifest into `site/public/shots/`, and has no `webServer` of its own (`playwright.site.config.ts`). The tool is Playwright: a devDependency, with Chromium from `playwright install`, the same as `test:e2e`, which is why `requires` is empty. A workflow that ran it would rewrite committed images from whatever stack the job happened to boot, which is the `*:baseline` reason again."
+    },
+    "site:e2e:engines": {
+      "requires": [],
+      "why": "**`never-in-ci`: the `site:e2e` specs in Firefox and WebKit.** The `site-firefox` and `site-webkit` projects of `playwright.site.config.ts` share the `site` project's specs and its `webServer`. Run by hand after `pnpm exec playwright install firefox webkit`; CI installs only Chromium, so adding two engines there would slow the reporting job."
     },
     "site:e2e": {
       "requires": [],
