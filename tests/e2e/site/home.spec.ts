@@ -58,8 +58,9 @@ for (const theme of THEMES) {
                 image.evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth),
               )
               .toBeGreaterThan(0);
-            expect(await image.evaluate((img: HTMLImageElement) => img.currentSrc)).toContain(
-              `-${theme}.png`,
+            // The large shot or its phone-size (`-sm`) variant, in this theme.
+            expect(await image.evaluate((img: HTMLImageElement) => img.currentSrc)).toMatch(
+              new RegExp(`-${theme}(?:-sm)?\\.png$`, 'u'),
             );
           }
         });
@@ -101,7 +102,7 @@ test.describe('a stored light theme on a dark system', () => {
       await image.scrollIntoViewIfNeeded();
       await expect
         .poll(() => image.evaluate((img: HTMLImageElement) => img.currentSrc))
-        .toMatch(/-light\.png$/);
+        .toMatch(/-light(?:-sm)?\.png$/u);
     }
   });
 });
