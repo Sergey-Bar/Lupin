@@ -265,9 +265,10 @@ html:not([data-theme='light']) {
   border-radius: 0.3rem;
 }
 .concept-comparison > div > span {
-  font: 0.65rem var(--lupin-font-mono);
+  font: 500 var(--text-xs) / var(--text-xs--line-height) var(--lupin-font-sans);
+  letter-spacing: 0;
+  text-transform: none;
   color: var(--lupin-fg-muted);
-  letter-spacing: 0.08em;
 }
 .concept-comparison strong {
   display: block;
@@ -345,9 +346,9 @@ html:not([data-theme='light']) {
 }
 
 .vp-doc .guide-hub__card > span {
-  font-family: var(--lupin-font-mono);
-  font-size: 0.7rem;
-  letter-spacing: 0.1em;
+  font: 500 var(--text-xs) / var(--text-xs--line-height) var(--lupin-font-sans);
+  letter-spacing: 0;
+  text-transform: none;
   color: var(--lupin-fg-muted);
 }
 
@@ -407,6 +408,11 @@ html:not([data-theme='light']) {
   --callout: var(--lupin-fg);
   border-color: color-mix(in oklab, var(--callout) 50%, transparent);
   background-color: color-mix(in oklab, var(--callout) 10%, transparent);
+}
+
+.vp-doc .custom-block.details {
+  background-color: var(--lupin-surface);
+  border-color: var(--lupin-border);
 }
 
 .vp-doc .custom-block.tip {

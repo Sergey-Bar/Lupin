@@ -17,22 +17,22 @@ for short definitions with examples.
 
 <div class="guide-hub">
   <a class="guide-hub__card" href="install">
-    <span>01 / START</span>
+    <span>1 · Start</span>
     <strong>Get Lupin running <span aria-hidden="true">↗</span></strong>
     <small>Install locally and open the console.</small>
   </a>
   <a class="guide-hub__card" href="sending-results">
-    <span>02 / CONNECT</span>
+    <span>2 · Connect</span>
     <strong>Send your first results <span aria-hidden="true">↗</span></strong>
     <small>Upload a Playwright, JUnit, k6 or ZAP report.</small>
   </a>
   <a class="guide-hub__card" href="concepts">
-    <span>03 / UNDERSTAND</span>
+    <span>3 · Understand</span>
     <strong>Read a run <span aria-hidden="true">↗</span></strong>
     <small>Understand attempts, outcomes and evidence.</small>
   </a>
   <a class="guide-hub__card" href="quality-gates">
-    <span>04 / DECIDE</span>
+    <span>4 · Decide</span>
     <strong>Set a quality gate <span aria-hidden="true">↗</span></strong>
     <small>Make release decisions with explicit states.</small>
   </a>

@@ -35,8 +35,8 @@ different, weaker claim than one with both, and the console says so instead of r
 ## Runs and their phase
 
 <div class="concept-comparison">
-  <div><span>WHERE IS THE RUN?</span><strong>Collecting evidence</strong><div class="concept-track"><span>Run ✓</span><b>Collect →</b><span>Evaluate</span></div><p>The execution is still gathering reports and artifacts.</p></div>
-  <div><span>WHAT HAPPENED TO THE TESTS?</span><strong>Tests failed</strong><div class="concept-result">× <span>Failure recorded</span></div><p>A failure can already be known while collection continues.</p></div>
+  <div><span>Where is the run?</span><strong>Collecting evidence</strong><div class="concept-track"><span>Run ✓</span><b>Collect →</b><span>Evaluate</span></div><p>The execution is still gathering reports and artifacts.</p></div>
+  <div><span>What happened to the tests?</span><strong>Tests failed</strong><div class="concept-result">× <span>Failure recorded</span></div><p>A failure can already be known while collection continues.</p></div>
 </div>
 
 **Both can be true at the same time.** Phase describes progress; outcome describes the result.
