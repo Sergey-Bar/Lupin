@@ -68,7 +68,7 @@ body {
 }
 /* The wordmark (design-language "The brand"): Geist semibold, tight tracking, sentence case. */
 .VPNavBarTitle .title {
-  font-size: 22px;
+  font-size: var(--text-xl);
   letter-spacing: -0.02em;
   text-transform: none;
   font-weight: 600;
@@ -76,11 +76,11 @@ body {
 }
 .lupin-wordmark-dot {
   color: var(--site-accent);
-  font-size: 22px;
+  font-size: var(--text-xl);
   font-weight: 600;
 }
 .VPNavBarMenuLink {
-  font-size: 13px;
+  font-size: var(--text-sm);
   font-weight: 500;
 }
 .VPNavBarMenuLink:last-child {
@@ -185,7 +185,7 @@ body {
   gap: 8px;
   align-items: center;
   color: var(--site-muted);
-  font-size: 13px;
+  font-size: var(--text-sm);
   font-weight: 500;
   line-height: 1.6;
   margin: 0 0 24px;
@@ -238,7 +238,7 @@ body {
   padding: 10px 18px;
   border: 1px solid var(--lupin-border-strong);
   border-radius: var(--radius-md);
-  font-size: 14px;
+  font-size: var(--text-base);
   font-weight: 500;
   line-height: 22px;
   color: var(--site-text);
@@ -306,7 +306,7 @@ body {
   margin: 0 0 20px;
 }
 .lupin-section-heading > p:last-child {
-  font-size: 17px;
+  font-size: var(--text-lg);
   line-height: 1.75;
   color: var(--site-muted);
 }
@@ -318,24 +318,24 @@ body {
   padding: 0;
 }
 .lupin-index {
-  font: 12px var(--site-mono);
+  font: var(--text-xs) var(--site-mono);
   color: var(--site-accent);
 }
 .lupin-steps h3 {
-  font-size: 22px;
+  font-size: var(--text-xl);
   line-height: 1.4;
   letter-spacing: -0.025em;
   margin-block: 20px 12px;
 }
 .lupin-steps p {
-  font-size: 16px;
+  font-size: var(--text-base);
   line-height: 1.75;
   color: var(--site-muted);
 }
 .lupin-steps a {
   display: inline-block;
   margin-block-start: 20px;
-  font-size: 14px;
+  font-size: var(--text-base);
 }
 .lupin-closing {
   text-align: center;
@@ -361,7 +361,7 @@ body {
 }
 .lupin-footer p,
 .lupin-footer small {
-  font-size: 12px;
+  font-size: var(--text-xs);
   line-height: 1.8;
   color: var(--site-muted);
   margin-block: 8px;
@@ -372,7 +372,7 @@ body {
   align-items: flex-start;
   flex-wrap: wrap;
   gap: 24px;
-  font-size: 13px;
+  font-size: var(--text-sm);
 }
 .lupin-home :is(a, button):focus-visible,
 .lupin-footer a:focus-visible {
@@ -420,7 +420,7 @@ body {
     padding-inline: 0 !important;
   }
   .VPNavBarTitle .title {
-    font-size: 22px;
+    font-size: var(--text-xl);
   }
   .VPNavBar .content-body {
     gap: 0;
@@ -457,14 +457,14 @@ body {
   border-radius: var(--radius-lg);
 }
 .lupin-quickstart code {
-  font: 13px/1.6 var(--site-mono);
+  font: var(--text-sm)/1.6 var(--site-mono);
   /* A command is copied, so --flag must read as two hyphens, not a ligature dash. */
   font-variant-ligatures: none;
   color: var(--site-text);
 }
 .lupin-quickstart p {
   margin: 10px 0 0;
-  font-size: 14px;
+  font-size: var(--text-base);
   color: var(--site-muted);
 }
 .lupin-start {
@@ -501,7 +501,7 @@ body {
   border-radius: var(--radius-md);
   background: var(--site-surface);
   color: var(--site-text);
-  font-size: 13px;
+  font-size: var(--text-sm);
   font-weight: 500;
   cursor: pointer;
 }
@@ -536,7 +536,7 @@ body {
   margin: 0;
 }
 .lupin-band-eyebrow {
-  font-size: 13px;
+  font-size: var(--text-sm);
   font-weight: 500;
   color: var(--site-muted);
 }
@@ -563,7 +563,7 @@ body {
 .lupin-band-reason {
   margin-block-start: 12px !important;
   max-width: 34rem;
-  font-size: 17px;
+  font-size: var(--text-lg);
   line-height: 1.6;
   color: var(--site-text);
   text-wrap: balance;
@@ -595,11 +595,11 @@ body {
   color: var(--site-text);
 }
 .lupin-band-facts span {
-  font-size: 13px;
+  font-size: var(--text-sm);
   color: var(--site-muted);
 }
 .lupin-band-action a {
-  font-size: 15px;
+  font-size: var(--text-base);
   font-weight: 500;
 }
 
@@ -625,7 +625,7 @@ body {
 .lupin-scene-copy p {
   margin: 0;
   max-width: 28rem;
-  font-size: 17px;
+  font-size: var(--text-lg);
   line-height: 1.7;
   color: var(--site-muted);
   text-wrap: pretty;
@@ -649,7 +649,7 @@ body {
 .lupin-honest > p {
   max-width: 44rem;
   margin: 0;
-  font-size: 17px;
+  font-size: var(--text-lg);
   line-height: 1.75;
   color: var(--site-muted);
   text-wrap: pretty;
@@ -659,7 +659,7 @@ body {
   flex-wrap: wrap;
   gap: 12px 32px;
   margin-block-start: 24px;
-  font-size: 15px;
+  font-size: var(--text-base);
 }
 .lupin-closing h2 span {
   color: var(--site-muted);
@@ -778,7 +778,7 @@ body {
 .VPSidebar .VPSidebarItem.level-0 > .item .text,
 .VPSidebar .VPSidebarItem.level-0.has-active > .item > .text {
   color: var(--lupin-fg-muted);
-  font-size: 13px;
+  font-size: var(--text-sm);
   font-weight: 600;
   text-transform: none;
 }

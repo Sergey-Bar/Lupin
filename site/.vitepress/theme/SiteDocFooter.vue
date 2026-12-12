@@ -89,7 +89,7 @@ const showFooter = computed(
   align-items: center;
   border: 0;
   line-height: 32px;
-  font-size: 14px;
+  font-size: var(--text-base);
   font-weight: 500;
   color: var(--vp-c-brand-1);
   transition: color var(--lupin-duration-100) var(--lupin-ease-out);
@@ -139,7 +139,7 @@ const showFooter = computed(
 .desc {
   display: block;
   line-height: 20px;
-  font-size: 12px;
+  font-size: var(--text-xs);
   font-weight: 500;
   color: var(--vp-c-text-2);
 }
@@ -147,7 +147,7 @@ const showFooter = computed(
 .title {
   display: block;
   line-height: 20px;
-  font-size: 14px;
+  font-size: var(--text-base);
   font-weight: 500;
   color: var(--vp-c-brand-1);
   transition: color var(--lupin-duration-100) var(--lupin-ease-out);
