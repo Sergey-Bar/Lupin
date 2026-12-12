@@ -22,7 +22,7 @@ function QualityDimensionRoute(): React.ReactElement {
   if (parsed === null) {
     return (
       <PageFrame data-testid="quality-dimension-page">
-        <PageHeader visibleTitle title="Quality dimension" />
+        <PageHeader title="Quality dimension" />
         <PageBody>
           <p role="status" className="text-sm text-fg-muted">
             {dimension} is not one of the six Quality Index dimensions.

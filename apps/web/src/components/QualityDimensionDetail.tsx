@@ -72,7 +72,7 @@ export function QualityDimensionDetail({
 
   return (
     <PageFrame data-testid="quality-dimension-page">
-      <PageHeader visibleTitle title={found.label} />
+      <PageHeader title={found.label} />
       <PageBody className="gap-4">
         <p className="flex flex-wrap items-center gap-2 text-sm">
           <StatusDot status={TONE(found.score)} />

@@ -32,7 +32,7 @@ function QualityPage(): React.ReactElement {
   const portfolio = React.useCallback(() => getQualityPortfolio(7), []);
   return (
     <PageFrame data-testid="quality-page">
-      <PageHeader visibleTitle title="Quality index" />
+      <PageHeader title="Quality index" />
       <PageBody className="gap-4">
         <QualityIndexPanel
           load={source}
