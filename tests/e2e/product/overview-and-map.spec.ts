@@ -17,22 +17,25 @@ const EVIDENCE = 'overview-and-map';
 const VERDICT = /^(Go|Caution|No-go)$/u;
 
 async function verdictWord(page: Page): Promise<string> {
-  const verdict = page.getByTestId('readiness-verdict');
+  // The status band carries the verdict; the details below no longer repeat it.
+  const verdict = page.getByTestId('readiness-hero').getByRole('heading', { level: 2 });
   await expect(verdict, 'the Overview must lead with a verdict').toBeVisible({ timeout: 20_000 });
   return ((await verdict.textContent()) ?? '').trim();
 }
 
 test.describe('the overview', () => {
-  test('leads with a verdict in words, then what is wrong beside what is good', async ({
+  test('leads with a verdict in words, then what to do, with what is good one click away', async ({
     page,
   }) => {
     await page.goto(`${WEB_BASE}/dashboard`);
     const word = await verdictWord(page);
     expect(word, 'the verdict is spelled out, never only a colour').toMatch(VERDICT);
 
-    const wrong = page.getByTestId('findings-wrong');
-    const good = page.getByTestId('findings-good');
+    // What is wrong is the list under the verdict; the rest is folded behind "Everything else".
+    const wrong = page.getByRole('list', { name: 'Health: what to do' });
     await expect(wrong).toBeVisible();
+    await page.getByTestId('area-details').getByText('Everything else').click();
+    const good = page.getByTestId('findings-good');
     await expect(good).toBeVisible();
 
     // Above the detail: the verdict is read before any figure.
@@ -55,15 +58,16 @@ test.describe('the overview', () => {
   test('a finding’s next action opens a real page', async ({ page }) => {
     await page.goto(`${WEB_BASE}/dashboard`);
     await verdictWord(page);
-    const action = page.getByTestId('findings-wrong').getByRole('link').first();
-    const fallback = page.getByTestId('findings-good').getByRole('link').first();
-    // Readiness always carries at least one reason, and every reason has an action, so one
-    // of the two columns has a link on any install.
-    const link = (await action.count()) > 0 ? action : fallback;
-    await expect(link, 'no finding offers a next action').toBeVisible();
-    const target = (await link.getAttribute('href')) ?? '';
-    await link.click();
-    await expect(page).toHaveURL(`${WEB_BASE}${target}`);
+    // The band's own button is the first finding's action, and each listed finding has one.
+    const action = page.getByTestId('readiness-hero').locator('..').getByRole('button').first();
+    const listed = page
+      .getByRole('list', { name: 'Health: what to do' })
+      .getByRole('button')
+      .first();
+    const button = (await listed.count()) > 0 ? listed : action;
+    await expect(button, 'no finding offers a next action').toBeVisible();
+    await button.click();
+    await expect(page).not.toHaveURL(`${WEB_BASE}/dashboard`);
     await expect(page.locator('main h1')).toBeVisible();
   });
 });

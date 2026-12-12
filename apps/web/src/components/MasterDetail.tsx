@@ -80,7 +80,7 @@ export function MasterDetail<T>({
                     setShowDetail(true);
                   }}
                   className={cn(
-                    'min-w-0 flex-1 border-s-2 px-3 text-start transition-colors duration-100 motion-reduce:transition-none hover:bg-surface-muted focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-border-focus',
+                    'min-w-0 flex-1 border-s-2 px-3 text-start transition-colors duration-100 motion-reduce:transition-none hover:bg-fg/8 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-border-focus',
                     isSelected ? 'border-primary bg-surface-muted' : 'border-transparent',
                   )}
                 >
@@ -96,7 +96,7 @@ export function MasterDetail<T>({
       <section
         aria-label={`Selected ${label.replace(/s$/u, '')}`}
         className={cn(
-          'min-h-0 min-w-0 flex-col overflow-auto rounded-lg border border-border bg-surface p-5',
+          'min-h-0 min-w-0 flex-col overflow-auto rounded-2xl surface-pane p-5 sm:p-6',
           showDetail ? 'flex' : 'hidden lg:flex',
         )}
       >

@@ -24,7 +24,7 @@ export function Surface({
 }: React.HTMLAttributes<HTMLDivElement> & { level?: 1 | 2 | 3 }): React.ReactElement {
   return (
     <div
-      className={cn(ELEVATION[level], 'rounded-lg border border-border', className)}
+      className={cn(ELEVATION[level], 'rounded-2xl border border-border', className)}
       {...props}
     />
   );
@@ -39,18 +39,10 @@ const MARK: Record<HeroVerdict, 'good' | 'warn' | 'bad' | 'unknown'> = {
   unknown: 'unknown',
 };
 
-const WORD_TONE: Record<HeroVerdict, string> = {
-  go: 'text-success',
-  caution: 'text-warning',
-  'no-go': 'text-danger',
-  unknown: 'text-fg',
-};
-
 /**
  * The page's status, as one compact band: a mark, the word in its tone, the one reason, the
- * numbers behind it, and the action at the end. The same flat card as every page surface, so
- * colour is only on the mark and the word: no tinted panel, no coloured edge, no shadow. Depth
- * belongs to the overlays.
+ * numbers behind it, and the action at the end. The same glass pane as every page surface, so
+ * colour is only on the mark and the word: no tinted panel, no coloured edge, no glow.
  */
 export function Hero({
   verdict,
@@ -93,38 +85,22 @@ export function Hero({
       aria-labelledby={id}
       data-verdict={verdict}
       className={cn(
-        'flex animate-fade-in flex-col gap-4 rounded-2xl border border-border surface-translucent shadow-elevation-1 px-6 py-8 sm:flex-row sm:items-center sm:gap-8',
+        'flex animate-fade-in flex-col gap-4 rounded-2xl surface-pane p-6 sm:p-8 sm:flex-row sm:items-center sm:gap-8',
         featured &&
-          'relative isolate overflow-hidden sm:grid sm:grid-cols-[minmax(0,1fr)_auto] sm:gap-x-12 sm:gap-y-6 sm:px-10 sm:py-10',
+          'overflow-hidden sm:grid sm:grid-cols-[minmax(0,1fr)_auto] sm:gap-x-12 sm:gap-y-6 sm:px-10 sm:py-10',
         className,
       )}
     >
-      {featured && (
-        <div
-          aria-hidden="true"
-          className={cn(
-            'pointer-events-none absolute end-0 top-0 -z-10 h-64 w-64 rounded-full blur-3xl',
-            {
-              go: 'bg-glow-go',
-              caution: 'bg-glow-caution',
-              'no-go': 'bg-glow-no-go',
-              unknown: 'bg-surface-muted',
-            }[verdict],
-          )}
-        />
-      )}
       <div className={cn('flex min-w-0 flex-1 flex-col gap-1', featured && 'gap-4')}>
-        {eyebrow === undefined ? null : (
-          <p className="text-xs font-medium text-fg-muted">{eyebrow}</p>
-        )}
         <div className="flex items-center gap-3">
-          <StatusDot status={MARK[verdict]} />
+          {/* The word is ink; the colour is this mark alone, so a large verdict states, never shouts. */}
+          <StatusDot status={MARK[verdict]} className={featured ? 'h-3 w-3' : undefined} />
           <Heading
             id={id}
             className={cn(
               'font-display font-semibold tracking-tight',
               featured ? 'text-4xl sm:text-6xl' : 'text-2xl',
-              WORD_TONE[verdict],
+              'text-fg',
             )}
           >
             {word}
@@ -138,14 +114,15 @@ export function Hero({
         >
           {reason}
         </p>
+        {/* The context follows the verdict rather than sitting above it as a kicker. */}
+        {eyebrow === undefined ? null : <p className="text-xs text-fg-muted">{eyebrow}</p>}
       </div>
       {facts === undefined || facts.length === 0 ? null : (
         <ul
           aria-label="In numbers"
           className={cn(
             'flex shrink-0 gap-6',
-            featured &&
-              'flex-wrap rounded-lg border border-border bg-surface-muted p-5 sm:max-w-64 sm:gap-8',
+            featured && 'flex-wrap sm:max-w-64 sm:gap-10 sm:border-s sm:border-border sm:ps-10',
           )}
         >
           {facts.map((fact) => (
@@ -254,14 +231,14 @@ export function ActionCard({
   return (
     <article
       aria-labelledby={id}
-      className="flex h-full flex-col gap-3 rounded-lg border border-border bg-elevation-2 p-4 transition-colors duration-100 hover:border-border-strong motion-reduce:transition-none"
+      className="flex h-full flex-col gap-3 rounded-2xl surface-pane p-5 sm:p-6"
     >
-      <p className="flex items-center gap-2 text-xs font-medium text-fg-muted">
+      <h3 className="flex items-center gap-2 text-base font-semibold text-fg">
         <StatusDot status={tone === 'warn' ? 'warn' : tone} />
-        {TONE_WORD[tone]}
-      </p>
-      <h3 id={id} className="line-clamp-2 text-base font-semibold text-fg">
-        {title}
+        <span className="sr-only">{TONE_WORD[tone]}: </span>
+        <span id={id} className="line-clamp-2 min-w-0">
+          {title}
+        </span>
       </h3>
       <p className="text-sm text-fg-muted">{fact}</p>
       <button
@@ -272,7 +249,7 @@ export function ActionCard({
           'mt-auto inline-flex min-h-10 items-center justify-center rounded-md px-3 text-sm font-medium transition-colors duration-100 motion-reduce:transition-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-border-focus',
           primary
             ? 'bg-primary text-on-fill hover:opacity-90'
-            : 'border border-border-strong text-fg hover:bg-surface-muted',
+            : 'border border-border-strong text-fg hover:bg-fg/8',
         )}
       >
         {action}

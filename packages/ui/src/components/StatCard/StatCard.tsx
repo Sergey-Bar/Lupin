@@ -28,10 +28,7 @@ export const StatCard = forwardRef<HTMLDivElement, StatCardProps>(
     return (
       <div
         ref={ref}
-        className={cn(
-          'flex flex-col gap-2 rounded-lg border border-border bg-surface p-5',
-          className,
-        )}
+        className={cn('flex flex-col gap-2 rounded-2xl surface-pane p-5 sm:p-6', className)}
         {...props}
       >
         <div className="text-xs font-medium uppercase tracking-wider text-fg-muted">{title}</div>

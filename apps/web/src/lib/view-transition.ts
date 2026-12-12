@@ -17,3 +17,17 @@ export function runTransitionName(runId: string): string {
     .join('');
   return `run-${escaped}`;
 }
+
+export type NavDirection = 'push' | 'pop' | 'swap';
+
+/**
+ * Which way a route change moves, the way a phone moves it: deeper (a list opening its detail)
+ * pushes the new page in from the trailing edge, coming back up pops it the other way, and a
+ * move between sections at the same depth is a tab switch, which only crossfades.
+ */
+export function navDirection(from: string | undefined, to: string): NavDirection {
+  if (from === undefined) return 'swap';
+  const depth = (path: string) => path.split('/').filter(Boolean).length;
+  const delta = depth(to) - depth(from);
+  return delta > 0 ? 'push' : delta < 0 ? 'pop' : 'swap';
+}

@@ -109,9 +109,17 @@ describe('Settings · Appearance', () => {
     renderAppearance();
     expect(
       screen.getAllByRole('heading', { level: 2 }).map((heading) => heading.textContent),
-    ).toEqual(['Make Lupin yours', 'Theme', 'Palette', 'Density', 'Motion']);
+    ).toEqual(['Appearance', 'Theme', 'Palette', 'Density', 'Motion']);
     expect(screen.queryByRole('group', { name: 'Your role' })).toBeNull();
     expect(screen.queryByRole('group', { name: 'Focus mode' })).toBeNull();
+  });
+
+  it('names the themes as the page corner does, in the same order: Light, Dark, Auto', () => {
+    renderAppearance();
+    const picker = screen.getByRole('group', { name: 'Theme' });
+    expect(
+      Array.from(picker.querySelectorAll('button')).map((button) => button.textContent),
+    ).toEqual(['Light', 'Dark', 'Auto']);
   });
 
   it('sets compact density on <html> when chosen', () => {

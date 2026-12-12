@@ -14,6 +14,7 @@ import { Route as dashboardRoute } from '../dashboard.js';
 import { createQaClient, type QaClient } from '../../lib/qa-client.js';
 import type { QaScore } from '../../lib/qa.js';
 import { useResource } from '../../hooks/useResource.js';
+import { formatRelative } from '../../lib/intl.js';
 import { Kpi, PageFrame, PageHeader, Panel } from '../../components/kit.js';
 
 export const Route = createRoute({
@@ -82,7 +83,7 @@ export function ScorePage({
   const capping = cappingCell(score);
   return (
     <PageFrame aria-label="Health score">
-      <PageHeader title="Health score" subtitle={`Read at ${score.at}`} />
+      <PageHeader title="Health score" subtitle={`Read ${formatRelative(score.at, new Date())}`} />
       <section
         aria-label="Score figures"
         className="grid shrink-0 grid-cols-[auto_minmax(0,1fr)] gap-3 sm:grid-cols-3"
@@ -93,13 +94,13 @@ export function ScorePage({
           footer="weighted geometric mean"
         />
         {/* The limiter, on the same screen as the number it explains. */}
-        <div className="flex min-w-0 flex-col justify-between rounded-lg border border-accent bg-surface-raised px-4 py-3 sm:col-span-2">
+        <div className="flex min-w-0 flex-col justify-between rounded-2xl border border-accent surface-pane px-4 py-3 sm:px-5 sm:py-4 sm:col-span-2">
           <div className="text-xs font-medium text-fg-muted">
             <span className="sm:hidden">Capped by</span>
             <span className="hidden sm:inline">What is capping this score</span>
           </div>
           <div className="mt-1 flex min-w-0 flex-wrap items-baseline gap-x-3">
-            <span className="truncate font-mono text-xl sm:text-2xl" title={capping.row}>
+            <span className="truncate tabular-nums text-xl sm:text-2xl" title={capping.row}>
               {capping.row}
             </span>
             <span className="tabular-nums text-xl text-danger sm:text-2xl">

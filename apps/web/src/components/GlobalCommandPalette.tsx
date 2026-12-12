@@ -1,10 +1,10 @@
-import { CommandPalette } from '@lupin/ui';
+import { CommandPalette, Search } from '@lupin/ui';
 import { useCommandStore, useCommandActions } from '../hooks/useCommandActions.js';
 import { useViewerRole } from '../hooks/useViewerRole.js';
 import { useTheme } from '../theme/ThemeProvider.js';
 import { usePreferences } from '../theme/preferences.js';
 import { useNavigate } from '@tanstack/react-router';
-import { useMemo } from 'react';
+import { useEffect, useMemo, useSyncExternalStore } from 'react';
 import { roleMeets, visibleRoutes, type TabAccess, type ViewerRole } from '../route-manifest.js';
 import { useCopilot } from './CopilotPanel.js';
 
@@ -50,7 +50,37 @@ export const QUESTIONS = [
   },
 ] as const;
 
+/** Whether search is open: one flag, so the corner's button and Ctrl+K open the same sheet. */
+let searchOpen = false;
+const searchListeners = new Set<() => void>();
+function setSearchOpen(open: boolean): void {
+  searchOpen = open;
+  searchListeners.forEach((listener) => listener());
+}
+function subscribeSearch(listener: () => void): () => void {
+  searchListeners.add(listener);
+  return () => searchListeners.delete(listener);
+}
+
+/** The magnifier in the page corner, beside the appearance switch and the guide. */
+export function SearchButton() {
+  return (
+    <button
+      type="button"
+      aria-label="Search"
+      title="Search (Ctrl K)"
+      onClick={() => setSearchOpen(true)}
+      className="flex h-10 w-10 items-center justify-center rounded-full text-fg-muted transition-colors duration-100 hover:bg-fg/8 hover:text-fg motion-reduce:transition-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-border-focus"
+    >
+      <Search size={16} aria-hidden="true" />
+    </button>
+  );
+}
+
 export function GlobalCommandPalette({ persistent = false }: { persistent?: boolean }) {
+  const open = useSyncExternalStore(subscribeSearch, () => searchOpen);
+  // An open sheet does not outlive the palette that drew it.
+  useEffect(() => () => setSearchOpen(false), []);
   const actions = useCommandStore();
   const { theme, setTheme } = useTheme();
   const { preferences, update } = usePreferences();
@@ -105,6 +135,7 @@ export function GlobalCommandPalette({ persistent = false }: { persistent?: bool
   return (
     <CommandPalette
       persistent={persistent}
+      {...(persistent ? {} : { open, onOpenChange: setSearchOpen })}
       actions={actions}
       {...(copilot === null ? {} : { onAsk: copilot.ask })}
     />

@@ -45,9 +45,7 @@ function typed(definition: SettingDefinition, value: string | boolean): string |
 function SourceNote({ read }: { read: SettingRead | undefined }) {
   if (read?.source === 'environment') {
     return (
-      <p className="text-xs text-fg-muted">
-        Installation default. Save here to manage this setting in the app.
-      </p>
+      <p className="text-xs text-fg-muted">Set by the installation. Saving here overrides it.</p>
     );
   }
   if (read?.source === 'ui') {
@@ -459,10 +457,7 @@ export function SettingsForm({
       noValidate
     >
       {canEdit ? null : (
-        <p
-          className="rounded-md border border-border bg-surface-muted p-3 text-sm text-fg"
-          role="note"
-        >
+        <p className="rounded-xl bg-fg/5 p-3 text-sm text-fg" role="note">
           These settings apply to the whole installation, so only an installation admin can change
           them.
         </p>

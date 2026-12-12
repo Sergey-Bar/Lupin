@@ -80,7 +80,7 @@ export const TableRow = forwardRef<HTMLTableRowElement, HTMLAttributes<HTMLTable
     <tr
       ref={ref}
       className={cn(
-        'border-b border-border transition-colors hover:bg-surface-muted focus-visible:bg-surface-muted focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-border-focus data-[state=selected]:bg-surface-muted',
+        'border-b border-border transition-colors hover:bg-fg/8 focus-visible:bg-fg/8 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-border-focus data-[state=selected]:bg-surface-muted',
         className,
       )}
       {...props}
@@ -204,10 +204,10 @@ export const TableCell = forwardRef<HTMLTableCellElement, TableCellProps>(
          * `tabular-nums` because a digit is proportional by default and a column of scores
          * shifts sideways every time one updates; `text-end` because a right edge is the
          * only alignment that puts the last digit in the same place on every row; and
-         * `font-mono` because the design language sets the mono for anything a
+         * `tabular-nums` because the design language sets the mono for anything a
          * person compares character by character, which a column of scores is.
          */
-        numeric && 'tabular-nums text-end font-mono',
+        numeric && 'tabular-nums text-end',
         className,
       )}
       {...props}

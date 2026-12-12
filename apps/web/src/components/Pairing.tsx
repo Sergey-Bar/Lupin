@@ -71,14 +71,14 @@ export function PairDevicePanel({ health }: { health: HealthClient }): React.Rea
           />
           <div className="space-y-2 text-center sm:text-start">
             <p
-              className="font-mono text-5xl font-semibold tracking-widest tabular-nums"
+              className="text-5xl font-semibold tracking-widest tabular-nums"
               aria-label={`Code ${issued.code.split('').join(' ')}`}
             >
               {issued.code}
             </p>
             <p className="text-sm text-fg-muted">
-              Scan it, or open <span className="font-mono">/dashboard/pair</span> on the device and
-              type the code. It works once, for ten minutes, as {issued.role}.
+              Scan it, or open <span className="tabular-nums">/dashboard/pair</span> on the device
+              and type the code. It works once, for ten minutes, as {issued.role}.
             </p>
             <CopyButton text={issued.pairUrl} label="Copy pairing link" />
           </div>
@@ -112,7 +112,7 @@ export function ConnectRunnerPanel({ origin }: { origin: string }): React.ReactE
           ? ''
           : ' This address is plain HTTP, so the runner refuses it: issue a LAN certificate first.'}
       </p>
-      <pre className="mt-2 whitespace-pre-wrap break-all rounded-lg bg-surface-sunken p-3 font-mono text-xs">
+      <pre className="mt-2 whitespace-pre-wrap break-all rounded-lg bg-surface-sunken p-3 tabular-nums text-xs">
         {snippet}
       </pre>
       <CopyButton text={snippet} label="Copy runner settings" />

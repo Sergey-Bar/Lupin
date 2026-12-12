@@ -93,7 +93,7 @@ export function Activity({
                       aria-label={`Run ${again.label} again`}
                       title="Run again"
                       onClick={() => onRun(again)}
-                      className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-lg text-fg-muted hover:bg-surface-muted hover:text-fg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-border-focus"
+                      className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-lg text-fg-muted hover:bg-fg/8 hover:text-fg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-border-focus"
                     >
                       <RotateCcw size={14} aria-hidden="true" />
                     </button>

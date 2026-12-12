@@ -85,7 +85,7 @@ function ItemLine({
       {showEvidence ? (
         <details className="ms-14 text-xs text-fg-muted">
           <summary className="cursor-pointer">Read from</summary>
-          <ul className="mt-1 flex flex-col gap-0.5 font-mono">
+          <ul className="mt-1 flex flex-col gap-0.5 tabular-nums">
             {item.evidence.map((source) => (
               <li key={source}>{source}</li>
             ))}

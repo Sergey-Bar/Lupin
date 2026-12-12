@@ -5,7 +5,6 @@ import type { Cockpit } from '@lupin/shared-contracts';
 import { expectNoBlockingAxeViolations } from '../test-axe.js';
 import { cockpitFixture, cockpitMetric } from '../test-utils.js';
 import { QaApiError } from '../lib/qa-client.js';
-import { greetingFor } from '../lib/focus.js';
 import {
   CockpitNumbers,
   CockpitPage,
@@ -344,10 +343,11 @@ describe('loading and failing', () => {
 });
 
 describe('the home page, as one focus', () => {
-  it('greets the reader, then the verdict and what needs you, and nothing after them', async () => {
+  it('names the page, then the verdict and what needs you, and nothing after them', async () => {
     showHome();
     const heading = await screen.findByRole('heading', { level: 1 });
-    expect(heading.textContent).toBe(greetingFor(NOW));
+    // A time-of-day greeting said nothing a reader needed; the title says where they are.
+    expect(heading.textContent).toBe('Home');
     const focus = await screen.findByTestId('now-page');
     // No setup checklist, no folded numbers, no window switch: those live in Settings and Health.
     expect(screen.queryByTestId('setup-checklist')).toBeNull();
@@ -599,7 +599,8 @@ describe('the two Home views', () => {
     clusters: [
       {
         signature: 'timeout:locator.click',
-        message: 'TimeoutError: locator.click',
+        errorType: 'TimeoutError',
+        sampleMessage: 'locator.click',
         count: 4,
         runs: 2,
         tests: ['checkout › pays'],

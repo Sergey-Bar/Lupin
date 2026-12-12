@@ -14,16 +14,12 @@ describe('StatusDot', () => {
     expect(container.firstElementChild).toHaveClass(tone);
   });
 
-  it.each([
-    ['good', 'ring-success/20'],
-    ['warn', 'ring-warning/20'],
-    ['bad', 'ring-danger/20'],
-    ['info', 'ring-info/20'],
-  ] as const)(
-    'sits %s in a soft halo of its own tone, so it reads as a mark, not a sticker',
-    (status, halo) => {
+  it.each(['good', 'warn', 'bad', 'info'] as const)(
+    'draws %s as a flat mark with no glow around it',
+    (status) => {
       const { container } = render(<StatusDot status={status} />);
-      expect(container.firstElementChild).toHaveClass('ring-3', halo);
+      expect(container.firstElementChild?.className).not.toMatch(/\bring-/u);
+      expect(container.firstElementChild?.className).not.toMatch(/\bshadow-/u);
     },
   );
 

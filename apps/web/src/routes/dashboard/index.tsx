@@ -21,7 +21,8 @@ import {
 import { areaHero } from '../../lib/hero.js';
 import { Route as dashboardRoute } from '../dashboard.js';
 import { LaunchRunForm, ReleaseReadinessCard } from '../dashboard.js';
-import { Bdi } from '../../components/Bidi.js';
+import { Bdi, UserText } from '../../components/Bidi.js';
+import { createQaClient } from '../../lib/qa-client.js';
 import {
   PageFrame,
   PageHeader,
@@ -106,7 +107,7 @@ function RunName({ run }: { run: Run }): React.ReactElement {
       >
         <Bdi className="truncate">{name}</Bdi>
       </a>
-      <p data-testid={`run-ref-${run.id}`} className="font-mono text-xs text-fg-muted">
+      <p data-testid={`run-ref-${run.id}`} className="tabular-nums text-xs text-fg-muted">
         {id}
         {run.commit === null ? null : ` · ${run.commit.slice(0, 7)}`}
         <span data-testid={`run-tests-inline-${run.id}`} className="sm:hidden">
@@ -139,16 +140,39 @@ export function runVerdict(count: number): string {
  * rule is that a screen fits. It stays mounted while closed, so its state survives a
  * close-and-reopen and the idempotency key it holds is not minted twice for one run.
  */
+function readProjects(): Promise<ReadonlyArray<{ id: string; name: string }>> {
+  return createQaClient().listProjects();
+}
+
 export function RunsListPage({
   api = defaultApiClient,
   navigate = (to) => window.location.assign(to),
   now = () => new Date(),
+  projects = readProjects,
 }: {
   api?: ApiClient;
   navigate?: (to: string) => void;
   now?: () => Date;
+  /** The registered projects, so a row names its project rather than printing its id. */
+  projects?: () => Promise<ReadonlyArray<{ id: string; name: string }>>;
 }) {
   const { runs, isLoading, error, isLive, refresh } = useRuns(api);
+  const [projectNames, setProjectNames] = React.useState<ReadonlyMap<string, string>>(
+    () => new Map(),
+  );
+  React.useEffect(() => {
+    let live = true;
+    projects().then(
+      (list) => {
+        if (live) setProjectNames(new Map(list.map((project) => [project.id, project.name])));
+      },
+      // A failed read keeps the id: the column is a convenience, not the run's evidence.
+      () => undefined,
+    );
+    return () => {
+      live = false;
+    };
+  }, [projects]);
   const [launching, setLaunching] = React.useState(false);
   // The table measures its own panel: a row is ~74px (the name and its id line) under a ~44px
   // head, with ~40px kept for the pager beneath it.
@@ -176,7 +200,7 @@ export function RunsListPage({
   if (error) {
     return (
       <PageFrame>
-        <PageHeader visibleTitle title="Runs" />
+        <PageHeader title="Runs" />
         <EmptyState
           headingLevel={2}
           data-testid="runs-list-error"
@@ -220,7 +244,7 @@ export function RunsListPage({
         // The "Every run" section names this list; a second title on the panel said it twice.
         <div
           data-testid="runs-table"
-          className="flex min-h-0 min-w-0 flex-1 flex-col rounded-lg border border-border bg-surface p-4 sm:p-5"
+          className="flex min-h-0 min-w-0 flex-1 flex-col rounded-2xl surface-pane p-5 sm:p-6"
         >
           {/*
             A column no run fills is a column of dashes. Reporter-sent runs carry neither a
@@ -266,7 +290,17 @@ export function RunsListPage({
                       <RunName run={run} />
                     </TableCell>
                     {showProject ? (
-                      <TableCell className="hidden lg:table-cell">{run.projectId ?? '—'}</TableCell>
+                      <TableCell className="hidden lg:table-cell">
+                        {run.projectId == null ? (
+                          '—'
+                        ) : projectNames.has(run.projectId) ? (
+                          <UserText>{projectNames.get(run.projectId)}</UserText>
+                        ) : (
+                          <Bdi className="tabular-nums text-xs text-fg-muted">
+                            {run.projectId.slice(0, 8)}
+                          </Bdi>
+                        )}
+                      </TableCell>
                     ) : null}
                     <TableCell className="hidden md:table-cell">
                       <Timestamp value={run.createdAt} empty="Not started" />
@@ -330,7 +364,7 @@ export function RunsListPage({
   if (runs.length === 0) {
     return (
       <PageFrame data-testid="runs-list-page">
-        <PageHeader visibleTitle title="Runs" subtitle={subtitle} actions={headerActions(true)} />
+        <PageHeader title="Runs" subtitle={subtitle} actions={headerActions(true)} />
         {table}
         {readiness}
         {launch}
@@ -360,7 +394,6 @@ export function RunsListPage({
               { label: 'Running', value: String(active), testId: 'stat-running' },
               { label: 'Total', value: String(runs.length), testId: 'stat-total' },
             ]}
-            eyebrow="Newest run on each branch"
           />
         }
         items={items}

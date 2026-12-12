@@ -8,6 +8,7 @@ import {
   RouterProvider,
 } from '@tanstack/react-router';
 import { testItems, testVerdict, InsightsPage } from './insights';
+import { testHighlights } from './test-highlights.js';
 import {
   makeApi,
   makeTrend,
@@ -48,6 +49,14 @@ describe('the insights page', () => {
     expect(screen.getByTestId('insight-flaky')).toHaveTextContent('worst: logs in');
     expect(screen.getByTestId('insight-mttr')).toHaveTextContent('red since');
     expect(screen.getByTestId('insight-slowest')).toHaveTextContent('exports a report');
+  });
+
+  it('folds the charts behind one "Everything else", so the first screen is the verdict', async () => {
+    renderInsights(makeQa());
+    const details = await screen.findByTestId('area-details');
+    expect(details).not.toHaveAttribute('open');
+    expect(within(details).getByText('Everything else')).toBeTruthy();
+    expect(details).toContainElement(await screen.findByTestId('insights-page'));
   });
 
   it('asks for the chosen window, scoped to the project', async () => {
@@ -110,6 +119,76 @@ describe('the insights page', () => {
     ]);
     expect(screen.getByTestId('insights-recovery')).toHaveTextContent('red since');
     expect(screen.getByTestId('history-chart')).toBeInTheDocument();
+  });
+
+  it('shows the test highlights for this project: pass rate, tests, failures, duration', async () => {
+    // The window lives in the URL; an earlier test may have left another one there.
+    window.history.replaceState(null, '', '/');
+    const getTrend = vi.fn(async () => makeTrend());
+    renderInsights(makeQa({ getTrend }));
+    const highlights = await screen.findByTestId('highlights');
+    expect(getTrend).toHaveBeenCalledWith(14, TEST_PROJECT.id);
+    expect(within(highlights).getByTestId('highlight-pass-rate')).toHaveTextContent(
+      'Up 10.0% from the previous 14 days.',
+    );
+    expect(within(highlights).getByTestId('highlight-tests')).toHaveTextContent('100');
+    expect(within(highlights).getByTestId('highlight-tests')).toHaveTextContent(
+      'Same as the previous 14 days.',
+    );
+    expect(within(highlights).getByTestId('highlight-failed')).toHaveTextContent('5');
+    const duration = within(highlights).getByTestId('highlight-duration');
+    expect(duration).toHaveTextContent('3.0 s');
+    expect(duration).toHaveTextContent(/^.*Down .* from the previous 14 days\.$/u);
+    expect(within(highlights).getByRole('img', { name: 'Tests run by day' })).toBeTruthy();
+  });
+
+  it('holds the highlights back while the daily rollup has not caught up with the runs', async () => {
+    window.history.replaceState(null, '', '/');
+    // The band reads the runs live; the rollup behind the cards refreshes every few minutes.
+    // Until it has, "no runs" on a card would contradict the runs counted above it.
+    const stale = makeTrend({
+      current: { runs: 0, tests: 0, testsFailed: 0, avgDurationMs: null, passRate: null },
+    });
+    renderInsights(makeQa({ getTrend: vi.fn(async () => stale) }));
+    expect(await screen.findByText('Everything else')).toBeTruthy();
+    expect(screen.queryByTestId('highlights')).toBeNull();
+  });
+
+  it('drops only the highlights and the daily chart when the trend cannot be read', async () => {
+    window.history.replaceState(null, '', '/');
+    renderInsights(
+      makeQa({
+        getTrend: vi.fn(async () => {
+          throw new Error('trend unavailable');
+        }),
+      }),
+    );
+    // The page itself still opens: its fold is there, only the trend's two pieces are not.
+    expect(await screen.findByText('Everything else')).toBeTruthy();
+    expect(screen.queryByTestId('highlights')).toBeNull();
+    expect(screen.queryByTestId('flaky-trend')).toBeNull();
+  });
+
+  it('says a window with no run as no run, on every card, and draws no number', () => {
+    const trend = makeTrend({
+      current: { runs: 0, tests: 0, testsFailed: 0, avgDurationMs: null, passRate: null },
+    });
+    const cards = testHighlights(trend, 7);
+    expect(cards.map((card) => card.value)).toEqual([null, null, null, null]);
+    expect(new Set(cards.map((card) => card.sentence))).toEqual(
+      new Set(['No runs in the last 7 days.']),
+    );
+  });
+
+  it('says a run that reported no duration is not the same as no run at all', () => {
+    const trend = makeTrend({ current: { runs: 6, avgDurationMs: null, passRate: null } });
+    const cards = testHighlights(trend, 14);
+    expect(cards.find((card) => card.id === 'duration')?.sentence).toBe(
+      'No run reported its duration.',
+    );
+    expect(cards.find((card) => card.id === 'pass-rate')?.sentence).toBe(
+      'No run reached a verdict.',
+    );
   });
 
   it('charts failures day by day, so a reader sees whether instability is growing', async () => {

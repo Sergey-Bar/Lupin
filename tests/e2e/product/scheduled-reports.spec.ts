@@ -77,6 +77,8 @@ test.describe('scheduled reports', () => {
     await expect(page).toHaveURL(`${WEB_BASE}/dashboard/now`);
     await expect(page.getByTestId('cockpit-page')).toBeVisible({ timeout: 15_000 });
     // The section under the cockpit, which reads the runs, the portfolio and the deliveries.
-    await expect(page.getByTestId('now-page')).toBeVisible({ timeout: 15_000 });
+    // Under a verdict with nothing to act on it is an empty, hidden marker that only says the
+    // page has loaded (AttentionSection), so it is checked as present, not as drawn.
+    await expect(page.getByTestId('now-page')).toBeAttached({ timeout: 15_000 });
   });
 });

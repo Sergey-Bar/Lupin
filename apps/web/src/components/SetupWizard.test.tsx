@@ -1,14 +1,19 @@
 import React from 'react';
 import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Onboarding, OnboardingStep } from '@lupin/shared-contracts';
 import type { NotificationsClient } from '../lib/notifications-client.js';
 import type { QaClient } from '../lib/qa-client.js';
 import { expectNoBlockingAxeViolations } from '../test-axe.js';
 import { health, settingsClient } from '../test-utils.js';
 import { SetupChecklist } from './SetupChecklist.js';
-import { SETUP_LATER_KEY, SetupPage, type SetupClients } from './SetupWizard.js';
+import {
+  SETUP_LATER_KEY,
+  SETUP_WELCOMED_KEY,
+  SetupPage,
+  type SetupClients,
+} from './SetupWizard.js';
 import { ToastProvider } from './Toasts.js';
 
 const META: Record<OnboardingStep['id'], Pick<OnboardingStep, 'title' | 'who' | 'href'>> = {
@@ -82,13 +87,77 @@ function wizard(setup: SetupClients) {
   );
 }
 
+describe('the welcome', () => {
+  beforeEach(() => localStorage.removeItem(SETUP_WELCOMED_KEY));
+
+  it('greets a fresh install with the three steps ahead, how long they take, and one way in', async () => {
+    const user = userEvent.setup();
+    const { container } = wizard(clients());
+    const welcome = await screen.findByTestId('setup-welcome');
+    expect(
+      within(welcome).getByRole('heading', { level: 2, name: 'Three steps to your first result' }),
+    ).toBeInTheDocument();
+    expect(
+      within(welcome)
+        .getAllByRole('listitem')
+        .map((item) => item.textContent),
+    ).toEqual([
+      expect.stringContaining('Connect a repository'),
+      expect.stringContaining('Check the runner'),
+      expect.stringContaining('See your first result'),
+    ]);
+    expect(within(welcome).getByText(/About two minutes/u)).toBeInTheDocument();
+    await expectNoBlockingAxeViolations(container);
+    await user.click(within(welcome).getByRole('button', { name: 'Get started' }));
+    expect(
+      await screen.findByRole('heading', { level: 2, name: 'Connect a repository' }),
+    ).toBeInTheDocument();
+    expect(localStorage.getItem(SETUP_WELCOMED_KEY)).toBe('1');
+  });
+
+  it('does not greet twice, or greet an install that has already begun', async () => {
+    localStorage.setItem(SETUP_WELCOMED_KEY, '1');
+    const first = wizard(clients());
+    await screen.findByRole('heading', { level: 2, name: 'Connect a repository' });
+    expect(screen.queryByTestId('setup-welcome')).toBeNull();
+    first.unmount();
+    localStorage.removeItem(SETUP_WELCOMED_KEY);
+    const begun = onboarding({ repository: 'done' });
+    wizard(clients({ getOnboarding: vi.fn(async () => begun) }));
+    await screen.findByRole('heading', { level: 2, name: 'Check the runner' });
+    expect(screen.queryByTestId('setup-welcome')).toBeNull();
+  });
+});
+
+describe('the steps, said plainly', () => {
+  beforeEach(() => localStorage.setItem(SETUP_WELCOMED_KEY, '1'));
+
+  it('names every step under its bar and says which one of four this is', async () => {
+    wizard(clients());
+    await screen.findByRole('heading', { level: 2, name: 'Connect a repository' });
+    const stepper = screen.getByRole('list', { name: 'Setup steps' });
+    for (const label of ['Repository', 'Runner', 'First run', 'Done']) {
+      expect(within(stepper).getByText(label)).toBeVisible();
+    }
+    expect(screen.getByText('Step 1 of 4')).toBeInTheDocument();
+  });
+
+  it('ends on a check mark when everything is in place', async () => {
+    const done = onboarding(Object.fromEntries(Object.keys(META).map((id) => [id, 'done'])));
+    wizard(clients({ getOnboarding: vi.fn(async () => done) }));
+    expect(await screen.findByTestId('setup-check')).toBeInTheDocument();
+  });
+});
+
 describe('the setup wizard', () => {
+  beforeEach(() => localStorage.setItem(SETUP_WELCOMED_KEY, '1'));
+
   it('resumes at the repository step and walks four steps toward a result', async () => {
     const { container } = wizard(clients());
     expect(
       await screen.findByRole('heading', { level: 2, name: 'Connect a repository' }),
     ).toBeInTheDocument();
-    expect(screen.getByTestId('setup-progress')).toHaveTextContent('0 of 4 done');
+    expect(screen.getByTestId('setup-progress')).toHaveTextContent(/^0 done$/u);
     const order = within(screen.getByRole('list', { name: 'Setup steps' }))
       .getAllByRole('button')
       .map((button) => button.getAttribute('data-step'));

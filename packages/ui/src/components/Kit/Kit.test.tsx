@@ -19,10 +19,10 @@ describe('Hero', () => {
     render(<Hero verdict="no-go" word="No-go" reason="Pass rate 73.5% is below the 80% floor" />);
     const hero = screen.getByRole('region', { name: 'No-go' });
     expect(hero).toHaveAttribute('data-verdict', 'no-go');
-    expect(hero).toHaveClass('surface-translucent');
+    expect(hero).toHaveClass('surface-pane');
     expect(hero.className).not.toMatch(/bg-glow|py-1[04]|text-[68]xl/u);
     const heading = within(hero).getByRole('heading', { level: 1, name: 'No-go' });
-    expect(heading).toHaveClass('font-display', 'text-2xl', 'tracking-tight', 'text-danger');
+    expect(heading).toHaveClass('font-display', 'text-2xl', 'tracking-tight', 'text-fg');
     expect(hero).toHaveTextContent('Pass rate 73.5% is below the 80% floor');
   });
 
@@ -56,12 +56,44 @@ describe('Hero', () => {
     expect(screen.getByRole('region', { name: 'Ready' })).toHaveClass('animate-fade-in');
   });
 
-  it('is the same flat card as every other surface: colour on the mark and word only', () => {
-    render(<Hero verdict="no-go" word="No-go" reason="Below the floor" />);
+  it('is the same glass pane as every other surface: colour on the mark and word only', () => {
+    render(<Hero verdict="no-go" word="No-go" reason="Below the floor" featured />);
     const hero = screen.getByRole('region', { name: 'No-go' });
-    expect(hero).toHaveClass('rounded-2xl', 'border', 'border-border', 'surface-translucent');
-    // No coloured edge and no shadow: a page surface is flat, an overlay is raised.
-    expect(hero).toHaveClass('shadow-elevation-1');
+    // The pane draws its own lit edge and shadow; no tint, no coloured edge, no glow behind it.
+    expect(hero).toHaveClass('rounded-2xl', 'surface-pane');
+    expect(hero.className).not.toMatch(/\bbg-glow-|\bborder-(?:success|warning|danger)/u);
+    expect(hero.querySelector('[class*="blur-"]')).toBeNull();
+  });
+
+  it('sets its numbers on the pane itself, never in a box inside the box', () => {
+    render(
+      <Hero
+        verdict="no-go"
+        word="No-go"
+        reason="Below the floor"
+        featured
+        facts={[{ label: 'Passing gates', value: '4' }]}
+      />,
+    );
+    const numbers = screen.getByRole('list', { name: 'In numbers' });
+    expect(numbers.className).not.toMatch(/\bbg-|\binset-ring\b|\brounded-/u);
+  });
+
+  it('writes the verdict in ink and leaves the colour to its mark, so a big word never shouts', () => {
+    render(<Hero verdict="no-go" word="No-go" reason="Below the floor" featured />);
+    const heading = screen.getByRole('heading', { name: 'No-go' });
+    expect(heading).toHaveClass('text-fg');
+    expect(heading.className).not.toMatch(/\btext-(?:success|warning|danger)\b/u);
+    expect(heading.parentElement?.querySelector('.bg-danger')).not.toBeNull();
+  });
+
+  it('puts its context after the verdict, never as a kicker above it', () => {
+    render(<Hero verdict="go" word="Go" reason="All gates pass" eyebrow="Release readiness" />);
+    const heading = screen.getByRole('heading', { name: 'Go' });
+    const context = screen.getByText('Release readiness');
+    expect(
+      heading.compareDocumentPosition(context) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
   });
 });
 

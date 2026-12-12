@@ -37,7 +37,7 @@ function GateRow({ gate }: { gate: Gate }): React.ReactElement {
   return (
     <div
       data-tone={gate.tone}
-      className="relative flex min-w-0 flex-col gap-1.5 overflow-hidden rounded-md border border-border bg-surface-muted py-2.5 ps-4 pe-3 text-sm"
+      className="relative flex min-w-0 flex-col gap-1.5 overflow-hidden rounded-xl bg-fg/5 py-2.5 ps-4 pe-3 text-sm"
     >
       <span
         aria-hidden="true"
@@ -105,7 +105,7 @@ export function PullDetail({
     <article data-testid="pull-detail" className="flex min-h-0 flex-1 flex-col gap-3">
       <header className="flex flex-col gap-2">
         <div className="flex flex-wrap items-center gap-2 text-sm text-fg-muted">
-          <Bdi className="font-mono">
+          <Bdi className="tabular-nums">
             {item.repository}#{String(item.number)}
           </Bdi>
           <Badge variant={status.tone}>{status.headline}</Badge>
@@ -161,10 +161,10 @@ export function PullDetail({
         {item.headBranch === null ? (
           <span className="text-fg-muted">Unknown branch</span>
         ) : (
-          <Bdi className="min-w-0 break-all font-mono">{item.headBranch}</Bdi>
+          <Bdi className="min-w-0 break-all tabular-nums">{item.headBranch}</Bdi>
         )}
         <ArrowRight size={14} aria-hidden="true" className="text-fg-muted rtl:-scale-x-100" />
-        <Bdi className="font-mono">{item.baseBranch ?? 'default branch'}</Bdi>
+        <Bdi className="tabular-nums">{item.baseBranch ?? 'default branch'}</Bdi>
       </div>
 
       <dl className="m-0 grid grid-cols-[auto_minmax(0,1fr)] gap-x-6 gap-y-2 text-sm">

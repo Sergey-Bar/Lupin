@@ -173,28 +173,25 @@ describe('fonts.css declares each locked face', () => {
   });
 
   it('publishes exactly three font stacks, as custom properties', () => {
-    // Three families (design language v3): Inter for everything that is read, JetBrains
-    // Mono for readings, and Inter Display for the large numbers. A fourth face is a
-    // decision somebody makes in a component and not in this file, so the count is asserted.
+    // Three stacks over two faces: Apple's own system face where the reader has it, Inter
+    // (the open face drawn closest to it) everywhere else, for words and for display; Geist
+    // Mono is the documentation site's code face only. A fourth stack is a decision somebody
+    // makes in a component and not in this file, so the count is asserted.
+    const apple = "-apple-system, BlinkMacSystemFont, 'Inter', 'Inter Fallback'";
     expect(fontsCss.match(/--lupin-font-(?:sans|mono|display):/g)).toHaveLength(3);
-    expect(fontsCss).toContain("--lupin-font-sans: 'Inter', 'Inter Fallback'");
-    expect(fontsCss).toContain("--lupin-font-mono: 'JetBrains Mono', 'JetBrains Mono Fallback'");
-    expect(fontsCss).toContain("--lupin-font-display: 'Inter Display', 'Inter'");
+    // Prettier wraps a long stack over lines, so the declarations are read with whitespace folded.
+    const folded = fontsCss.replace(/\s+/g, ' ');
+    expect(folded).toContain(`--lupin-font-sans: ${apple}`);
+    expect(fontsCss).toContain("--lupin-font-mono: 'Geist Mono', 'Geist Mono Fallback'");
+    expect(folded).toContain(`--lupin-font-display: ${apple}`);
   });
 });
 
 describe('the display face', () => {
-  it('is locked, so the hero verdict ships in a face somebody recorded', () => {
-    expect(lock.fonts.map((font) => font.family)).toContain('Inter Display');
-  });
-
-  it('retires Geist: no committed binary and no stack names it', () => {
-    expect(lock.fonts.map((font) => font.family)).toEqual([
-      'Inter',
-      'JetBrains Mono',
-      'Inter Display',
-    ]);
-    expect(fontsCss).not.toMatch(/Geist/u);
+  it('is Inter itself, so a title and the line under it are one family, never a technical sans', () => {
+    // Inter's optical-size axis draws the display cut at title sizes, so no second binary.
+    expect(lock.fonts.map((font) => font.family)).toEqual(['Inter', 'Geist Mono']);
+    expect(fontsCss).not.toMatch(/font-family: '(?:Geist'|JetBrains|Inter Display)/u);
   });
 
   it('is published to Tailwind as font-display', () => {
@@ -205,7 +202,7 @@ describe('the display face', () => {
 describe('the fallback carries the measured metrics, not conventional ones', () => {
   const cases = [
     { family: 'Inter', fallback: 'Inter Fallback', local: 'Arial' },
-    { family: 'JetBrains Mono', fallback: 'JetBrains Mono Fallback', local: 'Consolas' },
+    { family: 'Geist Mono', fallback: 'Geist Mono Fallback', local: 'Consolas' },
   ] as const;
 
   it.each(cases)('$family Fallback declares a local $local face', (entry) => {
@@ -256,7 +253,8 @@ describe('the stylesheet the app serves', () => {
 
   it('sets the body font from the custom property rather than a literal stack', () => {
     expect(indexCss).toContain('font-family: var(--lupin-font-sans);');
-    expect(indexCss).toContain('font-family: var(--lupin-font-mono);');
+    // The product sets no monospace; the mono token is the documentation site's code face.
+    expect(indexCss).not.toContain('var(--lupin-font-mono)');
     // A second stack written here is the failure this replaces: `index.css` used
     // to name `Inter`, which nothing loaded, so the product rendered in the OS
     // face while the stylesheet claimed otherwise.
@@ -269,11 +267,14 @@ describe('the preload list', () => {
     (match) => match[0],
   );
 
-  it('preloads exactly the locked fonts, and nothing else', () => {
+  it('preloads exactly the locked fonts the product draws, and nothing else', () => {
+    // The mono is the documentation site's code face; the product never draws it, so a
+    // preload would download it on every visit for nothing.
     const preloaded = preloads
       .map((link) => /href="([^"]+)"/.exec(link)?.[1]?.split('/').pop() ?? '')
       .sort();
-    expect(preloaded).toEqual(lock.fonts.map((font) => font.file).sort());
+    const drawn = lock.fonts.filter((font) => !font.family.endsWith('Mono'));
+    expect(preloaded).toEqual(drawn.map((font) => font.file).sort());
   });
 
   it('gives every preload the three attributes without which it does not work', () => {

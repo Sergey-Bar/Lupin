@@ -313,7 +313,7 @@ function StalePullRequests({ report }: { report: DeliveryReport }): React.ReactE
           {stale.map((pr) => (
             <li key={pr.number} className="flex items-baseline justify-between gap-3 py-2">
               <span className="min-w-0 truncate" title={pr.title}>
-                <span className="font-mono text-xs text-fg-muted">{`#${String(pr.number)} `}</span>
+                <span className="tabular-nums text-xs text-fg-muted">{`#${String(pr.number)} `}</span>
                 {pr.title}
               </span>
               <span className="shrink-0 tabular-nums text-xs text-warning">

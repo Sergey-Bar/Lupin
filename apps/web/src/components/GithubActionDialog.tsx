@@ -127,7 +127,7 @@ function TargetList({ subjects }: { subjects: readonly Subject[] }): React.React
     <ul className="m-0 flex list-none flex-col gap-1 p-0 text-sm" aria-label="Targets">
       {subjects.slice(0, SHOWN).map((subject) => (
         <li key={`${subject.projectId}#${String(subject.number)}`} className="flex gap-2">
-          <Bdi className="shrink-0 font-mono text-xs text-fg-muted">{targetName(subject)}</Bdi>
+          <Bdi className="shrink-0 tabular-nums text-xs text-fg-muted">{targetName(subject)}</Bdi>
           {subject.kind === 'repo' ? null : (
             <UserText className="truncate">{subject.title}</UserText>
           )}
@@ -143,7 +143,7 @@ function TargetList({ subjects }: { subjects: readonly Subject[] }): React.React
 function Cautions({ cautions }: { cautions: readonly string[] }): React.ReactElement | null {
   if (cautions.length === 0) return null;
   return (
-    <div role="alert" className="rounded-md border border-warning p-3 text-sm">
+    <div role="alert" className="rounded-xl border border-warning p-3 text-sm">
       <p className="m-0 font-medium">Merging this will go against what the list shows:</p>
       <ul className="m-0 mt-1 list-disc ps-5">
         {cautions.map((caution) => (
@@ -270,7 +270,7 @@ function ResultList({
         <li key={`${result.target}-${String(index)}`} className="flex flex-col gap-0.5 text-sm">
           <div className="flex items-center gap-2">
             <Badge variant={OUTCOME[result.outcome].variant}>{OUTCOME[result.outcome].word}</Badge>
-            <Bdi className="font-mono text-xs">{result.target}</Bdi>
+            <Bdi className="tabular-nums text-xs">{result.target}</Bdi>
           </div>
           <span className="text-fg-muted">
             {result.message}

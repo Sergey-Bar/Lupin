@@ -188,6 +188,9 @@ export function findingPath(action: FindingAction): string {
  * What the Health area asks of a reader: every "what's wrong" finding, worst first. `stated` is
  * the line the hero already says; the item that says the same is dropped, not repeated.
  */
+/** The findings a Health highlight card already states when there is nothing measured. */
+const SHOWN_AS_HIGHLIGHT = new Set(['reason-pass-rate', 'reason-flaky']);
+
 export function healthItems(
   summary: HealthSummary,
   stated?: string,
@@ -201,9 +204,14 @@ export function healthItems(
   // Worst first, whatever order the findings were gathered in: the first item carries the
   // page's one solid button, so it has to be real work and never "for context".
   const RANK = { bad: 0, warn: 1, info: 2 } as const;
-  return allHealthItems(summary)
-    .filter((item) => item.title !== stated)
-    .sort((a, b) => RANK[a.tone] - RANK[b.tone]);
+  return (
+    allHealthItems(summary)
+      .filter((item) => item.title !== stated)
+      // An unmeasured pass rate or flaky rate is said by its highlight card above the list;
+      // only a real warning about either is work, and stays.
+      .filter((item) => !(item.tone === 'info' && SHOWN_AS_HIGHLIGHT.has(item.id)))
+      .sort((a, b) => RANK[a.tone] - RANK[b.tone])
+  );
 }
 
 function allHealthItems(summary: HealthSummary): Array<{

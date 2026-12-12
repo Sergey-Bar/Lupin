@@ -198,8 +198,8 @@ export function MenuButton({
           }
         }}
         className={cn(
-          'inline-flex h-9 min-w-24 items-center justify-between gap-1.5 rounded-md border border-border-strong bg-transparent px-3 text-sm text-fg',
-          'transition-colors duration-100 motion-reduce:transition-none hover:bg-surface-muted active:scale-press',
+          'inline-flex h-9 min-w-24 items-center justify-between gap-1.5 rounded-full border border-border-strong bg-fg/5 hover:bg-fg/10 px-3 text-sm text-fg',
+          'transition-colors duration-100 motion-reduce:transition-none hover:bg-fg/8 active:scale-press',
           'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-border-focus',
           'disabled:cursor-not-allowed disabled:opacity-50',
           className,
@@ -224,7 +224,7 @@ export function MenuButton({
           aria-label={label}
           onKeyDown={onListKeyDown}
           style={placement ?? { top: 0, left: 0, visibility: 'hidden' }}
-          className="surface-translucent fixed z-popover min-w-44 origin-top animate-zoom-in-95 rounded-md border border-border p-1 shadow-elevation-2"
+          className="surface-translucent fixed z-popover min-w-44 origin-top animate-zoom-in-95 rounded-xl border border-border p-1 shadow-elevation-2"
         >
           {items.map((item) => (
             <button
@@ -237,7 +237,7 @@ export function MenuButton({
                 close(true);
                 onSelect(item.value);
               }}
-              className="flex min-h-9 w-full items-center rounded-sm px-3 text-start text-sm text-fg transition-colors duration-100 hover:bg-surface-muted focus-visible:bg-surface-muted focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-border-focus disabled:cursor-not-allowed disabled:opacity-50 motion-reduce:transition-none"
+              className="flex min-h-9 w-full items-center rounded-sm px-3 text-start text-sm text-fg transition-colors duration-100 hover:bg-fg/8 focus-visible:bg-surface-muted focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-border-focus disabled:cursor-not-allowed disabled:opacity-50 motion-reduce:transition-none"
             >
               {item.label}
             </button>

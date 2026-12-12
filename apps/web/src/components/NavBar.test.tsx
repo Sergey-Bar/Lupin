@@ -44,10 +44,18 @@ describe('NavBar, the phone top bar', () => {
     vi.unstubAllGlobals();
   });
 
-  it('keeps the theme out of the chrome: it is set in Settings, Appearance', async () => {
+  it('keeps the theme out of the bar: it sits in the page corner beside the guide', async () => {
     render(<RouterProvider router={makeRouter()} />);
-    await screen.findByTestId('nav-bar');
-    expect(screen.queryByTestId('theme-toggle')).toBeNull();
+    const bar = await screen.findByTestId('nav-bar');
+    expect(within(bar).queryByRole('group', { name: 'Appearance' })).toBeNull();
+  });
+
+  it('opens the drawer outside the frosted bar, so the bar cannot clip it to its own height', async () => {
+    // A `backdrop-filter` makes an element the containing block of its `position: fixed`
+    // descendants: a drawer inside the 56px bar was drawn 56px tall on a real phone.
+    render(<RouterProvider router={makeRouter()} />);
+    const sheet = await openDrawer();
+    expect(screen.getByTestId('nav-bar').contains(sheet)).toBe(false);
   });
 
   it('renders the product wordmark once, in the corner', async () => {

@@ -546,8 +546,8 @@ describe('the scales the product renders from', () => {
   });
 
   it('gives every size its own tracking, closing up as it grows, in place of an optical axis', () => {
-    // Geist has a weight axis and no `opsz`, so the optical correction a display face
-    // would make for itself is made here: each step on the ladder carries its own
+    // Inter's `opsz` axis does this where the webfont loads; the system and fallback faces
+    // do not, so the correction a display face would make for itself is made here too: each step on the ladder carries its own
     // letter-spacing, and the relation is the rule — never looser than the step below
     // it. A 48px heading at the tracking of 14px body reads as loose type set large.
     const spacing = TYPE_STEPS.map((step) => {
@@ -1596,17 +1596,113 @@ describe('the plane is flat', () => {
     );
   });
 
-  it('sets the backdrop filter in one utility only, and nowhere else in the stylesheet', () => {
-    // 4.0.0 admits translucency, narrowly: one `surface-translucent` utility, for the
-    // floating layers (the sticky bar, the palette, dialogs, popovers, toasts). A
-    // `backdrop-filter` anywhere else in the stylesheet is a second, unreviewed glass.
-    const utility = utilityBody('surface-translucent');
-    expect(utility, 'theme.css declares no surface-translucent utility').not.toBe('');
-    expect(utility).toMatch(/backdrop-filter\s*:/);
+  it('sets the backdrop filter in the two materials only, and nowhere else in the stylesheet', () => {
+    // Two materials, each measured: `surface-translucent` for what floats over anything
+    // (palette, dialogs, popovers, toasts) and `surface-pane` for what sits on the shell only
+    // (panels and the sidebar, glass redesign v4). A `backdrop-filter` anywhere else in the
+    // stylesheet is a third, unreviewed glass.
+    for (const name of ['surface-translucent', 'surface-pane']) {
+      const utility = utilityBody(name);
+      expect(utility, `theme.css declares no ${name} utility`).not.toBe('');
+      expect(utility).toMatch(/backdrop-filter\s*:/);
+    }
     expect(
-      declarations.replace(utilityBlock('surface-translucent'), ''),
-      'the backdrop filter is set outside the surface-translucent utility',
+      declarations
+        .replace(utilityBlock('surface-translucent'), '')
+        .replace(utilityBlock('surface-pane'), ''),
+      'the backdrop filter is set outside the two material utilities',
     ).not.toMatch(/backdrop-filter\s*:/);
+  });
+
+  describe('the pane material (glass redesign, v4)', () => {
+    it('bounds every field of the shell light by the strength the pane is measured over', () => {
+      const shell = themeValueAnywhere('--lupin-gradient-shell');
+      const fields = shell.match(/color-mix\([^)]*\)[^)]*\)/gu) ?? [];
+      expect(fields.length).toBeGreaterThanOrEqual(3);
+      for (const field of fields) {
+        expect(field, 'a shell field with a literal strength').toMatch(
+          /var\(--lupin-shell-strength\)/u,
+        );
+      }
+    });
+
+    it('blurs only the outermost pane, so a pane inside a pane stays glass depth 1', () => {
+      // The rendering budget holds every route to glass depth 1. A pane nested in a pane would
+      // sample a backdrop that is already blurred, at twice the compositing cost, for nothing
+      // the eye can see; the inner one is a tint of the one it sits on instead.
+      const utility = utilityBody('surface-pane');
+      const nested = utility.match(/&:where\(\.surface-pane \*\)::before\s*\{([^}]*)\}/u)?.[1];
+      expect(nested, 'no rule for a pane inside a pane').toBeDefined();
+      expect(nested).toMatch(/backdrop-filter:\s*none/u);
+      expect(nested).toMatch(
+        /background-color:\s*color-mix\(in oklab, var\(--lupin-fg\) \d+%, transparent\)/u,
+      );
+    });
+
+    it('starts opaque, and turns translucent only where blur exists', () => {
+      const utility = utilityBody('surface-pane');
+      expect(utility.trimStart()).toMatch(/^background-color:\s*var\(--lupin-surface\)/);
+      expect(utility).toMatch(/@supports \(backdrop-filter: blur\(1px\)\)/);
+    });
+
+    it('blurs on a ::before layer, so fixed menus inside a pane still anchor to the viewport', () => {
+      // A backdrop-filter on the element itself makes it the containing block for every
+      // `position: fixed` descendant; MenuButton and Popover are fixed and not portalled.
+      const utility = utilityBody('surface-pane');
+      const before = utility.indexOf('&::before');
+      expect(before).toBeGreaterThan(-1);
+      const firstFilter = utility.search(/backdrop-filter:\s*blur\(var/u);
+      expect(firstFilter).toBeGreaterThan(before);
+    });
+
+    it.each([
+      '@media (prefers-reduced-transparency: reduce)',
+      '@media (prefers-contrast: more)',
+      '@media (forced-colors: active)',
+    ])('goes fully opaque, with no backdrop filter, under %s', (query) => {
+      const utility = utilityBody('surface-pane');
+      const at = utility.indexOf(query);
+      expect(at, `surface-pane has no ${query} block`).toBeGreaterThan(-1);
+      const next = utility.indexOf('@media', at + query.length);
+      const block = utility.slice(at, next === -1 ? undefined : next);
+      expect(block).toMatch(/backdrop-filter:\s*none/);
+      expect(block).toMatch(/background-color:\s*var\(--lupin-surface\)/);
+    });
+
+    it.each(BOTH_SELECTORS)(
+      'keeps every text token at 4.5:1 on the pane over the shell, dark and lit, in %s',
+      (selector) => {
+        // A pane sits on the shell and nowhere else, so what is behind it is bounded: the
+        // sunken plane where no field reaches, and the strongest field at its declared strength.
+        // Each field is measured at that strength plus a ten-point margin, blended in sRGB.
+        const opacity = Number.parseFloat(variableValue(selector, '--lupin-pane-opacity')) / 100;
+        const strength = Number.parseFloat(variableValue(selector, '--lupin-shell-strength')) / 100;
+        expect(opacity, 'no --lupin-pane-opacity').toBeGreaterThan(0);
+        expect(strength, 'no --lupin-shell-strength').toBeGreaterThan(0);
+        const hex = (value: string) =>
+          `#${hexChannels(value)
+            .map((c) => c.toString(16).padStart(2, '0'))
+            .join('')}`;
+        const sunken = hex(variableValue(selector, '--lupin-surface-sunken'));
+        const behinds = [
+          sunken,
+          ...['--lupin-accent', '--lupin-accent-3', '--lupin-info'].map((field) =>
+            blend(hex(variableValue(selector, field)), sunken, Math.min(1, strength + 0.1)),
+          ),
+        ];
+        const fill = hex(variableValue(selector, '--lupin-surface-raised'));
+        for (const behind of behinds) {
+          const tint = blend(fill, behind, opacity);
+          for (const text of ['--lupin-fg', '--lupin-fg-muted', '--lupin-accent']) {
+            expectAtLeast(
+              contrastRatio(variableValue(selector, text), tint),
+              4.5,
+              `${text} on the pane over ${behind} in ${selector}`,
+            );
+          }
+        }
+      },
+    );
   });
 
   it('starts the translucent surface opaque, and turns it translucent only where blur exists', () => {
@@ -2007,14 +2103,15 @@ describe('the premium palette', () => {
   });
 
   it.each(BOTH_SELECTORS)(
-    'says failed and passed in true, saturated hues rather than pastels, in %s',
+    'says failed, warned and passed in calm hues: clearly coloured, never neon, in %s',
     (selector) => {
-      for (const token of ['--lupin-danger', '--lupin-success']) {
+      // December 2026, after iOS: the 0.15-0.2 chroma steps read as alarm lights on the glass,
+      // so status is held between a pastel floor and a neon ceiling.
+      for (const token of ['--lupin-danger', '--lupin-success', '--lupin-warning']) {
         const { chroma } = oklch(variableValue(selector, token));
-        expect(
-          chroma,
-          `${token} has chroma ${chroma.toFixed(3)} in ${selector}`,
-        ).toBeGreaterThanOrEqual(0.15);
+        const said = `${token} has chroma ${chroma.toFixed(3)} in ${selector}`;
+        expect(chroma, said).toBeGreaterThanOrEqual(0.09);
+        expect(chroma, said).toBeLessThanOrEqual(0.14);
       }
     },
   );

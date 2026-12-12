@@ -43,7 +43,7 @@ export function RecoveryPanel({ insights }: { insights: QaInsights }): React.Rea
             .map((suite) => (
               <li key={suite.suite} className="flex items-center gap-2 text-danger">
                 <span className="h-2 w-2 shrink-0 rounded-full bg-danger" aria-hidden="true" />
-                <span className="truncate font-mono" title={suite.suite}>
+                <span className="truncate tabular-nums" title={suite.suite}>
                   {suite.suite}
                 </span>
                 <span className="ms-auto shrink-0">
@@ -61,7 +61,7 @@ export function RecoveryPanel({ insights }: { insights: QaInsights }): React.Rea
             insights.passRateByBranch.slice(0, 12).map((branch) => (
               <li key={branch.branch} data-testid="branch-row" className="text-xs">
                 <div className="flex items-center gap-2">
-                  <span className="min-w-0 flex-1 truncate font-mono" title={branch.branch}>
+                  <span className="min-w-0 flex-1 truncate tabular-nums" title={branch.branch}>
                     {branch.branch}
                   </span>
                   <span className="shrink-0 tabular-nums">

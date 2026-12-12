@@ -4,15 +4,15 @@ import { cn } from '../../lib/utils.js';
 export type DotStatus = 'good' | 'warn' | 'bad' | 'info' | 'unknown';
 
 /*
- * Each verdict is a solid core in a soft halo of its own tone (a ring, so it takes no
- * layout space), and each has its own shape: round for passing, a diamond for a warning,
+ * Each verdict is a flat mark with no halo (a coloured glow round a dot reads as decoration,
+ * not information), and each has its own shape: round for passing, a diamond for a warning,
  * a square for a failure. Colour is never the only carrier, even without the label.
  */
 const TONE: Record<DotStatus, string> = {
-  good: 'rounded-full bg-success ring-3 ring-success/20',
-  warn: 'h-1.5 w-1.5 rotate-45 rounded-xs bg-warning ring-3 ring-warning/20',
-  bad: 'rounded-xs bg-danger ring-3 ring-danger/20',
-  info: 'rounded-full bg-info ring-3 ring-info/20',
+  good: 'rounded-full bg-success',
+  warn: 'h-1.5 w-1.5 rotate-45 rounded-xs bg-warning',
+  bad: 'rounded-xs bg-danger',
+  info: 'rounded-full bg-info',
   // Hollow, so "we do not know" never reads as a fourth verdict colour.
   unknown: 'rounded-full ring-1 ring-fg-muted',
 };

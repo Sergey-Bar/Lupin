@@ -65,6 +65,27 @@ describe('failure clusters', () => {
     expect(second).toHaveTextContent('1 test · 1 run · main');
   });
 
+  it('names the error type once when the message already starts with it', () => {
+    const [first] = CLUSTERS.clusters;
+    render(
+      <FailureClustersPanel
+        clusters={{
+          ...CLUSTERS,
+          clusters: [
+            {
+              ...(first as (typeof CLUSTERS.clusters)[number]),
+              errorType: 'AssertionError',
+              sampleMessage: 'AssertionError: expected 4200, received 4100',
+            },
+          ],
+        }}
+      />,
+    );
+    expect(screen.getByTestId('failure-cluster')).toHaveTextContent(
+      /^AssertionError: expected 4200, received 4100/u,
+    );
+  });
+
   it('says when nothing failed, and when the API does not group failures', () => {
     const { unmount } = render(
       <FailureClustersPanel

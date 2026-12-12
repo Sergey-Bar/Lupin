@@ -374,7 +374,7 @@ function ToolRow({
       </span>
       <div className="min-w-0 flex-1">
         <div className="flex min-w-0 items-center gap-2">
-          <span className="truncate font-mono text-sm" title={tool.name}>
+          <span className="truncate tabular-nums text-sm" title={tool.name}>
             {tool.name}
           </span>
           <Badge variant="outline" className="hidden shrink-0 sm:inline-flex">
@@ -393,7 +393,7 @@ function ToolRow({
         aria-label={pinned ? `Unpin ${tool.name}` : `Pin ${tool.name}`}
         onClick={onPin}
         className={cn(
-          'inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-lg hover:bg-surface-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-border-focus',
+          'inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-lg hover:bg-fg/8 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-border-focus',
           pinned ? 'text-warning' : 'text-fg-muted',
         )}
       >
@@ -480,7 +480,7 @@ function ConfirmRun({
           Queued {started.label}.{' '}
           <a
             href={runDetailPath(started.runId)}
-            className="rounded-sm font-mono underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-border-focus"
+            className="rounded-sm tabular-nums underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-border-focus"
           >
             Open the run
           </a>
@@ -504,13 +504,13 @@ function ConfirmRun({
               {tool.argv.map((token, index) => (
                 <li
                   key={`${String(index)}-${token}`}
-                  className="rounded-md bg-surface-muted px-2 py-1 font-mono text-xs"
+                  className="rounded-md bg-surface-muted px-2 py-1 tabular-nums text-xs"
                 >
                   {token}
                 </li>
               ))}
             </ol>
-            <p className="mt-3 max-w-measure break-words font-mono text-xs text-fg-muted">
+            <p className="mt-3 max-w-measure break-words tabular-nums text-xs text-fg-muted">
               {tool.evidence}
             </p>
             <p className="mt-3 max-w-measure text-xs text-fg-muted">

@@ -258,7 +258,7 @@ export function TrendChart({
             <div
               aria-hidden="true"
               data-testid="trend-tooltip"
-              className="pointer-events-none absolute top-1 z-popover min-w-40 rounded-lg border border-border bg-surface-raised px-3 py-2 text-xs shadow-elevation-2"
+              className="pointer-events-none absolute top-1 z-popover min-w-40 rounded-xl border border-border bg-surface-raised px-3 py-2 text-xs shadow-elevation-2"
               style={{
                 left: `${String(center(active))}%`,
                 transform: `translateX(${center(active) > 70 ? '-100%' : center(active) < 30 ? '0' : '-50%'})`,

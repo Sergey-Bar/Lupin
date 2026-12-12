@@ -372,6 +372,72 @@ describe('calm motion', () => {
   });
 });
 
+describe('a page pushes and pops like a phone, without leaving calm', () => {
+  const animated = (selector: string): string =>
+    /animation:\s*([^;]+);/u.exec(ruleBody(motionCss, selector))?.[1]?.trim() ?? '';
+
+  it('moves only the page: the frame around it stays still', () => {
+    expect(motionCss).toMatch(/\[data-page-transition\]\s*\{\s*view-transition-name: page;/u);
+  });
+
+  it('slides a deeper page in from the trailing edge and back out the way it came', () => {
+    const pairs = [
+      ["html[data-nav='push']::view-transition-new(page)", 'lupin-push-in'],
+      ["html[data-nav='push']::view-transition-old(page)", 'lupin-push-out'],
+      ["html[data-nav='pop']::view-transition-new(page)", 'lupin-pop-in'],
+      ["html[data-nav='pop']::view-transition-old(page)", 'lupin-pop-out'],
+    ] as const;
+    for (const [selector, keyframes] of pairs) {
+      const declaration = animated(selector);
+      expect(declaration, `${selector} has no animation`).toMatch(
+        new RegExp(`^${keyframes} `, 'u'),
+      );
+      expect(motionCss).toContain(`@keyframes ${keyframes} {`);
+      const ms = Number(/var\(--lupin-duration-(\d+)\)/u.exec(declaration)?.[1]);
+      expect(ms, `${selector} is slower than 300ms`).toBeLessThanOrEqual(300);
+      // The arrival curve never passes its target: no bounce at the end of a push.
+      expect(declaration).toContain('var(--lupin-ease-arrive)');
+    }
+    expect(keyframesBody(motionCss, 'lupin-push-in')).toContain('var(--lupin-push-distance)');
+    expect(keyframesBody(motionCss, 'lupin-pop-out')).toContain('var(--lupin-push-distance)');
+  });
+
+  it('travels a short fixed distance, never the width of the screen, and mirrors for RTL', () => {
+    const distance = /--lupin-push-distance:\s*(\d+)px;/u.exec(motionCss)?.[1];
+    expect(Number(distance)).toBeGreaterThan(0);
+    expect(Number(distance)).toBeLessThanOrEqual(40);
+    expect(motionCss).toMatch(/\[dir='rtl'\]\s*\{\s*--lupin-push-distance:\s*-\d+px;/u);
+  });
+});
+
+describe('the opening screen', () => {
+  const declared = (name: string): string =>
+    new RegExp(`${name}:\\s*([^;]+);`).exec(motionCss)?.[1]?.trim() ?? '';
+
+  it('arrives and leaves on the existing calm keyframes, at most 300ms each, on the tokens', () => {
+    for (const name of ['--animate-boot-mark', '--animate-boot-out']) {
+      const declaration = declared(name);
+      expect(declaration, `${name} is not published`).not.toBe('');
+      expect(motionCss).toContain(`@keyframes ${declaration.split(/\s+/)[0]} {`);
+      expect(declaration).toContain('var(--lupin-ease-');
+      const durations = [...declaration.matchAll(/var\(--lupin-duration-(\d+)\)/gu)].map((m) =>
+        Number(m[1]),
+      );
+      expect(durations[0], `${name} is slower than 300ms`).toBeLessThanOrEqual(300);
+    }
+    expect(declared('--animate-boot-mark')).toMatch(/^lupin-zoom-in /u);
+    expect(declared('--animate-boot-out')).toMatch(/^lupin-exit /u);
+  });
+
+  it('holds the mark for no more than 600ms before it leaves, so it never stands in the way', () => {
+    const delay = /calc\(var\(--lupin-duration-(\d+)\) \* (\d+)\)/u.exec(
+      declared('--animate-boot-out'),
+    );
+    expect(delay, 'the hold is not a scaled token').not.toBeNull();
+    expect(Number(delay?.[1]) * Number(delay?.[2])).toBeLessThanOrEqual(600);
+  });
+});
+
 /** The body of the rule whose selector list is exactly `selector`. */
 function ruleBody(css: string, selector: string): string {
   const start = css.indexOf(`${selector} {`);

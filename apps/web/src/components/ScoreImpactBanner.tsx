@@ -41,7 +41,7 @@ export function ScoreImpactBanner({
       role="status"
       aria-label="Effect on the score"
       data-testid="score-impact"
-      className="flex flex-col gap-2 rounded-lg border border-border bg-surface p-3 text-sm"
+      className="flex flex-col gap-2 rounded-2xl surface-pane p-5 sm:p-6 text-sm"
     >
       <p className="font-medium text-fg">The dashboard names this run.</p>
       <ul className="flex flex-col gap-1 text-fg-muted" aria-label="What it is named for">
@@ -73,13 +73,13 @@ export function ScoreImpactBanner({
           Back to the dashboard
         </a>
         {commit === null ? null : commitHref === null ? (
-          <span className="font-mono text-xs text-fg-muted">Commit {commit.slice(0, 7)}</span>
+          <span className="tabular-nums text-xs text-fg-muted">Commit {commit.slice(0, 7)}</span>
         ) : (
           <a
             href={commitHref}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex items-center gap-1 rounded-sm font-mono text-xs text-accent underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-border-focus"
+            className="inline-flex items-center gap-1 rounded-sm tabular-nums text-xs text-accent underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-border-focus"
           >
             Commit {commit.slice(0, 7)}
             <ExternalLink size={12} aria-hidden="true" />

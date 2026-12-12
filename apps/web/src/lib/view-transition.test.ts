@@ -1,4 +1,4 @@
-import { runTransitionName } from './view-transition.js';
+import { navDirection, runTransitionName } from './view-transition.js';
 
 /**
  * The shared-element name a run carries in the list and on its detail page.
@@ -24,5 +24,22 @@ describe('runTransitionName', () => {
 
   it('keeps two ids that differ only in punctuation apart', () => {
     expect(runTransitionName('a/b')).not.toBe(runTransitionName('a:b'));
+  });
+});
+
+describe('navDirection', () => {
+  it('pushes when the reader goes deeper, as a list opens its detail', () => {
+    expect(navDirection('/dashboard/runs', '/dashboard/runs/abc')).toBe('push');
+    expect(navDirection('/dashboard/settings', '/dashboard/settings/members')).toBe('push');
+  });
+
+  it('pops when the reader comes back up, so going back slides the other way', () => {
+    expect(navDirection('/dashboard/runs/abc', '/dashboard/runs')).toBe('pop');
+  });
+
+  it('swaps between sections at the same depth, like a tab bar: a crossfade, no slide', () => {
+    expect(navDirection('/dashboard/now', '/dashboard/runs')).toBe('swap');
+    expect(navDirection('/dashboard/runs/', '/dashboard/runs')).toBe('swap');
+    expect(navDirection(undefined, '/dashboard/runs')).toBe('swap');
   });
 });

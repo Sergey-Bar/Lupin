@@ -118,6 +118,40 @@ function firstThingActions(
   ];
 }
 
+/** What's next, Netflix-style: the rest in titled rows of one-action cards. */
+function NextRows({
+  rows,
+  more,
+  navigate,
+}: {
+  rows: ReturnType<typeof rowsFor>;
+  more: number;
+  navigate: (to: string) => void;
+}): React.ReactElement | null {
+  if (rows.length === 0 && more <= 0) return null;
+  return (
+    <div data-testid="now-rows" data-chrome="secondary" className="flex flex-col gap-6">
+      {rows.map((row) => (
+        <Row key={row.id} title={row.title}>
+          {row.items.map((item) => (
+            <ActionCard
+              key={item.id}
+              tone={item.severity === 'bad' ? 'bad' : 'warn'}
+              title={item.title}
+              fact={`${item.detail} · ${ago(item.at)}`}
+              action={item.action.label}
+              onAct={() => navigate(item.action.to)}
+            />
+          ))}
+        </Row>
+      ))}
+      {more > 0 ? (
+        <p className="text-sm text-fg-muted">{String(more)} more on the area pages.</p>
+      ) : null}
+    </div>
+  );
+}
+
 export function AttentionSection({
   sources,
   navigate,
@@ -163,7 +197,7 @@ export function AttentionSection({
     );
   }
   const focus = focusOf(forPersona(persona, state.items));
-  const fresh = state.items.filter((item) => isNew(item, lastVisit)).length;
+  const rows = rowsFor(persona, [...focus.next, ...focus.hidden]);
   // An empty marker, so the page still says it has loaded; nothing is drawn or announced.
   if (underVerdict && focus.first === undefined)
     return <div data-testid="now-page" className="hidden" />;
@@ -176,7 +210,7 @@ export function AttentionSection({
       {focus.first === undefined ? (
         <>
           <p id="focus-sentence" data-testid="focus-sentence" className="text-lg text-fg-muted">
-            {focusSentence(state.total, fresh)}
+            {focusSentence(state.total)}
           </p>
           <EmptyState
             headingLevel={2}
@@ -189,33 +223,12 @@ export function AttentionSection({
         <>
           <FirstThing
             item={focus.first}
-            sentence={focusSentence(state.total, fresh)}
+            sentence={focusSentence(state.total)}
             isNew={isNew(focus.first, lastVisit)}
             navigate={navigate}
             {...(sources.retryRun === undefined ? {} : { retryRun: sources.retryRun })}
           />
-          {/* What's next, Netflix-style: the rest in titled rows of one-action cards. */}
-          <div data-testid="now-rows" data-chrome="secondary" className="flex flex-col gap-6">
-            {rowsFor(persona, [...focus.next, ...focus.hidden]).map((row) => (
-              <Row key={row.id} title={row.title}>
-                {row.items.map((item) => (
-                  <ActionCard
-                    key={item.id}
-                    tone={item.severity === 'bad' ? 'bad' : 'warn'}
-                    title={item.title}
-                    fact={`${item.detail} · ${ago(item.at)}`}
-                    action={item.action.label}
-                    onAct={() => navigate(item.action.to)}
-                  />
-                ))}
-              </Row>
-            ))}
-            {state.total > state.items.length ? (
-              <p className="text-sm text-fg-muted">
-                {String(state.total - state.items.length)} more on the area pages.
-              </p>
-            ) : null}
-          </div>
+          <NextRows rows={rows} more={state.total - state.items.length} navigate={navigate} />
         </>
       )}
       {state.partial ? (
@@ -233,7 +246,7 @@ export function AttentionSection({
             <a
               key={tool.to + tool.label}
               href={tool.to}
-              className="inline-flex min-h-9 items-center rounded-md border border-border px-3 text-fg-muted no-underline hover:bg-surface-raised hover:text-fg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-border-focus"
+              className="inline-flex min-h-9 items-center rounded-full border-border px-3 text-fg-muted no-underline hover:bg-fg/8 hover:text-fg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-border-focus"
             >
               {tool.label}
             </a>
@@ -283,19 +296,20 @@ function FirstThing({
     <article
       data-testid="focus-first"
       aria-label="Start here"
-      className="flex animate-fade-in flex-col gap-4 rounded-lg border border-border bg-surface p-6 sm:flex-row sm:items-center sm:justify-between sm:p-8"
+      className="flex animate-fade-in flex-col gap-4 rounded-2xl surface-pane p-5 sm:p-6 sm:flex-row sm:items-center sm:justify-between"
     >
       <div className="min-w-0">
-        <p id="focus-sentence" data-testid="focus-sentence" className="text-sm text-fg-muted">
-          {sentence}
-        </p>
-        <h2 className="mt-1 flex items-center gap-3 text-2xl font-semibold tracking-tight">
+        <h2 className="flex items-center gap-3 text-lg font-semibold tracking-tight">
           <StatusDot status={item.severity === 'bad' ? 'bad' : 'warn'} />
           <span className="line-clamp-2">{item.title}</span>
           {fresh ? <Badge variant="outline">new</Badge> : null}
         </h2>
         <p className="mt-1 text-sm text-fg-muted">
           {item.detail} · {ago(item.at)}
+        </p>
+        {/* How much there is follows the one thing, rather than sitting above it as a kicker. */}
+        <p id="focus-sentence" data-testid="focus-sentence" className="mt-3 text-xs text-fg-muted">
+          {sentence}
         </p>
       </div>
       <div className="flex shrink-0 flex-col items-stretch gap-2 sm:items-end">

@@ -78,7 +78,7 @@ function Connected({
   return (
     <div
       role="status"
-      className="grid gap-2 rounded-md border border-border bg-surface p-4"
+      className="grid gap-2 rounded-xl bg-fg/5 p-4"
       data-testid="repository-connected"
     >
       <p className="flex items-center gap-2 text-sm font-medium text-fg">

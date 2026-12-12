@@ -20,26 +20,17 @@ export function focusOf(items: readonly AttentionItem[]): Focus {
   return { first, next: rest.slice(0, NEXT_LIMIT), hidden: rest.slice(NEXT_LIMIT) };
 }
 
-/** A greeting by the reader's local hour. Personal without asking for anything. */
-export function greetingFor(now: Date): string {
-  const hour = now.getHours();
-  if (hour < 5) return 'Working late';
-  if (hour < 12) return 'Good morning';
-  if (hour < 18) return 'Good afternoon';
-  return 'Good evening';
-}
-
 const WORDS = ['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine'];
 
 function spelled(count: number): string {
   return WORDS[count] ?? String(count);
 }
 
-/** One sentence under the greeting: how much there is, and what changed since last time. */
-export function focusSentence(total: number, fresh: number): string {
+/**
+ * One sentence above what needs you: how much there is. What is new is each card's own "new"
+ * mark, so the sentence never counts it a second time.
+ */
+export function focusSentence(total: number): string {
   if (total === 0) return 'Nothing needs you. Go build something.';
-  const shape =
-    total === 1 ? 'One thing needs you.' : `One thing first, then ${spelled(total - 1)} more.`;
-  if (fresh === 0) return shape;
-  return `${shape} ${String(fresh)} ${fresh === 1 ? 'is' : 'are'} new since your last visit.`;
+  return total === 1 ? 'One thing needs you.' : `One thing first, then ${spelled(total - 1)} more.`;
 }

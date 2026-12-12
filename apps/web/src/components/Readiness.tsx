@@ -68,7 +68,7 @@ export function VerdictHero({
     <section
       aria-label="Release readiness"
       data-testid="readiness-hero"
-      className="shrink-0 rounded-lg border border-border bg-surface px-5 py-6 sm:px-8 sm:py-8"
+      className="shrink-0 rounded-2xl surface-pane p-6 sm:p-8"
     >
       <p className="text-xs font-medium text-fg-muted">Release readiness</p>
       {verdict === null || summary === null ? (
@@ -100,15 +100,27 @@ export function VerdictHero({
 }
 
 /** "What's wrong" beside "What's good". Stacked on a phone, side by side from `md`. */
-export function FindingsColumns({ summary }: { summary: HealthSummary }): React.ReactElement {
+export function FindingsColumns({
+  summary,
+  goodOnly = false,
+}: {
+  summary: HealthSummary;
+  /** When the page already lists what is wrong above, so it is never said twice. */
+  goodOnly?: boolean;
+}): React.ReactElement {
   return (
-    <div data-testid="findings" className="grid shrink-0 grid-cols-1 gap-3 md:grid-cols-2 sm:gap-4">
-      <FindingList
-        testId="findings-wrong"
-        title="What’s wrong"
-        items={summary.wrong}
-        empty="Nothing is wrong that Lupin can see."
-      />
+    <div
+      data-testid="findings"
+      className={cn('grid shrink-0 grid-cols-1 gap-3 sm:gap-4', !goodOnly && 'md:grid-cols-2')}
+    >
+      {goodOnly ? null : (
+        <FindingList
+          testId="findings-wrong"
+          title="What’s wrong"
+          items={summary.wrong}
+          empty="Nothing is wrong that Lupin can see."
+        />
+      )}
       <FindingList
         testId="findings-good"
         title="What’s good"
@@ -138,7 +150,7 @@ function FindingList({
     <section
       aria-labelledby={id}
       data-testid={testId}
-      className="flex min-w-0 flex-col rounded-lg border border-border bg-surface p-5"
+      className="flex min-w-0 flex-col rounded-2xl surface-pane p-5 sm:p-6"
     >
       <h2 id={id} className="flex items-baseline justify-between gap-2">
         <span className="text-xs font-medium text-fg-muted">{title}</span>
@@ -156,7 +168,7 @@ function FindingList({
                   <span className="sr-only">{`${TONE_WORD[item.tone]}: `}</span>
                   {item.title}
                 </p>
-                <p className="truncate font-mono text-xs text-fg-muted" title={item.evidence}>
+                <p className="truncate tabular-nums text-xs text-fg-muted" title={item.evidence}>
                   {item.evidence}
                 </p>
               </div>
@@ -171,7 +183,7 @@ function FindingList({
           aria-expanded={all}
           aria-controls={listId}
           onClick={() => setAll((value) => !value)}
-          className="mt-2 inline-flex min-h-11 items-center self-start rounded-md px-2 text-sm font-medium text-fg-muted hover:bg-surface-muted hover:text-fg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-border-focus"
+          className="mt-2 inline-flex min-h-11 items-center self-start rounded-md px-2 text-sm font-medium text-fg-muted hover:bg-fg/8 hover:text-fg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-border-focus"
         >
           {all ? 'Show fewer' : `Show all ${String(items.length)}`}
         </button>
@@ -193,7 +205,7 @@ function ActionLink({
     <Link
       {...link}
       aria-label={`${label}: ${title}`}
-      className="-my-2 inline-flex min-h-11 shrink-0 items-center gap-1 rounded-md px-2 text-xs font-medium text-fg no-underline hover:bg-surface-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-border-focus"
+      className="-my-2 inline-flex min-h-11 shrink-0 items-center gap-1 rounded-md px-2 text-xs font-medium text-fg no-underline hover:bg-fg/8 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-border-focus"
     >
       {label}
       <ArrowRight size={14} aria-hidden="true" />

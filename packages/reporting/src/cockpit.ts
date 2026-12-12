@@ -738,8 +738,8 @@ function headlineOf(
   switch (overall.status) {
     case 'not_measured':
       return window === 'release'
-        ? 'Nothing was measured since the last release.'
-        : 'Nothing was measured in the last 7 days.';
+        ? 'No quality score was recorded since the last release.'
+        : 'No quality score was recorded in the last 7 days.';
     case 'no_baseline':
       return `The score is ${String(overall.value)}. There is no earlier reading to compare with.`;
     case 'formula_changed':

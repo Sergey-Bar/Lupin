@@ -151,6 +151,13 @@ describe('the score is never rendered without the row that capped it', () => {
     ).toBeInTheDocument();
   });
 
+  it('says when the score was read in words, never as a raw timestamp', async () => {
+    render(<ScorePage api={stubApi()} projectId="project-1" />);
+    await waitFor(() => expect(screen.getByText(/^Read /u)).toBeInTheDocument());
+    expect(screen.queryByText(new RegExp(AT.replace(/[.]/gu, '\\.'), 'u'))).toBeNull();
+    expect(screen.getByText(/^Read /u).textContent).not.toMatch(/T\d{2}:\d{2}/u);
+  });
+
   it('reads the limiter from the payload rather than recomputing it', () => {
     // The server resolved it with the weights it used. A client that re-derived the
     // mean would be a second implementation of it.
@@ -338,24 +345,24 @@ describe('every screen has a failure state, and none of them is a blank page', (
     });
   }
 
-  it('renders an empty hollow and flaky register as an empty table rather than as text', async () => {
+  it('says an empty hollow and flaky register is empty without claiming the suite is clean', async () => {
     // **No** "nothing to fix" copy for these two, and deliberately: an empty
-    // hollow register is not a good result, it is an absence of evidence, and a
-    // reassuring message would be claiming the suite is free of hollow tests when
-    // the truth is that none were found.
+    // hollow register is not a good result, it may be an absence of evidence, so the
+    // words name both readings instead of drawing a table of headings over nothing.
     render(
       <HollowPage
         api={stubApi({ getHollow: vi.fn().mockResolvedValue({ cells: [] }) })}
         projectId="p"
       />,
     );
-    await waitFor(() => expect(screen.getByText('Test fingerprints')).toBeInTheDocument());
+    expect(await screen.findByText(/no test is hollow, or no run has produced/u)).toBeTruthy();
     render(
       <FlakyPage
         api={stubApi({ getFlaky: vi.fn().mockResolvedValue({ cells: [] }) })}
         projectId="p"
       />,
     );
-    await waitFor(() => expect(screen.getByText('Flake rate')).toBeInTheDocument());
+    expect(await screen.findByText(/no test is flaky, or no run has produced/u)).toBeTruthy();
+    expect(screen.queryByText(/nothing to fix/iu)).toBeNull();
   });
 });

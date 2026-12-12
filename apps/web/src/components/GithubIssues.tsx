@@ -223,7 +223,7 @@ function IssueRowSummary({
       <span className="flex min-w-0 flex-1 flex-col gap-1">
         <UserText className="truncate font-medium">{issue.title}</UserText>
         <span className="flex min-w-0 items-center gap-2 text-xs text-fg-muted">
-          <Bdi className="truncate font-mono">
+          <Bdi className="truncate tabular-nums">
             {issue.repository}#{String(issue.number)}
           </Bdi>
           {issue.author === null ? null : <Bdi className="truncate">{issue.author}</Bdi>}

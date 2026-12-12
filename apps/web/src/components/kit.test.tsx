@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen } from '@testing-library/react';
-import { PageBody, PageHeader, ScrollRegion, Segmented } from './kit.js';
+import { Kpi, PageBody, PageHeader, ScrollRegion, Segmented } from './kit.js';
 
 describe('ScrollRegion', () => {
   it('is a labelled region a keyboard can reach', () => {
@@ -44,44 +44,37 @@ describe('PageBody', () => {
   });
 });
 
-describe('PageHeader, headerless', () => {
-  it('names the screen in an h1 that only a screen reader reads, and shows no large title', () => {
-    render(<PageHeader title="Runs" subtitle="86 runs in shop" actions={<button>New</button>} />);
-    const title = screen.getByRole('heading', { level: 1, name: 'Runs' });
-    expect(title).toHaveClass('sr-only');
-    expect(title.className).not.toMatch(/\btext-(2xl|3xl)\b/u);
-  });
-
-  it('keeps the context and the page actions, on one quiet row', () => {
-    render(<PageHeader title="Runs" subtitle="86 runs in shop" actions={<button>New</button>} />);
-    expect(screen.getByText('86 runs in shop')).toBeVisible();
-    expect(screen.getByRole('button', { name: 'New' })).toBeVisible();
-  });
-
-  it('draws nothing visible for a page with no context and no actions', () => {
-    const { container } = render(<PageHeader title="Runs" />);
-    expect(container.querySelector('[data-page-toolbar]')).toBeNull();
-  });
-
-  it('shows the title only when the page asks, for a greeting rather than a tab name', () => {
-    render(<PageHeader title="Good evening" visibleTitle />);
-    const title = screen.getByRole('heading', { level: 1, name: 'Good evening' });
+describe('PageHeader', () => {
+  it('names every screen in a large title, as iOS does, not only some of them', () => {
+    render(
+      <PageHeader title="Quarantine" subtitle="Tests held out" actions={<button>Add</button>} />,
+    );
+    const title = screen.getByRole('heading', { level: 1, name: 'Quarantine' });
     expect(title).not.toHaveClass('sr-only');
+    expect(title).toHaveClass('text-3xl', 'font-bold');
   });
 
-  it('puts a shown title and the page controls on one row, the guide’s space kept at its end', () => {
+  it('keeps the context under the title, and the page actions beside it', () => {
     const { container } = render(
-      <PageHeader title="Good evening" visibleTitle actions={<button>Triage</button>} />,
+      <PageHeader title="Runs" subtitle="86 runs in shop" actions={<button>New</button>} />,
     );
     const row = container.querySelector('[data-page-toolbar]') as HTMLElement;
-    expect(row).toContainElement(screen.getByRole('heading', { level: 1, name: 'Good evening' }));
-    expect(row).toContainElement(screen.getByRole('button', { name: 'Triage' }));
-    expect(row).toHaveClass('pe-12', 'min-h-10');
+    expect(row).toContainElement(screen.getByRole('heading', { level: 1, name: 'Runs' }));
+    expect(row).toContainElement(screen.getByRole('button', { name: 'New' }));
+    expect(screen.getByText('86 runs in shop')).toBeVisible();
+    expect(row).not.toContainElement(screen.getByText('86 runs in shop'));
   });
 
-  it('keeps the toolbar clear of the page guide at the end of the row', () => {
+  it('keeps the toolbar clear of the page corner: beside it on a wide screen, under it on a phone', () => {
+    // On a phone the corner's buttons take the top row and the large title sits under them,
+    // as an iOS navigation bar does; a long title beside them would run underneath.
     const { container } = render(<PageHeader title="Runs" subtitle="86 runs" />);
-    expect(container.querySelector('[data-page-toolbar]')).toHaveClass('pe-12', 'min-h-10');
+    expect(container.querySelector('[data-page-toolbar]')).toHaveClass(
+      'pt-12',
+      'sm:pt-0',
+      'sm:pe-40',
+      'min-h-10',
+    );
   });
 });
 
@@ -106,4 +99,27 @@ it('switches segments by wheel while preserving browser zoom and boundaries', ()
   expect(onChange).toHaveBeenCalledWith('two');
   fireEvent.wheel(group, { deltaY: 100 });
   expect(onChange).toHaveBeenCalledTimes(1);
+});
+
+describe('Kpi', () => {
+  it('says a missing reading in words at reading size, so "not measured" is never cut off', () => {
+    render(<Kpi label="Avg duration" value="not measured" />);
+    const words = screen.getByText('not measured');
+    expect(words).toHaveClass('text-base', 'text-fg-muted');
+    expect(words.className).not.toMatch(/text-(?:2xl|3xl)/u);
+  });
+
+  it('writes the figure in ink and puts its verdict colour on a mark beside the label', () => {
+    const { container } = render(
+      <Kpi label="Release readiness" value="No-go" tone="text-danger" />,
+    );
+    const figure = screen.getByTitle('No-go');
+    expect(figure.closest('[class*="text-danger"]')).toBeNull();
+    expect(container.querySelector('.bg-danger')).not.toBeNull();
+  });
+
+  it('draws no mark for a figure with no verdict', () => {
+    const { container } = render(<Kpi label="Runs" value="3" />);
+    expect(container.querySelector('[class*="bg-success"],[class*="bg-danger"]')).toBeNull();
+  });
 });

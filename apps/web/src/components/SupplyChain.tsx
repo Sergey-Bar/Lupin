@@ -153,7 +153,7 @@ function FindingList({
         <li key={finding.id} className="py-2">
           <p className="max-w-measure">{finding.message}</p>
           <p className="text-xs text-fg-muted">
-            <span className="font-mono">{finding.ruleId}</span>
+            <span className="tabular-nums">{finding.ruleId}</span>
             {finding.triageReason === null ? '' : ` · ${finding.triageReason}`}
             {finding.triageExpiresAt === null
               ? ''
@@ -343,7 +343,7 @@ function DiffCoverageResult({ status }: { status: DiffCoverageStatus }): React.R
         <span className="text-fg-muted">{`${String(result.covered)} of ${String(result.executable)} changed lines covered`}</span>
       </p>
       {result.uncovered.length === 0 ? null : (
-        <ul className="space-y-0.5 font-mono text-xs" aria-label="Uncovered changed lines">
+        <ul className="space-y-0.5 tabular-nums text-xs" aria-label="Uncovered changed lines">
           {result.uncovered.map((file) => (
             <li key={file.path}>{`${file.path}: ${file.lines.join(', ')}`}</li>
           ))}
@@ -456,9 +456,9 @@ function ComponentTable({
               <TableCell>
                 <span className="text-sm">{component.name}</span>
                 {component.version === null ? null : (
-                  <span className="ms-1 font-mono text-xs text-fg-muted">{component.version}</span>
+                  <span className="ms-1 text-xs text-fg-muted">{component.version}</span>
                 )}
-                <span className="block break-all font-mono text-xs text-fg-muted">
+                <span className="block break-all tabular-nums text-xs text-fg-muted">
                   {component.purl ?? 'no purl'}
                 </span>
               </TableCell>
@@ -729,7 +729,7 @@ function PortfolioMatches({ page }: { page: PortfolioComponentsPage }): React.Re
             {match.project}
           </a>
           <Badge variant="outline">{match.branch}</Badge>
-          <span className="break-all font-mono text-xs text-fg-muted">{match.purl}</span>
+          <span className="break-all tabular-nums text-xs text-fg-muted">{match.purl}</span>
         </li>
       ))}
       {page.total > page.matches.length ? (

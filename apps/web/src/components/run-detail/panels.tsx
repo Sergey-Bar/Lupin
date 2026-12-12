@@ -14,6 +14,31 @@ import { Paged, Panel } from '../kit.js';
 import { CopilotExplain } from '../CopilotExplain.js';
 import { BranchHistory } from '../BranchHistory.js';
 import { formatDate, PhaseTimeline, TestEvidence, isFailure } from './evidence.js';
+import { createQaClient } from '../../lib/qa-client.js';
+
+/** A project's name for a run, or `null` until it is read (the id stands in meanwhile). */
+type ListProjects = () => Promise<readonly { id: string; name: string }[]>;
+
+function useProjectName(
+  projectId: string | null | undefined,
+  listProjects: ListProjects,
+): string | null {
+  const [name, setName] = useState<string | null>(null);
+  React.useEffect(() => {
+    if (!projectId) return undefined;
+    let live = true;
+    listProjects()
+      .then((projects) => {
+        if (live) setName(projects.find((project) => project.id === projectId)?.name ?? null);
+      })
+      // The id is still a true answer; a failed lookup only costs the friendlier name.
+      .catch(() => undefined);
+    return () => {
+      live = false;
+    };
+  }, [projectId, listProjects]);
+  return name;
+}
 
 /**
  * Run detail: the summary, evidence and gate panels, and the live hero. Moved out of
@@ -34,10 +59,20 @@ function readinessTone(decision: string): 'success' | 'danger' | 'warning' {
   return decision === 'blocked' ? 'danger' : 'warning';
 }
 
-export function SummaryPanels({ run }: { run: Run }) {
+const listRegisteredProjects: ListProjects = () => createQaClient().listProjects();
+
+export function SummaryPanels({
+  run,
+  listProjects = listRegisteredProjects,
+}: {
+  run: Run;
+  /** Where a project's name is read from; the registered projects by default. */
+  listProjects?: ListProjects;
+}) {
+  const projectName = useProjectName(run.projectId, listProjects);
   return (
     <>
-      <div className="shrink-0 rounded-lg border border-border bg-surface-raised px-4 py-3">
+      <div className="shrink-0 rounded-2xl surface-pane px-4 py-3 sm:px-5 sm:py-4">
         <PhaseTimeline phase={run.phase} />
       </div>
 
@@ -64,7 +99,7 @@ export function SummaryPanels({ run }: { run: Run }) {
       </section>
       <section
         aria-label="Run context"
-        className="shrink-0 rounded-lg border border-border bg-surface-raised px-4 py-3"
+        className="shrink-0 rounded-2xl surface-pane px-4 py-3 sm:px-5 sm:py-4"
       >
         <dl className="m-0 grid grid-cols-2 gap-x-4 gap-y-2 text-sm sm:grid-cols-3 xl:grid-cols-9">
           {/*
@@ -73,7 +108,11 @@ export function SummaryPanels({ run }: { run: Run }) {
             runner and the times stay, because their absence is itself the information.
           */}
           {run.projectId ? (
-            <ContextItem label="Project" testId="run-project" value={run.projectId} />
+            <ContextItem
+              label="Project"
+              testId="run-project"
+              value={projectName ?? run.projectId}
+            />
           ) : null}
           {run.environmentId ? <ContextItem label="Environment" value={run.environmentId} /> : null}
           {/* Embedded: the board, rig or bench the run needed, then its labels. */}
@@ -110,7 +149,7 @@ export function SummaryPanels({ run }: { run: Run }) {
       {run.error ? (
         <div
           data-testid="run-error-context"
-          className="shrink-0 rounded-lg border border-danger px-4 py-2 text-sm"
+          className="shrink-0 rounded-xl border border-danger px-4 py-2 text-sm"
         >
           <span className="font-semibold text-danger">{run.error.code}</span>{' '}
           <span>{run.error.message}</span>
@@ -340,7 +379,7 @@ function Figure({
   hint?: string;
 }) {
   return (
-    <div className="min-w-0 rounded-lg border border-border bg-surface-raised px-3 py-2 sm:px-4 sm:py-3">
+    <div className="min-w-0 rounded-2xl surface-pane px-4 py-3 sm:px-5 sm:py-4">
       <div className="truncate text-xs font-medium text-fg-muted" title={label}>
         {label}
       </div>
@@ -398,13 +437,7 @@ export function LiveRunHero({
   const [busy, setBusy] = useState(false);
   const [retryError, setRetryError] = useState<string | null>(null);
   return (
-    <Hero
-      headingLevel={2}
-      verdict={hero.verdict}
-      word={hero.word}
-      reason={hero.reason}
-      eyebrow="This run"
-    >
+    <Hero headingLevel={2} verdict={hero.verdict} word={hero.word} reason={hero.reason}>
       {hero.verdict === 'no-go' && hero.failed > 0 ? (
         <div>
           <Button

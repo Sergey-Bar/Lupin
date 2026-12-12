@@ -23,9 +23,34 @@
 @layer base {
   * {
     border-color: var(--lupin-border);
+    /* Not inherited, so every scroller states it, not only the root. */
+    scrollbar-width: thin;
+  }
+
+  /*
+   * The browser's own surfaces, finished from the palette: glyphs smoothed as on Apple
+   * platforms, a selection in the accent, and a thin scrollbar that is a tint of the ink
+   * rather than the OS grey.
+   */
+  html {
+    /* iOS: no grey flash over a tapped control (the press state is the feedback), and no
+       text inflation when the phone turns to landscape. */
+    -webkit-tap-highlight-color: transparent;
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
+    scrollbar-color: color-mix(in oklab, var(--lupin-fg) 22%, transparent) transparent;
+  }
+
+  ::selection {
+    background-color: color-mix(in oklab, var(--lupin-accent) 32%, transparent);
   }
 
   body {
+    /* Clear of the notch and the rounded corners when the phone is in landscape. */
+    padding-inline: env(safe-area-inset-left) env(safe-area-inset-right);
     min-width: 320px;
     min-height: 100vh;
     margin: 0;
@@ -50,16 +75,15 @@
   }
 
   /*
-   * Every reading is mono. Run ids, digests, stack traces, JUnit output and the
-   * tabular numerals in a column of numbers — the four places this product's
-   * reader is comparing two values character by character, which is the one job
-   * a proportional face cannot do.
+   * No monospace in the product (December 2026, the owner's call): run ids, paths, digests
+   * and stack traces are set in the one sans face, in tabular numerals so a column of
+   * figures still lines up. `theme-resolution.test.ts` refuses `font-mono` in a component.
    */
   code,
   kbd,
   samp,
   pre {
-    font-family: var(--lupin-font-mono);
+    font-family: inherit;
     font-variant-numeric: tabular-nums;
   }
 
@@ -101,5 +125,31 @@
 @layer base {
   html[data-density='compact'] {
     font-size: 93.75%;
+  }
+}
+
+/*
+ * Touch screens, the way Apple's Human Interface Guidelines size them: every control is at
+ * least 44 by 44 points, so a thumb lands on what it aims at, and form text is at least 16px,
+ * because Safari zooms the whole page into a field whose text is smaller. A mouse keeps the
+ * denser sizes. Unlayered on purpose: a rule in a layer loses to any utility, and a
+ * component's `h-9` or `text-sm` would quietly undo the minimum on the one device it is for.
+ */
+@media (pointer: coarse) {
+  button,
+  summary,
+  select,
+  [role='button'],
+  [role='tab'],
+  [role='menuitem'],
+  [role='option'] {
+    min-height: 44px;
+    min-width: 44px;
+  }
+
+  input:not([type='checkbox'], [type='radio'], [type='range'], [type='hidden']),
+  select,
+  textarea {
+    font-size: max(16px, 1em);
   }
 }

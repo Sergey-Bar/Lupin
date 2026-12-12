@@ -1,8 +1,12 @@
 import React from 'react';
-import { render, screen } from '@testing-library/react';
+import { render as baseRender, screen } from '@testing-library/react';
+import { ThemeProvider } from '../theme/ThemeProvider.js';
 import { describe, expect, it, vi } from 'vitest';
 import type { HealthClient } from '../lib/health-client.js';
 import { PageContent } from './PageContent.js';
+
+/** The page corner carries the appearance switch, which reads the theme the app root provides. */
+const render = (ui: React.ReactElement) => baseRender(ui, { wrapper: ThemeProvider });
 
 function client(role: string | null): HealthClient {
   return { whoami: vi.fn().mockResolvedValue({ role }) } as unknown as HealthClient;

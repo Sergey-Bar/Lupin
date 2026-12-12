@@ -320,14 +320,9 @@ describe('AreaPage', () => {
     expect(within(band).queryByRole('button')).toBeNull();
   });
 
-  it('draws every item as the same quiet card the band and the panels are', () => {
+  it('draws every item as the same glass pane the band and the panels are', () => {
     show([item('a'), item('b')]);
-    expect(screen.getByTestId('area-item-a')).toHaveClass(
-      'rounded-lg',
-      'border',
-      'border-border',
-      'bg-surface',
-    );
+    expect(screen.getByTestId('area-item-a')).toHaveClass('rounded-2xl', 'surface-pane');
   });
 
   it('has no serious or critical axe violations', async () => {

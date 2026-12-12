@@ -59,7 +59,7 @@ export function IssueDetail({
     <article data-testid="issue-detail" className="flex min-h-0 flex-1 flex-col gap-3">
       <header className="flex flex-col gap-2">
         <div className="flex flex-wrap items-center gap-2 text-sm text-fg-muted">
-          <Bdi className="font-mono">
+          <Bdi className="tabular-nums">
             {issue.repository}#{String(issue.number)}
           </Bdi>
           <Badge variant={issue.state === 'open' ? 'success' : 'outline'}>

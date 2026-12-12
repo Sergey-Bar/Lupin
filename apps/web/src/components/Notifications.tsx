@@ -2,6 +2,7 @@ import React from 'react';
 import { ReadFailed } from './ReadFailed.js';
 import { ConfirmAction } from './ConfirmAction.js';
 import { History } from './NotificationHistory.js';
+import { ReportPreview } from './ReportPreview.js';
 import { Button, Input, Select, Skeleton } from '@lupin/ui';
 import type {
   ChannelKind,
@@ -676,11 +677,9 @@ export function NotificationsPage({
               <Skeleton className="h-24 w-full" />
             )}
           </Panel>
-          <Panel title="This week's report, as it would arrive">
+          <Panel title="This week's report">
             {preview.status === 'ready' ? (
-              <pre data-testid="report-preview" className="whitespace-pre-wrap font-sans text-sm">
-                {preview.value.text}
-              </pre>
+              <ReportPreview preview={preview.value} />
             ) : preview.status === 'error' ? (
               <ReadFailed failure={preview} />
             ) : (

@@ -66,7 +66,7 @@ function Verdict({ status }: { status: IdentityDraftStatus }): React.ReactElemen
         className={`mt-0.5 size-4 shrink-0 ${admin ? 'text-success' : 'text-danger'}`}
       />
       <span>
-        You signed in as <span className="font-mono">{verified.email}</span>
+        You signed in as <span className="tabular-nums">{verified.email}</span>
         {verified.groups.length === 0 ? '' : ` (groups: ${verified.groups.join(', ')})`}, who would
         be <strong>{verified.role ?? 'refused'}</strong>.{' '}
         {admin

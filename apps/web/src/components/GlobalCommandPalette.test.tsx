@@ -1,7 +1,7 @@
 import { act, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { GlobalCommandPalette } from './GlobalCommandPalette.js';
+import { GlobalCommandPalette, SearchButton } from './GlobalCommandPalette.js';
 import { commandStore } from '../hooks/useCommandActions.js';
 import { ThemeProvider } from '../theme/ThemeProvider.js';
 import { expectNoBlockingAxeViolations } from '../test-axe.js';
@@ -46,6 +46,22 @@ describe('GlobalCommandPalette', () => {
       act(() => action?.onSelect());
       expect(mockNavigate, question).toHaveBeenCalledWith({ to });
     }
+  });
+
+  it('opens from the search button in the page corner, at the top of the screen', async () => {
+    const user = userEvent.setup();
+    render(
+      <ThemeProvider>
+        <SearchButton />
+        <GlobalCommandPalette />
+      </ThemeProvider>,
+    );
+    expect(screen.queryByRole('dialog', { name: 'Command palette' })).toBeNull();
+    await user.click(screen.getByRole('button', { name: 'Search' }));
+    const dialog = screen.getByRole('dialog', { name: 'Command palette' });
+    // Spotlight and iOS search drop from the top; the sheet is never docked at the foot.
+    expect(dialog.parentElement?.className).toContain('items-start');
+    expect(dialog.parentElement?.className).not.toContain('items-end');
   });
 
   it('opens on Ctrl+K', () => {

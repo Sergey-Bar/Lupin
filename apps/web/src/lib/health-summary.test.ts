@@ -281,6 +281,28 @@ describe('healthItems', () => {
     expect(items.map((item) => item.tone)).toEqual(['warn', 'info']);
   });
 
+  it('leaves an unmeasured pass rate or flaky rate to its highlight card, and keeps a real warning', () => {
+    const reason = (id: string, tone: 'unknown' | 'warn', title: string) => ({
+      ...gap('x'),
+      id,
+      tone,
+      title,
+    });
+    const items = healthItems({
+      wrong: [
+        reason('reason-pass-rate', 'unknown', 'No run in the window reached a verdict'),
+        reason('reason-flaky', 'unknown', 'No tests executed in the window'),
+        reason('reason-gate', 'unknown', 'The latest quality gate is unknown'),
+      ],
+    } as never);
+    // The Pass rate and Flaky tests cards above the list already say there is no reading.
+    expect(items.map((item) => item.id)).toEqual(['reason-gate']);
+    const warned = healthItems({
+      wrong: [reason('reason-flaky', 'warn', 'Flaky rate is above the line')],
+    } as never);
+    expect(warned.map((item) => item.id)).toEqual(['reason-flaky']);
+  });
+
   it('drops the finding the hero already states, so the page does not say it twice', () => {
     const summary = { wrong: [gap('unit:api')] } as never;
     const all = healthItems(summary);

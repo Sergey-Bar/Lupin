@@ -47,7 +47,7 @@ describe('ZoomBar', () => {
       'page',
     );
     expect(screen.getByTestId('zoom-reason')).toHaveTextContent(
-      'Every signal was measured in the last 7 days and is fine. Measured 3 hours ago.',
+      'Every signal was measured in the last 7 days and is fine. Checked 3 hours ago.',
     );
   });
 
@@ -73,9 +73,7 @@ describe('ZoomBar', () => {
       />,
     );
     expect(screen.getByRole('listitem')).toHaveTextContent('Caution · stale');
-    expect(screen.getByTestId('zoom-reason')).toHaveTextContent(
-      'Stale: last measured 12 days ago.',
-    );
+    expect(screen.getByTestId('zoom-reason')).toHaveTextContent('Stale: last checked 12 days ago.');
     rerender(
       <ZoomBar
         now={() => NOW}
@@ -97,7 +95,7 @@ describe('ZoomBar', () => {
       />,
     );
     expect(screen.getByRole('listitem')).toHaveTextContent('Not measured');
-    expect(screen.getByTestId('zoom-reason')).toHaveTextContent('Never measured.');
+    expect(screen.getByTestId('zoom-reason')).toHaveTextContent('Never checked.');
   });
 
   it('says a level is still being read, or could not be read', () => {

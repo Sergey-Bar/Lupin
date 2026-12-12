@@ -45,7 +45,8 @@
  * this file used a damped spring that overshot by 2%, and the overshoot was the one thing
  * on screen that moved for its own sake — in a flat, quiet interface a panel that goes past
  * its edge and comes back reads as a bounce. Arrivals are 150 ms, travel 4 px, and a route
- * change is a crossfade with no movement. Exits accelerate away on `in`.
+ * change between sections is a crossfade with no movement, and a page going deeper or back
+ * slides 32px like a phone's push and pop. Exits accelerate away on `in`.
  */
 
 :root {
@@ -135,6 +136,13 @@
   --animate-lupin-pulse: lupin-pulse var(--lupin-duration-150) var(--lupin-ease-in-out);
   /* Design language v2, the expressive tier: the hero and a page's first screen only. */
   --animate-reveal: lupin-reveal var(--lupin-duration-300) var(--lupin-ease-arrive) both;
+  /*
+   * The opening screen, once per session: the mark opens from 97% in 300ms, holds, and the
+   * screen fades away. Expressive tier; scaled to instant under reduced motion like the rest.
+   */
+  --animate-boot-mark: lupin-zoom-in var(--lupin-duration-300) var(--lupin-ease-arrive) both;
+  --animate-boot-out: lupin-exit var(--lupin-duration-300) var(--lupin-ease-in)
+    calc(var(--lupin-duration-300) * 2) both;
 
   /* The press scale, so `active:scale-press` is the press feedback. */
   --scale-press: var(--lupin-press-scale);
@@ -416,7 +424,7 @@
 /*
  * `lupin-fade-in` — **role: enter, in place.** The new page of a route change. Opacity only:
  * the page is not arriving from anywhere, it is replacing the one that was there, so a
- * route change is a crossfade with no movement.
+ * route change between sections is a crossfade with no movement (push and pop are below).
  */
 @keyframes lupin-fade-in {
   from {
@@ -429,6 +437,74 @@
 
 ::view-transition-new(root) {
   animation: lupin-fade-in var(--lupin-duration-150) var(--lupin-ease-arrive) both;
+}
+
+/*
+ * A page pushes and pops like a phone. The frame (the sidebar, the bars, the corner) is the
+ * `root` snapshot and only crossfades, so it stays still; the page content carries its own
+ * name, and `router.ts` sets `data-nav` on `<html>` before each change (`navDirection`).
+ * Deeper slides the new page in from the trailing edge while the old one drifts half as far
+ * the other way; back is the mirror. The travel is a short fixed distance on the arrival
+ * curve, so it reads as a direction rather than a trip, and it never overshoots. A move
+ * between sections at the same depth keeps the crossfade.
+ *
+ * `lupin-push-in` and `lupin-push-out` are the deeper page arriving and the page it covers;
+ * `lupin-pop-in` and `lupin-pop-out` are the same two, coming back.
+ */
+:root {
+  --lupin-push-distance: 32px;
+}
+
+[dir='rtl'] {
+  --lupin-push-distance: -32px;
+}
+
+[data-page-transition] {
+  view-transition-name: page;
+}
+
+@keyframes lupin-push-in {
+  from {
+    opacity: 0;
+    transform: translateX(var(--lupin-push-distance));
+  }
+}
+
+@keyframes lupin-push-out {
+  to {
+    opacity: 0;
+    transform: translateX(calc(var(--lupin-push-distance) * -0.5));
+  }
+}
+
+@keyframes lupin-pop-in {
+  from {
+    opacity: 0;
+    transform: translateX(calc(var(--lupin-push-distance) * -0.5));
+  }
+}
+
+@keyframes lupin-pop-out {
+  to {
+    opacity: 0;
+    transform: translateX(var(--lupin-push-distance));
+  }
+}
+
+html[data-nav='push']::view-transition-new(page) {
+  animation: lupin-push-in var(--lupin-duration-300) var(--lupin-ease-arrive) both;
+}
+
+html[data-nav='push']::view-transition-old(page) {
+  animation: lupin-push-out var(--lupin-duration-300) var(--lupin-ease-arrive) both;
+}
+
+html[data-nav='pop']::view-transition-new(page) {
+  animation: lupin-pop-in var(--lupin-duration-300) var(--lupin-ease-arrive) both;
+}
+
+html[data-nav='pop']::view-transition-old(page) {
+  animation: lupin-pop-out var(--lupin-duration-300) var(--lupin-ease-arrive) both;
 }
 
 /*

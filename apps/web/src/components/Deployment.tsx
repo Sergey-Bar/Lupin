@@ -92,7 +92,7 @@ function DeploymentBody({
         <div className="grid gap-4 lg:grid-cols-2">
           <Panel title="Access control">
             <p data-testid="deployment-access" className="text-sm">
-              Access control is <span className="font-mono">{who.mode}</span>.{' '}
+              Access control is <span className="tabular-nums">{who.mode}</span>.{' '}
               {who.mode === 'open'
                 ? 'Anyone who can reach this install acts as the operator, which is why it stays on this machine.'
                 : 'Every request needs a credential, and each credential carries a role.'}
@@ -144,8 +144,9 @@ function DeploymentBody({
             </TableBody>
           </Table>
           <p data-testid="deployment-change" className="mt-3 max-w-measure text-xs text-fg-muted">
-            To change the profile, run <span className="font-mono">./start.sh --profile team</span>{' '}
-            (or <span className="font-mono">.\start.cmd --profile team</span> on Windows) in the
+            To change the profile, run{' '}
+            <span className="tabular-nums">./start.sh --profile team</span> (or{' '}
+            <span className="tabular-nums">.\start.cmd --profile team</span> on Windows) in the
             install folder. Your data and secrets are kept.
           </p>
         </Panel>

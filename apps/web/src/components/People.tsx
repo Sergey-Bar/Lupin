@@ -230,13 +230,13 @@ function AuditBody({ admin }: { admin: AdminClient }): React.ReactElement {
           <>
             <a
               href={admin.exportUrl('ndjson')}
-              className="inline-flex min-h-11 items-center rounded-lg border border-border px-4 text-sm hover:bg-surface-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-border-focus"
+              className="inline-flex min-h-11 items-center rounded-full border-border px-4 text-sm hover:bg-fg/8 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-border-focus"
             >
               Export NDJSON
             </a>
             <a
               href={admin.exportUrl('csv')}
-              className="inline-flex min-h-11 items-center rounded-lg border border-border px-4 text-sm hover:bg-surface-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-border-focus"
+              className="inline-flex min-h-11 items-center rounded-full border-border px-4 text-sm hover:bg-fg/8 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-border-focus"
             >
               Export CSV
             </a>
@@ -282,7 +282,7 @@ function AuditVerdict({ verdict }: { verdict: Resource<AuditVerification> }): Re
         </ul>
       )}
       {value.head === null ? null : (
-        <p className="max-w-measure break-all font-mono text-xs text-fg-muted">
+        <p className="max-w-measure break-all tabular-nums text-xs text-fg-muted">
           Head {value.head.hash}. Keep it with each export: it proves later that the trail was not
           rewritten from this point.
         </p>
@@ -328,14 +328,16 @@ function AuditEventsTable({ events }: { events: readonly AuditEvent[] }): React.
             <TableRow key={`${String(event.seq)}-${event.timestamp}`}>
               <TableCell className="tabular-nums">{event.seq ?? '—'}</TableCell>
               <TableCell className="text-fg-muted">{ago(event.timestamp)}</TableCell>
-              <TableCell className="font-mono text-xs">{event.actorId}</TableCell>
+              <TableCell className="tabular-nums text-xs">{event.actorId}</TableCell>
               <TableCell>
-                <span className="font-mono text-xs">{event.action}</span>
+                <span className="tabular-nums text-xs">{event.action}</span>
                 {event.resourceId === null ? null : (
                   <span className="text-fg-muted"> · {event.resourceId}</span>
                 )}
               </TableCell>
-              <TableCell className="font-mono text-xs text-fg-muted">{event.ip ?? '—'}</TableCell>
+              <TableCell className="tabular-nums text-xs text-fg-muted">
+                {event.ip ?? '—'}
+              </TableCell>
             </TableRow>
           ))}
         </TableBody>

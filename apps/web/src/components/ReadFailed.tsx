@@ -13,11 +13,7 @@ export function ReadFailed({
   failure: { status: 'error'; message: string; detail?: string };
 } & Omit<React.HTMLAttributes<HTMLDivElement>, 'children' | 'role'>): React.ReactElement {
   return (
-    <Quiet
-      role="alert"
-      className="flex-col gap-3 rounded-lg border border-border bg-surface-muted p-6 text-center"
-      {...props}
-    >
+    <Quiet role="alert" className="flex-col gap-3 rounded-xl bg-fg/5 p-6 text-center" {...props}>
       <CircleAlert size={24} aria-hidden="true" className="text-warning" />
       {failure.message}
       {failure.detail === undefined ? null : (
@@ -25,7 +21,7 @@ export function ReadFailed({
           <summary className="cursor-pointer rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-border-focus">
             Technical details
           </summary>
-          <span className="font-mono">{failure.detail}</span>
+          <span className="tabular-nums">{failure.detail}</span>
         </details>
       )}
     </Quiet>

@@ -45,7 +45,7 @@ export function BranchHistory({
         Last green on <Bdi>{run.branch}</Bdi>:{' '}
         <a
           href={`/dashboard/runs/${encodeURIComponent(lastGreen.id)}`}
-          className="rounded-sm font-mono text-accent underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-border-focus"
+          className="rounded-sm tabular-nums text-accent underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-border-focus"
         >
           {short(lastGreen)}
         </a>
@@ -55,7 +55,7 @@ export function BranchHistory({
           First failed in{' '}
           <a
             href={`/dashboard/runs/${encodeURIComponent(firstRed.id)}`}
-            className="rounded-sm font-mono text-accent underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-border-focus"
+            className="rounded-sm tabular-nums text-accent underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-border-focus"
           >
             {short(firstRed)}
           </a>

@@ -66,7 +66,7 @@ export function SetupChecklist({
           {next !== undefined && roleMeets(next.who === 'viewer' ? undefined : next.who, role) ? (
             <a
               href="/dashboard/setup"
-              className="inline-flex min-h-9 items-center rounded-md border border-border-strong px-3 text-sm font-medium text-fg hover:bg-surface-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-border-focus"
+              className="inline-flex min-h-9 items-center rounded-full border-border-strong px-3 text-sm font-medium text-fg hover:bg-fg/8 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-border-focus"
             >
               Continue setup
             </a>

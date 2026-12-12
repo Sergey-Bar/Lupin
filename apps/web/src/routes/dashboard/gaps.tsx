@@ -121,7 +121,7 @@ export function GapsPage({ api, projectId }: ScreenProps): React.ReactElement {
                 <TableBody>
                   {page.map((gap) => (
                     <TableRow key={gap.cell}>
-                      <TableCell className="font-mono">{gap.cell}</TableCell>
+                      <TableCell className="tabular-nums">{gap.cell}</TableCell>
                       <TableCell numeric className="hidden tabular-nums sm:table-cell">
                         {gap.current.toFixed(2)}
                       </TableCell>
@@ -142,6 +142,20 @@ export function GapsPage({ api, projectId }: ScreenProps): React.ReactElement {
 }
 
 /**
+ * An empty register, said honestly: not "every test is fine", because an empty register can
+ * also mean no run has produced the evidence yet. Never an empty table with only its headings.
+ */
+function EmptyRegister({ what }: { what: string }): React.ReactElement {
+  return (
+    <EmptyState
+      headingLevel={2}
+      title="Nothing in the register"
+      description={`Either no test is ${what}, or no run has produced the evidence yet.`}
+    />
+  );
+}
+
+/**
  * The hollow-test register.
  *
  * **Rendered as a list of test identities, not as a count.** "3 hollow tests" is a
@@ -150,8 +164,7 @@ export function GapsPage({ api, projectId }: ScreenProps): React.ReactElement {
  * otherwise invisible.
  *
  * An **empty** register gets no reassuring message, deliberately: "no hollow tests
- * found" and "no evidence collected" are different claims, and only one of them is
- * what an empty list means.
+ * found" and "no evidence collected" are different claims, so `EmptyRegister` says both.
  */
 export function HollowPage({ api, projectId }: ScreenProps): React.ReactElement {
   const resource = useResource<QaHollowResponse>(() => api.getHollow(projectId), [api, projectId]);
@@ -161,38 +174,42 @@ export function HollowPage({ api, projectId }: ScreenProps): React.ReactElement 
         title="Hollow tests"
         subtitle="Green, and contributing nothing. A hollow test raises the pass rate and lowers no other number."
       />
-      <Panel title="Register" className="flex-1">
-        <Paged items={response.cells} reservedPx={DEEP_DIVE_RESERVED} label="hollow cell">
-          {(page) => (
-            <Table
-              aria-label="Hollow tests"
-              className="[&_td]:whitespace-nowrap [&_th]:whitespace-nowrap"
-            >
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Cell</TableHead>
-                  <TableHead>Test fingerprints</TableHead>
-                  <TableHead className="text-end">Signal</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {page.map((cell) => (
-                  <TableRow key={cell.cell}>
-                    <TableCell className="font-mono">{cell.cell}</TableCell>
-                    <TableCell
-                      className="w-full max-w-0 truncate"
-                      title={cell.hollowFingerprints.join(', ')}
-                    >
-                      {cell.hollowFingerprints.join(', ')}
-                    </TableCell>
-                    <TableCell numeric>{cell.signal.toFixed(2)}</TableCell>
+      {response.cells.length === 0 ? (
+        <EmptyRegister what="hollow" />
+      ) : (
+        <Panel title="Register" className="flex-1">
+          <Paged items={response.cells} reservedPx={DEEP_DIVE_RESERVED} label="hollow cell">
+            {(page) => (
+              <Table
+                aria-label="Hollow tests"
+                className="[&_td]:whitespace-nowrap [&_th]:whitespace-nowrap"
+              >
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>Cell</TableHead>
+                    <TableHead>Test fingerprints</TableHead>
+                    <TableHead className="text-end">Signal</TableHead>
                   </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          )}
-        </Paged>
-      </Panel>
+                </TableHeader>
+                <TableBody>
+                  {page.map((cell) => (
+                    <TableRow key={cell.cell}>
+                      <TableCell className="tabular-nums">{cell.cell}</TableCell>
+                      <TableCell
+                        className="w-full max-w-0 truncate"
+                        title={cell.hollowFingerprints.join(', ')}
+                      >
+                        {cell.hollowFingerprints.join(', ')}
+                      </TableCell>
+                      <TableCell numeric>{cell.signal.toFixed(2)}</TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            )}
+          </Paged>
+        </Panel>
+      )}
     </>
   ));
 }
@@ -206,40 +223,44 @@ export function FlakyPage({ api, projectId }: ScreenProps): React.ReactElement {
         title="Flaky tests"
         subtitle="Same fingerprint, same commit, different outcome. Weak evidence never quarantines a test on its own."
       />
-      <Panel title="Register" className="flex-1">
-        <Paged items={response.cells} reservedPx={DEEP_DIVE_RESERVED} label="flaky cell">
-          {(page) => (
-            <Table
-              aria-label="Flaky tests"
-              className="[&_td]:whitespace-nowrap [&_th]:whitespace-nowrap"
-            >
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Cell</TableHead>
-                  <TableHead>Fingerprints</TableHead>
-                  <TableHead className="text-end">Flake rate</TableHead>
-                  <TableHead className="text-end">Stability</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {page.map((cell) => (
-                  <TableRow key={cell.cell}>
-                    <TableCell className="font-mono">{cell.cell}</TableCell>
-                    <TableCell
-                      className="w-full max-w-0 truncate"
-                      title={cell.flakyFingerprints.join(', ')}
-                    >
-                      {cell.flakyFingerprints.join(', ')}
-                    </TableCell>
-                    <TableCell numeric>{cell.flakeRate.toFixed(2)}</TableCell>
-                    <TableCell numeric>{cell.stability.toFixed(2)}</TableCell>
+      {response.cells.length === 0 ? (
+        <EmptyRegister what="flaky" />
+      ) : (
+        <Panel title="Register" className="flex-1">
+          <Paged items={response.cells} reservedPx={DEEP_DIVE_RESERVED} label="flaky cell">
+            {(page) => (
+              <Table
+                aria-label="Flaky tests"
+                className="[&_td]:whitespace-nowrap [&_th]:whitespace-nowrap"
+              >
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>Cell</TableHead>
+                    <TableHead>Fingerprints</TableHead>
+                    <TableHead className="text-end">Flake rate</TableHead>
+                    <TableHead className="text-end">Stability</TableHead>
                   </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          )}
-        </Paged>
-      </Panel>
+                </TableHeader>
+                <TableBody>
+                  {page.map((cell) => (
+                    <TableRow key={cell.cell}>
+                      <TableCell className="tabular-nums">{cell.cell}</TableCell>
+                      <TableCell
+                        className="w-full max-w-0 truncate"
+                        title={cell.flakyFingerprints.join(', ')}
+                      >
+                        {cell.flakyFingerprints.join(', ')}
+                      </TableCell>
+                      <TableCell numeric>{cell.flakeRate.toFixed(2)}</TableCell>
+                      <TableCell numeric>{cell.stability.toFixed(2)}</TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            )}
+          </Paged>
+        </Panel>
+      )}
     </>
   ));
 }
