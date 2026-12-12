@@ -8,9 +8,10 @@ import {
   RouterProvider,
 } from '@tanstack/react-router';
 import { RunsListPage, runAreaItems, runVerdict } from './index.js';
-import { makeApi, makeRun } from '../../test-utils.js';
+import { makeApi, makeQa, makeRun, TEST_PROJECT } from '../../test-utils.js';
 import { failureTitle as failureTitleFor } from '../../lib/attention.js';
 import type { ApiClient } from '../../lib/api.js';
+import type { QaClient } from '../../lib/qa-client.js';
 import { expectOnePrimary } from '../../test-utils.js';
 
 /**
@@ -20,8 +21,8 @@ import { expectOnePrimary } from '../../test-utils.js';
  * rendered on its own — a failure nobody can read. `MemoryRouter` from `router.ts`
  * is not usable here because it renders the route tree and **ignores children**.
  */
-function renderRunsPage(api: ApiClient): void {
-  const rootRoute = createRootRoute({ component: () => <RunsListPage api={api} /> });
+function renderRunsPage(api: ApiClient, qa: QaClient = makeQa()): void {
+  const rootRoute = createRootRoute({ component: () => <RunsListPage api={api} qa={qa} /> });
   const router = createRouter({ routeTree: rootRoute });
   router.update({ history: createMemoryHistory({ initialEntries: ['/dashboard/runs'] }) });
   render(<RouterProvider router={router} />);
@@ -312,6 +313,26 @@ describe('RunsListPage', () => {
     expect(within(row).getByTestId('run-tests-inline-run-12345678x')).toHaveClass('sm:hidden');
     // The panel is the "Every run" section's only list, so it carries no second title.
     expect(screen.queryByText('All runs')).toBeNull();
+  });
+
+  it("names a run's project as the registry does, never by its raw id", async () => {
+    const uuid = '4c3440e7-5128-4441-bddc-bf617053cee0';
+    const shop = { ...TEST_PROJECT, id: uuid, name: 'Demo Shop', slug: 'lupin-demo' };
+    const runs = [
+      makeRun({ id: 'run-shop', projectId: uuid, outcome: 'passed' }),
+      makeRun({ id: 'run-gone', projectId: 'f00dfeed-0000-4000-8000-000000000000' }),
+    ];
+    renderRunsPage(
+      makeApi({ getRuns: vi.fn().mockResolvedValue(runs) }),
+      makeQa({ listProjects: vi.fn(async () => [shop]) }),
+    );
+    const row = await screen.findByTestId('run-row-run-shop');
+    await waitFor(() => expect(row).toHaveTextContent('Demo Shop'));
+    expect(row).not.toHaveTextContent(uuid);
+    // A project the registry no longer holds is said so, not printed as its id.
+    const gone = screen.getByTestId('run-row-run-gone');
+    expect(gone).toHaveTextContent('Unknown project');
+    expect(gone).not.toHaveTextContent('f00dfeed');
   });
 
   it('drops the project and duration columns when no run reports them', async () => {

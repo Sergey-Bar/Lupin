@@ -7,7 +7,9 @@ import {
   cockpitMetric,
   makeApi,
   makePhaseEvent,
+  makeQa,
   makeRun,
+  TEST_PROJECT,
   TEST_TIMESTAMP,
 } from '../../test-utils.js';
 import { ApiError, type ApiClient, type Run } from '../../lib/api.js';
@@ -407,12 +409,20 @@ describe('RunDetailPage', () => {
       evaluatedAt: TEST_TIMESTAMP,
     };
     const api = detailApi(passedRun, { getReleaseReadiness: vi.fn().mockResolvedValue(readiness) });
-    render(<RunDetailPage id="run-123" api={api} />);
+    render(
+      <RunDetailPage
+        id="run-123"
+        api={api}
+        qa={makeQa({ listProjects: async () => [TEST_PROJECT] })}
+      />,
+    );
 
     await waitFor(() => expect(screen.getByTestId('run-detail-page')).toBeInTheDocument());
     expect(screen.getByTestId('run-phase')).toHaveTextContent('complete');
     expect(screen.getByTestId('run-status')).toHaveTextContent('Failed');
-    expect(screen.getByTestId('run-project')).toHaveTextContent('lupin');
+    // The project by its registry name, never the id the CI job set.
+    await waitFor(() => expect(screen.getByTestId('run-project')).toHaveTextContent('Lupin'));
+    expect(screen.getByTestId('run-project')).not.toHaveTextContent('lupin');
     expect(screen.getByTestId('run-total')).toHaveTextContent('1');
     expect(screen.getByTestId('test-test-result-1')).toHaveTextContent('loads the command center');
     expect(screen.getByTestId('test-error-test-result-1')).toHaveTextContent(

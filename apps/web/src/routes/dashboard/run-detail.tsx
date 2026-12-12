@@ -7,6 +7,8 @@ import { useRunDetail } from '../../hooks/useDashboard.js';
 import { isRunActive } from '../../hooks/useRuns.js';
 import { ApiError, defaultApiClient, type ApiClient, type Run } from '../../lib/api.js';
 import { createCockpitClient, type CockpitClient } from '../../lib/cockpit-client.js';
+import type { QaClient } from '../../lib/qa-client.js';
+import { useProjectName } from '../../hooks/useProjectName.js';
 import { runTransitionName } from '../../lib/view-transition.js';
 import { Bdi } from '../../components/Bidi.js';
 import { PageFrame, PageHeader } from '../../components/kit.js';
@@ -54,6 +56,7 @@ export function RunDetailPage({
   api,
   scoreContext,
   cockpit,
+  qa,
 }: {
   id: string;
   api?: ApiClient;
@@ -61,6 +64,8 @@ export function RunDetailPage({
   scoreContext?: { window: CockpitWindow };
   /** Reads the cockpit for {@link ScoreImpactBanner}; defaults to the real one. */
   cockpit?: CockpitClient['getCockpit'];
+  /** The project registry, for the project's name; defaults to the real one. */
+  qa?: Pick<QaClient, 'listProjects'>;
 }) {
   const {
     run,
@@ -79,6 +84,7 @@ export function RunDetailPage({
     retry,
   } = useRunDetail(id, api);
   const [section, setSection] = useState<string | undefined>(undefined);
+  const projectName = useProjectName(qa);
   const [retryTarget, setRetryTarget] = useState<string | null>(null);
 
   if (isLoading) return <RunDetailLoading id={id} />;
@@ -113,7 +119,7 @@ export function RunDetailPage({
     }
   };
 
-  const summary = <SummaryPanels run={run} />;
+  const summary = <SummaryPanels run={run} projectName={projectName} />;
   const tests = <TestPanel run={run} />;
   const artifactPanel = (
     <ArtifactPanel

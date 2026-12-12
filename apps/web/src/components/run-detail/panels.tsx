@@ -9,7 +9,7 @@ import { formatDuration } from '../../lib/insights.js';
 import { describeGateReason } from '../../lib/gate-reason.js';
 import { statusWord } from '../../lib/status-word.js';
 import { Timestamp } from '../Timestamp.js';
-import { Bdi } from '../Bidi.js';
+import { Bdi, UserText } from '../Bidi.js';
 import { Paged, Panel } from '../kit.js';
 import { CopilotExplain } from '../CopilotExplain.js';
 import { BranchHistory } from '../BranchHistory.js';
@@ -34,7 +34,14 @@ function readinessTone(decision: string): 'success' | 'danger' | 'warning' {
   return decision === 'blocked' ? 'danger' : 'warning';
 }
 
-export function SummaryPanels({ run }: { run: Run }) {
+export function SummaryPanels({
+  run,
+  projectName,
+}: {
+  run: Run;
+  /** The registry's name for a project id; never print the id itself. */
+  projectName: (id: string) => string;
+}) {
   return (
     <>
       <div className="shrink-0 rounded-lg border border-border bg-surface-raised px-4 py-3">
@@ -73,7 +80,11 @@ export function SummaryPanels({ run }: { run: Run }) {
             runner and the times stay, because their absence is itself the information.
           */}
           {run.projectId ? (
-            <ContextItem label="Project" testId="run-project" value={run.projectId} />
+            <ContextItem
+              label="Project"
+              testId="run-project"
+              value={<UserText>{projectName(run.projectId)}</UserText>}
+            />
           ) : null}
           {run.environmentId ? <ContextItem label="Environment" value={run.environmentId} /> : null}
           {/* Embedded: the board, rig or bench the run needed, then its labels. */}

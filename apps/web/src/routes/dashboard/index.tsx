@@ -21,7 +21,7 @@ import {
 import { areaHero } from '../../lib/hero.js';
 import { Route as dashboardRoute } from '../dashboard.js';
 import { LaunchRunForm, ReleaseReadinessCard } from '../dashboard.js';
-import { Bdi } from '../../components/Bidi.js';
+import { Bdi, UserText } from '../../components/Bidi.js';
 import {
   PageFrame,
   PageHeader,
@@ -36,6 +36,8 @@ import { formatDuration } from '../../lib/insights.js';
 import { runDetailPath } from '../../route-manifest.js';
 import { AreaPage, type AreaItem } from '../../components/AreaPage.js';
 import { failedTests, failureTitle, retryLabel, runsNeedingYou } from '../../lib/attention.js';
+import type { QaClient } from '../../lib/qa-client.js';
+import { useProjectName } from '../../hooks/useProjectName.js';
 
 export const Route = createRoute({
   getParentRoute: () => dashboardRoute,
@@ -143,12 +145,16 @@ export function RunsListPage({
   api = defaultApiClient,
   navigate = (to) => window.location.assign(to),
   now = () => new Date(),
+  qa,
 }: {
   api?: ApiClient;
   navigate?: (to: string) => void;
   now?: () => Date;
+  /** The project registry, for names; defaults to the real one. */
+  qa?: Pick<QaClient, 'listProjects'>;
 }) {
   const { runs, isLoading, error, isLive, refresh } = useRuns(api);
+  const projectName = useProjectName(qa);
   const [launching, setLaunching] = React.useState(false);
   // The table measures its own panel: a row is ~74px (the name and its id line) under a ~44px
   // head, with ~40px kept for the pager beneath it.
@@ -266,7 +272,13 @@ export function RunsListPage({
                       <RunName run={run} />
                     </TableCell>
                     {showProject ? (
-                      <TableCell className="hidden lg:table-cell">{run.projectId ?? '—'}</TableCell>
+                      <TableCell className="hidden lg:table-cell">
+                        {run.projectId == null ? (
+                          '—'
+                        ) : (
+                          <UserText>{projectName(run.projectId)}</UserText>
+                        )}
+                      </TableCell>
                     ) : null}
                     <TableCell className="hidden md:table-cell">
                       <Timestamp value={run.createdAt} empty="Not started" />
