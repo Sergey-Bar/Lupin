@@ -125,7 +125,7 @@ test('the page says what Lupin is for in the AI era, and that it is free for goo
   const { homeCopy } = await homeCopyModule();
   const en = homeCopy('en');
   assert.match(`${en.title} ${en.titleAccent}`, /\bAI\b/u);
-  assert.equal(en.closingTitle, 'Free. Forever.');
+  assert.equal(en.closingTitle, 'Free and open source.');
   assert.ok(en.lead.split(/\s+/u).length < 20, en.lead);
   assert.match(template, /id="hero-title"[^>]*>[\s\S]*copy\.title[\s\S]*<\/h1>/u);
   assert.doesNotMatch(template, /\bpricing\b|\$\d/u);
@@ -181,4 +181,64 @@ test('exactly one primary button per home', () => {
 test('the arrows point the reading direction, so they mirror in right-to-left', () => {
   assert.match(css, /\.lupin-arrow:dir\(rtl\)\s*\{[^}]*transform:\s*scaleX\(-1\)/su);
   assert.match(template, /class="lupin-arrow"/u);
+});
+
+const rule = (selector) => {
+  const at = css.lastIndexOf(`${selector} {`);
+  return at < 0 ? '' : css.slice(at, css.indexOf('}', at));
+};
+
+test('the status band is the app Hero: 2xl radius, elevation, a fit-content facts box, an 8px mark', () => {
+  assert.match(rule('.lupin-band'), /border-radius:\s*var\(--radius-2xl\)/u);
+  assert.match(rule('.lupin-band'), /box-shadow:\s*var\(--shadow-elevation-1\)/u);
+  assert.match(rule('.lupin-band-facts'), /width:\s*fit-content/u);
+  assert.match(rule('.lupin-band-facts'), /border-radius:\s*var\(--radius-lg\)/u);
+  assert.match(rule('.lupin-band-mark'), /width:\s*8px/u);
+  assert.match(rule('.lupin-band-mark'), /0 0 0 3px/u);
+});
+
+test('the footer carries no second slogan', () => {
+  const footer = read('SiteFooter.vue');
+  assert.doesNotMatch(footer, /Observe\. Investigate/u);
+});
+
+test('the home sections share one composition width', () => {
+  assert.match(css, /--site-composition:\s*88rem/u);
+  assert.match(css, /\.lupin-hero \{[^}]*padding-inline:\s*max\(/u);
+  assert.match(
+    css,
+    /\.lupin-section,\s*\.lupin-closing\s*\{[^}]*max-width:\s*var\(--site-composition\)/su,
+  );
+});
+
+test('the home carries one slogan and no unsupported claim', async () => {
+  const { homeCopy } = await homeCopyModule();
+  const en = homeCopy('en');
+  const text = JSON.stringify(en);
+  for (const gone of [
+    'Forever',
+    'Two minutes',
+    'Honest by design',
+    'Connect. Forget it',
+    'fixes the obvious',
+    'AI-speed',
+  ]) {
+    assert.ok(!text.includes(gone), gone);
+  }
+});
+
+test('arrows appear only on the band action and the step links; commands carry no index', () => {
+  assert.equal((template.match(/lupin-arrow/gu) ?? []).length, 2);
+  const quick = template.slice(template.indexOf('class="lupin-quickstart"'));
+  assert.doesNotMatch(quick.slice(0, quick.indexOf('</ol>')), /lupin-index/u);
+  assert.doesNotMatch(template.slice(template.indexOf('class="lupin-closing"')), /lupin-wordmark/u);
+});
+
+test('the scenes keep DOM order: no `order`, no area swap', () => {
+  const scenes = css.slice(
+    css.indexOf('/* home: the product scenes'),
+    css.indexOf('/* home: honest'),
+  );
+  assert.doesNotMatch(scenes, /(?<![-\w])order:/u);
+  assert.doesNotMatch(scenes, /grid-template-areas|nth-child\(even\)/u);
 });

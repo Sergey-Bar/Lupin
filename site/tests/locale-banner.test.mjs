@@ -26,12 +26,15 @@ test('the notice is a banner at the top of the page that links to the English si
 });
 
 test('the wordmark stays "Lupin." in a right-to-left locale, not ".Lupin"', () => {
-  assert.match(home, /class="lupin-wordmark"[^>]*dir="ltr"/u);
   const css = readFileSync(new URL('../.vitepress/theme/lupin.css', import.meta.url), 'utf8');
   assert.match(css, /\.VPNavBarTitle \.title\s*\{[^}]*direction:\s*ltr/su);
 });
 
 test('the brand line is the wordmark, not spaced capitals', () => {
-  assert.match(home, /lupin-wordmark"[^<]*>Lupin<span[^>]*>\.<\/span>/su);
+  assert.doesNotMatch(
+    home,
+    /lupin-wordmark/u,
+    'the wordmark is the nav and the footer, not the closing',
+  );
   assert.doesNotMatch(home, /letter-spacing:\s*0\.25em/u);
 });

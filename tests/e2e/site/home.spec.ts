@@ -324,3 +324,50 @@ test('at a phone width a step stacks over its command and Copy keeps its own hei
   expect(tracks).toHaveLength(1);
   await expect(page.locator('.lupin-command').first()).toHaveCSS('align-items', 'start');
 });
+
+test('the status band matches the app Hero, and the home keeps one composition width at 2560', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 2560, height: 1200 });
+  await page.goto('/');
+  const measured = await page.evaluate(() => {
+    const px = (selector: string, property: string): string =>
+      getComputedStyle(document.querySelector(selector) as Element).getPropertyValue(property);
+    const box = (selector: string): DOMRect =>
+      (document.querySelector(selector) as Element).getBoundingClientRect();
+    const band = box('.lupin-band');
+    const facts = box('.lupin-band-facts');
+    return {
+      bandRadius: px('.lupin-band', 'border-radius'),
+      factsRadius: px('.lupin-band-facts', 'border-radius'),
+      mark: px('.lupin-band-mark', 'width'),
+      factsShare: facts.width / band.width,
+      copyStart: box('.lupin-hero-copy').left,
+      bandEnd: band.right,
+      sectionWidth: box('.lupin-section').width,
+      rem: parseFloat(getComputedStyle(document.documentElement).fontSize),
+    };
+  });
+  expect(measured.bandRadius).toBe('16px');
+  expect(measured.factsRadius).toBe('8px');
+  expect(measured.mark).toBe('8px');
+  expect(measured.factsShare, 'facts box hugs its content').toBeLessThan(0.7);
+  expect(measured.sectionWidth).toBeLessThanOrEqual(88 * measured.rem + 1);
+  expect(
+    measured.bandEnd - measured.copyStart,
+    'hero copy and band share the composition',
+  ).toBeLessThanOrEqual(88 * measured.rem + 1);
+});
+
+test('the product scenes read in DOM order', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto('/');
+  const sides = await page.evaluate(() =>
+    [...document.querySelectorAll('.lupin-scene')].map((scene) => {
+      const copy = scene.querySelector('.lupin-scene-copy') as Element;
+      const shot = scene.querySelector('.lupin-shot, img') as Element;
+      return copy.getBoundingClientRect().left < shot.getBoundingClientRect().left;
+    }),
+  );
+  expect(sides).toEqual([true, true, true]);
+});
