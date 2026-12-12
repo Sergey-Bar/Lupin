@@ -79,7 +79,7 @@ const stage = computed(() => props.journey.stages[selected.value]);
 .page-journey__glossary {
   display: block;
   padding: 0.85rem 1.5rem;
-  border-top: 1px solid var(--lupin-border);
+  border-block-start: 1px solid var(--lupin-border);
   color: var(--lupin-fg-muted);
   font-size: 0.8rem;
   text-underline-offset: 0.2em;
@@ -160,7 +160,7 @@ const stage = computed(() => props.journey.stages[selected.value]);
 .page-journey__steps .page-journey__arrow {
   position: absolute;
   inset-inline-end: 0.8rem;
-  top: 1.5rem;
+  inset-block-start: 1.5rem;
   font-size: 1.2rem;
 }
 .page-journey__detail {
@@ -174,7 +174,7 @@ const stage = computed(() => props.journey.stages[selected.value]);
   animation: var(--animate-fade-in);
 }
 .page-journey > details {
-  border-top: 1px solid var(--lupin-border);
+  border-block-start: 1px solid var(--lupin-border);
   padding: 1rem 1.5rem;
 }
 .page-journey summary {

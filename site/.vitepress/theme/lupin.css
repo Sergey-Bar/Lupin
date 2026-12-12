@@ -900,7 +900,6 @@ body {
 }
 /* VitePress draws this bar only from level 2 and on the left; the guide's leaves sit at level 1. */
 .VPSidebarItem .indicator {
-  left: auto;
   inset-inline-start: -12px;
 }
 .VPSidebarItem.is-active > .item > .indicator {

@@ -89,14 +89,14 @@
 }
 
 .vp-doc th {
-  text-align: left;
+  text-align: start;
   font-weight: 600;
   color: var(--lupin-fg-muted);
-  border-bottom: 1px solid var(--lupin-border-strong);
+  border-block-end: 1px solid var(--lupin-border-strong);
 }
 
 .vp-doc td {
-  border-bottom: 1px solid var(--lupin-border);
+  border-block-end: 1px solid var(--lupin-border);
 }
 
 /* Numerals in a table are readings, so they line up. */
@@ -127,7 +127,7 @@
   line-height: 1.18;
   letter-spacing: -0.025em;
   font-weight: 600;
-  margin-top: 3.5rem;
+  margin-block-start: 3.5rem;
 }
 
 /* Keep the documentation readable and give the product a restrained site chrome.
@@ -284,7 +284,7 @@
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 0.75rem;
-  margin-top: 2.5rem;
+  margin-block-start: 2.5rem;
 }
 
 .vp-doc .guide-hub__card {
@@ -319,14 +319,14 @@
   display: flex;
   justify-content: space-between;
   gap: 1rem;
-  margin-top: auto;
+  margin-block-start: auto;
   font-size: 1.3rem;
   line-height: 1.2;
   letter-spacing: -0.025em;
 }
 
 .vp-doc .guide-hub__card small {
-  margin-top: 0.65rem;
+  margin-block-start: 0.65rem;
   font-size: 0.87rem;
   line-height: 1.5;
   color: var(--lupin-fg-muted);
@@ -548,11 +548,11 @@
   }
 }
 .vp-doc h2 {
-  margin-top: 4.5rem;
-  padding-top: 2rem;
+  margin-block-start: 4.5rem;
+  padding-block-start: 2rem;
 }
 .vp-doc h3 {
-  margin-top: 2.5rem;
+  margin-block-start: 2.5rem;
 }
 .vp-doc p,
 .vp-doc ul,
@@ -573,7 +573,7 @@
   margin-block: 1.75rem !important;
 }
 .VPSidebar .group + .group {
-  padding-top: 18px !important;
+  padding-block-start: 18px !important;
 }
 .VPSidebarItem .text {
   line-height: 1.7 !important;
