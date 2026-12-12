@@ -1,5 +1,3 @@
-import { translations } from '../locales.ts';
-
 /** One scene of the product section; `id` names a shot in `site/public/shots/manifest.json`. */
 export interface HomeScene {
   id: 'verdict' | 'tests' | 'health';
@@ -8,17 +6,8 @@ export interface HomeScene {
   alt: string;
 }
 
-/**
- * Every string the home page shows, for one language. English is complete; a locale gives the
- * strings it has translated (`locales.ts`) and the rest fall back to English, listed in
- * `fallback` so the page can mark them `lang="en"` and they are read in the right voice.
- */
+/** Every string the home page shows. */
 export interface HomeCopy {
-  lang: string;
-  dir: 'ltr' | 'rtl';
-  fallback: (keyof HomeCopy)[];
-  /** The "docs are in English" banner, empty on the English home. */
-  note: string;
   kicker: string;
   title: string;
   titleAccent: string;
@@ -40,10 +29,6 @@ export interface HomeCopy {
 }
 
 const english: HomeCopy = {
-  lang: 'en',
-  dir: 'ltr',
-  fallback: [],
-  note: '',
   kicker: 'The QA copilot for AI-speed teams',
   title: 'AI writes the code.',
   titleAccent: 'Lupin keeps it shippable.',
@@ -99,20 +84,7 @@ const english: HomeCopy = {
   github: 'View on GitHub',
 };
 
-/** The home copy for `lang` (a VitePress locale `lang`, e.g. `he` or `pt-BR`), over English. */
-export function homeCopy(lang: string): HomeCopy {
-  const locale = lang === 'en' ? undefined : translations.find((item) => item.lang === lang);
-  if (locale === undefined) return english;
-  const own: Partial<HomeCopy> = {
-    note: locale.note,
-    title: locale.title,
-    titleAccent: '',
-    lead: locale.description,
-    primary: locale.start,
-    secondary: locale.docs,
-  };
-  const fallback = (Object.keys(english) as (keyof HomeCopy)[]).filter(
-    (key) => !(key in own) && key !== 'lang' && key !== 'dir' && key !== 'fallback',
-  );
-  return { ...english, ...own, lang: locale.lang, dir: locale.dir, fallback };
+/** The home copy. */
+export function homeCopy(): HomeCopy {
+  return english;
 }

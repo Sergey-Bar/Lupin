@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { withBase } from 'vitepress';
-import { githubUrl } from '../locales';
+import { githubUrl } from '../links';
 </script>
 <template>
   <footer class="lupin-footer">

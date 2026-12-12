@@ -517,9 +517,6 @@ function next(): void {
   transform-origin: left center;
   transition: transform var(--lupin-duration-200) var(--lupin-ease-arrive);
 }
-.story__line span:dir(rtl) {
-  transform-origin: right center;
-}
 .story__explanation {
   display: flex;
   flex-direction: column;

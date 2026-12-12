@@ -63,7 +63,7 @@ function onTriggerKey(event: KeyboardEvent): void {
 onBeforeUnmount(() => document.removeEventListener('pointerdown', onOutside));
 </script>
 <template>
-  <div ref="root" class="theme-menu" lang="en" @keydown="open && onKey($event)">
+  <div ref="root" class="theme-menu" @keydown="open && onKey($event)">
     <button
       ref="trigger"
       class="theme-picker"

@@ -2,13 +2,13 @@
 import { withBase } from 'vitepress';
 import { computed, nextTick, onMounted, onUnmounted, ref } from 'vue';
 import manifest from '../../public/shots/manifest.json';
-import { githubUrl } from '../locales';
+import { githubUrl } from '../links';
 import type { HomeCopy } from './home-copy';
 import ProductShot from './ProductShot.vue';
 import { revealOnce } from './reveal';
 import StatusBand from './StatusBand.vue';
 
-/** One home for every locale: the copy is the only thing that changes (`home-copy.ts`). */
+/** The home page; its copy is `home-copy.ts`. */
 const props = defineProps<{ copy: HomeCopy }>();
 
 const root = ref<HTMLElement | null>(null);
@@ -19,20 +19,6 @@ onMounted(() => {
 onUnmounted(() => {
   stopReveal();
 });
-
-/**
- * The attributes for a string the locale did not translate, or (no key) a sample that is
- * always English: `lang="en"` so it is read and hyphenated as English, and `dir="ltr"` inside
- * a right-to-left page so its punctuation lands at the end. A section whose heading is English
- * is laid out left to right as a whole, so heading and body share one edge; its body strings
- * keep their own keys, for a locale that translates the heading alone.
- */
-function en(key?: keyof HomeCopy): { lang?: string; dir?: string } {
-  if (props.copy.lang === 'en' || (key !== undefined && !props.copy.fallback.includes(key))) {
-    return {};
-  }
-  return props.copy.dir === 'rtl' ? { lang: 'en', dir: 'ltr' } : { lang: 'en' };
-}
 
 /** The scenes in the manifest's order, so a shot the capture adds or renames cannot drift from the page. */
 const scenes = computed(() =>
@@ -102,17 +88,11 @@ async function copyCommand(step: (typeof quickStart)[number]): Promise<void> {
   <main ref="root" class="lupin-home">
     <section class="lupin-hero" aria-labelledby="hero-title">
       <div class="lupin-hero-copy">
-        <p v-if="copy.note" class="lupin-locale-banner" role="note">
-          {{ copy.note }}
-          <a :href="withBase('/')" lang="en" hreflang="en" dir="ltr">English</a>
-        </p>
-        <p class="lupin-kicker lupin-arrive" v-bind="en('kicker')">
-          <span aria-hidden="true"></span> {{ copy.kicker }}
-        </p>
+        <p class="lupin-kicker lupin-arrive"><span aria-hidden="true"></span> {{ copy.kicker }}</p>
         <h1 id="hero-title" class="lupin-arrive">
           {{ copy.title
           }}<template v-if="copy.titleAccent"
-            ><br /><span v-bind="en('titleAccent')">{{ copy.titleAccent }}</span></template
+            ><br /><span>{{ copy.titleAccent }}</span></template
           >
         </h1>
         <p class="lupin-lead lupin-arrive">{{ copy.lead }}</p>
@@ -126,7 +106,6 @@ async function copyCommand(step: (typeof quickStart)[number]): Promise<void> {
       <StatusBand
         class="lupin-arrive"
         aria-label="Example release decision: Release 2.4.0 is No-go"
-        v-bind="en()"
         verdict="no-go"
         :eyebrow="sample.eyebrow"
         :word="sample.word"
@@ -139,17 +118,11 @@ async function copyCommand(step: (typeof quickStart)[number]): Promise<void> {
       </StatusBand>
     </section>
 
-    <section
-      id="product"
-      data-reveal
-      class="lupin-section"
-      aria-labelledby="product-title"
-      v-bind="en('productTitle')"
-    >
+    <section id="product" data-reveal class="lupin-section" aria-labelledby="product-title">
       <div class="lupin-section-heading">
         <h2 id="product-title">{{ copy.productTitle }}</h2>
       </div>
-      <ol class="lupin-scenes" v-bind="en('scenes')">
+      <ol class="lupin-scenes">
         <li v-for="(scene, index) in scenes" :key="scene.id" class="lupin-scene">
           <div class="lupin-scene-copy">
             <h3>{{ scene.title }}</h3>
@@ -160,17 +133,11 @@ async function copyCommand(step: (typeof quickStart)[number]): Promise<void> {
       </ol>
     </section>
 
-    <section
-      id="how-it-works"
-      data-reveal
-      class="lupin-section"
-      aria-labelledby="how-title"
-      v-bind="en('howTitle')"
-    >
+    <section id="how-it-works" data-reveal class="lupin-section" aria-labelledby="how-title">
       <div class="lupin-section-heading">
         <h2 id="how-title">{{ copy.howTitle }}</h2>
       </div>
-      <ol class="lupin-steps" v-bind="en('steps')">
+      <ol class="lupin-steps">
         <li v-for="(stage, index) in copy.steps" :key="stage.title">
           <span class="lupin-index">0{{ index + 1 }}</span>
           <h3>{{ stage.title }}</h3>
@@ -181,7 +148,7 @@ async function copyCommand(step: (typeof quickStart)[number]): Promise<void> {
         </li>
       </ol>
 
-      <div id="get-started" class="lupin-start" v-bind="en()">
+      <div id="get-started" class="lupin-start">
         <h3 class="lupin-start-title">{{ copy.commandsTitle }}</h3>
         <ol class="lupin-quickstart">
           <li v-for="(step, index) in quickStart" :key="step.title">
@@ -209,18 +176,13 @@ async function copyCommand(step: (typeof quickStart)[number]): Promise<void> {
       </div>
     </section>
 
-    <section
-      class="lupin-section lupin-honest"
-      data-reveal
-      aria-labelledby="honest-title"
-      v-bind="en('honestTitle')"
-    >
+    <section class="lupin-section lupin-honest" data-reveal aria-labelledby="honest-title">
       <h2 id="honest-title">{{ copy.honestTitle }}</h2>
-      <p v-bind="en('honestLine')">{{ copy.honestLine }}</p>
+      <p>{{ copy.honestLine }}</p>
       <p class="lupin-honest-links">
-        <a :href="withBase('/guide/not-covered')" v-bind="en('notCovered')"
+        <a :href="withBase('/guide/not-covered')"
           >{{ copy.notCovered }} <span class="lupin-arrow" aria-hidden="true">→</span></a
-        ><a :href="withBase('/pages/capabilities')" v-bind="en('capabilities')"
+        ><a :href="withBase('/pages/capabilities')"
           >{{ copy.capabilities }} <span class="lupin-arrow" aria-hidden="true">→</span></a
         >
       </p>
@@ -228,13 +190,13 @@ async function copyCommand(step: (typeof quickStart)[number]): Promise<void> {
 
     <section class="lupin-closing" data-reveal aria-labelledby="closing-title">
       <p class="lupin-wordmark" lang="en" dir="ltr">Lupin<span aria-hidden="true">.</span></p>
-      <h2 id="closing-title" v-bind="en('closingTitle')">
+      <h2 id="closing-title">
         {{ copy.closingTitle }}<br /><span>{{ copy.closingAccent }}</span>
       </h2>
       <div class="lupin-actions">
         <a class="lupin-button" :href="withBase('/guide/install')"
           >{{ copy.primary }} <span class="lupin-arrow" aria-hidden="true">→</span></a
-        ><a :href="githubUrl" target="_blank" rel="noopener noreferrer" v-bind="en('github')"
+        ><a :href="githubUrl" target="_blank" rel="noopener noreferrer"
           >{{ copy.github }} <span class="lupin-arrow" aria-hidden="true">↗</span></a
         >
       </div>

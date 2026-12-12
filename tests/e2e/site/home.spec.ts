@@ -1,15 +1,14 @@
 /**
  * The documentation site's home, built and served by `vitepress preview` (`pnpm site:e2e`).
  *
- * One component draws every locale's home, so English and the two right-to-left locales are
- * read at a phone, a tablet and a desktop width, in both themes: one `h1`, nothing wider than
+ * The home is read at a phone, a tablet and a desktop width, in both themes: one `h1`, nothing wider than
  * the window, one solid primary button, every product shot loaded in the reader's theme, and
- * the arrows turned round where the line reads right to left.
+ * the arrow left as drawn.
  */
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
 
-const ROUTES = ['/', '/he/', '/ar/'] as const;
+const ROUTES = ['/'] as const;
 const WIDTHS = [375, 768, 1440] as const;
 const THEMES = ['light', 'dark'] as const;
 
@@ -30,7 +29,7 @@ for (const theme of THEMES) {
           const html = page.locator('html');
           await expect(html).toHaveAttribute('data-theme', theme);
           await expect(page.locator('h1')).toHaveCount(1);
-          if (route !== '/') await expect(html).toHaveAttribute('dir', 'rtl');
+          await expect(html).toHaveAttribute('dir', 'ltr');
 
           const overflow = await page.evaluate(
             () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
@@ -66,7 +65,7 @@ for (const theme of THEMES) {
 
           const arrow = page.locator('.lupin-hero .lupin-button.primary .lupin-arrow');
           const transform = await arrow.evaluate((element) => getComputedStyle(element).transform);
-          expect(transform).toBe(route === '/' ? 'none' : 'matrix(-1, 0, 0, 1, 0, 0)');
+          expect(transform).toBe('none');
         });
       }
     }
@@ -212,7 +211,7 @@ test.describe('nothing stored, system dark', () => {
 // Reduced motion shows every section, so contrast is measured on visible content, not on the
 // opacity-0 sections that reveal on scroll.
 for (const theme of THEMES) {
-  for (const route of ['/', '/he/'] as const) {
+  for (const route of ['/'] as const) {
     test.describe(`axe, ${theme}`, () => {
       test.use({ colorScheme: theme, reducedMotion: 'reduce' });
       test(`${route} has no violations`, async ({ page }) => {

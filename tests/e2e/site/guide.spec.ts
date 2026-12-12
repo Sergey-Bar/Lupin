@@ -3,9 +3,7 @@
  *
  * The guide shell is read at a phone and a desktop width in both themes: one `h1`, nothing wider
  * than the window, prose no wider than 68ch measured in the paragraph's own font, and the active
- * sidebar item in the accent. The Hebrew locale has no translated guide pages, so `/he/` is read
- * for the right-to-left nav and sidebar only.
- */
+ * sidebar item in the accent. */
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
 
@@ -76,20 +74,10 @@ for (const theme of THEMES) {
   });
 }
 
-test('/he/ nav and sidebar read right to left', async ({ page }) => {
-  await page.goto('/he/');
-  await expect(page.locator('html')).toHaveAttribute('dir', 'rtl');
-  await expect(page.locator('h1')).toHaveCount(1);
-  const overflow = await page.evaluate(
-    () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
-  );
-  expect(overflow).toBeLessThanOrEqual(0);
-});
-
 for (const theme of THEMES) {
   test.describe(`axe, ${theme}`, () => {
     test.use({ colorScheme: theme });
-    for (const route of ['/guide/first-verdict', '/he/']) {
+    for (const route of ['/guide/first-verdict']) {
       test(`${route} has no violations`, async ({ page }) => {
         await page.addInitScript((value) => {
           window.localStorage.setItem('lupin-site-theme', value);
