@@ -19,11 +19,19 @@ const siteTheme = ref<SiteTheme>('system');
 const STORAGE_KEY = 'lupin-site-theme';
 let systemPreference: MediaQueryList | undefined;
 
+/** The one meta without a media query follows the picker; the chrome token is --lupin-surface-raised. */
+function syncThemeColor(): void {
+  const meta = document.querySelector('meta[name="theme-color"]:not([media])');
+  const dark = document.documentElement.classList.contains('dark');
+  meta?.setAttribute('content', dark ? '#161618' : '#fcfcfd');
+}
+
 function syncSystemTheme(): void {
   if (siteTheme.value === 'system' && systemPreference) {
     isDark.value = systemPreference.matches;
     document.documentElement.classList.toggle('dark', isDark.value);
     document.documentElement.setAttribute('data-theme', isDark.value ? 'dark' : 'light');
+    syncThemeColor();
   }
 }
 
@@ -61,6 +69,7 @@ function apply(next: SiteTheme, persist = true): void {
   isDark.value = next === 'system' ? (systemPreference?.matches ?? true) : next === 'dark';
   document.documentElement.classList.toggle('dark', isDark.value);
   document.documentElement.setAttribute('data-theme', isDark.value ? 'dark' : 'light');
+  syncThemeColor();
   if (persist) {
     try {
       window.localStorage.setItem(STORAGE_KEY, next);

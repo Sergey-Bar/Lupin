@@ -184,15 +184,13 @@ html:not([data-theme='light']) {
   align-self: center;
   padding: 0 1rem;
   margin: 0;
-  border: 1px solid var(--lupin-accent);
+  border: 1px solid var(--lupin-primary);
   border-radius: 0.25rem;
-  background: var(--lupin-accent);
-  color: var(--lupin-on-fill);
 }
 
 .VPNavBarMenuLink:last-child:hover,
 .VPNavBarMenuLink:last-child.active {
-  color: var(--lupin-on-fill);
+  color: var(--lupin-on-primary);
 }
 
 /* On the home the hero's button is the one solid primary, so the nav's copy of it is outlined.
@@ -202,12 +200,18 @@ html:not([data-theme='light']) {
 .Layout:has(.VPContent.is-home) .VPNavBarMenuLink:last-child,
 .Layout:has(.VPContent.is-home) .VPNavBarMenuLink:last-child:hover {
   background: transparent;
+  background-image: none;
+  box-shadow: none;
   color: var(--lupin-accent);
 }
 
-.VPNavBarMenuLink:last-child:focus-visible {
+/* One focus ring everywhere: the app's `outline-2 outline-offset-2 outline-border-focus`. */
+:is(.VPNav, .VPLocalNav, .VPSidebar, .VPDocAside, .VPDocFooter) :is(a, button):focus-visible,
+.theme-picker:focus-visible,
+.theme-menu__item:focus-visible {
   outline: 2px solid var(--lupin-accent);
-  outline-offset: 3px;
+  outline-offset: 2px;
+  border-radius: var(--radius-md);
 }
 
 /* The custom three-mode control in the nav replaces VitePress's duplicate switch. */
