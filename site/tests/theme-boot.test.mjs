@@ -15,8 +15,10 @@ const script = config.slice(start + 1, config.indexOf('`', start + 1));
 function boot(stored, osDark) {
   const classes = new Set();
   const attributes = {};
+  const meta = { content: null, setAttribute: (_name, value) => (meta.content = value) };
   const globals = {
     document: {
+      querySelector: () => meta,
       documentElement: {
         classList: { toggle: (name, on) => (on ? classes.add(name) : classes.delete(name)) },
         setAttribute: (name, value) => (attributes[name] = value),
@@ -26,7 +28,7 @@ function boot(stored, osDark) {
     matchMedia: () => ({ matches: osDark }),
   };
   new Function(...Object.keys(globals), script)(...Object.values(globals));
-  return { dark: classes.has('dark'), theme: attributes['data-theme'] };
+  return { dark: classes.has('dark'), theme: attributes['data-theme'], color: meta.content };
 }
 
 test('the boot script is found', () =>
@@ -45,6 +47,10 @@ for (const [stored, osDark, expected] of [
   ['sepia', false, false],
 ]) {
   test(`stored ${String(stored)}, system ${osDark ? 'dark' : 'light'}`, () => {
-    assert.deepEqual(boot(stored, osDark), { dark: expected, theme: expected ? 'dark' : 'light' });
+    assert.deepEqual(boot(stored, osDark), {
+      dark: expected,
+      theme: expected ? 'dark' : 'light',
+      color: expected ? '#161618' : '#fcfcfd',
+    });
   });
 }
