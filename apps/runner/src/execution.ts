@@ -64,6 +64,10 @@ export interface ExecutionContext {
   k6?: unknown;
   /** The `configuration.zap` block, when the job is a security scan. Parsed by the ZAP adapter. */
   zap?: unknown;
+  /** The recipe a job names. A recipe job runs through the recipe executor and nothing else. */
+  recipeId?: string;
+  /** The cache mount a recipe's setup writes, when the job has one. */
+  cacheDirectory?: string;
   /**
    * `configuration.axe === true` on a Playwright job: run the axe pass and upload what the
    * project's fixture wrote (plan task 18). Absent or false, nothing changes.

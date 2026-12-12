@@ -1325,6 +1325,17 @@
         "responses": { "default": { "description": "Defined by the route handler." } }
       }
     },
+    "/api/v1/projects/{id}/health/test-hygiene": {
+      "post": {
+        "operationId": "postApiV1ProjectsIdHealthTestHygiene",
+        "tags": ["projects"],
+        "x-source": "apps/api/src/routes/test-hygiene.ts",
+        "parameters": [
+          { "name": "id", "in": "path", "required": true, "schema": { "type": "string" } }
+        ],
+        "responses": { "default": { "description": "Defined by the route handler." } }
+      }
+    },
     "/api/v1/projects/{id}/health/test-proposals": {
       "get": {
         "operationId": "getApiV1ProjectsIdHealthTestProposals",
@@ -2008,6 +2019,17 @@
         "responses": { "default": { "description": "Defined by the route handler." } }
       }
     },
+    "/api/v1/runs/{runId}/rerun-failed": {
+      "post": {
+        "operationId": "postApiV1RunsRunIdRerunFailed",
+        "tags": ["runs"],
+        "x-source": "apps/api/src/routes/execution/runs.routes.ts",
+        "parameters": [
+          { "name": "runId", "in": "path", "required": true, "schema": { "type": "string" } }
+        ],
+        "responses": { "default": { "description": "Defined by the route handler." } }
+      }
+    },
     "/api/v1/runs/{runId}/retry": {
       "post": {
         "operationId": "postApiV1RunsRunIdRetry",
@@ -2027,6 +2049,14 @@
         "parameters": [
           { "name": "runId", "in": "path", "required": true, "schema": { "type": "string" } }
         ],
+        "responses": { "default": { "description": "Defined by the route handler." } }
+      }
+    },
+    "/api/v1/runs/plan": {
+      "post": {
+        "operationId": "postApiV1RunsPlan",
+        "tags": ["runs"],
+        "x-source": "apps/api/src/routes/execution/plan.routes.ts",
         "responses": { "default": { "description": "Defined by the route handler." } }
       }
     },
@@ -2154,6 +2184,14 @@
         "parameters": [
           { "name": "id", "in": "path", "required": true, "schema": { "type": "string" } }
         ],
+        "responses": { "default": { "description": "Defined by the route handler." } }
+      }
+    },
+    "/api/v1/tools": {
+      "get": {
+        "operationId": "getApiV1Tools",
+        "tags": ["tools"],
+        "x-source": "apps/api/src/routes/execution/tools.routes.ts",
         "responses": { "default": { "description": "Defined by the route handler." } }
       }
     },
@@ -2346,6 +2384,7 @@
           "branch": { "type": "string", "minLength": 1 },
           "filesScanned": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
           "ignored": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+          "truncated": { "type": "boolean" },
           "findings": {
             "type": "object",
             "properties": {
@@ -2358,7 +2397,7 @@
           },
           "mcpServers": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 }
         },
-        "required": ["branch", "filesScanned", "ignored", "findings", "mcpServers"],
+        "required": ["branch", "filesScanned", "ignored", "truncated", "findings", "mcpServers"],
         "additionalProperties": false
       },
       "AgentConfigUploadBodySchema": {
@@ -21608,7 +21647,8 @@
           "deepeval-json",
           "inspect-eval-json",
           "lupin-eval-json",
-          "lupin-agent-config"
+          "lupin-agent-config",
+          "lupin-test-hygiene"
         ]
       },
       "HealthReportSourceSchema": { "type": "string", "enum": ["ci", "runner", "manual"] },
@@ -21641,7 +21681,8 @@
               "deepeval-json",
               "inspect-eval-json",
               "lupin-eval-json",
-              "lupin-agent-config"
+              "lupin-agent-config",
+              "lupin-test-hygiene"
             ]
           },
           "source": { "type": "string", "enum": ["ci", "runner", "manual"] },
@@ -27182,7 +27223,8 @@
                     "deepeval-json",
                     "inspect-eval-json",
                     "lupin-eval-json",
-                    "lupin-agent-config"
+                    "lupin-agent-config",
+                    "lupin-test-hygiene"
                   ]
                 },
                 "source": { "type": "string", "enum": ["ci", "runner", "manual"] },
@@ -32787,6 +32829,50 @@
         "required": ["key", "title", "file", "days", "entries", "nextBefore", "signatures"],
         "additionalProperties": false
       },
+      "TestHygieneScanResultSchema": {
+        "type": "object",
+        "properties": {
+          "branch": { "type": "string", "minLength": 1 },
+          "filesScanned": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+          "ignored": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+          "truncated": { "type": "boolean" },
+          "findings": {
+            "type": "object",
+            "properties": {
+              "new": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+              "persisting": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+              "fixed": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 }
+            },
+            "required": ["new", "persisting", "fixed"],
+            "additionalProperties": false
+          },
+          "heuristics": { "type": "boolean" }
+        },
+        "required": ["branch", "filesScanned", "ignored", "truncated", "findings", "heuristics"],
+        "additionalProperties": false
+      },
+      "TestHygieneUploadBodySchema": {
+        "type": "object",
+        "properties": {
+          "branch": { "type": "string", "minLength": 1, "maxLength": 255 },
+          "commit": { "type": "string", "pattern": "^[0-9a-f]{7,64}$" },
+          "files": {
+            "maxItems": 500,
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "path": { "type": "string", "minLength": 1, "maxLength": 1000 },
+                "text": { "type": "string", "maxLength": 262144 }
+              },
+              "required": ["path", "text"],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": ["files"],
+        "additionalProperties": false
+      },
       "TestProposalBodySchema": {
         "oneOf": [
           {
@@ -33334,6 +33420,15 @@
           "other"
         ]
       },
+      "ToolLimitsSchema": {
+        "type": "object",
+        "properties": {
+          "cpus": { "type": "number", "exclusiveMinimum": 0, "maximum": 64 },
+          "memoryMb": { "type": "integer", "exclusiveMinimum": 0, "maximum": 1048576 },
+          "pids": { "type": "integer", "exclusiveMinimum": 0, "maximum": 1000000 }
+        },
+        "additionalProperties": false
+      },
       "ToolMountSchema": {
         "type": "object",
         "properties": {
@@ -33366,6 +33461,35 @@
           "backend": { "type": "string", "enum": ["host", "container"] },
           "image": { "anyOf": [{ "type": "string", "minLength": 1 }, { "type": "null" }] },
           "argv": {
+            "readOnly": true,
+            "minItems": 1,
+            "type": "array",
+            "items": { "type": "string", "minLength": 1 }
+          },
+          "setup": {
+            "readOnly": true,
+            "minItems": 1,
+            "type": "array",
+            "items": { "type": "string", "minLength": 1 }
+          },
+          "cacheKey": {
+            "default": [],
+            "readOnly": true,
+            "type": "array",
+            "items": { "type": "string", "minLength": 1 }
+          },
+          "workspace": { "default": "copy", "type": "string", "enum": ["copy", "readonly"] },
+          "limits": {
+            "type": "object",
+            "properties": {
+              "cpus": { "type": "number", "exclusiveMinimum": 0, "maximum": 64 },
+              "memoryMb": { "type": "integer", "exclusiveMinimum": 0, "maximum": 1048576 },
+              "pids": { "type": "integer", "exclusiveMinimum": 0, "maximum": 1000000 }
+            },
+            "additionalProperties": false
+          },
+          "version": { "type": "string", "minLength": 1 },
+          "suite": {
             "readOnly": true,
             "minItems": 1,
             "type": "array",
@@ -33411,6 +33535,8 @@
           "backend",
           "image",
           "argv",
+          "cacheKey",
+          "workspace",
           "env",
           "mounts",
           "reportGlobs",

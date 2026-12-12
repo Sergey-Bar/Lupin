@@ -6,6 +6,18 @@
 
 ### Added
 
+- A built-in whole-tree test-hygiene scanner (`@lupin/projects`
+  `scanTestHygiene`): focused and skipped tests, hard sleeps, page pauses,
+  tautological assertions, empty catches and CI steps that cannot fail, plus four
+  off-by-default heuristic rules. Findings land in the opt-in
+  `test-effectiveness` health dimension as `lupin-test-hygiene`; a local
+  checkout is scanned by `POST /health/scan`, a git-sourced project uploads the
+  files to `POST /health/test-hygiene`, and `lupin test-hygiene` and the
+  `lupin-health` action's new `test-hygiene` input send them from CI. An optional
+  Mjölnir SARIF report is classified into the same dimension, with no dependency.
+- A truncated built-in scan now ingests `complete: false`, so an unread file is
+  never reported as a fixed finding; the same fix covers the agent-config scan
+  (ledger MNT-212).
 - Per-file coverage floors in `docs/quality/coverage-baseline.json` and
   `scripts/coverage-ratchet.mjs`: 46 critical files (the vault, the workspace-scoped
   repositories, the runner execution paths, the reporting verdicts and every reporter adapter)

@@ -13,7 +13,7 @@ its source, then run `pnpm site:generate`.
 | ---------------- | ---- |
 | `debt`           | 10   |
 | `false-positive` | 6    |
-| `fixed`          | 347  |
+| `fixed`          | 348  |
 | `open`           | 7    |
 
 ## Open (7)

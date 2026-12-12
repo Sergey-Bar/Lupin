@@ -437,6 +437,63 @@ describe('lupin agent-config', () => {
   });
 });
 
+describe('lupin test-hygiene', () => {
+  it('collects test and CI source, skips dependencies and oversized files, and posts it', async () => {
+    const dir = await tempDir();
+    await mkdir(path.join(dir, 'tests'), { recursive: true });
+    await writeFile(path.join(dir, 'tests', 'a.test.ts'), "it.only('x', () => {});");
+    await mkdir(path.join(dir, '.github', 'workflows'), { recursive: true });
+    await writeFile(path.join(dir, '.github', 'workflows', 'ci.yml'), 'jobs: {}');
+    await mkdir(path.join(dir, 'node_modules', 'pkg'), { recursive: true });
+    await writeFile(path.join(dir, 'node_modules', 'pkg', 'a.test.ts'), 'not ours');
+    await writeFile(path.join(dir, 'tests', 'huge.test.ts'), 'x'.repeat(256 * 1024 + 1));
+    await writeFile(path.join(dir, 'README.md'), 'not a test file');
+    reply = () => ({
+      status: 201,
+      body: { findings: { new: 2 }, truncated: false, heuristics: true },
+    });
+    const result = await invoke(
+      ['test-hygiene', '--branch', 'main', '--commit', SHA, '--heuristics'],
+      {},
+      dir,
+    );
+    expect(result.code).toBe(EXIT.ok);
+    expect(result.out).toContain('Skipped tests/huge.test.ts: over the size or file limit.');
+    expect(result.out).toContain('Sent 2 test-hygiene file(s): 2 new finding(s).');
+    const body = JSON.parse(seen[0]?.body.toString() ?? '{}') as {
+      branch: string;
+      commit: string;
+      files: Array<{ path: string }>;
+    };
+    expect(body).toMatchObject({ branch: 'main', commit: SHA });
+    expect(body.files.map((file) => file.path)).toEqual([
+      '.github/workflows/ci.yml',
+      'tests/a.test.ts',
+    ]);
+    const url = new URL(seen[0]?.url ?? '', origin);
+    expect(url.pathname).toBe(`/api/v1/projects/${PROJECT}/health/test-hygiene`);
+    expect(url.searchParams.get('heuristics')).toBe('true');
+  });
+
+  it('refuses an unknown option', async () => {
+    expect((await invoke(['test-hygiene', '--heuristcs'])).code).toBe(EXIT.usage);
+  });
+
+  it('sends no branch or commit when CI provides none, and says when the scan was truncated', async () => {
+    const dir = await tempDir();
+    await mkdir(path.join(dir, 'tests'), { recursive: true });
+    await writeFile(path.join(dir, 'tests', 'a.test.ts'), "it.only('x', () => {});");
+    reply = () => ({ status: 201, body: { findings: { new: 0 }, truncated: true } });
+    const result = await invoke(['test-hygiene', '--dir', '.'], {}, dir);
+    expect(result.code).toBe(EXIT.ok);
+    expect(result.out).toBe('Sent 1 test-hygiene file(s): 0 new finding(s) (truncated).');
+    const body = JSON.parse(seen[0]?.body.toString() ?? '{}') as Record<string, unknown>;
+    expect(body).not.toHaveProperty('branch');
+    expect(body).not.toHaveProperty('commit');
+    expect(new URL(seen[0]?.url ?? '', origin).searchParams.get('heuristics')).toBeNull();
+  });
+});
+
 describe('the command line and the environment', () => {
   it('prints help, and refuses an unknown command or option', async () => {
     expect(await invoke(['--help'])).toMatchObject({ code: EXIT.ok, out: HELP });

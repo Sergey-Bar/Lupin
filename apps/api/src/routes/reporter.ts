@@ -54,29 +54,12 @@ import {
   reportFormatForSpelling,
   REPORT_FORMATS,
   type ReportFormat,
-  type ReportFormatId,
   type CanonicalRunResult,
 } from '@lupin/shared-contracts';
 import {
-  allureResultsAdapter,
-  ctrfJsonAdapter,
-  jestJsonAdapter,
+  adapterForFormat,
   junitXmlAdapter,
-  K6_JSON_ADAPTER,
-  legacyUploadAdapter,
-  mochawesomeJsonAdapter,
   trxXmlAdapter,
-  nunitXmlAdapter,
-  xunitXmlAdapter,
-  robotXmlAdapter,
-  cucumberJsonAdapter,
-  goTestJsonAdapter,
-  newmanJsonAdapter,
-  lighthouseJsonAdapter,
-  playwrightJsonAdapter,
-  pytestJsonAdapter,
-  vitestJsonAdapter,
-  ZAP_XML_ADAPTER,
   type ProducerAdapter,
   type ProducerContext,
 } from '@lupin/reporter';
@@ -273,39 +256,6 @@ function declaredFormat(document: UploadDocument): ReportFormat | undefined {
   return reportFormatForSpelling(
     document.fields['format'] ?? document.fields['artifactType'] ?? '',
   );
-}
-
-/**
- * The adapter for a canonical format id.
- *
- * A table rather than an `if` chain so the id the contract names and the adapter that
- * parses it are checked together at compile time: adding a format to
- * `REPORT_FORMATS` without giving it an adapter is a `TypeError` here rather than a
- * report routed to whichever branch happened to come last.
- */
-function adapterForFormat(id: ReportFormatId): ProducerAdapter {
-  const adapters: Record<ReportFormatId, ProducerAdapter> = {
-    'junit-xml': junitXmlAdapter,
-    'playwright-json': playwrightJsonAdapter,
-    'k6-json': K6_JSON_ADAPTER,
-    'zap-xml': ZAP_XML_ADAPTER,
-    'allure-results': allureResultsAdapter,
-    'ctrf-json': ctrfJsonAdapter,
-    'jest-json': jestJsonAdapter,
-    'vitest-json': vitestJsonAdapter,
-    'pytest-json': pytestJsonAdapter,
-    'mochawesome-json': mochawesomeJsonAdapter,
-    'trx-xml': trxXmlAdapter,
-    'nunit-xml': nunitXmlAdapter,
-    'xunit-xml': xunitXmlAdapter,
-    'robot-xml': robotXmlAdapter,
-    'cucumber-json': cucumberJsonAdapter,
-    'go-test-json': goTestJsonAdapter,
-    'newman-json': newmanJsonAdapter,
-    'lighthouse-json': lighthouseJsonAdapter,
-    'legacy-upload': legacyUploadAdapter,
-  };
-  return adapters[id];
 }
 
 /**

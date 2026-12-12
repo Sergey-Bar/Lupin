@@ -8934,6 +8934,34 @@
       "confirmedOn": "2026-12-10",
       "confirmedBy": "Wave 0.2 baseline: `pnpm deps:policy` was run and exited non-zero with both lists; see docs/quality/baseline-2026-12-10.md.",
       "removalCondition": "`pnpm deps:policy` exits 0: every resolved version is recorded, and every override carries a review date in the future."
+    },
+    {
+      "id": "MNT-212",
+      "title": "A truncated built-in scan marked absent findings fixed",
+      "band": "Major",
+      "provenance": "hand",
+      "status": "fixed",
+      "summary": "Confirmed by reading `apps/api/src/services/agent-config-service.ts`: `collectAgentConfigFiles` stopped at the file limit, the walk entry limit or an oversized file and returned only the files it had read, and `ingestAgentConfig` passed that partial set to `syncFindings` as a complete report. The lifecycle therefore marked every open finding the truncated scan did not mention as `fixed` — an unread instruction file was reported as a removed defect. `admissible` had the same shape for a CI upload over the file or size limit. The same gap is inherited by the test-hygiene scanner this change adds, which would have made its whole purpose self-defeating. The fix is one rule at the shared lifecycle: `SyncInput.fixAbsent` defaults to `true` and is set to `false` when a report says `complete: false`, so a truncated scan stores what it found, reports `fixed: 0`, and leaves an absent open finding open. Both built-in scanners now carry a `truncated` flag from the walk or the upload and pass `complete: !truncated`. The regression test ingests a finding, sends a truncated empty scan, asserts the row is still open and nothing was fixed, then sends a complete empty scan and asserts the row is fixed. Not closed by this row: a complete scan of a tree that changed between runs is still read as a fix, which is the intended lifecycle, and the scanner's own false-negative rules are tested separately.",
+      "evidence": [
+        {
+          "path": "apps/api/src/services/health-findings.ts",
+          "asserts": "`SyncInput.fixAbsent` is optional and `syncFindings` only updates absent open findings to `fixed` when it is not `false`, returning `fixed: 0` for a partial report."
+        },
+        {
+          "path": "apps/api/src/services/agent-config-service.ts",
+          "asserts": "`collectAgentConfigFiles` returns `truncated` when the walk hits its file, entry or byte limit, `admissible` sets it when a sent set is cut, and `ingestAgentConfig` passes `complete: !truncated` into `ingestParsed`."
+        },
+        {
+          "path": "packages/projects/src/health/agent-config-scan.ts",
+          "asserts": "`AgentConfigScan` carries `truncated` and `scanAgentConfig` accepts and returns it, so the scanner and the service cannot disagree about whether the file set was complete."
+        },
+        {
+          "path": "apps/api/src/services/agent-config-service.test.ts",
+          "asserts": "`does not fix an absent finding when the scan was truncated` shows the open finding survives a truncated empty scan and is fixed only by the next complete one."
+        }
+      ],
+      "confirmedOn": "2026-12-11",
+      "confirmedBy": "Read while writing the test-hygiene vertical slice: the same service pattern was being copied and the truncation path had no `complete` flag."
     }
   ]
 }

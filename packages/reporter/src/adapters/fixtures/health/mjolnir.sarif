@@ -1,0 +1,48 @@
+{
+  "version": "2.1.0",
+  "runs": [
+    {
+      "tool": {
+        "driver": {
+          "name": "mjolnir-qa",
+          "semanticVersion": "6.1.0",
+          "rules": [
+            {
+              "id": "TH001",
+              "shortDescription": { "text": "A focused test was committed." },
+              "helpUri": "https://example.invalid/mjolnir/TH001"
+            }
+          ]
+        }
+      },
+      "results": [
+        {
+          "ruleId": "TH001",
+          "level": "error",
+          "message": { "text": "A focused test was committed." },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": { "uri": "src/a.test.ts" },
+                "region": { "startLine": 3 }
+              }
+            }
+          ]
+        },
+        {
+          "ruleId": "TH014",
+          "level": "warning",
+          "message": { "text": "A CI step cannot fail." },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": { "uri": ".github/workflows/ci.yml" },
+                "region": { "startLine": 12 }
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

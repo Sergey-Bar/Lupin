@@ -1,4 +1,5 @@
 import { spawn } from 'node:child_process';
+import { RunnerConfigurationError } from '../execution.js';
 import {
   collectOutput,
   type BackendResult,
@@ -22,6 +23,11 @@ export class HostBackend implements ExecutionBackend {
   };
 
   async run(request: BackendRunRequest): Promise<BackendResult> {
+    if (request.network !== undefined) {
+      throw new RunnerConfigurationError(
+        'The host backend cannot enforce a network policy; use the container backend',
+      );
+    }
     const [file, ...args] = request.argv;
     if (file === undefined) throw new Error('a host run needs an argv');
     const child = spawn(file, args, {

@@ -73,6 +73,7 @@ row in the capability register says `real` and the evidence exists.
 | Health / evidence | VEX                     | ingest                                    | ingest             | `vex.ts`                                                                                                                         |
 | Health / evidence | Stryker mutation        | ingest, detect                            | ingest             | `mutation.ts`; catalog `stryker`; capability `quality.mutation` is `real`                                                        |
 | Health / evidence | Allure / CTRF           | ingest                                    | ingest             | `allure-results.ts`, `ctrf-json.ts`                                                                                              |
+| Health / evidence | Lupin test-hygiene      | built-in                                  | built-in           | `test-hygiene-scan.ts`; capability `quality.test-hygiene` is `real`; opt-in `test-effectiveness` findings                        |
 | Health / evidence | TestRail / Xray         | —                                         | ingest             | connector-side ingestion lands in 4.10                                                                                           |
 
 ## Counts and the honesty rule

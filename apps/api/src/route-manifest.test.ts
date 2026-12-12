@@ -186,13 +186,16 @@ const CANONICAL_API_ROUTES: Array<[string, string]> = [
   // Runs.
   ['GET', '/api/v1/runs'],
   ['POST', '/api/v1/runs'],
+  ['POST', '/api/v1/runs/plan'],
   ['GET', '/api/v1/runs/:runId'],
   ['GET', '/api/v1/runs/:runId/events'],
   ['POST', '/api/v1/runs/:runId/cancel'],
   ['POST', '/api/v1/runs/:runId/retry'],
+  ['POST', '/api/v1/runs/:runId/rerun-failed'],
   ['GET', '/api/v1/runs/:runId/gate'],
   ['GET', '/api/v1/runs/:runId/analysis'],
   ['GET', '/api/v1/self-checks'],
+  ['GET', '/api/v1/tools'],
   ['GET', '/api/v1/runs/:runId/artifacts'],
   ['GET', '/api/v1/runs/:runId/artifacts/:artifactId'],
   // Releases and policies.

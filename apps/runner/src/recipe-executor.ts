@@ -1,8 +1,9 @@
-import { mkdir, readFile, stat, writeFile } from 'node:fs/promises';
+import { mkdir, cp, glob, mkdtemp, readFile, stat, writeFile } from 'node:fs/promises';
 import { createHash } from 'node:crypto';
+import { tmpdir } from 'node:os';
 import { join, relative } from 'node:path';
 import type { ToolRecipe } from '@lupin/shared-contracts';
-import { imageProblem } from '@lupin/shared-contracts';
+import { TOOL_LIMIT_DEFAULTS, imageProblem } from '@lupin/shared-contracts';
 import {
   RunnerConfigurationError,
   contentType,
@@ -11,7 +12,12 @@ import {
   type ExecutionStatus,
 } from './execution.js';
 import { artifactKind } from './artifact-kind.js';
-import type { ExecutionBackend } from './backends/backend.js';
+import type {
+  BackendMount,
+  BackendResult,
+  BackendRunRequest,
+  ExecutionBackend,
+} from './backends/backend.js';
 
 /**
  * The generic recipe executor (plan task 3.4).
@@ -43,7 +49,19 @@ export interface RecipeRun {
   env?: Readonly<Record<string, string>>;
   /** Overrides the recipe timeout, for a job with a shorter deadline. */
   timeoutMs?: number;
+  /** The detected project's own suite argv, overriding the recipe's declared suite. */
+  suite?: readonly string[];
   signal: AbortSignal;
+}
+
+type SetupOutcome = { ok: true } | { ok: false; result: BackendResult };
+
+interface PreparedRun {
+  workspacePath: string;
+  mounts: BackendMount[];
+  env: Readonly<Record<string, string>>;
+  limits: NonNullable<BackendRunRequest['limits']>;
+  timeoutMs: number;
 }
 
 export async function executeRecipe(run: RecipeRun): Promise<ExecutionResult> {
@@ -51,24 +69,57 @@ export async function executeRecipe(run: RecipeRun): Promise<ExecutionResult> {
   if (problem !== null) throw new RunnerConfigurationError(problem);
 
   await mkdir(run.artifactsPath, { recursive: true });
-  const mounts = run.recipe.mounts.map((mount) => ({
-    source: mountSource(mount.source, run),
-    target: mount.target,
-    readOnly: mount.readOnly,
-  }));
-  const env = allowlisted(run.recipe.env, run.env ?? {});
-  const result = await run.backend.run({
-    argv: run.recipe.argv,
-    ...(run.recipe.image === null ? {} : { image: run.recipe.image }),
-    cwd: run.workspacePath,
-    env,
-    mounts,
+  const prepared = await prepare(run);
+  const setup = await ensureSetup(run, prepared);
+  const result = setup.ok ? await runMain(run, prepared) : setup.result;
+  const report = setup.ok ? await findReport(run.recipe, run.artifactsPath) : null;
+  const status = setup.ok ? statusOf(run.recipe, result.exitCode, report) : 'infra_failed';
+  const artifacts = await writeEvidence(run, result, status, report);
+
+  return {
+    status,
+    resultPath: report ?? '',
+    workspacePath: prepared.workspacePath,
+    artifacts,
+    stdout: result.stdout,
+    stderr: result.stderr,
+    ...(failureError(run, setup.ok, result, report) ?? {}),
+  };
+}
+
+async function prepare(run: RecipeRun): Promise<PreparedRun> {
+  const workspacePath = await prepareWorkspace(run);
+  return {
+    workspacePath,
+    mounts: resolveMounts(run, workspacePath),
+    env: allowlisted(run.recipe.env, run.env ?? {}),
+    limits: run.recipe.limits ?? TOOL_LIMIT_DEFAULTS,
     timeoutMs: run.timeoutMs ?? run.recipe.timeoutSec * 1000,
+  };
+}
+
+function runMain(run: RecipeRun, prepared: PreparedRun): Promise<BackendResult> {
+  return run.backend.run({
+    argv: suiteArgv(run),
+    ...(run.recipe.image === null ? {} : { image: run.recipe.image }),
+    cwd: prepared.workspacePath,
+    env: prepared.env,
+    mounts: prepared.mounts,
+    limits: prepared.limits,
+    network: run.recipe.network,
+    workspaceMode: run.recipe.workspace,
+    timeoutMs: prepared.timeoutMs,
     signal: run.signal,
   });
+}
 
-  const report = await findReport(run.recipe, run.artifactsPath);
-  const status = statusOf(run.recipe, result.exitCode, report);
+/** The logs, the result summary, and every artifact descriptor the runner will upload. */
+async function writeEvidence(
+  run: RecipeRun,
+  result: BackendResult,
+  status: ExecutionStatus,
+  report: string | null,
+): Promise<ExecutionArtifact[]> {
   const stdoutPath = join(run.artifactsPath, 'stdout.log');
   const stderrPath = join(run.artifactsPath, 'stderr.log');
   const resultPath = join(run.artifactsPath, 'result.json');
@@ -80,6 +131,8 @@ export async function executeRecipe(run: RecipeRun): Promise<ExecutionResult> {
       {
         recipe: run.recipe.id,
         jobId: run.jobId,
+        version: run.recipe.version ?? null,
+        workspaceMode: run.recipe.workspace,
         exitCode: result.exitCode,
         status,
         reportFormat: run.recipe.reportFormat,
@@ -93,26 +146,137 @@ export async function executeRecipe(run: RecipeRun): Promise<ExecutionResult> {
   for (const artifactPath of [report, stdoutPath, stderrPath, resultPath]) {
     if (artifactPath !== null) artifacts.push(await artifactFor(artifactPath, run.artifactsPath));
   }
+  return artifacts;
+}
 
+/** The one error a run carries, when it carries one. */
+function failureError(
+  run: RecipeRun,
+  setupOk: boolean,
+  result: BackendResult,
+  report: string | null,
+): { error: { code: 'RUNNER_INFRA_FAILED'; message: string } } | undefined {
+  if (setupOk && report !== null) return undefined;
+  if (!setupOk) {
+    return {
+      error: {
+        code: 'RUNNER_INFRA_FAILED',
+        message: `Recipe ${run.recipe.id} setup exited with ${String(result.exitCode)}`,
+      },
+    };
+  }
   return {
-    status,
-    resultPath: report ?? '',
-    workspacePath: run.workspacePath,
-    artifacts,
-    stdout: result.stdout,
-    stderr: result.stderr,
-    ...(status === 'infra_failed'
-      ? {
-          error: {
-            code: 'RUNNER_INFRA_FAILED',
-            message:
-              report === null
-                ? `Recipe ${run.recipe.id} declared ${String(run.recipe.reportFormat)} but produced no report`
-                : `Recipe ${run.recipe.id} exited with ${String(result.exitCode)}`,
-          },
-        }
-      : {}),
+    error: {
+      code: 'RUNNER_INFRA_FAILED',
+      message:
+        report === null
+          ? `Recipe ${run.recipe.id} declared ${String(run.recipe.reportFormat)} but produced no report`
+          : `Recipe ${run.recipe.id} exited with ${String(result.exitCode)}`,
+    },
   };
+}
+
+/** A per-job copy by default; the checked-out repository itself only when told to. */
+async function prepareWorkspace(run: RecipeRun): Promise<string> {
+  if (run.recipe.workspace === 'readonly') return run.workspacePath;
+  const root = await mkdtemp(join(tmpdir(), 'lupin-job-'));
+  const copy = join(root, 'workspace');
+  await cp(run.workspacePath, copy, { recursive: true });
+  return copy;
+}
+
+/**
+ * The mounts for the run, with the workspace's writability decided by `workspace`, and an
+ * implicit cache mount when a setup needs one and the recipe did not declare it.
+ */
+function resolveMounts(run: RecipeRun, workspacePath: string): BackendMount[] {
+  const mounts = run.recipe.mounts.map((mount) => ({
+    source: mount.source === 'workspace' ? workspacePath : mountSource(mount.source, run),
+    target: mount.target,
+    readOnly: mount.source === 'workspace' ? run.recipe.workspace === 'readonly' : mount.readOnly,
+  }));
+  if (run.cachePath !== undefined && !run.recipe.mounts.some((mount) => mount.source === 'cache')) {
+    mounts.push({ source: run.cachePath, target: '/cache', readOnly: false });
+  }
+  return mounts;
+}
+
+/** The argv the run uses: a project override, then the recipe's suite, then its argv. */
+function suiteArgv(run: RecipeRun): readonly string[] {
+  return run.suite ?? run.recipe.suite ?? run.recipe.argv;
+}
+
+/**
+ * Runs the setup once per cache key. A setup that would need the network runs in
+ * `egress-allowlist`; it may write only to `/cache`, so every other mount is read-only.
+ */
+async function ensureSetup(run: RecipeRun, prepared: PreparedRun): Promise<SetupOutcome> {
+  const argv = run.recipe.setup;
+  if (argv === undefined) return { ok: true };
+  if (run.recipe.backend === 'host') {
+    throw new RunnerConfigurationError(
+      `Recipe ${run.recipe.id} declares setup, which needs the container backend to keep writes inside /cache`,
+    );
+  }
+  const cachePath = run.cachePath;
+  if (cachePath === undefined) {
+    throw new RunnerConfigurationError(
+      `Recipe ${run.recipe.id} declares setup but no cache path was given`,
+    );
+  }
+  await mkdir(cachePath, { recursive: true });
+  const marker = join(
+    cachePath,
+    `.setup-${await cacheKeyHash(run.recipe.cacheKey, run.workspacePath)}`,
+  );
+  if (await isFile(marker)) return { ok: true };
+
+  const setupMounts = prepared.mounts.map((mount) => ({
+    ...mount,
+    readOnly: mount.source !== cachePath,
+  }));
+  const result = await run.backend.run({
+    argv,
+    ...(run.recipe.image === null ? {} : { image: run.recipe.image }),
+    cwd: prepared.workspacePath,
+    env: prepared.env,
+    mounts: setupMounts,
+    limits: prepared.limits,
+    network: 'egress-allowlist',
+    workspaceMode: 'readonly',
+    timeoutMs: prepared.timeoutMs,
+    signal: run.signal,
+  });
+  if (result.exitCode !== 0) return { ok: false, result };
+  await writeFile(marker, new Date().toISOString());
+  return { ok: true };
+}
+
+/** The digest of the key files, so a changed lockfile is a cache miss and a hit is reused. */
+async function cacheKeyHash(patterns: readonly string[], workspace: string): Promise<string> {
+  const hash = createHash('sha256');
+  const files: string[] = [];
+  for (const pattern of patterns) {
+    for await (const file of glob(pattern, { cwd: workspace })) files.push(file);
+  }
+  files.sort();
+  for (const file of files) {
+    hash.update(file);
+    try {
+      hash.update(await readFile(join(workspace, file)));
+    } catch {
+      hash.update('<missing>');
+    }
+  }
+  return hash.digest('hex').slice(0, 16);
+}
+
+async function isFile(path: string): Promise<boolean> {
+  try {
+    return (await stat(path)).isFile();
+  } catch {
+    return false;
+  }
 }
 
 /** The artifact record the upload path expects: digest, size, kind, name and media type. */
