@@ -5,7 +5,7 @@ import { CockpitPage, type CockpitSources } from '../../components/Cockpit.js';
 import { defaultApiClient } from '../../lib/api.js';
 import { createHealthClient } from '../../lib/health-client.js';
 import { createNotificationsClient } from '../../lib/notifications-client.js';
-import { createQaClient } from '../../lib/qa-client.js';
+import { createQaClient, releaseReadiness } from '../../lib/qa-client.js';
 import { createGithubClient } from '../../lib/github-client.js';
 import { getSelfChecks } from '../../lib/self-checks-client.js';
 import { getPulse } from '../../lib/pulse-client.js';
@@ -26,11 +26,7 @@ export function useCockpitSources(): CockpitSources {
     const github = createGithubClient();
     return {
       // The hero's verdict: the chosen project, else the first registered one.
-      readiness: async (projectId) => {
-        const id = projectId ?? (await qa.listProjects())[0]?.id;
-        if (id === undefined) throw new Error('not found');
-        return qa.getReadiness(id, 7);
-      },
+      readiness: (projectId) => releaseReadiness(qa, projectId),
       // Triage: the failures of the last 14 days grouped by root cause, server-side.
       clusters: async (projectId) => (await qa.getInsights(14, projectId)).failureClusters,
       // Release: failed results per day. The trend is the workspace's, so it takes no project.

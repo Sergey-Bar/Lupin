@@ -8,7 +8,7 @@ import {
   RouterProvider,
 } from '@tanstack/react-router';
 import { RunsListPage, runAreaItems, runVerdict } from './index.js';
-import { makeApi, makeQa, makeRun, TEST_PROJECT } from '../../test-utils.js';
+import { makeApi, makeQa, makeReadiness, makeRun, TEST_PROJECT } from '../../test-utils.js';
 import { failureTitle as failureTitleFor } from '../../lib/attention.js';
 import type { ApiClient } from '../../lib/api.js';
 import type { QaClient } from '../../lib/qa-client.js';
@@ -185,8 +185,8 @@ describe('RunsListPage', () => {
   it('leads with what needs doing, then every run in the open, never behind a fold', async () => {
     renderRunsPage(makeApi({ getRuns: vi.fn().mockResolvedValue([failedRun]) }));
     await waitFor(() => expect(screen.getByTestId('area-runs')).toBeInTheDocument());
-    const hero = screen.getByRole('region', { name: 'Failing' });
-    expect(hero).toHaveTextContent('One branch needs you.');
+    // The band's word is the release verdict (the fixture's Caution), never a second judgement.
+    const hero = await screen.findByRole('region', { name: 'Caution' });
     // The red run leads the band with the retry; it is not repeated as a card below.
     expect(hero).toHaveTextContent(failureTitleFor(failedRun));
     expect(screen.queryByTestId(`area-item-run-${failedRun.id}`)).toBeNull();
@@ -313,6 +313,32 @@ describe('RunsListPage', () => {
     expect(within(row).getByTestId('run-tests-inline-run-12345678x')).toHaveClass('sm:hidden');
     // The panel is the "Every run" section's only list, so it carries no second title.
     expect(screen.queryByText('All runs')).toBeNull();
+  });
+
+  it("says Home's release verdict, so a green newest run cannot read Green beside a No-go", async () => {
+    // The demo: on main, pass then fail then pass on one commit. The newest run passed, but
+    // the window's pass rate is under the floor, so Home says No-go; Runs must say it too.
+    const noGo = makeReadiness({
+      verdict: 'no-go',
+      reasons: [
+        {
+          code: 'pass-rate',
+          level: 'no-go',
+          message: 'Pass rate 66.7% is below the 80% floor',
+          evidence: "pass rate over the window's runs with a verdict",
+        },
+      ],
+    });
+    const getReadiness = vi.fn(async () => noGo);
+    renderRunsPage(
+      makeApi({ getRuns: vi.fn().mockResolvedValue([passedRun]) }),
+      makeQa({ getReadiness }),
+    );
+    const hero = await screen.findByRole('region', { name: 'No-go' });
+    expect(hero).toHaveTextContent('Pass rate 66.7% is below the 80% floor');
+    expect(screen.queryByRole('region', { name: 'Green' })).toBeNull();
+    // The same reading Home takes: the first registered project, over seven days.
+    expect(getReadiness).toHaveBeenCalledWith(TEST_PROJECT.id, 7);
   });
 
   it("names a run's project as the registry does, never by its raw id", async () => {
