@@ -174,6 +174,23 @@ describe('runAreaItems', () => {
     expect(items.map((item) => item.id)).toEqual(['run-red']);
   });
 
+  it("finds a branch's newest run by when it started, not by when its report was uploaded", () => {
+    // The green report was sent first but ran last: main is green, whatever the upload order.
+    const green = makeRun({
+      id: 'green',
+      outcome: 'passed',
+      createdAt: '2026-05-26T11:00:00.000Z',
+      startedAt: '2026-05-26T10:30:00.000Z',
+    });
+    const red = makeRun({
+      id: 'red',
+      outcome: 'failed',
+      createdAt: '2026-05-26T11:00:01.000Z',
+      startedAt: '2026-05-26T09:30:00.000Z',
+    });
+    expect(runAreaItems([red, green], { retryRun }, now)).toEqual([]);
+  });
+
   it('says how many branches are red, or that every branch is green', () => {
     expect(runVerdict(0)).toBe('The newest run on every branch passed.');
     expect(runVerdict(1)).toBe('One branch needs you.');
@@ -339,6 +356,21 @@ describe('RunsListPage', () => {
     expect(screen.queryByRole('region', { name: 'Green' })).toBeNull();
     // The same reading Home takes: the first registered project, over seven days.
     expect(getReadiness).toHaveBeenCalledWith(TEST_PROJECT.id, 7);
+  });
+
+  it("dates each run by the report's own start, not by when the reports were uploaded", async () => {
+    // Uploaded together a moment ago, started an hour apart: every row read "just now".
+    const sent = '2026-12-12T06:31:50.600Z';
+    const runs = [
+      makeRun({ id: 'run-later', createdAt: sent, startedAt: '2026-12-12T05:31:50.265Z' }),
+      makeRun({ id: 'run-earlier', createdAt: sent, startedAt: '2026-12-12T04:31:50.265Z' }),
+      makeRun({ id: 'run-queued', createdAt: sent, startedAt: null, phase: 'queued' }),
+    ];
+    renderRunsPage(makeApi({ getRuns: vi.fn().mockResolvedValue(runs) }));
+    const row = await screen.findByTestId('run-row-run-earlier');
+    expect(screen.getByRole('columnheader', { name: 'Started' })).toBeInTheDocument();
+    expect(row.querySelector('time')).toHaveAttribute('datetime', '2026-12-12T04:31:50.265Z');
+    expect(screen.getByTestId('run-row-run-queued')).toHaveTextContent('Not started');
   });
 
   it("names a run's project as the registry does, never by its raw id", async () => {

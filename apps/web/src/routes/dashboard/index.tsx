@@ -247,7 +247,7 @@ export function RunsListPage({
                   {showProject ? (
                     <TableHead className="hidden lg:table-cell">Project</TableHead>
                   ) : null}
-                  <TableHead className="hidden md:table-cell">Created</TableHead>
+                  <TableHead className="hidden md:table-cell">Started</TableHead>
                   {showDuration ? (
                     <TableHead className="hidden sm:table-cell text-end">Duration</TableHead>
                   ) : null}
@@ -287,7 +287,8 @@ export function RunsListPage({
                       </TableCell>
                     ) : null}
                     <TableCell className="hidden md:table-cell">
-                      <Timestamp value={run.createdAt} empty="Not started" />
+                      {/* The report's own start, not its upload: reports sent together read "just now". */}
+                      <Timestamp value={run.startedAt} empty="Not started" />
                     </TableCell>
                     {showDuration ? (
                       <TableCell numeric className="hidden sm:table-cell">
