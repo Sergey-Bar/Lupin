@@ -1,6 +1,7 @@
 import { fileURLToPath } from 'node:url';
 import { defineConfig } from 'vitepress';
 import { githubUrl } from './links';
+import { writeRetiredLocaleRedirects } from './retired-locales';
 
 /*
  * Share metadata. A crawler does not resolve a relative URL, so the preview image is absolute
@@ -64,6 +65,8 @@ export default defineConfig({
   // applies, and the first thing that fails is the secret scan reading minified
   // output as text.
   outDir: 'dist',
+  // The site went English only; a link to an old translated home redirects instead of 404ing.
+  buildEnd: (siteConfig) => writeRetiredLocaleRedirects(siteConfig.outDir, SITE_BASE),
   // The product's tokens are declared in Tailwind `@theme` blocks, which a browser drops as an
   // unknown at-rule; the type scale (`--text-*`) lives only there. The site has no Tailwind, so
   // each `@theme` block is read as the `:root` rule it means, and the site reads the product's

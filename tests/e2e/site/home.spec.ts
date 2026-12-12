@@ -392,3 +392,13 @@ test('the hero glow is full bleed and square, with no rounded notch at the windo
     .evaluate((el) => getComputedStyle(el, '::before').borderRadius);
   expect(radius).toBe('0px');
 });
+
+test('a link to a retired translated home lands on the English home, not a 404', async ({
+  page,
+}) => {
+  for (const locale of ['he', 'zht']) {
+    await page.goto(`/${locale}/`);
+    await expect.poll(() => new URL(page.url()).pathname).toBe('/');
+    await expect(page.locator('.lupin-hero h1')).toBeVisible();
+  }
+});
