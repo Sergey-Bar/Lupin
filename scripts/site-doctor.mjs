@@ -542,6 +542,9 @@ function checkSitePalette() {
   for (const file of siteMotionSources()) {
     problems.push(...backdropFilterProblems(read(file), file));
   }
+  for (const file of siteMotionSources()) {
+    problems.push(...physicalDirectionProblems(read(file), file));
+  }
   return problems;
 }
 
@@ -682,6 +685,38 @@ function literalMotion(source, label) {
       ({ line, number }) =>
         `\`${label}:${String(number)}\` has a literal duration or easing: ${line.trim()}`,
     );
+}
+
+/**
+ * A physical margin, padding, inset, border side, radius corner, or `text-align: left|right`.
+ * The interface is written start/end so a right-to-left page mirrors; `*-block-*` is the
+ * block axis' logical form and is the repository's spelling there too.
+ */
+const PHYSICAL_PROPERTY =
+  /^(?:(?:margin|padding)-(?:left|right|top|bottom)|(?:left|right|top|bottom)|border-(?:left|right|top|bottom)(?:-(?:width|style|color))?|border-(?:top|bottom)-(?:left|right)-radius)$/;
+
+/**
+ * Every physical-direction declaration in a stylesheet or component style, as problems.
+ *
+ * @param {string} source
+ * @param {string} label
+ * @returns {string[]}
+ */
+function physicalDirectionProblems(source, label) {
+  /** @type {string[]} */
+  const problems = [];
+  for (const { text } of declarations(styleText(source, label))) {
+    const [property = '', ...rest] = text.split(':');
+    const name = property.trim().toLowerCase();
+    const value = rest.join(':').trim().toLowerCase();
+    if (
+      PHYSICAL_PROPERTY.test(name) ||
+      (name === 'text-align' && /^(?:left|right)\b/.test(value))
+    ) {
+      problems.push(`\`${label}\` has a physical direction: ${text}. Use the logical property.`);
+    }
+  }
+  return problems;
 }
 
 /** The site theme's stylesheets and components, sorted. */

@@ -299,3 +299,37 @@ test('the real site stylesheets pass check 8, nav bar material included', () => 
     /\.VPNavBar \{[^}]*blur\(var\(--lupin-translucent-blur\)\)/,
   );
 });
+
+test('check 8 catches a physical direction in a site stylesheet or component style', () => {
+  // The site is written start/end so a right-to-left page mirrors. Each rogue is a different
+  // property family: margin, inset, border side, radius corner, text-align.
+  const component = path.join(sitePackage, '.vitepress', 'theme', 'PageJourney.vue');
+  const original = readFileSync(component, 'utf8');
+  for (const rogue of [
+    'margin-left: 1rem',
+    'inset: 0; right: 0',
+    'border-right: 1px solid var(--lupin-border)',
+    'border-top-left-radius: var(--radius-md)',
+    'text-align: left',
+  ]) {
+    try {
+      writeFileSync(
+        component,
+        original.replace('</style>', `.rogue { ${rogue}; }\n</style>`),
+        'utf8',
+      );
+      assert.match(
+        runDoctor(),
+        /PageJourney\.vue` has a physical direction/,
+        `a physical direction in a component style passed check 8: ${rogue}`,
+      );
+    } finally {
+      writeFileSync(component, original, 'utf8');
+    }
+  }
+  assert.match(
+    doctorWithLupinCss('.rogue { padding-left: 4px; }'),
+    /lupin\.css` has a physical direction/,
+  );
+  assert.doesNotMatch(built, /has a physical direction/);
+});

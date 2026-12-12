@@ -118,7 +118,7 @@ export default defineConfig({
       { text: 'Product', link: '/#product' },
       { text: 'How it works', link: '/#how-it-works' },
       { text: 'Documentation', link: '/guide/' },
-      { text: 'Get started', link: '/guide/install' },
+      { text: 'Install Lupin', link: '/guide/install' },
     ],
     /**
      * Section landing pages, and the sidebar points at them.
