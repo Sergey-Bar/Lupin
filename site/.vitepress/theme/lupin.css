@@ -877,7 +877,6 @@ body {
   z-index: -1;
   pointer-events: none;
   background-image: var(--lupin-gradient-shell);
-  border-radius: 24px;
   opacity: 0.5;
 }
 .lupin-capabilities article {

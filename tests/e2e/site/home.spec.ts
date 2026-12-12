@@ -366,3 +366,13 @@ test('printing shows every section, whatever has scrolled into view', async ({ p
   expect(opacities.length).toBeGreaterThan(0);
   expect(new Set(opacities)).toEqual(new Set(['1']));
 });
+
+test('the hero glow is full bleed and square, with no rounded notch at the window edge', async ({
+  page,
+}) => {
+  await page.goto('/');
+  const radius = await page
+    .locator('.lupin-hero')
+    .evaluate((el) => getComputedStyle(el, '::before').borderRadius);
+  expect(radius).toBe('0px');
+});
