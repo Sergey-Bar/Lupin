@@ -176,14 +176,16 @@ async function copyCommand(step: (typeof quickStart)[number]): Promise<void> {
     </section>
 
     <section class="lupin-section lupin-honest" data-reveal aria-labelledby="honest-title">
-      <h2 id="honest-title">{{ copy.honestTitle }}</h2>
-      <p>{{ copy.honestLine }}</p>
-      <p class="lupin-honest-links">
-        <a :href="withBase('/guide/not-covered')">{{ copy.notCovered }}</a><a
-          :href="withBase('/pages/capabilities')"
-          >{{ copy.capabilities }}</a
-        >
-      </p>
+      <div class="lupin-honest-panel">
+        <h2 id="honest-title">{{ copy.honestTitle }}</h2>
+        <p>{{ copy.honestLine }}</p>
+        <p class="lupin-honest-links">
+          <a :href="withBase('/guide/not-covered')">{{ copy.notCovered }}</a><a
+            :href="withBase('/pages/capabilities')"
+            >{{ copy.capabilities }}</a
+          >
+        </p>
+      </div>
     </section>
 
     <section class="lupin-closing" data-reveal aria-labelledby="closing-title">

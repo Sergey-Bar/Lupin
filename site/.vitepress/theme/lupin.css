@@ -285,9 +285,19 @@ body {
   text-underline-offset: 4px;
 }
 .lupin-section {
-  padding-block: clamp(80px, 9vw, 160px);
-  border-block-end: 1px solid var(--site-border);
+  padding-block: clamp(64px, 7vw, 120px);
   scroll-margin-top: 88px;
+}
+/*
+ * A panel, the app's: one opaque plane step, a hairline, the largest panel radius. The lower
+ * home sits on these the way the app's pages sit on cards, rather than between page-wide rules.
+ */
+.lupin-steps > li,
+.lupin-quickstart,
+.lupin-honest-panel {
+  background: var(--site-surface);
+  border: 1px solid var(--site-border);
+  border-radius: var(--radius-xl);
 }
 .lupin-section-heading {
   max-width: 720px;
@@ -312,8 +322,11 @@ body {
   list-style: none;
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 40px;
+  gap: 16px;
   padding: 0;
+}
+.lupin-steps > li {
+  padding: 28px;
 }
 .lupin-index {
   font: var(--text-xs) var(--site-mono);
@@ -385,9 +398,6 @@ body {
   .lupin-footer {
     flex-direction: column;
   }
-  .lupin-steps {
-    gap: 24px;
-  }
 }
 @media (max-width: 767px) {
   .lupin-home {
@@ -398,9 +408,6 @@ body {
   }
   .lupin-steps {
     grid-template-columns: 1fr;
-  }
-  .lupin-steps {
-    gap: 32px;
   }
   .lupin-section-heading {
     margin-block-end: 32px;
@@ -431,11 +438,12 @@ body {
   margin: 0;
   display: grid;
   gap: 0;
-  border-block-start: 1px solid var(--site-border);
 }
 .lupin-quickstart li {
-  padding-block: 28px;
-  border-block-end: 1px solid var(--site-border);
+  padding: 24px clamp(20px, 2.5vw, 32px);
+}
+.lupin-quickstart li + li {
+  border-block-start: 1px solid var(--site-border);
 }
 /* After the base rule: equal specificity, so the later one wins. */
 .lupin-quickstart h4 {
@@ -450,7 +458,7 @@ body {
   margin: 0;
   padding: 14px 16px;
   overflow-x: auto;
-  background: var(--site-surface);
+  background: var(--site-canvas);
   border: 1px solid var(--site-border);
   border-radius: var(--radius-lg);
 }
@@ -644,7 +652,13 @@ body {
 }
 
 /* home: honest by design. One sentence and where to check it. */
-.lupin-honest > p {
+.lupin-honest-panel {
+  padding: clamp(28px, 4vw, 56px);
+}
+.lupin-honest-panel h2 {
+  margin-block-start: 0;
+}
+.lupin-honest-panel > p {
   max-width: 44rem;
   margin: 0;
   font-size: var(--text-lg);
@@ -652,7 +666,7 @@ body {
   color: var(--site-muted);
   text-wrap: pretty;
 }
-.lupin-honest > .lupin-honest-links {
+.lupin-honest-panel > .lupin-honest-links {
   display: flex;
   flex-wrap: wrap;
   gap: 12px 32px;

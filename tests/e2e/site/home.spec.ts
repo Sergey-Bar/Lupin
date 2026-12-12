@@ -445,3 +445,40 @@ test('the product scenes read in DOM order', async ({ page }) => {
   );
   expect(sides).toEqual([true, true, true]);
 });
+
+test('the steps, the commands and the honest note sit on panels like the app, not between rules', async ({
+  page,
+}) => {
+  await page.goto('/');
+  const panels = await page.evaluate(() => {
+    const panelRadius = getComputedStyle(document.documentElement)
+      .getPropertyValue('--radius-xl')
+      .trim();
+    const probe = document.createElement('div');
+    probe.style.borderRadius = panelRadius;
+    document.body.append(probe);
+    const expected = getComputedStyle(probe).borderRadius;
+    probe.remove();
+    const read = (element: Element) => {
+      const style = getComputedStyle(element);
+      return {
+        radius: style.borderTopLeftRadius === expected,
+        edge: style.borderTopWidth === '1px',
+        filled: style.backgroundColor !== 'rgba(0, 0, 0, 0)',
+      };
+    };
+    return {
+      steps: [...document.querySelectorAll('.lupin-steps > li')].map(read),
+      commands: read(document.querySelector('.lupin-quickstart') as Element),
+      honest: read(document.querySelector('.lupin-honest-panel') ?? document.body),
+      rules: [...document.querySelectorAll('.lupin-section')].map(
+        (section) => getComputedStyle(section).borderBottomWidth,
+      ),
+    };
+  });
+  const panel = { radius: true, edge: true, filled: true };
+  expect(panels.steps).toEqual([panel, panel, panel]);
+  expect(panels.commands).toEqual(panel);
+  expect(panels.honest).toEqual(panel);
+  expect(new Set(panels.rules)).toEqual(new Set(['0px']));
+});
