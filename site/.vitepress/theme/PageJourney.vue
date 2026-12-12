@@ -122,15 +122,19 @@ const stage = computed(() => props.journey.stages[selected.value]);
   padding: 1.25rem;
   min-width: 0;
   border: 0;
-  border-right: 1px solid var(--lupin-border);
-  background: var(--lupin-surface-sunken);
+  border-inline-end: 1px solid var(--lupin-border);
+  background: transparent;
   color: var(--lupin-fg-muted);
-  text-align: left;
+  text-align: start;
   cursor: pointer;
   transition: background-color var(--lupin-duration-150);
 }
 .page-journey__steps button:last-child {
-  border-right: 0;
+  border-inline-end: 0;
+}
+.page-journey__steps button:hover {
+  background: var(--lupin-surface-raised);
+  color: var(--lupin-fg);
 }
 .page-journey__steps button[aria-pressed='true'] {
   background: var(--lupin-surface-raised);
@@ -153,7 +157,7 @@ const stage = computed(() => props.journey.stages[selected.value]);
 }
 .page-journey__steps .page-journey__arrow {
   position: absolute;
-  right: 0.8rem;
+  inset-inline-end: 0.8rem;
   top: 1.5rem;
   font-size: 1.2rem;
 }
@@ -165,7 +169,7 @@ const stage = computed(() => props.journey.stages[selected.value]);
   margin: 0.4rem 0 0;
   font-size: 1rem;
   line-height: 1.6;
-  animation: journey-enter var(--lupin-duration-150) var(--lupin-ease-arrive);
+  animation: var(--animate-fade-in);
 }
 .page-journey > details {
   border-top: 1px solid var(--lupin-border);
@@ -186,16 +190,6 @@ const stage = computed(() => props.journey.stages[selected.value]);
 .page-journey summary:focus-visible {
   outline: 2px solid var(--lupin-accent);
   outline-offset: -3px;
-}
-@keyframes journey-enter {
-  from {
-    opacity: 0;
-    transform: translateY(4px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
 }
 @media (max-width: 480px) {
   .page-journey__steps button {
