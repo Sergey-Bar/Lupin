@@ -3,6 +3,7 @@ import DefaultTheme from 'vitepress/theme';
 import { useData } from 'vitepress';
 import { onMounted, onUnmounted, ref } from 'vue';
 import Home from './Home.vue';
+import NotFound from './NotFound.vue';
 import PageJourney from './PageJourney.vue';
 import ThemePicker from './ThemePicker.vue';
 import LanguagePicker from './LanguagePicker.vue';
@@ -92,6 +93,7 @@ function apply(next: SiteTheme, persist = true): void {
       />
     </template>
 
+    <template #not-found><NotFound /></template>
     <template #layout-bottom><SiteFooter /></template>
     <template #home-hero-after>
       <Home :copy="homeCopy(lang)" />
