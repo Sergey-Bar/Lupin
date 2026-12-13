@@ -19,6 +19,7 @@ import {
 import {
   K6ExecutionAdapter,
   K6_THRESHOLDS_CROSSED_EXIT,
+  defaultSpawn,
   k6Arguments,
   loadStatus,
   type K6ExecutionOptions,
@@ -196,6 +197,25 @@ describe('the spawn', () => {
       summaryPath,
       expect.stringMatching(/smoke\.js$/u),
     ]);
+  });
+
+  it('starts the named binary directly, with no shell and its own pipes', async () => {
+    const child = defaultSpawn(process.execPath, ['-e', 'process.exit(0)'], {});
+    await new Promise<void>((resolve) => child.once('close', () => resolve()));
+    expect(child.pid).toBeTypeOf('number');
+  });
+
+  it('wraps a launcher that throws as infrastructure, not as a bad configuration', async () => {
+    const h = harness(
+      {},
+      {
+        spawnProcess: () => {
+          throw new Error('the launcher exploded');
+        },
+      },
+    );
+    await expect(h.adapter.execute(context())).rejects.toBeInstanceOf(RunnerInfrastructureError);
+    expect(await workspaces(h)).toEqual([]);
   });
 
   it('spawns without a shell, as a process-group leader off Windows, in the script directory', async () => {
@@ -438,6 +458,15 @@ describe('the verdict', () => {
 
   it('an artifact over the limit fails the run and leaves no workspace behind', async () => {
     const h = harness({ summary: CLEAN_SUMMARY, stdout: 'x', code: 0 }, { artifactMaxBytes: 20 });
+    await expect(h.adapter.execute(context())).rejects.toBeInstanceOf(RunnerInfrastructureError);
+    expect(await workspaces(h)).toEqual([]);
+  });
+
+  it('a log over the limit fails the run even when the summary is within it', async () => {
+    const h = harness(
+      { summary: CLEAN_SUMMARY, stdout: 'x'.repeat(600), code: 0 },
+      { artifactMaxBytes: 500, logMaxBytes: 1000 },
+    );
     await expect(h.adapter.execute(context())).rejects.toBeInstanceOf(RunnerInfrastructureError);
     expect(await workspaces(h)).toEqual([]);
   });

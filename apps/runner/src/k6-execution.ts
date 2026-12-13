@@ -88,7 +88,7 @@ export interface K6ExecutionOptions {
   terminateProcess?: (child: ChildProcessWithoutNullStreams) => Promise<void>;
   now?: () => Date;
 }
-function defaultSpawn(
+export function defaultSpawn(
   command: string,
   args: readonly string[],
   options: SpawnOptions,
@@ -181,9 +181,22 @@ export class K6ExecutionAdapter implements ExecutionProvider {
   private async resolveScript(script: string): Promise<string> {
     const candidate = resolve(this.scriptRoot, script);
     this.assertInsideRoot(candidate, this.scriptRoot);
-    const real = await realpath(candidate).catch(() => undefined);
-    const info = real === undefined ? undefined : await stat(real).catch(() => undefined);
-    if (real === undefined || info === undefined || !info.isFile()) {
+    let real: string | undefined;
+    try {
+      real = await realpath(candidate);
+    } catch {
+      real = undefined;
+    }
+    if (real === undefined) {
+      throw new RunnerConfigurationError(`k6 script was not found in the script root: ${script}`);
+    }
+    let info: Awaited<ReturnType<typeof stat>> | undefined;
+    try {
+      info = await stat(real);
+    } catch {
+      info = undefined;
+    }
+    if (info === undefined || !info.isFile()) {
       throw new RunnerConfigurationError(`k6 script was not found in the script root: ${script}`);
     }
     this.assertInsideRoot(real, await realpath(this.scriptRoot));
