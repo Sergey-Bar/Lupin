@@ -30,3 +30,13 @@ e5c09cfd206c29288dc10ebc526e35b3f1fba92a:packages/config/src/remote.test.ts:gene
 # the rule matched it there too. The next commit removes the value from the row. Reviewed
 # 2026-10-28. Ledger: PRO-6.
 0cc2ca45f14a40e3ee86e7f82258c1d9253e7f2c:docs/quality/findings-ledger.json:generic-api-key:6633
+
+# eb16399d (feat(quality), PR #224) introduced the Quality Index's metric keys
+# `speed.p50RunSeconds` and `speed.p95RunSeconds`. `generic-api-key` reads the `key: '<value>'`
+# shape as a credential, and the metric name is the value. There is no secret here: the keys
+# are the reading identifiers the index and the web panel share, and the same two strings are
+# asserted in their tests. Reviewed 2026-12-13.
+eb16399d8404c4e7bf272d61c64cba291e8676db:apps/api/src/services/quality-index-service.ts:generic-api-key:77
+eb16399d8404c4e7bf272d61c64cba291e8676db:apps/api/src/services/quality-index-service.ts:generic-api-key:82
+eb16399d8404c4e7bf272d61c64cba291e8676db:packages/reporting/src/quality-index.ts:generic-api-key:94
+eb16399d8404c4e7bf272d61c64cba291e8676db:packages/reporting/src/quality-index.ts:generic-api-key:105
