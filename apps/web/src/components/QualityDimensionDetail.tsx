@@ -44,29 +44,55 @@ export function QualityDimensionDetail({
   const index = useResource(() => load(projectId), [load, projectId]);
 
   if (index.status === 'loading') {
-    return <Skeleton data-testid="quality-dimension-loading" className="h-64 w-full" />;
+    return (
+      <PageFrame data-testid="quality-dimension-page">
+        <PageHeader title="Quality dimension" />
+        <PageBody>
+          <Skeleton data-testid="quality-dimension-loading" className="h-64 w-full" />
+        </PageBody>
+      </PageFrame>
+    );
   }
   if (index.status === 'error') {
     return (
-      <p data-testid="quality-dimension-unread" role="status" className="text-sm text-fg-muted">
-        Lupin could not read this dimension ({index.message}).
-      </p>
+      <PageFrame data-testid="quality-dimension-page">
+        <PageHeader title="Quality dimension" />
+        <PageBody>
+          <p data-testid="quality-dimension-unread" role="status" className="text-sm text-fg-muted">
+            Lupin could not read this dimension ({index.message}).
+          </p>
+        </PageBody>
+      </PageFrame>
     );
   }
   if (index.value === null) {
     return (
-      <p data-testid="quality-dimension-empty" role="status" className="text-sm text-fg-muted">
-        Choose a project to read its Quality Index.
-      </p>
+      <PageFrame data-testid="quality-dimension-page">
+        <PageHeader title="Quality dimension" />
+        <PageBody>
+          <p data-testid="quality-dimension-empty" role="status" className="text-sm text-fg-muted">
+            Choose a project to read its Quality Index.
+          </p>
+        </PageBody>
+      </PageFrame>
     );
   }
 
   const found = index.value.dimensions.find((candidate) => candidate.dimension === dimension);
   if (found === undefined) {
     return (
-      <p data-testid="quality-dimension-unknown" role="status" className="text-sm text-fg-muted">
-        {dimension} is not one of the six Quality Index dimensions.
-      </p>
+      <PageFrame data-testid="quality-dimension-page">
+        <PageHeader title="Quality dimension" />
+        <PageBody>
+          <p
+            data-testid="quality-dimension-unknown"
+            role="status"
+            className="text-sm text-fg-muted"
+          >
+            {dimension} is not one of the six Quality Index dimensions.
+          </p>
+        </PageBody>
+      </PageFrame>
     );
   }
 
