@@ -59,6 +59,15 @@ export {
 export { score, type Gap, type QaScore, type ScoreProvenance } from './score/index.js';
 export { diffScores } from './score/diff.js';
 export {
+  TOOL_RECIPE_IDS,
+  planRun,
+  recipeForTool,
+  type PlanGap,
+  type PlanOptions,
+  type PlannedStep,
+  type RunPlan,
+} from './plan/run-plan.js';
+export {
   DEFAULT_WEIGHTS,
   cellKey,
   type CanonicalTestResult,
@@ -102,6 +111,21 @@ export {
   type McpServerEntry,
   type McpTransport,
 } from './health/agent-config-scan.js';
+export {
+  TEST_HYGIENE_PATHS,
+  TEST_HYGIENE_RULES,
+  TEST_HYGIENE_TOOL,
+  isCiPath,
+  isTestHygienePath,
+  isTestSourcePath,
+  scanTestHygiene,
+  type TestHygieneConfidence,
+  type TestHygieneFile,
+  type TestHygieneOptions,
+  type TestHygieneRule,
+  type TestHygieneRuleId,
+  type TestHygieneScan,
+} from './health/test-hygiene-scan.js';
 export type { GeneralScore, ScoreRow, WeightedTerm } from './score/geometric.js';
 export { weightedGeometric } from './score/geometric.js';
 export {

@@ -9,11 +9,11 @@
   ],
   "summary": {
     "admin": 45,
-    "viewer": 114,
-    "operator": 35,
+    "viewer": 122,
+    "operator": 38,
     "open": 16,
     "runner-credential": 7,
-    "reporter-secret": 14,
+    "reporter-secret": 15,
     "runner-registration-secret": 1,
     "scim-token": 10
   },
@@ -999,6 +999,13 @@
       "composition": "database"
     },
     {
+      "method": "POST",
+      "path": "/api/v1/projects/:id/health/test-hygiene",
+      "access": "reporter-secret",
+      "evidenceTest": "apps/api/src/routes/test-hygiene.test.ts",
+      "composition": "database"
+    },
+    {
       "method": "GET",
       "path": "/api/v1/projects/:id/health/test-proposals",
       "access": "viewer",
@@ -1084,6 +1091,13 @@
     },
     {
       "method": "GET",
+      "path": "/api/v1/projects/:id/pulse",
+      "access": "viewer",
+      "evidenceTest": "apps/api/src/routes/projects.test.ts",
+      "composition": "database"
+    },
+    {
+      "method": "GET",
       "path": "/api/v1/projects/:id/qa/flaky",
       "access": "viewer",
       "evidenceTest": "apps/api/src/routes/projects.test.ts",
@@ -1147,6 +1161,13 @@
     },
     {
       "method": "GET",
+      "path": "/api/v1/projects/:id/readiness",
+      "access": "viewer",
+      "evidenceTest": "apps/api/src/routes/projects.test.ts",
+      "composition": "database"
+    },
+    {
+      "method": "GET",
       "path": "/api/v1/projects/:id/report.csv",
       "access": "viewer",
       "evidenceTest": "apps/api/src/routes/report.test.ts",
@@ -1192,6 +1213,20 @@
       "path": "/api/v1/projects/:id/shards/plan",
       "access": "reporter-secret",
       "evidenceTest": "apps/api/src/routes/shard-plan.test.ts",
+      "composition": "database"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/projects/:id/signoffs",
+      "access": "viewer",
+      "evidenceTest": "apps/api/src/routes/projects.test.ts",
+      "composition": "database"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/projects/:id/signoffs",
+      "access": "operator",
+      "evidenceTest": "apps/api/src/routes/projects.test.ts",
       "composition": "database"
     },
     {
@@ -1248,6 +1283,34 @@
       "path": "/api/v1/quality-report.json",
       "access": "viewer",
       "evidenceTest": "apps/api/src/routes/report.test.ts",
+      "composition": "database"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/quality/index",
+      "access": "viewer",
+      "evidenceTest": "apps/api/src/routes/projects.test.ts",
+      "composition": "database"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/quality/index/history",
+      "access": "viewer",
+      "evidenceTest": "apps/api/src/routes/projects.test.ts",
+      "composition": "database"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/quality/index/snapshot",
+      "access": "operator",
+      "evidenceTest": "apps/api/src/routes/projects.test.ts",
+      "composition": "database"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/quality/portfolio",
+      "access": "viewer",
+      "evidenceTest": "apps/api/src/routes/projects.test.ts",
       "composition": "database"
     },
     {
@@ -1455,6 +1518,13 @@
     },
     {
       "method": "POST",
+      "path": "/api/v1/runs/:runId/rerun-failed",
+      "access": "operator",
+      "evidenceTest": "apps/api/src/routes/execution.test.ts",
+      "composition": "always"
+    },
+    {
+      "method": "POST",
       "path": "/api/v1/runs/:runId/retry",
       "access": "operator",
       "evidenceTest": "apps/api/src/routes/execution.test.ts",
@@ -1466,6 +1536,13 @@
       "access": "operator",
       "evidenceTest": "apps/api/src/routes/projects.test.ts",
       "composition": "database"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/runs/plan",
+      "access": "viewer",
+      "evidenceTest": "apps/api/src/routes/execution/plan.routes.test.ts",
+      "composition": "always"
     },
     {
       "method": "GET",
@@ -1570,6 +1647,13 @@
       "path": "/api/v1/settings/identity/draft/:id",
       "access": "admin",
       "evidenceTest": "apps/api/src/routes/identity-settings.test.ts",
+      "composition": "always"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/tools",
+      "access": "viewer",
+      "evidenceTest": "apps/api/src/routes/execution/tools.routes.test.ts",
       "composition": "always"
     },
     {

@@ -3,6 +3,7 @@ import { testIdentity, type CanonicalRunResult } from '@lupin/shared-contracts';
 import type { ProducerAdapter } from '../adapter.js';
 import { canonicalRunResult, type CanonicalStatus } from '../canonical-run-result.js';
 import { canonicalTestStatusFrom, outcomesWithDeclaredRunStatus } from '../producer-status.js';
+import { safeRelativePath } from '../safe-path.js';
 
 interface TestCase {
   name: string;
@@ -284,7 +285,7 @@ export const junitXmlAdapter: ProducerAdapter = {
     // no retries cannot tell "always 1" from "per test".
     const attemptOrdinal = new Map<string, number>();
     const attempts = testCases.map((testCase) => {
-      const specPath = testCase.file ?? 'unknown.spec.ts';
+      const specPath = safeRelativePath(testCase.file ?? 'unknown.spec.ts');
       // The shared identity, with the classname as the describe path: a JUnit `classname`
       // is the enclosing class or `describe`, which is exactly the level that tells two
       // same-named tests apart. Repeated `(classname, name)` pairs are still one test's

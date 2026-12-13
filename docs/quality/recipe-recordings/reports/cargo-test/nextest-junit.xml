@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuites name="nextest-run" tests="1" skipped="0" failures="0" errors="0" uuid="83fcbb2e-9313-47b9-96d6-600641baac6b" timestamp="2026-12-12T17:03:56.987+00:00" time="0.028">
+    <testsuite name="fixture" tests="1" skipped="0" errors="0" failures="0">
+        <testcase name="tests::adds_two_numbers" classname="fixture" timestamp="2026-12-12T17:03:56.990+00:00" time="0.023"/>
+    </testsuite>
+</testsuites>

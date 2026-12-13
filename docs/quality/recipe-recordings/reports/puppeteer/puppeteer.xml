@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuites name="Mocha Tests" time="1.541" tests="1" failures="0">
+  <testsuite name="Root Suite" timestamp="2026-12-12T16:48:06" tests="0" time="0.000" failures="0">
+  </testsuite>
+  <testsuite name="puppeteer" timestamp="2026-12-12T16:48:06" tests="1" file="/work/puppeteer.spec.js" time="1.539" failures="0">
+    <testcase name="puppeteer renders a heading" time="0.037" classname="renders a heading">
+    </testcase>
+  </testsuite>
+</testsuites>

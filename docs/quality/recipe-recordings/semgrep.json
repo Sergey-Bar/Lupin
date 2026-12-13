@@ -1,0 +1,33 @@
+{
+  "recipeId": "semgrep",
+  "recordedAt": "2026-12-12T13:50:10.161Z",
+  "host": {
+    "platform": "win32",
+    "arch": "x64",
+    "docker": "29.9.2"
+  },
+  "image": "semgrep/semgrep@sha256:32e459968daabe7ab86968184a29109b9564aa00392401156f9788452b42786b",
+  "version": "1.178.0",
+  "fixture": "tests/fixtures/qa-os/semgrep",
+  "argv": [
+    "-c",
+    "mkdir -p /tmp/semgrep-home; HOME=/tmp/semgrep-home SEMGREP_SEND_METRICS=off semgrep scan --config /work/.semgrep.yml --sarif --output /out/semgrep.sarif --metrics=off --disable-version-check --quiet /work"
+  ],
+  "network": "none",
+  "exitCode": 0,
+  "status": "passed",
+  "durationMs": 9285,
+  "report": {
+    "file": "docs/quality/recipe-recordings/reports/semgrep/semgrep.sarif",
+    "sha256": "0075d18dc7b0ebcf199a9e3d1e2bdd8b1627ede602d1ab0458fc24f7c2d4f511",
+    "bytes": 607
+  },
+  "stdout": {
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "bytes": 0
+  },
+  "stderr": {
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "bytes": 0
+  }
+}

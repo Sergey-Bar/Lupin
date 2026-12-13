@@ -1,0 +1,33 @@
+{
+  "recipeId": "nuclei",
+  "recordedAt": "2026-12-12T13:51:38.637Z",
+  "host": {
+    "platform": "win32",
+    "arch": "x64",
+    "docker": "29.9.2"
+  },
+  "image": "projectdiscovery/nuclei@sha256:582d5546902e67052097cb2d07296c642d50a1afc5e44623cb038845df9a32eb",
+  "version": "3.11.1",
+  "fixture": "tests/fixtures/qa-os/nuclei",
+  "argv": [
+    "-c",
+    "mkdir -p /tmp/nuclei-home; HOME=/tmp/nuclei-home nuclei -t /work/marker.yaml -target /work/index.html -file -sarif-export /out/nuclei.sarif -duc -nc -silent"
+  ],
+  "network": "none",
+  "exitCode": 0,
+  "status": "passed",
+  "durationMs": 674,
+  "report": {
+    "file": "docs/quality/recipe-recordings/reports/nuclei/nuclei.sarif",
+    "sha256": "eda571d7d76c5c1e01e891218ba48f1115806df038b10e4f84f803ecde8bba20",
+    "bytes": 2747
+  },
+  "stdout": {
+    "sha256": "5424cd0ebbfccb53f635b1f4f4b08dcd1d1560a4a8e386b3ca4db44bd8d28888",
+    "bytes": 48
+  },
+  "stderr": {
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "bytes": 0
+  }
+}

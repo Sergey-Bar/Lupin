@@ -267,6 +267,8 @@ export interface AgentConfigScan {
   findings: CanonicalFinding[];
   mcpServers: McpServerEntry[];
   filesScanned: number;
+  /** A walk or the caller stopped at a limit, so an absent finding was not checked. */
+  truncated: boolean;
 }
 
 // ─── Shared helpers ─────────────────────────────────────────────────────────
@@ -1392,7 +1394,10 @@ function scanJson(path: string, raw: string, findings: Findings, servers: McpSer
  * Scan agent instruction and MCP config files. Files whose path is not an agent config
  * (`isAgentConfigPath`) are ignored and not counted, so a caller may pass a whole tree.
  */
-export function scanAgentConfig(files: readonly AgentConfigFile[]): AgentConfigScan {
+export function scanAgentConfig(
+  files: readonly AgentConfigFile[],
+  options: { truncated?: boolean } = {},
+): AgentConfigScan {
   const findings = new Findings();
   const mcpServers: McpServerEntry[] = [];
   let filesScanned = 0;
@@ -1403,5 +1408,10 @@ export function scanAgentConfig(files: readonly AgentConfigFile[]): AgentConfigS
     if (/\.jsonc?$/iu.test(path)) scanJson(path, file.text, findings, mcpServers);
     else scanProse(path, file.text, findings);
   }
-  return { findings: findings.list(), mcpServers, filesScanned };
+  return {
+    findings: findings.list(),
+    mcpServers,
+    filesScanned,
+    truncated: options.truncated === true,
+  };
 }

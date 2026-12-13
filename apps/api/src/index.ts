@@ -101,6 +101,7 @@ import {
   workspaces,
 } from '@lupin/db';
 import { ingestScanArtifact } from './services/repo-health-service.js';
+import { snapshotQualityIndexes } from './services/quality-index-snapshot-job.js';
 import { poolCapabilities } from './services/runner-pool.js';
 import { readGitToken } from './services/git-credential-service.js';
 import { rotateVaultSecrets } from './services/vault-secrets.js';
@@ -365,6 +366,14 @@ const settingsPoll =
       );
 settingsPoll?.unref();
 const HOUR_MS = 60 * 60 * 1000;
+/**
+ * The Quality Index snapshot cadence. The writer upserts on (workspace, project, day,
+ * window), so a restart's boot run and the daily one write the same row; a long-running
+ * install gets a point every day without a scheduler table, and a restarted one still has
+ * today's point from the kickoff below.
+ */
+const QUALITY_INDEX_SNAPSHOT_MS = 24 * HOUR_MS;
+const QUALITY_INDEX_SNAPSHOT_KICKOFF_MS = 60_000;
 const liveSessionTtlMs = () =>
   (numericSettings.get('sessions.ttlHours') ?? runtimeConfig.sessionTtlHours ?? 24) * HOUR_MS;
 const liveSessionRetentionMs = () =>
@@ -1477,6 +1486,27 @@ function buildWorkspace(workspaceId: string) {
           },
         }),
       );
+      /**
+       * The nightly Quality Index snapshot (W2): one upserted row per project per day.
+       * The kickoff a minute after boot gives a short-lived process today's point; the
+       * writer's unique key makes the boot run and the daily run one row.
+       */
+      const recordQualityIndexSnapshots = (): void => {
+        inBackground(
+          snapshotQualityIndexes({
+            registry,
+            store: executionStore,
+            log: (message, fields) => logger.warn(message, { workspaceId, ...fields }),
+          }).then((result) => {
+            if (result.failed > 0) {
+              logger.warn('some quality index snapshots failed', { workspaceId, ...result });
+            }
+          }),
+          'record quality index snapshots',
+        );
+      };
+      setTimeout(recordQualityIndexSnapshots, QUALITY_INDEX_SNAPSHOT_KICKOFF_MS).unref();
+      setInterval(recordQualityIndexSnapshots, QUALITY_INDEX_SNAPSHOT_MS).unref();
       /**
        * The registry points at the folder this install was pointed at, once, at boot.
        *

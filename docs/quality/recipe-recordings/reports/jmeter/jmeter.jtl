@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testResults version="1.2">
+<sample t="1147" it="0" lt="0" ct="0" ts="1797089074351" s="true" lb="fixture sample" rc="200" rm="OK" tn="fixture 1-1" dt="text" by="2" sby="0" ng="1" na="1"/>
+
+</testResults>

@@ -76,6 +76,17 @@ describe('collecting a checkout', () => {
     expect(ignored).toBe(1);
   });
 
+  it('marks a walk that stopped at an unreadable file as truncated', async () => {
+    const root = await checkout();
+    const { truncated } = await collectAgentConfigFiles(root);
+    expect(truncated).toBe(true);
+  });
+
+  it('returns an empty walk for a checkout that cannot be read', async () => {
+    const result = await collectAgentConfigFiles(path.join(tmpdir(), 'agent-config-missing-root'));
+    expect(result).toMatchObject({ files: [], ignored: 0, truncated: false });
+  });
+
   it('never reads the local, conventionally untracked files that hold a developer\u2019s secrets', async () => {
     const root = await checkout();
     await mkdir(path.join(root, '.claude'));
@@ -183,6 +194,34 @@ describe('ingesting agent configuration', () => {
       (row) => row.state === 'open',
     );
     expect(open).toEqual([]);
+  });
+
+  it('does not fix an absent finding when the scan was truncated', async () => {
+    const { db, projectId, options } = await setup();
+    await ingestAgentConfig(options, projectId, {
+      files: [{ path: 'AGENTS.md', text: INJECTION }],
+      source: 'ci',
+    });
+    const truncated = await ingestAgentConfig(options, projectId, {
+      files: [],
+      truncated: true,
+      source: 'ci',
+    });
+    expect(truncated.truncated).toBe(true);
+    expect(truncated.findings.fixed).toBe(0);
+    expect((await db.select().from(schema.healthFindings))[0]?.state).toBe('open');
+    const complete = await ingestAgentConfig(options, projectId, { files: [], source: 'ci' });
+    expect(complete.truncated).toBe(false);
+    expect(complete.findings.fixed).toBe(1);
+  });
+
+  it('ignores an oversized sent file and marks the scan truncated', async () => {
+    const { projectId, options } = await setup();
+    const result = await ingestAgentConfig(options, projectId, {
+      files: [{ path: 'AGENTS.md', text: 'x'.repeat(MAX_AGENT_CONFIG_FILE_BYTES + 1) }],
+      source: 'ci',
+    });
+    expect(result).toMatchObject({ filesScanned: 0, ignored: 1, truncated: true });
   });
 
   it('runs on a local checkout from the health scan, with no runner queue', async () => {

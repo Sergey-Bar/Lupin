@@ -1,0 +1,7 @@
+rules:
+  - id: fixture.no-eval
+    languages: [javascript]
+    message: Do not use eval.
+    severity: ERROR
+    patterns:
+      - pattern: eval(...)

@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuites name="Mocha Tests" time="0.769" tests="1" failures="0">
+  <testsuite name="Root Suite" timestamp="2026-12-12T16:56:49" tests="0" time="0.000" failures="0">
+  </testsuite>
+  <testsuite name="selenium" timestamp="2026-12-12T16:56:49" tests="1" file="/work/selenium.spec.js" time="0.767" failures="0">
+    <testcase name="selenium renders a heading" time="0.250" classname="renders a heading">
+    </testcase>
+  </testsuite>
+</testsuites>

@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="rspec" tests="1" skipped="0" failures="0" errors="0" time="0.078554" timestamp="2026-12-12T13:21:34+00:00" hostname="cdfa5a131b29">
+<properties>
+<property name="seed" value="55112"/>
+</properties>
+<testcase classname="spec.add_spec" name="add adds two numbers" file="./spec/add_spec.rb" time="0.047398"></testcase>
+</testsuite>

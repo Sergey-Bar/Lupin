@@ -1,0 +1,33 @@
+{
+  "recipeId": "trivy",
+  "recordedAt": "2026-12-12T13:54:38.918Z",
+  "host": {
+    "platform": "win32",
+    "arch": "x64",
+    "docker": "29.9.2"
+  },
+  "image": "aquasec/trivy@sha256:8f6bb947dbc528902e11f2f5be52f7b519f6a39d5d148f41166f2040499768fb",
+  "version": "0.76.2",
+  "fixture": "tests/fixtures/qa-os/trivy",
+  "argv": [
+    "-c",
+    "mkdir -p /tmp/trivy-home /cache/trivy /cache/trivy-tmp; TMPDIR=/cache/trivy-tmp HOME=/tmp/trivy-home trivy fs --cache-dir /cache/trivy --quiet --format sarif --output /out/trivy.sarif --scanners vuln,secret,misconfig /work"
+  ],
+  "network": "egress-allowlist",
+  "exitCode": 0,
+  "status": "passed",
+  "durationMs": 131410,
+  "report": {
+    "file": "docs/quality/recipe-recordings/reports/trivy/trivy.sarif",
+    "sha256": "6e4502bc40452c4036e6e473e979fe0bc06603e5e27204e8a5d6715a460b1b7c",
+    "bytes": 589
+  },
+  "stdout": {
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "bytes": 0
+  },
+  "stderr": {
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "bytes": 0
+  }
+}

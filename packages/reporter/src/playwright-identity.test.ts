@@ -118,6 +118,33 @@ describe('Playwright test identity', () => {
     expect(ids.size).toBe(attempts.length);
     for (const id of ids) expect(id).not.toMatch(/:\d+$/u);
   });
+
+  it('reduces an absolute spec path a container writes to its relative form', () => {
+    const absolute = new TextEncoder().encode(
+      JSON.stringify({
+        suites: [
+          {
+            title: '/work/smoke.spec.ts',
+            file: '/work/smoke.spec.ts',
+            specs: [
+              {
+                title: 'renders',
+                tests: [
+                  {
+                    projectName: 'chromium',
+                    status: 'expected',
+                    results: [result('passed')],
+                  },
+                ],
+              },
+            ],
+          },
+        ],
+      }),
+    );
+    const parsed = playwrightJsonAdapter.parse(absolute, context);
+    expect(parsed.attempts[0]?.specPath).toBe('smoke.spec.ts');
+  });
 });
 
 describe('Playwright errors outside tests', () => {

@@ -1,0 +1,34 @@
+{
+  "recipeId": "playwright-snapshots",
+  "recordedAt": "2026-12-12T12:05:28.283Z",
+  "host": {
+    "platform": "win32",
+    "arch": "x64",
+    "docker": "29.9.2"
+  },
+  "image": "mcr.microsoft.com/playwright:v1.55.0-noble@sha256:b27e719ecbfef153e13fd24e8341736733bf2658b229677eb21ff57ff5d7fb29",
+  "version": "1.55.0",
+  "fixture": "tests/fixtures/qa-os/playwright-snapshots",
+  "argv": [
+    "sh",
+    "-c",
+    "npm_config_cache=/work/.npm-cache npm install --no-save --prefix /work @playwright/test@1.55.0 >/tmp/npm.log 2>&1 && /work/node_modules/.bin/playwright test --config visual.config.js"
+  ],
+  "network": "egress-allowlist",
+  "exitCode": 0,
+  "status": "passed",
+  "durationMs": 40635,
+  "report": {
+    "file": "docs/quality/recipe-recordings/reports/playwright-snapshots/playwright-snapshots.json",
+    "sha256": "0ad2a2f5faad05cea9d2dc4c97662517a3756654437d8a64ed8512e94dbbb24e",
+    "bytes": 2500
+  },
+  "stdout": {
+    "sha256": "181b0b287c1882febdd0f4d445260e2281f1e2030fc9b2870d1fd5ef331a86ae",
+    "bytes": 112
+  },
+  "stderr": {
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "bytes": 0
+  }
+}

@@ -90,6 +90,36 @@ Tests, coverage and Runtime for a cloned repository come from CI.
 
 Scheduled scans (**daily** or **weekly**) use the same jobs, enqueued by the worker.
 
+## Test hygiene: the whole tree
+
+`lupin diff-guard` judges a **change**; the test-hygiene scan judges the **tree**. It reads test
+source and CI workflows and reports the anti-patterns that make a green suite untrustworthy:
+
+| Rule                                  | What it finds                                                             | Severity |
+| ------------------------------------- | ------------------------------------------------------------------------- | -------- |
+| `test-hygiene/focused-test`           | `.only`, `fit`, `fdescribe`, `ftest`                                      | medium   |
+| `test-hygiene/skipped-test`           | `.skip`, `xit`, `xdescribe`, `test.todo`, `@Disabled`, `pytest.mark.skip` | low      |
+| `test-hygiene/hard-sleep`             | `waitForTimeout`, `time.sleep`, `Thread.sleep`, a bare `sleep`/`delay`    | low      |
+| `test-hygiene/page-pause`             | `page.pause()`, a bare `debugger`                                         | medium   |
+| `test-hygiene/tautological-assertion` | a literal compared with itself                                            | medium   |
+| `test-hygiene/empty-catch`            | a catch or except block that does nothing                                 | low      |
+| `test-hygiene/ci-masked-failure`      | `continue-on-error: true`, `allow_failure: true`, `\|\| true`, `set +e`   | high     |
+| `test-hygiene/unreadable`             | a matched file over the size limit, so nothing in it was checked          | info     |
+
+Every finding lands in the **opt-in** `test-effectiveness` dimension, whose default weight is
+`0`: it is a scorecard beside the grade until a project's policy gives it a weight. A local
+checkout is scanned by **Scan now**; a git-sourced project sends the files from CI with the
+action's `test-hygiene: 'true'` input or
+
+```bash
+lupin test-hygiene --dir . --branch "$BRANCH" --commit "$SHA"
+```
+
+The four heuristic rules (an unpropagated CI exit, a brittle selector, a test with no assertion,
+an unawaited promise matcher) are off by default and capped at `low`; ask for them with
+`?heuristics=true` or `lupin test-hygiene --heuristics`. A truncated scan says so and never fixes
+a finding it could not look for.
+
 ## Supply chain, accessibility, mutation and diff coverage
 
 These formats go through the same upload door, with the same token, as `format:path` lines

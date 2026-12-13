@@ -1,0 +1,26 @@
+{
+  "recipeId": "alpine-smoke",
+  "recordedAt": "2026-12-12T11:54:43.386Z",
+  "host": {
+    "platform": "win32",
+    "arch": "x64",
+    "docker": "29.9.2"
+  },
+  "image": "alpine@sha256:69447917796609cfd4bc55d0e4989e311549510ca3c5ee4eb768e25dce5f78bc",
+  "version": null,
+  "fixture": "tests/fixtures/qa-os",
+  "argv": ["sh", "-c", "id -u; echo ok"],
+  "network": "none",
+  "exitCode": 0,
+  "status": "passed",
+  "durationMs": 443,
+  "report": null,
+  "stdout": {
+    "sha256": "129cfd4a5811019572ab725aa268296e62094b65c8c9a8f04a996f9ad75a39a1",
+    "bytes": 9
+  },
+  "stderr": {
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "bytes": 0
+  }
+}

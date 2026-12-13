@@ -133,6 +133,14 @@ export default tseslint.config(
       // errors on the first host that ran the dev server. Listed in `.gitignore` too; that
       // listing keeps it out of git, this one keeps it out of ESLint, which reads neither.
       '**/.vitepress/cache/**',
+      // Tool caches a recipe pulls for its image, and the npm cache a fixture grows
+      // when its recipe runs. Both are generated, both are in `.gitignore`, and ESLint
+      // reads neither `.gitignore` nor intent.
+      'local/recipe-cache/**',
+      '**/.npm-cache/**',
+      // Fixtures are inputs to the external tools whose reports this repository parses.
+      // They are CommonJS, use each runner's globals, and are not product code.
+      'tests/fixtures/**',
     ],
   },
   eslint.configs.recommended,
@@ -146,6 +154,7 @@ export default tseslint.config(
         console: 'readonly',
         fetch: 'readonly',
         process: 'readonly',
+        AbortController: 'readonly',
         setTimeout: 'readonly',
         // Paired with `setTimeout`, and added with it: `scripts/static-analysis.mjs`
         // needs a timer to bound a scanner that will otherwise never return, and a

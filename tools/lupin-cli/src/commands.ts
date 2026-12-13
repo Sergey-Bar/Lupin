@@ -1,6 +1,7 @@
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { collectAgentConfig } from './agent-config.js';
+import { collectTestHygiene } from './test-hygiene.js';
 import { optional, parseOptions, required } from './args.js';
 import { CliError, EXIT, usage, type ExitCode } from './errors.js';
 import { githubTarget, payloadOf, postToGitHub, type GitHubTarget } from './github-post.js';
@@ -269,6 +270,51 @@ export async function agentConfig(argv: readonly string[], io: Io): Promise<Exit
   )) as { findings?: unknown; mcpServers?: unknown } | null;
   io.out(
     `Sent ${String(files.length)} agent-config file(s): ${String(result?.findings ?? 0)} finding(s), ${String(result?.mcpServers ?? 0)} MCP server(s).`,
+  );
+  return EXIT.ok;
+}
+
+/**
+ * `lupin test-hygiene [--branch --commit --dir --heuristics]` — sends the test and CI files
+ * under the directory. The scan is opt-in evidence: it lands in the test-effectiveness
+ * dimension, whose default weight is `0`.
+ */
+export async function testHygiene(argv: readonly string[], io: Io): Promise<ExitCode> {
+  const parsed = parseOptions(argv, {
+    values: ['project', 'branch', 'commit', 'dir'],
+    switches: ['heuristics'],
+  });
+  const branch = branchOf(io, optional(parsed, 'branch'));
+  const commit = commitOf(io, optional(parsed, 'commit'));
+  const destination = target(io, parsed);
+  const { files, skipped } = await collectTestHygiene(
+    path.resolve(io.cwd, optional(parsed, 'dir') ?? '.'),
+  );
+  for (const file of skipped) io.out(`Skipped ${file}: over the size or file limit.`);
+  const result = (await send(
+    io.fetch,
+    destination,
+    projectUrl(destination, '/health/test-hygiene', {
+      ...(parsed.switches.has('heuristics') ? { heuristics: 'true' } : {}),
+    }),
+    {
+      method: 'POST',
+      contentType: 'application/json',
+      body: JSON.stringify({
+        ...(branch === undefined ? {} : { branch }),
+        ...(commit === undefined ? {} : { commit }),
+        files,
+      }),
+    },
+  )) as {
+    findings?: { new?: number; fixed?: number };
+    truncated?: boolean;
+    heuristics?: boolean;
+  } | null;
+  const findings = result?.findings?.new ?? 0;
+  const truncated = result?.truncated === true ? ' (truncated)' : '';
+  io.out(
+    `Sent ${String(files.length)} test-hygiene file(s): ${String(findings)} new finding(s)${truncated}.`,
   );
   return EXIT.ok;
 }

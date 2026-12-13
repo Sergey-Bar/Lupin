@@ -1,0 +1,30 @@
+{
+  "recipeId": "junit-5-maven",
+  "recordedAt": "2026-12-12T13:17:32.027Z",
+  "host": {
+    "platform": "win32",
+    "arch": "x64",
+    "docker": "29.9.2"
+  },
+  "image": "maven@sha256:99e61abcff91a9b1333463bd8451fb18495d6eba9250ac66a338b518f8278320",
+  "version": "3.9",
+  "fixture": "tests/fixtures/qa-os/junit-5-maven",
+  "argv": ["-B", "-q", "-Dmaven.repo.local=/cache/m2", "test"],
+  "network": "egress-allowlist",
+  "exitCode": 0,
+  "status": "passed",
+  "durationMs": 40182,
+  "report": {
+    "file": "docs/quality/recipe-recordings/reports/junit-5-maven/TEST-fixture.AppTest.xml",
+    "sha256": "bd541b528bacd30b324aa58531de491e3d9cb29081fad5dadd999a6eb04c5468",
+    "bytes": 5264
+  },
+  "stdout": {
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "bytes": 0
+  },
+  "stderr": {
+    "sha256": "62254b8657f38bac4a33f78a6912a53ccdf0f659b86c8a76c4ba311d4dd8cb3c",
+    "bytes": 504
+  }
+}

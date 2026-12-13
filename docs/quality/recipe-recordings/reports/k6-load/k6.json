@@ -1,0 +1,47 @@
+{
+    "root_group": {
+        "checks": {
+            "the runtime evaluates a check": {
+                "name": "the runtime evaluates a check",
+                "path": "::the runtime evaluates a check",
+                "id": "40b6de9d423389de672f7c089bb3537e",
+                "passes": 1,
+                "fails": 0
+            }
+        },
+        "name": "",
+        "path": "",
+        "id": "d41d8cd98f00b204e9800998ecf8427e",
+        "groups": {}
+    },
+    "metrics": {
+        "checks": {
+            "passes": 1,
+            "fails": 0,
+            "thresholds": {
+                "rate>0.99": false
+            },
+            "value": 1
+        },
+        "data_sent": {
+            "rate": 0,
+            "count": 0
+        },
+        "data_received": {
+            "count": 0,
+            "rate": 0
+        },
+        "iteration_duration": {
+            "med": 0.112692,
+            "max": 0.112692,
+            "p(90)": 0.112692,
+            "p(95)": 0.112692,
+            "avg": 0.112692,
+            "min": 0.112692
+        },
+        "iterations": {
+            "count": 1,
+            "rate": 3337.260176140592
+        }
+    }
+}

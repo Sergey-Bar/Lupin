@@ -1,0 +1,33 @@
+{
+  "recipeId": "phpunit",
+  "recordedAt": "2026-12-12T13:22:54.076Z",
+  "host": {
+    "platform": "win32",
+    "arch": "x64",
+    "docker": "29.9.2"
+  },
+  "image": "php@sha256:150f2510d8d74a01a9dffa2fcaf1ec59050b9b8d6cf5c29ffa32b668f4fa0f01",
+  "version": "8.4",
+  "fixture": "tests/fixtures/qa-os/phpunit",
+  "argv": [
+    "-c",
+    "mkdir -p /cache /tmp/php-home; HOME=/tmp/php-home php -r 'copy(\"https://phar.phpunit.de/phpunit-12.phar\", \"/cache/phpunit.phar\");' && HOME=/tmp/php-home php /cache/phpunit.phar --log-junit /out/phpunit.xml tests"
+  ],
+  "network": "egress-allowlist",
+  "exitCode": 0,
+  "status": "passed",
+  "durationMs": 19033,
+  "report": {
+    "file": "docs/quality/recipe-recordings/reports/phpunit/phpunit.xml",
+    "sha256": "618de9087a688947830dd75538733b4a740e2f74a3d444c1d61ea2393818567d",
+    "bytes": 500
+  },
+  "stdout": {
+    "sha256": "8897c32fe26582fd0443c0f8455c0494a5f9f6c9b10f64e730f180efae4aac00",
+    "bytes": 226
+  },
+  "stderr": {
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "bytes": 0
+  }
+}

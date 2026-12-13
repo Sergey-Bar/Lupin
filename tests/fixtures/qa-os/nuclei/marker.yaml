@@ -1,0 +1,14 @@
+id: fixture-marker
+
+info:
+  name: Fixture marker
+  author: fixture
+  severity: info
+
+file:
+  - extensions:
+      - all
+    matchers:
+      - type: word
+        words:
+          - Lupin

@@ -23,8 +23,8 @@ const signal = new AbortController().signal;
 
 function workspace(): string {
   const directory = mkdtempSync(join(tmpdir(), 'lupin-iso-'));
-  // `mkdtemp` makes 0700 and the container runs as uid 65532; the mounted workspace must be
-  // traversable by the job user for the read it is asserting.
+  // `mkdtemp` makes 0700, and the container runs as uid 65532; the mounted workspace must be
+  // traversable by the job user, exactly as `prepareWorkspace` leaves a copied workspace.
   chmodSync(directory, 0o755);
   return directory;
 }

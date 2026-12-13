@@ -1,11 +1,14 @@
-import { agentConfig, deploy, gate, report, upload, type Io } from './commands.js';
+import { agentConfig, deploy, gate, report, testHygiene, upload, type Io } from './commands.js';
 import { check } from './check-command.js';
 import { diffGuard } from './diff-guard-command.js';
 import { impact } from './impact-command.js';
 import { CliError, EXIT } from './errors.js';
 import { results } from './results-command.js';
+import { runProject } from './run-command.js';
 import { shard } from './shard-command.js';
 import { test } from './test-command.js';
+import { doctor, tools } from './tools-command.js';
+import { quality } from './quality-command.js';
 import { verdict } from './verdict-command.js';
 
 export const HELP = `lupin — send CI evidence to a Lupin install.
@@ -23,6 +26,11 @@ Usage:
   lupin impact [--base <ref>] [--format text|paths|json]
   lupin deploy --environment <name> --status success|failure [--sha <sha>] [--id <id>] [--url <url>]
   lupin agent-config [--branch <b>] [--commit <sha>] [--dir <path>]
+  lupin test-hygiene [--branch <b>] [--commit <sha>] [--dir <path>] [--heuristics]
+  lupin run [--recipe <ids>] [--exclude <ids>] [--dry-run] [--yes] [--json] [--timeout 15m]
+  lupin tools [--json]
+  lupin doctor [--json]
+  lupin quality [--window 7d|30d] [--project <id>] [--json]
   lupin report --out <path> [--window 7d|release] [--branch <b>]
 
 \`test\` runs the command, sends its report, and exits with the command's own code, or 0 when
@@ -35,8 +43,15 @@ Playwright JSON, CTRF, Jest, Vitest, Mocha and Allure; --format overrides the gu
 \`shard\` prints the files shard i of n should run, balanced by how long each took in recent
 runs. It never drops a file: if the plan cannot be had, it prints them all.
 
+\`run\` plans from the project's own scan and prints the steps; --yes starts each recipe in
+turn and exits 1 on a failed test, 3 on infrastructure. It sends no configuration file.
+
 \`report\` saves the cockpit as one HTML file that fetches nothing, to attach to a message or
 publish as a CI artifact. It writes the file only if the server answered with a page.
+
+\`quality\` prints the Quality Index: the composite, all six dimensions with the ones this
+install could not measure marked \`unknown\`, the drivers that moved them, and the one action
+with the largest expected gain. \`--json\` prints the API's answer verbatim.
 
 \`gate --post\` posts the gate's status, check run and comment to the pull request with the
 job's own GITHUB_TOKEN, when the install holds no token of its own. GITHUB_TOKEN goes only to
@@ -80,6 +95,11 @@ const COMMANDS: Readonly<Record<string, Command>> = {
   impact,
   verdict,
   'agent-config': agentConfig,
+  'test-hygiene': testHygiene,
+  run: runProject,
+  tools,
+  quality,
+  doctor,
 };
 
 /** One invocation. Never throws: every failure is a printed sentence and an exit code. */

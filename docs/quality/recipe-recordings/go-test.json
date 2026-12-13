@@ -1,0 +1,34 @@
+{
+  "recipeId": "go-test",
+  "recordedAt": "2026-12-12T12:02:41.900Z",
+  "host": {
+    "platform": "win32",
+    "arch": "x64",
+    "docker": "29.9.2"
+  },
+  "image": "golang:1.25@sha256:699337d620559a59b4a2bb298ad59611e535d2ee755a34cf2d2a98f37578dc80",
+  "version": "1.25",
+  "fixture": "tests/fixtures/qa-os/go-test",
+  "argv": [
+    "sh",
+    "-c",
+    "mkdir -p /work/.go-tmp && cd /work/go && GOCACHE=/work/.go-cache GOMODCACHE=/work/.go-mod GOTMPDIR=/work/.go-tmp go test . -json > /out/go-test.json"
+  ],
+  "network": "none",
+  "exitCode": 0,
+  "status": "passed",
+  "durationMs": 28326,
+  "report": {
+    "file": "docs/quality/recipe-recordings/reports/go-test/go-test.json",
+    "sha256": "047468a88845a7cb4c5192d196b5106e97eb50683d6d656fcccda997ee4c28bd",
+    "bytes": 849
+  },
+  "stdout": {
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "bytes": 0
+  },
+  "stderr": {
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "bytes": 0
+  }
+}

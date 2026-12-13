@@ -74,10 +74,14 @@ beforeAll(async () => {
   process.env['ACCESS_CONTROL'] = 'enforced';
   lib = (await import(pathToFileURL(path.join(root, 'scripts/lib/authz-matrix.mjs')).href)) as Lib;
   ({ app } = (await import('./index.js')) as unknown as { app: Hono });
-  // The groups `index.ts` mounts only with a database. Constructing one reads no option.
+  // The groups `index.ts` mounts only with a database. Constructing one reads no option, but
+  // the reliability block registers only when the option is present — the same stub
+  // `scripts/authz-matrix.mjs` uses, so the two generated matrices list the same routes.
   const projects = await import('./routes/projects.js');
   projectRoutes = (
-    projects.createProjectsRoutes({} as never) as unknown as { routes: RegisteredRoute[] }
+    projects.createProjectsRoutes({
+      reliability: { store: {}, openQuarantine: async () => 0, now: () => new Date() },
+    } as never) as unknown as { routes: RegisteredRoute[] }
   ).routes;
   const workspacesModule = await import('./routes/workspaces.js');
   projectRoutes = [

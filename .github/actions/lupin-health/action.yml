@@ -18,8 +18,9 @@ description: >-
   sends, because the token would cross the network in the clear.
 
   Optionally it also sends the repository's agent instruction and MCP configuration files
-  (`agent-config: 'true'`), and records a deployment through the delivery push door
-  (`deployment-environment`). The same four calls are the `lupin` CLI in
+  (`agent-config: 'true'`), sends its test and CI source for the whole-tree test-hygiene scan
+  (`test-hygiene: 'true'`), and records a deployment through the delivery push door
+  (`deployment-environment`). The same calls are the `lupin` CLI in
   `tools/lupin-cli` for a pipeline that is not GitHub Actions.
 
 inputs:
@@ -56,6 +57,14 @@ inputs:
       Send the agent instruction and MCP configuration files tracked in the repository
       (AGENTS.md, CLAUDE.md, .cursor/rules, .mcp.json, SKILL.md, ...) for the agent-config
       scan. The server applies its own list again and reports what it ignored.
+    required: false
+    default: 'false'
+  test-hygiene:
+    description: >-
+      Send the repository's test source and CI workflows for the whole-tree test-hygiene
+      scan. It reports focused and skipped tests, hard sleeps and pauses, tautological
+      assertions, empty catches and CI steps that cannot fail. The server applies its own
+      list again and reports what it ignored.
     required: false
     default: 'false'
   deployment-environment:
@@ -200,6 +209,69 @@ runs:
         printf '%s' "$body" | curl --fail-with-body --silent --show-error -H @"$headers" \
           -H 'content-type: application/json' --data-binary @- \
           "${LUPIN_URL%/}/api/v1/projects/${LUPIN_PROJECT}/health/agent-config"
+        echo
+
+    - name: Send test hygiene
+      if: inputs.test-hygiene == 'true'
+      shell: bash
+      env:
+        LUPIN_URL: ${{ inputs.url }}
+        LUPIN_PROJECT: ${{ inputs.project-id }}
+        LUPIN_TOKEN: ${{ inputs.token }}
+        LUPIN_BRANCH: ${{ github.head_ref || github.ref_name }}
+        LUPIN_COMMIT: ${{ github.event.pull_request.head.sha || github.sha }}
+      run: |
+        set -euo pipefail
+        headers="$(mktemp)"
+        files="$(mktemp)"
+        trap 'rm -f "$headers" "$files"' EXIT
+        printf 'Authorization: Bearer %s\n' "$LUPIN_TOKEN" > "$headers"
+        shopt -s nocasematch
+        # The test-hygiene scan's paths (TEST_HYGIENE_PATHS in @lupin/projects), as bash
+        # patterns. In [[ ]] a * also matches /, so **/X is X or */X; the server applies its
+        # own list again. tools/lupin-cli/src/units.test.ts holds the two together.
+        # test-hygiene-patterns:begin
+        patterns=(
+          '*.test.*' '*/*.test.*' '*.spec.*' '*/*.spec.*' '*.cy.*' '*/*.cy.*'
+          '*_test.*' '*/*_test.*' 'test_*.py' '*/test_*.py'
+          '*Test.java' '*/*Test.java' '*Tests.java' '*/*Tests.java' '*IT.java' '*/*IT.java'
+          '*Test.kt' '*/*Test.kt' '*Tests.kt' '*/*Tests.kt' '*Test.cs' '*/*Test.cs'
+          '*Tests.cs' '*/*Tests.cs' '*Test.scala' '*/*Test.scala' 'conftest.py' '*/conftest.py'
+          '__tests__/*' '*/__tests__/*' 'test/*' '*/test/*' 'tests/*' '*/tests/*'
+          'spec/*' '*/spec/*' 'specs/*' '*/specs/*' 'e2e/*' '*/e2e/*'
+          '.github/workflows/*.yml' '*/.github/workflows/*.yml'
+          '.github/workflows/*.yaml' '*/.github/workflows/*.yaml'
+          '.github/actions/*/action.yml' '*/.github/actions/*/action.yml'
+          '.github/actions/*/action.yaml' '*/.github/actions/*/action.yaml'
+          '.circleci/*' '*/.circleci/*' '.gitlab-ci.yml' '*/.gitlab-ci.yml'
+          'Jenkinsfile' '*/Jenkinsfile' 'azure-pipelines.yml' '*/azure-pipelines.yml'
+          'azure-pipelines.yaml' '*/azure-pipelines.yaml'
+          'bitbucket-pipelines.yml' '*/bitbucket-pipelines.yml'
+          'bitbucket-pipelines.yaml' '*/bitbucket-pipelines.yaml'
+          '.travis.yml' '*/.travis.yml' '.travis.yaml' '*/.travis.yaml'
+        )
+        # test-hygiene-patterns:end
+        count=0
+        while IFS= read -r -d '' path; do
+          for pattern in "${patterns[@]}"; do
+            if [[ "$path" == $pattern ]]; then
+              size="$(wc -c < "$path")"
+              if [ "$size" -gt 262144 ] || [ "$count" -ge 500 ]; then
+                echo "Skipping $path: over the size or file limit."
+              else
+                jq -Rs --arg path "$path" '{path: $path, text: .}' < "$path" >> "$files"
+                count=$((count + 1))
+              fi
+              break
+            fi
+          done
+        done < <(git ls-files -z)
+        body="$(jq -s --arg branch "$LUPIN_BRANCH" --arg commit "$LUPIN_COMMIT" \
+          '{branch: $branch, commit: $commit, files: .}' "$files")"
+        echo "Sending $count test-hygiene file(s)"
+        printf '%s' "$body" | curl --fail-with-body --silent --show-error -H @"$headers" \
+          -H 'content-type: application/json' --data-binary @- \
+          "${LUPIN_URL%/}/api/v1/projects/${LUPIN_PROJECT}/health/test-hygiene"
         echo
 
     - name: Record the deployment

@@ -1,4 +1,5 @@
 export * from './adapter.js';
+export { RESULT_ADAPTERS, adapterForFormat } from './registry.js';
 export {
   canonicalRunResult,
   runStatusFrom,
