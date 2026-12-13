@@ -83,6 +83,8 @@ const SENTINELS: Record<string, string> = {
   branch: 'main',
   // A real persona, so the persona route draws its Home rather than redirecting.
   persona: 'qa-engineer',
+  // One of the six Quality Index dimensions; an unknown one renders the invalid-dimension state.
+  dimension: 'stability',
 };
 
 function concretePath(template: string): string {
