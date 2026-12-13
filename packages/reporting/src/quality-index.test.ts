@@ -143,6 +143,32 @@ describe('the Quality Index', () => {
     ).toThrow(/weight/iu);
   });
 
+  it('reports no composite, drivers or action when every dimension has no weight', () => {
+    const result = qualityIndex({
+      readings: readings(),
+      weights: {
+        stability: 0,
+        speed: 0,
+        confidence: 0,
+        security: 0,
+        cleanliness: 0,
+        delivery: 0,
+      },
+    });
+    expect(result.composite).toBeNull();
+    expect(result.confidence).toBe(0);
+    expect(result.drivers).toEqual([]);
+    expect(result.suggestedAction).toBeNull();
+  });
+
+  it('scores a non-finite reading as zero rather than as a pass', () => {
+    const result = index(readings({ 'stability.passRate': Number.POSITIVE_INFINITY }));
+    const stability = result.dimensions.find((dimension) => dimension.dimension === 'stability');
+    const passRate = stability?.readings.find((reading) => reading.key === 'stability.passRate');
+    expect(passRate?.score).toBe(0);
+    expect(stability?.score).not.toBe(100);
+  });
+
   it('is deterministic for the same input', () => {
     const first = index(readings());
     const second = index(readings());

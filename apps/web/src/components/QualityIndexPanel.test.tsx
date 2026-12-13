@@ -124,4 +124,34 @@ describe('the quality index panel', () => {
     const { container } = render(<QualityIndexPanel load={load(null)} projectId={undefined} />);
     await waitFor(() => expect(container.textContent).toBe(''));
   });
+
+  it('draws its loading state while the index is unread', () => {
+    render(<QualityIndexPanel load={() => new Promise(() => undefined)} projectId="p-1" />);
+    expect(screen.getByTestId('quality-index-loading')).toBeTruthy();
+  });
+
+  it('draws a flat trend and says how many days of history it has', async () => {
+    const trend = async () => ({
+      points: [
+        { day: '2026-12-10', window: '7d', composite: 72.5, confidence: 0.8 },
+        { day: '2026-12-11', window: '7d', composite: 72.5, confidence: 0.8 },
+      ],
+    });
+    render(<QualityIndexPanel load={load(INDEX)} trend={trend} projectId="p-1" />);
+    expect((await screen.findByTestId('quality-trend')).textContent).toContain('2 days of history');
+  });
+
+  it('uses the singular for one day of history', async () => {
+    const trend = async () => ({
+      points: [{ day: '2026-12-11', window: '7d', composite: 72.5, confidence: 0.8 }],
+    });
+    render(<QualityIndexPanel load={load(INDEX)} trend={trend} projectId="p-1" />);
+    expect((await screen.findByTestId('quality-trend')).textContent).toContain('1 day of history');
+  });
+
+  it('omits the unavailable note when every dimension was measured', async () => {
+    render(<QualityIndexPanel load={load({ ...INDEX, unavailable: [] })} projectId="p-1" />);
+    expect(await screen.findByTestId('quality-index')).toBeTruthy();
+    expect(screen.queryByTestId('quality-unavailable')).toBeNull();
+  });
 });

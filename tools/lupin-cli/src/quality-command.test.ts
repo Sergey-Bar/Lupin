@@ -105,6 +105,22 @@ describe('lupin quality', () => {
     expect(err.join('\n')).toMatch(/release/iu);
   });
 
+  it('prints the shell of an answer with no lists and no action, without inventing one', async () => {
+    const { io, out } = harness({ window: '7d', composite: 1, confidence: 1 });
+    expect(await run(['quality'], io)).toBe(EXIT.ok);
+    const text = out.join('\n');
+    expect(text).toContain('Quality Index (7d): 1.0 / 100');
+    expect(text).not.toContain('Drivers:');
+    expect(text).toContain('Next: no action has a measurable expected gain');
+    expect(text).not.toContain('Not measured on this install');
+  });
+
+  it('refuses an install that answers with no quality index', async () => {
+    const { io, err } = harness(null);
+    expect(await run(['quality'], io)).toBe(EXIT.usage);
+    expect(err.join('\n')).toMatch(/no quality index/iu);
+  });
+
   it('prints an unknown composite as a dash, never as zero', async () => {
     const { io, out } = harness({
       ...ANSWER,

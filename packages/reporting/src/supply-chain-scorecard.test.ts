@@ -64,6 +64,16 @@ describe('supplyChainScorecard', () => {
     expect(byKey(card)['open-vulnerabilities']).toMatchObject({ value: 3, status: 'warn' });
   });
 
+  it('uses the plural for more than one fixable critical', () => {
+    const card = parsed(
+      supplyChainScorecard(
+        { ...HEALTHY, vulnerabilities: { open: 4, fixableCritical: 2 } },
+        { now: NOW, windowDays: 30 },
+      ),
+    );
+    expect(card.reasons).toEqual(['2 critical vulnerabilities with a fix available are open.']);
+  });
+
   it('fails a denied licence, warns an unlisted one, and grades SLSA against the policy', () => {
     const unlisted = parsed(
       supplyChainScorecard(

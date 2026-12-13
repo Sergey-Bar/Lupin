@@ -324,6 +324,21 @@ describe('aggregateBranchVerdicts', () => {
     expect(aggregate.verdict).toBe('not_configured');
     expect(aggregate.reason).toMatch(/could not be read/u);
   });
+
+  it('names the count when more than one checked-in policy did not parse', () => {
+    const broken = {
+      ...evaluateBranchVerdict(input({ policy: disabled, policySource: 'lupin.config.json' })),
+      policy: {
+        source: 'lupin.config.json' as const,
+        enabled: false,
+        valid: false,
+        hash: 'b'.repeat(64),
+      },
+    };
+    const aggregate = aggregateBranchVerdicts([broken, { ...broken }, passed]);
+    expect(aggregate.verdict).toBe('not_configured');
+    expect(aggregate.reason).toMatch(/2 projects have/u);
+  });
 });
 
 describe('matchGlob', () => {
@@ -338,6 +353,9 @@ describe('matchGlob', () => {
     expect(matchGlob('src/*.ts', 'src/deep/a.ts')).toBe(false);
     expect(matchGlob('src/?.ts', 'src/a.ts')).toBe(true);
     expect(matchGlob('src/?.ts', 'src/ab.ts')).toBe(false);
+    // Consecutive wildcards revisit a (pattern, path) state, so the memo answers it.
+    expect(matchGlob('**/**/*.ts', 'src/deep/a.ts')).toBe(true);
+    expect(matchGlob('**/a/**/b.ts', 'src/a/deep/b.ts')).toBe(true);
   });
 });
 

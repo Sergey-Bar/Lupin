@@ -133,6 +133,46 @@ describe('the quality dimension page', () => {
     );
   });
 
+  it('shows an unmeasured dimension as unknown, never as zero', async () => {
+    render(<QualityDimensionDetail dimension="speed" projectId="p-1" load={load(INDEX)} />);
+    expect((await screen.findByTestId('quality-dimension-score')).textContent).toBe('unknown');
+    expect(screen.getByText(/no previous window/u)).toBeTruthy();
+  });
+
+  it('shows a measured dimension’s delta and a negative driver’s sign', async () => {
+    const withDelta: QualityIndex = {
+      ...INDEX,
+      dimensions: INDEX.dimensions.map((dimension) =>
+        dimension.dimension === 'security' ? { ...dimension, score: 71, delta: -2.5 } : dimension,
+      ),
+    };
+    render(<QualityDimensionDetail dimension="security" projectId="p-1" load={load(withDelta)} />);
+    expect((await screen.findByTestId('quality-dimension-score')).textContent).toBe('71.0 / 100');
+    expect(screen.getByText(/-2.5 this window/u)).toBeTruthy();
+    expect(screen.getByText(/-1.9 points/u)).toBeTruthy();
+  });
+
+  it('draws its loading state inside the page frame', () => {
+    render(
+      <QualityDimensionDetail
+        dimension="stability"
+        projectId="p-1"
+        load={() => new Promise(() => undefined)}
+      />,
+    );
+    expect(screen.getByTestId('quality-dimension-loading')).toBeTruthy();
+    expect(screen.getByRole('heading', { level: 1, name: 'Quality dimension' })).toBeTruthy();
+  });
+
+  it('asks for a project when the window has none', async () => {
+    render(
+      <QualityDimensionDetail dimension="stability" projectId={undefined} load={load(null)} />,
+    );
+    expect((await screen.findByTestId('quality-dimension-empty')).textContent).toContain(
+      'Choose a project',
+    );
+  });
+
   it('says it could not read the dimension rather than drawing zeros', async () => {
     render(
       <QualityDimensionDetail
