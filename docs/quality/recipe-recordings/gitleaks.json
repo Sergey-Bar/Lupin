@@ -1,0 +1,33 @@
+{
+  "recipeId": "gitleaks",
+  "recordedAt": "2026-12-12T13:49:59.180Z",
+  "host": {
+    "platform": "win32",
+    "arch": "x64",
+    "docker": "29.9.2"
+  },
+  "image": "zricethezav/gitleaks@sha256:c00b6bd0aeb3071cbcb79009cb16a60dd9e0a7c60e2be9ab65d25e6bc8abbb7f",
+  "version": "8.30.1",
+  "fixture": "tests/fixtures/qa-os/gitleaks",
+  "argv": [
+    "-c",
+    "mkdir -p /tmp/gitleaks-home; HOME=/tmp/gitleaks-home gitleaks detect --source /work --no-git --report-format sarif --report-path /out/gitleaks.sarif --exit-code 0 --log-level error"
+  ],
+  "network": "none",
+  "exitCode": 0,
+  "status": "passed",
+  "durationMs": 722,
+  "report": {
+    "file": "docs/quality/recipe-recordings/reports/gitleaks/gitleaks.sarif",
+    "sha256": "584cd83dfa44420f9476f34127486161374ffc53bbb24700444e43d8e202cd68",
+    "bytes": 48983
+  },
+  "stdout": {
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "bytes": 0
+  },
+  "stderr": {
+    "sha256": "20eda5c3a2a900df7b63dfeb05a23d10ec678705d88cccca1b426fe727902d07",
+    "bytes": 65
+  }
+}

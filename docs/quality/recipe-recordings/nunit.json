@@ -1,0 +1,33 @@
+{
+  "recipeId": "nunit",
+  "recordedAt": "2026-12-12T13:20:19.277Z",
+  "host": {
+    "platform": "win32",
+    "arch": "x64",
+    "docker": "29.9.2"
+  },
+  "image": "mcr.microsoft.com/dotnet/sdk@sha256:1dfdb27e9c2c345cb598925ccf6b13719ecfebea8467bd4745c23a3c108cdf84",
+  "version": "9.0",
+  "fixture": "tests/fixtures/qa-os/nunit",
+  "argv": [
+    "-c",
+    "mkdir -p /tmp/dotnet-home /cache/nuget; HOME=/tmp/dotnet-home DOTNET_CLI_HOME=/tmp NUGET_PACKAGES=/cache/nuget dotnet test qa-os-nunit --results-directory /out --logger \"trx;LogFileName=results.trx\" --nologo"
+  ],
+  "network": "egress-allowlist",
+  "exitCode": 0,
+  "status": "passed",
+  "durationMs": 30002,
+  "report": {
+    "file": "docs/quality/recipe-recordings/reports/nunit/results.trx",
+    "sha256": "e7a3f9f6b87305c3c4e901f93f09e02abd389cab0e0103554fc3767165a4fe25",
+    "bytes": 2513
+  },
+  "stdout": {
+    "sha256": "ce6a1bab58c9ff88670218a2d47ec0267eb0a37de1bec6ab5a76cf1d01b2a3f0",
+    "bytes": 558
+  },
+  "stderr": {
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "bytes": 0
+  }
+}

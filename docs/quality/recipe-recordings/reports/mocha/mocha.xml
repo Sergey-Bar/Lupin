@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuites name="Mocha Tests" time="0.004" tests="1" failures="0">
+  <testsuite name="Root Suite" timestamp="2026-12-12T12:00:15" tests="0" time="0.000" failures="0">
+  </testsuite>
+  <testsuite name="add" timestamp="2026-12-12T12:00:15" tests="1" file="/work/mocha/add.test.js" time="0.001" failures="0">
+    <testcase name="add adds two numbers" time="0.000" classname="adds two numbers">
+    </testcase>
+  </testsuite>
+</testsuites>

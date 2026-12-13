@@ -1,0 +1,7 @@
+<?xml version="1.0"?>
+<testsuites>
+  <testsuite name="index responds" file="index.bru" errors="0" failures="0" skipped="0" tests="2" timestamp="2026-12-12T13:33:18.395" hostname="d1cc72e8fc0f" time="1.054">
+    <testcase name="res.status eq 200" status="pass" classname="index" time="0.527"/>
+    <testcase name="the page names Lupin" status="pass" classname="index" time="0.527"/>
+  </testsuite>
+</testsuites>

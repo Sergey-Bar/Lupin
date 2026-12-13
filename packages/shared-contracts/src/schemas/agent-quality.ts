@@ -268,6 +268,8 @@ export const AgentConfigScanResultSchema = z.object({
   filesScanned: z.number().int().min(0),
   /** Files sent or found that are not agent configuration, and so were not read. */
   ignored: z.number().int().min(0),
+  /** The scan stopped at a file or byte limit, so an absent finding was not checked. */
+  truncated: z.boolean(),
   findings: z.object({
     new: z.number().int().min(0),
     persisting: z.number().int().min(0),

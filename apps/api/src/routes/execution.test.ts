@@ -770,6 +770,38 @@ describe('POST /api/v1/runs/:runId/retry', () => {
     expect(run.selection).toEqual(['cart.spec.ts › red', 'pay.spec.ts › slow']);
   });
 
+  it('rerun-failed selects the failed identities without a request body', async () => {
+    const h = await workspaceHarness();
+    const seeded = await seed(h);
+    const completed = await h.app.request(`/api/v1/jobs/${seeded.jobId}/complete`, {
+      method: 'POST',
+      headers: { ...JSON_HEADERS, authorization: `Bearer ${seeded.token}` },
+      body: JSON.stringify({
+        phase: 'completed',
+        outcome: 'failed',
+        leaseId: seeded.leaseId,
+        fencingToken: seeded.fencingToken,
+        tests: [
+          { id: 'kept-green', title: 'green', file: 'cart.spec.ts', status: 'passed' },
+          { id: 'went-red', title: 'red', file: 'cart.spec.ts', status: 'failed' },
+          { id: 'ran-out', title: 'slow', file: 'pay.spec.ts', status: 'timed_out' },
+        ],
+      }),
+    });
+    expect(completed.status).toBe(200);
+    const response = await h.app.request(`/api/v1/runs/${seeded.runId}/rerun-failed`, {
+      method: 'POST',
+      headers: { ...JSON_HEADERS, 'idempotency-key': 'rerun-failed-1' },
+    });
+    expect(response.status).toBe(202);
+    const run = (await response.json()) as {
+      retryOfRunId: string | null;
+      selection: { testIds: string[] } | string[];
+    };
+    expect(run.retryOfRunId).toBe(seeded.runId);
+    expect(run.selection).toEqual(['cart.spec.ts › red', 'pay.spec.ts › slow']);
+  });
+
   it('says what changed since the run before: new, fixed, and the cause (plan task 13)', async () => {
     const h = await workspaceHarness();
     const complete = async (

@@ -83,3 +83,46 @@ export type QualityPolicyRule = {
   maxSeverity?: 'critical' | 'high' | 'medium' | 'low';
   requiredArtifactKinds: ArtifactKind[];
 };
+
+// ─── Quality Desk (manual QA) ───────────────────────────────────────────────
+//
+// The Quality Desk domain ships as one additive migration (`0070_quality_desk`).
+// These vocabularies are the database's copy of the manual-QA values. When the API
+// lands, `@lupin/shared-contracts` must mirror them and a test must compare the two
+// (the `GATE_STATUSES` precedent) — the database is not a second, unread authority.
+
+export const TEST_CASE_PRIORITIES = ['critical', 'high', 'medium', 'low'] as const;
+export type TestCasePriority = (typeof TEST_CASE_PRIORITIES)[number];
+
+export const TEST_CASE_TYPES = [
+  'functional',
+  'smoke',
+  'regression',
+  'performance',
+  'security',
+  'accessibility',
+  'usability',
+  'other',
+] as const;
+export type TestCaseType = (typeof TEST_CASE_TYPES)[number];
+
+export const TEST_CASE_STATUSES = ['draft', 'active', 'deprecated', 'archived'] as const;
+export type TestCaseStatus = (typeof TEST_CASE_STATUSES)[number];
+
+export const TEST_PLAN_STATUSES = ['draft', 'active', 'completed', 'archived'] as const;
+export type TestPlanStatus = (typeof TEST_PLAN_STATUSES)[number];
+
+export const MANUAL_RUN_STATUSES = ['in_progress', 'completed', 'abandoned'] as const;
+export type ManualRunStatus = (typeof MANUAL_RUN_STATUSES)[number];
+
+export const MANUAL_RESULT_STATUSES = [
+  'not_run',
+  'passed',
+  'failed',
+  'blocked',
+  'skipped',
+] as const;
+export type ManualResultStatus = (typeof MANUAL_RESULT_STATUSES)[number];
+
+export const EXPLORATORY_STATUSES = ['active', 'completed', 'abandoned'] as const;
+export type ExploratoryStatus = (typeof EXPLORATORY_STATUSES)[number];

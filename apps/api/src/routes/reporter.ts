@@ -54,29 +54,12 @@ import {
   reportFormatForSpelling,
   REPORT_FORMATS,
   type ReportFormat,
-  type ReportFormatId,
   type CanonicalRunResult,
 } from '@lupin/shared-contracts';
 import {
-  allureResultsAdapter,
-  ctrfJsonAdapter,
-  jestJsonAdapter,
+  adapterForFormat,
   junitXmlAdapter,
-  K6_JSON_ADAPTER,
-  legacyUploadAdapter,
-  mochawesomeJsonAdapter,
   trxXmlAdapter,
-  nunitXmlAdapter,
-  xunitXmlAdapter,
-  robotXmlAdapter,
-  cucumberJsonAdapter,
-  goTestJsonAdapter,
-  newmanJsonAdapter,
-  lighthouseJsonAdapter,
-  playwrightJsonAdapter,
-  pytestJsonAdapter,
-  vitestJsonAdapter,
-  ZAP_XML_ADAPTER,
   type ProducerAdapter,
   type ProducerContext,
 } from '@lupin/reporter';
@@ -276,39 +259,6 @@ function declaredFormat(document: UploadDocument): ReportFormat | undefined {
 }
 
 /**
- * The adapter for a canonical format id.
- *
- * A table rather than an `if` chain so the id the contract names and the adapter that
- * parses it are checked together at compile time: adding a format to
- * `REPORT_FORMATS` without giving it an adapter is a `TypeError` here rather than a
- * report routed to whichever branch happened to come last.
- */
-function adapterForFormat(id: ReportFormatId): ProducerAdapter {
-  const adapters: Record<ReportFormatId, ProducerAdapter> = {
-    'junit-xml': junitXmlAdapter,
-    'playwright-json': playwrightJsonAdapter,
-    'k6-json': K6_JSON_ADAPTER,
-    'zap-xml': ZAP_XML_ADAPTER,
-    'allure-results': allureResultsAdapter,
-    'ctrf-json': ctrfJsonAdapter,
-    'jest-json': jestJsonAdapter,
-    'vitest-json': vitestJsonAdapter,
-    'pytest-json': pytestJsonAdapter,
-    'mochawesome-json': mochawesomeJsonAdapter,
-    'trx-xml': trxXmlAdapter,
-    'nunit-xml': nunitXmlAdapter,
-    'xunit-xml': xunitXmlAdapter,
-    'robot-xml': robotXmlAdapter,
-    'cucumber-json': cucumberJsonAdapter,
-    'go-test-json': goTestJsonAdapter,
-    'newman-json': newmanJsonAdapter,
-    'lighthouse-json': lighthouseJsonAdapter,
-    'legacy-upload': legacyUploadAdapter,
-  };
-  return adapters[id];
-}
-
-/**
  * Whether the body's first bytes are an XML document. The first 64 is enough: a declaration,
  * or the root element of one of the XML formats this door reads (JUnit, TRX, NUnit 3,
  * xUnit.net, Robot Framework).
@@ -319,11 +269,21 @@ function looksLikeXml(document: UploadDocument): boolean {
 }
 
 /**
+ * The body's first bytes are a Locust stats CSV. The header is the tool's own, so this is a
+ * narrow recognition rather than "anything with a comma": a CSV from another producer is not
+ * the format this door reads.
+ */
+function looksLikeLocustCsv(document: UploadDocument): boolean {
+  const head = new TextDecoder().decode(document.bytes.slice(0, 512));
+  return /^\s*Type,Name,/u.test(head);
+}
+
+/**
  * Reject a declared format whose bytes are the other encoding.
  *
  * Refusing rather than guessing: the parsers fail in opposite ways, and a caller who
  * mislabelled a k6 summary as ZAP would otherwise get "this document contains no test
- * cases" — a message about the wrong file, produced by the wrong parser, about a document
+ * cases" â€” a message about the wrong file, produced by the wrong parser, about a document
  * that does contain something the right parser reads.
  *
  * **The message names the canonical id, not only the wrong one**, so the caller is told
@@ -351,9 +311,11 @@ function assertFormatMatches(adapter: ProducerAdapter, document: UploadDocument)
     }
     return;
   }
-  const mismatched = declared.encoding === 'xml' ? !xml : xml;
-  if (!mismatched) return;
-  const actual = xml ? 'xml' : 'json';
+  // A text format has no first byte that proves it, so its declared encoding is the only
+  // claim there is; only the encodings with a recognisable shape are checked.
+  if (declared.encoding === 'text') return;
+  const actual = xml ? 'xml' : looksLikeLocustCsv(document) ? 'csv' : 'json';
+  if (declared.encoding === actual) return;
   // Every declarable format whose encoding matches the bytes, read out of the same table
   // that produced the declared id. Naming one of them would be a guess; naming the set is
   // the fix, and it is derived rather than written beside the message.

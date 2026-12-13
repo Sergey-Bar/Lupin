@@ -832,8 +832,9 @@ function checkBody(entry: BranchVerdictEntry): {
 /**
  * One comment for every project, with a row each and a link to its branch page.
  *
- * The row's project name is escaped for a table (`|` and backticks), and every count is the
- * verdict's own number, so the comment cannot disagree with the check beside it.
+ * The row's project name is neutralised for a table (`|` and backticks become spaces, so no
+ * cell can be split), and every count is the verdict's own number, so the comment cannot
+ * disagree with the check beside it.
  */
 function aggregatedWord(entries: readonly BranchVerdictEntry[]): string {
   if (entries.some((entry) => entry.verdict.verdict === 'failed')) return 'failed';
@@ -843,8 +844,8 @@ function aggregatedWord(entries: readonly BranchVerdictEntry[]): string {
 }
 
 function commentRow(entry: BranchVerdictEntry): string {
-  const name = inline(entry.projectName).replace(/\|/gu, '\\|');
-  const reason = inline(branchVerdictReason(entry.verdict)).replace(/\|/gu, '\\|');
+  const name = inline(entry.projectName);
+  const reason = inline(branchVerdictReason(entry.verdict));
   const link = entry.verdict.github.checkRun?.detailsUrl ?? entry.verdict.evidence.pagePath;
   return `| ${name} | ${entry.verdict.verdict} | ${reason} | [open](${link}) |`;
 }

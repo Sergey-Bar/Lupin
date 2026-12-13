@@ -87,12 +87,14 @@ interface Walk {
   files: AgentConfigFile[];
   visited: number;
   ignored: number;
+  truncated: boolean;
 }
 
 async function readCandidate(walk: Walk, full: string, relative: string): Promise<void> {
   const stats = await lstat(full);
   if (!stats.isFile() || stats.size > MAX_AGENT_CONFIG_FILE_BYTES) {
     walk.ignored += 1;
+    walk.truncated = true;
     return;
   }
   // Through the handle that checked it again: a name swapped for a link since `lstat`, or a
@@ -100,6 +102,7 @@ async function readCandidate(walk: Walk, full: string, relative: string): Promis
   const bytes = await readCheckedFile(full, stats, MAX_AGENT_CONFIG_FILE_BYTES);
   if (bytes === null) {
     walk.ignored += 1;
+    walk.truncated = true;
     return;
   }
   walk.files.push({ path: relative, text: bytes.toString('utf8') });
@@ -109,7 +112,10 @@ async function walkDirectory(walk: Walk, directory: string, depth: number): Prom
   if (depth > MAX_DEPTH) return;
   const entries = await readdir(directory, { withFileTypes: true }).catch(() => []);
   for (const entry of entries) {
-    if (walk.visited >= MAX_WALK_ENTRIES || walk.files.length >= MAX_AGENT_CONFIG_FILES) return;
+    if (walk.visited >= MAX_WALK_ENTRIES || walk.files.length >= MAX_AGENT_CONFIG_FILES) {
+      walk.truncated = true;
+      return;
+    }
     walk.visited += 1;
     await visitEntry(walk, path.join(directory, entry.name), entry, depth);
   }
@@ -131,10 +137,16 @@ async function visitEntry(walk: Walk, full: string, entry: Dirent, depth: number
 /** The agent-config files of a local checkout, bounded, never following a link. */
 export async function collectAgentConfigFiles(
   root: string,
-): Promise<{ files: AgentConfigFile[]; ignored: number }> {
-  const walk: Walk = { root: path.resolve(root), files: [], visited: 0, ignored: 0 };
+): Promise<{ files: AgentConfigFile[]; ignored: number; truncated: boolean }> {
+  const walk: Walk = {
+    root: path.resolve(root),
+    files: [],
+    visited: 0,
+    ignored: 0,
+    truncated: false,
+  };
   await walkDirectory(walk, walk.root, 0);
-  return { files: walk.files, ignored: walk.ignored };
+  return { files: walk.files, ignored: walk.ignored, truncated: walk.truncated };
 }
 
 /** A sent path, repository-relative with forward slashes, or `null` if it climbs out. */
@@ -150,20 +162,28 @@ function relativePath(raw: string): string | null {
 function admissible(files: readonly AgentConfigFile[]): {
   files: AgentConfigFile[];
   ignored: number;
+  truncated: boolean;
 } {
   const kept: AgentConfigFile[] = [];
+  let truncated = files.length > MAX_AGENT_CONFIG_FILES;
   for (const file of files.slice(0, MAX_AGENT_CONFIG_FILES)) {
     const relative = relativePath(file.path);
+    if (Buffer.byteLength(file.text, 'utf8') > MAX_AGENT_CONFIG_FILE_BYTES) {
+      truncated = true;
+      continue;
+    }
     if (relative !== null && isAgentConfigPath(relative))
       kept.push({ path: relative, text: file.text });
   }
-  return { files: kept, ignored: files.length - kept.length };
+  return { files: kept, ignored: files.length - kept.length, truncated };
 }
 
 export interface AgentConfigInput {
   branch?: string | undefined;
   commit?: string | undefined;
   files: readonly AgentConfigFile[];
+  /** A local walk already stopped at a limit, before the files reached this function. */
+  truncated?: boolean;
   source: 'ci' | 'runner' | 'manual';
 }
 
@@ -175,8 +195,9 @@ export async function ingestAgentConfig(
 ): Promise<AgentConfigScanResult> {
   const project = await projectRow(options, projectId);
   const branch = branchFor(project, input.branch);
-  const { files, ignored } = admissible(input.files);
-  const scan = scanAgentConfig(files);
+  const admitted = admissible(input.files);
+  const truncated = input.truncated === true || admitted.truncated;
+  const scan = scanAgentConfig(admitted.files, { truncated });
   const result = await options.ingestParsed(
     {
       projectId: project.id,
@@ -189,13 +210,15 @@ export async function ingestAgentConfig(
       tools: [{ tool: { name: AGENT_CONFIG_TOOL, version: null }, dimensions: DIMENSIONS }],
       findings: scan.findings,
       metrics: [],
+      complete: !truncated,
     },
   );
   await replaceInventory(options, project.id, result.branch, input.commit, scan.mcpServers);
   return {
     branch: result.branch,
     filesScanned: scan.filesScanned,
-    ignored,
+    ignored: admitted.ignored,
+    truncated,
     findings: result.findings,
     mcpServers: scan.mcpServers.length,
   };
@@ -251,8 +274,8 @@ export async function scanLocalAgentConfig(
 ): Promise<string | null> {
   const project = await projectRow(options, projectId);
   if (project.repoPath === null) return null;
-  const { files } = await collectAgentConfigFiles(project.repoPath);
-  await ingestAgentConfig(options, project.id, { files, source: 'runner' });
+  const { files, truncated } = await collectAgentConfigFiles(project.repoPath);
+  await ingestAgentConfig(options, project.id, { files, truncated, source: 'runner' });
   return AGENT_CONFIG_TOOL;
 }
 

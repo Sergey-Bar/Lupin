@@ -1,0 +1,34 @@
+{
+  "recipeId": "bruno",
+  "recordedAt": "2026-12-12T13:33:18.892Z",
+  "host": {
+    "platform": "win32",
+    "arch": "x64",
+    "docker": "29.9.2"
+  },
+  "image": "mcr.microsoft.com/playwright:v1.55.0-noble@sha256:b27e719ecbfef153e13fd24e8341736733bf2658b229677eb21ff57ff5d7fb29",
+  "version": "4.3.0",
+  "fixture": "tests/fixtures/qa-os/bruno",
+  "argv": [
+    "sh",
+    "-c",
+    "mkdir -p /tmp/bruno-home; HOME=/tmp/bruno-home python3 -m http.server 8080 --bind 127.0.0.1 -d /work >/tmp/http.log 2>&1 & sleep 2; npm_config_cache=/work/.npm-cache npm install --no-save --prefix /work @usebruno/cli@4.3.0 >/tmp/npm.log 2>&1 && cd /work/bruno && /work/node_modules/.bin/bru run --reporter-junit /out/bruno.xml"
+  ],
+  "network": "egress-allowlist",
+  "exitCode": 0,
+  "status": "passed",
+  "durationMs": 304785,
+  "report": {
+    "file": "docs/quality/recipe-recordings/reports/bruno/bruno.xml",
+    "sha256": "e153f923a676f8b6166be69a0c86590fd11a8d0914dc6dffc12d07588e56e0ec",
+    "bytes": 410
+  },
+  "stdout": {
+    "sha256": "37f72fc70bfaae671a490a52c91fe2435661802c96f169b6084b42ffabc9ca96",
+    "bytes": 1071
+  },
+  "stderr": {
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "bytes": 0
+  }
+}

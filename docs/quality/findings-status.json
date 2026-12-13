@@ -5,7 +5,7 @@
     "Regenerate with `pnpm findings:baseline` — deliberately, never as a side",
     "effect of a failing check."
   ],
-  "reviewedOn": "2026-12-11",
+  "reviewedOn": "2026-12-12",
   "statuses": {
     "P-18": "fixed",
     "P-71": "fixed",
@@ -376,6 +376,9 @@
     "PERF-2": "open",
     "MNT-209": "fixed",
     "MNT-210": "open",
-    "MNT-211": "fixed"
+    "MNT-211": "fixed",
+    "MNT-212": "fixed",
+    "MNT-213": "debt",
+    "MNT-214": "debt"
   }
 }

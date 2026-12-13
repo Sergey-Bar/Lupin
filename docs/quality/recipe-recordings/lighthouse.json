@@ -1,0 +1,34 @@
+{
+  "recipeId": "lighthouse",
+  "recordedAt": "2026-12-12T12:08:05.383Z",
+  "host": {
+    "platform": "win32",
+    "arch": "x64",
+    "docker": "29.9.2"
+  },
+  "image": "mcr.microsoft.com/playwright:v1.55.0-noble@sha256:b27e719ecbfef153e13fd24e8341736733bf2658b229677eb21ff57ff5d7fb29",
+  "version": "12.8.2",
+  "fixture": "tests/fixtures/qa-os/lighthouse",
+  "argv": [
+    "sh",
+    "-c",
+    "python3 -m http.server 8080 --bind 127.0.0.1 -d /work >/tmp/http.log 2>&1 & sleep 2; npm_config_cache=/work/.npm-cache npm install --no-save --prefix /work lighthouse@12.8.2 && HOME=/tmp CHROME_PATH=/ms-playwright/chromium-1187/chrome-linux/chrome /work/node_modules/.bin/lighthouse http://127.0.0.1:8080 --output=json --output-path=/out/lighthouse.json --only-categories=performance,accessibility --chrome-flags=\"--headless --no-sandbox --disable-dev-shm-usage\" --quiet"
+  ],
+  "network": "egress-allowlist",
+  "exitCode": 0,
+  "status": "passed",
+  "durationMs": 147746,
+  "report": {
+    "file": "docs/quality/recipe-recordings/reports/lighthouse/lighthouse.json",
+    "sha256": "818c2c3806f818bfe170cb94b87672ea0e9fa9cd6c0e839bd97187bb9bcc6c10",
+    "bytes": 280685
+  },
+  "stdout": {
+    "sha256": "89e6f31aa53be319dbb4ff4a23820b6f1d33cd95060528959308acd737bb62bf",
+    "bytes": 92
+  },
+  "stderr": {
+    "sha256": "bffede3a788c159da91e2b95db62de488b6eaa73fcf1190e9a453c8231e1bb1b",
+    "bytes": 303
+  }
+}

@@ -8934,6 +8934,76 @@
       "confirmedOn": "2026-12-10",
       "confirmedBy": "Wave 0.2 baseline: `pnpm deps:policy` was run and exited non-zero with both lists; see docs/quality/baseline-2026-12-10.md.",
       "removalCondition": "`pnpm deps:policy` exits 0: every resolved version is recorded, and every override carries a review date in the future."
+    },
+    {
+      "id": "MNT-212",
+      "title": "A truncated built-in scan marked absent findings fixed",
+      "band": "Major",
+      "provenance": "hand",
+      "status": "fixed",
+      "summary": "Confirmed by reading `apps/api/src/services/agent-config-service.ts`: `collectAgentConfigFiles` stopped at the file limit, the walk entry limit or an oversized file and returned only the files it had read, and `ingestAgentConfig` passed that partial set to `syncFindings` as a complete report. The lifecycle therefore marked every open finding the truncated scan did not mention as `fixed` — an unread instruction file was reported as a removed defect. `admissible` had the same shape for a CI upload over the file or size limit. The same gap is inherited by the test-hygiene scanner this change adds, which would have made its whole purpose self-defeating. The fix is one rule at the shared lifecycle: `SyncInput.fixAbsent` defaults to `true` and is set to `false` when a report says `complete: false`, so a truncated scan stores what it found, reports `fixed: 0`, and leaves an absent open finding open. Both built-in scanners now carry a `truncated` flag from the walk or the upload and pass `complete: !truncated`. The regression test ingests a finding, sends a truncated empty scan, asserts the row is still open and nothing was fixed, then sends a complete empty scan and asserts the row is fixed. Not closed by this row: a complete scan of a tree that changed between runs is still read as a fix, which is the intended lifecycle, and the scanner's own false-negative rules are tested separately.",
+      "evidence": [
+        {
+          "path": "apps/api/src/services/health-findings.ts",
+          "asserts": "`SyncInput.fixAbsent` is optional and `syncFindings` only updates absent open findings to `fixed` when it is not `false`, returning `fixed: 0` for a partial report."
+        },
+        {
+          "path": "apps/api/src/services/agent-config-service.ts",
+          "asserts": "`collectAgentConfigFiles` returns `truncated` when the walk hits its file, entry or byte limit, `admissible` sets it when a sent set is cut, and `ingestAgentConfig` passes `complete: !truncated` into `ingestParsed`."
+        },
+        {
+          "path": "packages/projects/src/health/agent-config-scan.ts",
+          "asserts": "`AgentConfigScan` carries `truncated` and `scanAgentConfig` accepts and returns it, so the scanner and the service cannot disagree about whether the file set was complete."
+        },
+        {
+          "path": "apps/api/src/services/agent-config-service.test.ts",
+          "asserts": "`does not fix an absent finding when the scan was truncated` shows the open finding survives a truncated empty scan and is fixed only by the next complete one."
+        }
+      ],
+      "confirmedOn": "2026-12-11",
+      "confirmedBy": "Read while writing the test-hygiene vertical slice: the same service pattern was being copied and the truncation path had no `complete` flag."
+    },
+    {
+      "id": "MNT-213",
+      "title": "Dependency-Check cannot run without an NVD API key",
+      "band": "Minor",
+      "provenance": "hand",
+      "status": "debt",
+      "wave": "W1",
+      "summary": "Confirmed by running OWASP dependency-check 13.0.0 (`owasp/dependency-check@sha256:0e8f69ad5b00d62000937f4e57189812343f6903d9c83ee712012d51542a020a`) on 2026-12-12 against `tests/fixtures/qa-os/dependency-check`: the update step failed with `NvdApiException: Invalid API Key, length of 0 too short to provided a masked partial key`, then `No documents exist` and exit 13, so no SARIF was written. The tool refuses to scan without a populated NVD database, and the NVD API requires a key; this host has none. The matrix row therefore moves from target `execute` to `deferred` with this row as the recorded reason, and the catalog carries a `dependency-check` recipe at support `deferred` with the exact command and `NVD_API_KEY` in its env allowlist. What this does not close: the security family still has no file-to-CVE mapping in a recorded run; the five scanners that do run (Trivy, Grype, Gitleaks, Semgrep, Nuclei) are recorded and replayed, and this row is the one gap between them and the row's former target.",
+      "owner": "The QA platform owner, together with the operator who provisions `NVD_API_KEY` for the runner image.",
+      "removalCondition": "Set `NVD_API_KEY` for the runner, let dependency-check populate `/cache/dc-data` (a multi-GB NVD feed), record the `dependency-check` recipe so `docs/quality/recipe-recordings/dependency-check.json` exists with a passed run and its SARIF digest, then raise the matrix row's target back to `execute`.",
+      "evidence": [
+        {
+          "path": "docs/quality/tool-matrix.md",
+          "asserts": "The Dependency-Check row's target is `deferred` and names MNT-213; the counts are 35 execute, 7 ingest, 4 deferred."
+        },
+        {
+          "path": "packages/shared-contracts/src/tool-catalog.ts",
+          "asserts": "`dependency-check` is a recipe with `support: 'deferred'`, `env: ['NVD_API_KEY']`, the SARIF report at `/out/dc.sarif`, and `network: 'egress-allowlist'`."
+        }
+      ]
+    },
+    {
+      "id": "MNT-214",
+      "title": "The Quality Index routes have no recorded rendering ceiling",
+      "band": "Minor",
+      "provenance": "hand",
+      "status": "debt",
+      "wave": "W2",
+      "summary": "The QA OS W2 acceptance asks for a rendering budget on the new `/dashboard/quality` route. `tests/performance/rendering-budget.json` records ceilings for the four primary routes, and the ceilings are `ceilingFor(observed)` from the reference install — not from this development host. Adding the route without a measured baseline would either compare against an invented number or make `test:render` red for the wrong reason. The route is implemented and covered by component and route-manifest tests; what is missing is the reference measurement, which no amount of code can supply. The W2 routes are not among the four primary routes the rendering job measures today, so no existing gate is weakened by the absence.",
+      "owner": "The release owner with access to the self-hosted reference install.",
+      "removalCondition": "On the reference install, add `/dashboard/quality` to the rendering-budget project's route list, run `pnpm render:baseline`, and commit the recorded ceiling together with the route; then this row moves to fixed with the recorded file as evidence.",
+      "evidence": [
+        {
+          "path": "tests/performance/rendering-budget.json",
+          "asserts": "The budget records the four primary routes and their ceilings; no quality route appears in it."
+        },
+        {
+          "path": "apps/web/src/routes/dashboard/quality.tsx",
+          "asserts": "The route exists and is in the router tree; its measurement is what the reference install must record."
+        }
+      ]
     }
   ]
 }

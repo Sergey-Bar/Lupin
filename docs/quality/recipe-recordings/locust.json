@@ -1,0 +1,33 @@
+{
+  "recipeId": "locust",
+  "recordedAt": "2026-12-12T18:27:51.304Z",
+  "host": {
+    "platform": "win32",
+    "arch": "x64",
+    "docker": "29.9.2"
+  },
+  "image": "python@sha256:168d3a5d10f2152f8e8d77b6843ac82c22a846cfefeef7afdf9aa630404e82a7",
+  "version": "2.32.5",
+  "fixture": "tests/fixtures/qa-os/locust",
+  "argv": [
+    "-c",
+    "mkdir -p /tmp/locust-home /cache/site /cache/piptmp; python3 -m http.server 8080 --bind 127.0.0.1 -d /work >/tmp/http.log 2>&1 & sleep 5; TMPDIR=/cache/piptmp HOME=/tmp/locust-home pip install --no-cache-dir --quiet --target /cache/site locust==2.32.5 >/tmp/pip.log 2>&1 && HOME=/tmp/locust-home PYTHONPATH=/cache/site python3 -m locust -f /work/locustfile.py --headless -u 2 -r 2 -t 3s --only-summary --csv /out/locust >/tmp/locust.log 2>&1; test -s /out/locust_stats.csv"
+  ],
+  "network": "egress-allowlist",
+  "exitCode": 0,
+  "status": "passed",
+  "durationMs": 124334,
+  "report": {
+    "file": "docs/quality/recipe-recordings/reports/locust/locust_stats.csv",
+    "sha256": "7a0f65cc2b3f4b60be90b435da697b7f9002ec52c4d1f9b9d7327a4d902750a4",
+    "bytes": 487
+  },
+  "stdout": {
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "bytes": 0
+  },
+  "stderr": {
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "bytes": 0
+  }
+}

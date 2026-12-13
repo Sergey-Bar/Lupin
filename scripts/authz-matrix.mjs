@@ -81,7 +81,15 @@ async function loadGroups() {
     );
   return [
     { routes: app.routes, composition: 'always' },
-    { routes: projects.createProjectsRoutes({}).routes, composition: 'database' },
+    {
+      // Registration is where a guard is tagged, and the reliability block only registers
+      // when the option is present. Constructing with a stub store lists those routes
+      // instead of silently omitting every guarded reliability route from the matrix.
+      routes: projects.createProjectsRoutes({
+        reliability: { store: {}, openQuarantine: async () => 0, now: () => new Date() },
+      }).routes,
+      composition: 'database',
+    },
     // Listing, choosing and creating workspaces: also mounted only with a database.
     { routes: workspaces.createWorkspacesRoutes({}).routes, composition: 'database' },
   ];

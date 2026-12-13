@@ -34,6 +34,7 @@ import { audit, authenticateToken } from '../services/access-service.js';
 import {
   healthHistory,
   ingestHealthReport,
+  ingestParsedReport,
   listFindings,
   portfolio,
   getHealthSettings,
@@ -49,6 +50,8 @@ import {
   type HealthScanOptions,
 } from '../services/repo-health-service.js';
 import { createBranchVerdictRoutes } from './branch-verdict.js';
+import { createTestHygieneRoutes } from './test-hygiene.js';
+import { ingestTestHygiene } from '../services/test-hygiene-service.js';
 import { projectRow, projectRows } from '../services/health-findings.js';
 import {
   listComponents,
@@ -720,6 +723,25 @@ export function createRepoHealthRoutes(options: RepoHealthRouteOptions): Hono {
     });
     return context.json(started, 202);
   });
+
+  app.route(
+    '/',
+    createTestHygieneRoutes({
+      db: options.db,
+      workspaceId: options.workspaceId,
+      access,
+      uploader,
+      ingest: (projectId, input) =>
+        ingestTestHygiene(
+          {
+            ...options,
+            ingestParsed: (upload, parsed) => ingestParsedReport(options, upload, parsed),
+          },
+          projectId,
+          input,
+        ),
+    }),
+  );
 
   /**
    * The branch verdict: gate, impact and flakiness in one answer. The routes are mounted here

@@ -19,6 +19,7 @@ import {
 import {
   K6ExecutionAdapter,
   K6_THRESHOLDS_CROSSED_EXIT,
+  defaultSpawn,
   k6Arguments,
   loadStatus,
   type K6ExecutionOptions,
@@ -53,6 +54,7 @@ interface Behaviour {
   summary?: unknown;
   rawSummary?: string;
   stdout?: string;
+  stderr?: string;
   code?: number | null;
   /** Never exit on its own; wait to be terminated. */
   hang?: boolean;
@@ -150,6 +152,7 @@ async function runFake(child: FakeChild, args: string[], behaviour: Behaviour): 
     }
   }
   if (behaviour.stdout !== undefined) child.stdout.write(behaviour.stdout);
+  if (behaviour.stderr !== undefined) child.stderr.write(behaviour.stderr);
   if (behaviour.hang === true) return;
   child.exitCode = behaviour.code ?? 0;
   child.emit('close', child.exitCode, null);
@@ -196,6 +199,25 @@ describe('the spawn', () => {
       summaryPath,
       expect.stringMatching(/smoke\.js$/u),
     ]);
+  });
+
+  it('starts the named binary directly, with no shell and its own pipes', async () => {
+    const child = defaultSpawn(process.execPath, ['-e', 'process.exit(0)'], {});
+    await new Promise<void>((resolve) => child.once('close', () => resolve()));
+    expect(child.pid).toBeTypeOf('number');
+  });
+
+  it('wraps a launcher that throws as infrastructure, not as a bad configuration', async () => {
+    const h = harness(
+      {},
+      {
+        spawnProcess: () => {
+          throw new Error('the launcher exploded');
+        },
+      },
+    );
+    await expect(h.adapter.execute(context())).rejects.toBeInstanceOf(RunnerInfrastructureError);
+    expect(await workspaces(h)).toEqual([]);
   });
 
   it('spawns without a shell, as a process-group leader off Windows, in the script directory', async () => {
@@ -406,7 +428,12 @@ describe('the verdict', () => {
   );
 
   it('uploads the summary under the kind the reporter and the score recognise, with the logs', async () => {
-    const h = harness({ summary: CLEAN_SUMMARY, stdout: 'running 3 VUs\n', code: 0 });
+    const h = harness({
+      summary: CLEAN_SUMMARY,
+      stdout: 'running 3 VUs\n',
+      stderr: 'warning: deprecated option\n',
+      code: 0,
+    });
     const result = await h.adapter.execute(context());
     expect(result.artifacts.map((artifact) => [artifact.name, artifact.kind])).toEqual([
       ['k6-summary.json', 'k6-json'],
@@ -415,6 +442,7 @@ describe('the verdict', () => {
     ]);
     expect(result.resultPath).toMatch(/k6-summary\.json$/u);
     expect(result.stdout).toBe('running 3 VUs\n');
+    expect(result.stderr).toBe('warning: deprecated option\n');
     expect(JSON.parse(await readFile(result.resultPath, 'utf8'))).toEqual(CLEAN_SUMMARY);
   });
 
@@ -438,6 +466,15 @@ describe('the verdict', () => {
 
   it('an artifact over the limit fails the run and leaves no workspace behind', async () => {
     const h = harness({ summary: CLEAN_SUMMARY, stdout: 'x', code: 0 }, { artifactMaxBytes: 20 });
+    await expect(h.adapter.execute(context())).rejects.toBeInstanceOf(RunnerInfrastructureError);
+    expect(await workspaces(h)).toEqual([]);
+  });
+
+  it('a log over the limit fails the run even when the summary is within it', async () => {
+    const h = harness(
+      { summary: CLEAN_SUMMARY, stdout: 'x'.repeat(600), code: 0 },
+      { artifactMaxBytes: 500, logMaxBytes: 1000 },
+    );
     await expect(h.adapter.execute(context())).rejects.toBeInstanceOf(RunnerInfrastructureError);
     expect(await workspaces(h)).toEqual([]);
   });

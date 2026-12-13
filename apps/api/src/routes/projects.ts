@@ -1,6 +1,17 @@
-import { Hono, type Context } from 'hono';
-import { QualityPulseSchema, SignoffBodySchema } from '@lupin/shared-contracts';
+﻿import { Hono, type Context } from 'hono';
+import {
+  QualityIndexHistorySchema,
+  QualityIndexSchema,
+  QualityPortfolioSchema,
+  QualityPulseSchema,
+  SignoffBodySchema,
+} from '@lupin/shared-contracts';
 import { projectPulse } from '../services/quality-pulse-service.js';
+import { portfolioQualityIndex, projectQualityIndex } from '../services/quality-index-service.js';
+import {
+  readQualityIndexHistory,
+  recordQualityIndexSnapshot,
+} from '../services/quality-index-snapshot-service.js';
 import { listSignoffs, recordSignoff } from '../services/release-signoff-service.js';
 import { z, ZodError } from 'zod/v4';
 import {
@@ -64,6 +75,7 @@ import type { AiGateway } from '@lupin/automation';
 import { agentRuntimeReading } from '../services/genai-span-service.js';
 import { evalGateReading } from '../services/eval-service.js';
 import { scanLocalAgentConfig, type AgentConfigOptions } from '../services/agent-config-service.js';
+import { scanLocalTestHygiene } from '../services/test-hygiene-service.js';
 import { createAgentQualityRoutes } from './agent-quality.js';
 import { deliveryReading } from '../services/delivery-service.js';
 import {
@@ -104,8 +116,8 @@ import { createRepoHealthRoutes, type RepoHealthRouteOptions } from './repo-heal
  * against the stored profile. There is deliberately no body field for an argv: a
  * body that could carry one would make the typed command registry advisory, because
  * a caller could send any executable and the registry would be consulted only to be
- * overridden. Correcting a detected command is a *profile edit* — `lupin.config.json`
- * or `PATCH /projects/:id` — which is reviewable, version-controlled, and says why.
+ * overridden. Correcting a detected command is a *profile edit* â€” `lupin.config.json`
+ * or `PATCH /projects/:id` â€” which is reviewable, version-controlled, and says why.
  *
  * ## Every number is served with its limiter
  *
@@ -146,7 +158,7 @@ export interface ProjectsRouteOptions extends ProjectRegistryServiceOptions {
   scanner?: RepoScanner;
   /**
    * What the readiness card reads beyond the registry: the run history and the count of
-   * quarantined tests awaiting a decision. Absent, the readiness route is not mounted —
+   * quarantined tests awaiting a decision. Absent, the readiness route is not mounted â€”
    * an install with no run store has no readiness to report.
    */
   reliability?: {
@@ -265,11 +277,11 @@ const RegisterProjectBodySchema = z
  *
  * `context.req.json()` **rejects** on a malformed body, and a route that only
  * throws a `DomainError` would surface that rejection to the app's error handler as
- * a 500 — telling an operator that their request was our fault when they sent one
+ * a 500 â€” telling an operator that their request was our fault when they sent one
  * byte of punctuation short of JSON. Returning `null` instead lets the Zod parse
  * fail and answer 400, which is what a malformed request is.
  *
- * The alternative — a `try`/`catch` per handler — was what this file had before, and
+ * The alternative â€” a `try`/`catch` per handler â€” was what this file had before, and
  * it was the reason this bug survived: four handlers, four `catch`es, and the one
  * that mattered was in a handler nobody had exercised.
  */
@@ -372,7 +384,7 @@ export function createProjectsRoutes(options: ProjectsRouteOptions): Hono {
       access,
     }),
   );
-  // Settings → Projects: rename, re-branch, replace the token, delete.
+  // Settings â†’ Projects: rename, re-branch, replace the token, delete.
   app.route(
     '/',
     createProjectAdminRoutes({
@@ -382,7 +394,7 @@ export function createProjectsRoutes(options: ProjectsRouteOptions): Hono {
       access,
     }),
   );
-  // Settings → Integrations: the workspace's GitHub App, a vault entry like a project token.
+  // Settings â†’ Integrations: the workspace's GitHub App, a vault entry like a project token.
   app.route(
     '/',
     createGitHubAppRoutes({
@@ -425,6 +437,7 @@ export function createProjectsRoutes(options: ProjectsRouteOptions): Hono {
     evalGateReading: (projectId, branch, commit) =>
       evalGateReading(store, projectId, branch, commit),
     agentConfigScan: (projectId) => scanLocalAgentConfig({ ...store, ingestParsed }, projectId),
+    testHygieneScan: (projectId) => scanLocalTestHygiene({ ...store, ingestParsed }, projectId),
     // The branch verdict's named-test selection and its one flakiness allowance.
     viewFor: options.viewFor,
     flakyLimit: async () =>
@@ -682,13 +695,13 @@ export function createProjectsRoutes(options: ProjectsRouteOptions): Hono {
    * A stored profile is a **proposal from whenever the detector last ran**, and a
    * profile written by an older detector must never be read under newer rules. So
    * this re-reads the manifests and rewrites the proposal rather than echoing the
-   * stored one back — which is also what makes a changed `package.json` show up
+   * stored one back â€” which is also what makes a changed `package.json` show up
    * without anyone re-registering the project.
    */
   app.post('/api/v1/projects/:id/detect', operator, async (context) => {
     // `refreshProject`, not `registerProject`: re-registering with the project's own
     // slug collides with the row it is meant to update, so the endpoint answered 422
-    // for every project, always — and this is the button a reader presses after
+    // for every project, always â€” and this is the button a reader presses after
     // changing their `package.json`.
     const refreshed = await refreshProject(options, context.req.param('id'));
     return context.json(refreshed);
@@ -720,7 +733,7 @@ export function createProjectsRoutes(options: ProjectsRouteOptions): Hono {
     // unknown command id means the client is out of date with the profile, and
     // guessing at a nearby command would run a suite the operator did not ask for.
     // The repository is only walked when the id is not a profile command, so the
-    // common case — a detected test suite — costs no scan.
+    // common case â€” a detected test suite â€” costs no scan.
     const commands = await listCommands(options, projectId);
     const inProfile = commands.some((candidate) => candidate.id === parsed.data.commandId);
     const command = resolveCommand(
@@ -872,6 +885,92 @@ export function createProjectsRoutes(options: ProjectsRouteOptions): Hono {
       );
     });
 
+    /**
+     * The Quality Index (QA OS W2): six dimensions, their readings, confidence, the drivers
+     * and the one action with the largest expected gain. `projectQualityIndex` gathers from
+     * the stores this API already reads; `qualityIndex` decides. A dimension the stores cannot
+     * measure is present as `unknown`, never omitted and never filled with a good value.
+     */
+    app.get('/api/v1/quality/index', viewer, async (context) => {
+      const projectId = context.req.query('projectId')?.trim();
+      if (projectId === undefined || projectId === '') {
+        throw new DomainError(
+          ErrorCode.MISSING_REQUIRED_FIELD,
+          'A quality index read needs the projectId query parameter',
+        );
+      }
+      const project = await getProject(options, projectId);
+      const now = reliability.now?.() ?? new Date();
+      const days = windowDays(context.req.query('days'), 7);
+      return context.json(
+        QualityIndexSchema.parse(
+          await projectQualityIndex(options, reliability.store, project.id, days, now),
+        ),
+      );
+    });
+
+    /**
+     * The nightly snapshot the Home trend reads: compute today's index and upsert it. A
+     * re-run of the job for the same day and window updates one row (the table's unique key),
+     * so a retry is safe. This is the write door the scheduler calls; the GET above stays a
+     * read with no side effects.
+     */
+    app.post('/api/v1/quality/index/snapshot', operator, async (context) => {
+      const projectId = context.req.query('projectId')?.trim();
+      if (projectId === undefined || projectId === '') {
+        throw new DomainError(
+          ErrorCode.MISSING_REQUIRED_FIELD,
+          'A quality index snapshot needs the projectId query parameter',
+        );
+      }
+      const project = await getProject(options, projectId);
+      const now = reliability.now?.() ?? new Date();
+      const days = windowDays(context.req.query('days'), 7);
+      const index = await projectQualityIndex(options, reliability.store, project.id, days, now);
+      await recordQualityIndexSnapshot(options, project.id, index, now);
+      return context.json({
+        day: now.toISOString().slice(0, 10),
+        window: index.window,
+        composite: index.composite,
+        confidence: index.confidence,
+      });
+    });
+
+    /** The daily composite the trend line draws, oldest first, for one window. */
+    app.get('/api/v1/quality/index/history', viewer, async (context) => {
+      const projectId = context.req.query('projectId')?.trim();
+      if (projectId === undefined || projectId === '') {
+        throw new DomainError(
+          ErrorCode.MISSING_REQUIRED_FIELD,
+          'A quality index history needs the projectId query parameter',
+        );
+      }
+      const project = await getProject(options, projectId);
+      const now = reliability.now?.() ?? new Date();
+      const days = windowDays(context.req.query('days'), 30);
+      const window = context.req.query('window')?.trim() ?? '7d';
+      const since = new Date(now.getTime() - days * 86_400_000).toISOString().slice(0, 10);
+      return context.json(
+        QualityIndexHistorySchema.parse({
+          points: await readQualityIndexHistory(options, project.id, since, window, days),
+        }),
+      );
+    });
+
+    /**
+     * The workspace's best and worst measured project (W2). A project the window did not
+     * measure is listed with `composite: null` and is never chosen as worst.
+     */
+    app.get('/api/v1/quality/portfolio', viewer, async (context) => {
+      const now = reliability.now?.() ?? new Date();
+      const days = windowDays(context.req.query('days'), 7);
+      return context.json(
+        QualityPortfolioSchema.parse(
+          await portfolioQualityIndex(options, reliability.store, days, now),
+        ),
+      );
+    });
+
     // Release sign-off (plan Wave 1 task 5): recorded against the verdict computed here, now.
     app.get('/api/v1/projects/:id/signoffs', viewer, async (context) => {
       const project = await getProject(options, context.req.param('id'));
@@ -974,9 +1073,9 @@ export function createProjectsRoutes(options: ProjectsRouteOptions): Hono {
   /**
    * Flaky tests, split into the two kinds the score distinguishes.
    *
-   * **Strong** is the same fingerprint on the same commit with a different outcome —
+   * **Strong** is the same fingerprint on the same commit with a different outcome â€”
    * unambiguous. **Weak** is three or more flips across the last ten runs regardless
-   * of commit — weaker evidence, and never enough to quarantine a test on its own,
+   * of commit â€” weaker evidence, and never enough to quarantine a test on its own,
    * because "this test flips" and "this test is wrong" are different claims.
    */
   app.get('/api/v1/projects/:id/qa/flaky', viewer, async (context) => {
@@ -1008,7 +1107,7 @@ export function createProjectsRoutes(options: ProjectsRouteOptions): Hono {
    *
    * ## `since` is an **instant**, and it is a real filter
    *
-   * There is no stored score to diff against, and that is deliberate — `score()` is a
+   * There is no stored score to diff against, and that is deliberate â€” `score()` is a
    * pure derivation and a `health_scores` table would be a fourth blocking number
    * that has to agree with the coverage floor, the performance threshold and the gate
    * tier. So the caller passes the instant to recompute the earlier reading from, and
@@ -1018,8 +1117,8 @@ export function createProjectsRoutes(options: ProjectsRouteOptions): Hono {
    * ends are two windows rather than one window counted twice. It used to do not: the
    * read had no time parameter at all, `at` was a label, and this endpoint subtracted
    * a number from itself on every request. The comment that made that survive review
-   * — "two readings of the same instant would produce an empty diff, which is a true
-   * answer rather than an error" — was **the claim, and it was wrong twice**: the two
+   * â€” "two readings of the same instant would produce an empty diff, which is a true
+   * answer rather than an error" â€” was **the claim, and it was wrong twice**: the two
    * readings were never of the same instant, and an empty diff over a row set compared
    * with itself is not an answer about the code.
    *
@@ -1046,7 +1145,7 @@ export function createProjectsRoutes(options: ProjectsRouteOptions): Hono {
     } catch (failure) {
       // **A schema failure is not a refusal.** `diffScores` parses its own output
       // through `ScoreDeltaSchema`, so a `ZodError` here means the product computed
-      // something the contract does not allow — a server fault, and reporting it as
+      // something the contract does not allow â€” a server fault, and reporting it as
       // `400 INVALID_REQUEST` would tell the caller their request was wrong when the
       // server is. It goes to the boundary untouched.
       if (failure instanceof ZodError) throw failure;
@@ -1065,7 +1164,7 @@ export function createProjectsRoutes(options: ProjectsRouteOptions): Hono {
    * The copilot.
    *
    * **A derivation over the score, not a model.** Every suggestion is arithmetic on a
-   * cell — `presence === 0`, `depth === 0`, a hollow fingerprint, a strong flake — so
+   * cell â€” `presence === 0`, `depth === 0`, a hollow fingerprint, a strong flake â€” so
    * the same question has the same answer every time and each one cites the row it came
    * from. `CopilotAnswerSchema` refuses a suggestion with no evidence at the boundary,
    * which is the plan's hard rule enforced where it cannot be forgotten.

@@ -68,6 +68,8 @@ const SECURITY_ONLY_TOOLS = new Set(['bandit', 'gosec', 'brakeman', 'njsscan']);
 /** Security analysers that also ship quality rules, told apart by each rule's tags. */
 const SECURITY_TOOLS = new Set(['semgrep', 'codeql', ...SECURITY_ONLY_TOOLS]);
 const DEPENDENCY_TOOLS = new Set(['osv-scanner', 'npm-audit', 'pip-audit', 'govulncheck']);
+/** A producer whose whole corpus is test-effectiveness evidence, never a CVE or a secret. */
+const TEST_EFFECTIVENESS_TOOLS = new Set(['mjolnir', 'mjolnir-qa']);
 const VULNERABILITY_ID = /^(CVE|GHSA|PYSEC|GO|RUSTSEC|OSV|DSA|RHSA|USN)-/iu;
 
 /** Which dimensions a tool's run measures, so a clean run is a 100 rather than nothing. */
@@ -75,6 +77,7 @@ function familyDimensions(tool: string): HealthDimension[] {
   if (SECRET_TOOLS.has(tool) || SECURITY_TOOLS.has(tool)) return ['security'];
   if (DEPENDENCY_TOOLS.has(tool)) return ['dependencies'];
   if (tool === 'trivy') return ['security', 'dependencies'];
+  if (TEST_EFFECTIVENESS_TOOLS.has(tool)) return ['test-effectiveness'];
   return ['code-quality'];
 }
 
@@ -143,6 +146,9 @@ function classify(
     return { kind: 'vulnerability', dimension: 'dependencies' };
   }
   if (lower.includes('license')) return { kind: 'issue', dimension: 'dependencies' };
+  // After the secret, vulnerability and licence checks: a real CVE a hybrid producer reports
+  // still lands in Dependencies, and is never relabelled test-effectiveness.
+  if (TEST_EFFECTIVENESS_TOOLS.has(tool)) return { kind: 'issue', dimension: 'test-effectiveness' };
   if (
     SECURITY_ONLY_TOOLS.has(tool) ||
     hasCvss ||

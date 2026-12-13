@@ -1,4 +1,9 @@
-import { qualityPulse, type AiOutcomeComparison, type PulseReading } from '@lupin/reporting';
+import {
+  qualityPulse,
+  type AiOutcomeComparison,
+  type PulseInput,
+  type PulseReading,
+} from '@lupin/reporting';
 import { storedTestIdentity, type QualityPulse } from '@lupin/shared-contracts';
 import { belongsTo } from '../execution/insights.js';
 import { readSince } from '../execution/trend.js';
@@ -82,13 +87,13 @@ const pair = <T>(current: T, previous: T, read: (value: T) => number | null): Pu
   previous: read(previous),
 });
 
-export async function projectPulse(
+export async function gatherPulse(
   options: PulseOptions,
   store: ExecutionStore,
   projectId: string,
   days: number,
   now: Date,
-): Promise<QualityPulse> {
+): Promise<PulseInput> {
   const start = now.getTime() - days * DAY_MS;
   const earlier = start - days * DAY_MS;
   const { runs } = await readSince(store, options.workspaceId, earlier);
@@ -105,7 +110,7 @@ export async function projectPulse(
       .at(-1) ?? null;
   const ai = await aiCodeWindows(options, projectId, days);
 
-  return qualityPulse({
+  return {
     projectId,
     evaluatedAt: now.toISOString(),
     windowDays: days,
@@ -118,5 +123,16 @@ export async function projectPulse(
     aiChangeFailureRate: pair(ai.current, ai.previous, (c) => aiRate(c, 'changeFailure')),
     aiRevertRate: pair(ai.current, ai.previous, (c) => aiRate(c, 'revert')),
     aiDiffCoverage: pair(ai.current, ai.previous, aiDiffCoverage),
-  });
+  };
+}
+
+/** The pulse a reader sees: the gathered readings through the model's direction and cause. */
+export async function projectPulse(
+  options: PulseOptions,
+  store: ExecutionStore,
+  projectId: string,
+  days: number,
+  now: Date,
+): Promise<QualityPulse> {
+  return qualityPulse(await gatherPulse(options, store, projectId, days, now));
 }

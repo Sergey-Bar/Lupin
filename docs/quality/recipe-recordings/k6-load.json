@@ -1,0 +1,30 @@
+{
+  "recipeId": "k6-load",
+  "recordedAt": "2026-12-12T12:02:56.885Z",
+  "host": {
+    "platform": "win32",
+    "arch": "x64",
+    "docker": "29.9.2"
+  },
+  "image": "grafana/k6:2.4.0@sha256:d41bb79cd8de5a7ad619b53570e3712633e8bff0937010a5c6c57a4747e7a276",
+  "version": "2.4.0",
+  "fixture": "tests/fixtures/qa-os/k6-load",
+  "argv": ["run", "--summary-export=/out/k6.json", "/work/script.js"],
+  "network": "egress-allowlist",
+  "exitCode": 0,
+  "status": "passed",
+  "durationMs": 870,
+  "report": {
+    "file": "docs/quality/recipe-recordings/reports/k6-load/k6.json",
+    "sha256": "ad85af22ec843ffe3a2d38fbe1fc966d6938bd847eaaa73385d637c20b009bcf",
+    "bytes": 1147
+  },
+  "stdout": {
+    "sha256": "793a79958b9658827253b91634019b254745a53efe2ac3afd085f1e88ef86cc8",
+    "bytes": 1107
+  },
+  "stderr": {
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "bytes": 0
+  }
+}

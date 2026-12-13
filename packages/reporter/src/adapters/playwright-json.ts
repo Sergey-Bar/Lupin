@@ -3,6 +3,7 @@ import { testIdentity, testRowKey, type CanonicalRunResult } from '@lupin/shared
 import type { ProducerAdapter } from '../adapter.js';
 import { canonicalRunResult } from '../canonical-run-result.js';
 import { canonicalTestStatusFrom, outcomesWithDeclaredRunStatus } from '../producer-status.js';
+import { safeRelativePath } from '../safe-path.js';
 
 type CanonicalStatus = CanonicalRunResult['status'];
 
@@ -90,7 +91,10 @@ function collectSpecs(
     // `suite.file` on `null` throws, so a report containing a crashed project was rejected
     // wholesale — losing the tests that *did* run because one that did not was listed.
     if (suite === null || suite === undefined) continue;
-    const file = suite.file ?? inheritedFile;
+    // A container writes the project root it ran in (`/work/smoke.spec.ts`). The canonical
+    // contract's `specPath` is relative, and the adapter is the door that has to reduce it —
+    // two copies of this rule is how the paths would disagree between producers.
+    const file = safeRelativePath(suite.file ?? inheritedFile);
     const title = suite.title ?? inheritedTitle;
     // A node with `tests` *is* a spec, in either spelling. A node with `specs` is a suite
     // and is not pushed itself: it carries no attempts, and pushing it would shift every

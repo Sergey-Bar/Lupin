@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="Dredd Tests" tests="1" failures="0" errors="0" skip="0" timestamp="Sat, 12 Dec 2026 17:41:46 GMT" time="0.042">
+<testcase name="GET (200) /items" time="0.031"/>
+</testsuite>

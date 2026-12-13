@@ -1,3 +1,7 @@
+import { mkdtemp, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { TOOL_RECIPES, type ToolRecipe } from '@lupin/shared-contracts';
 import type { GenericCommand } from './generic-spawn.js';
 import { selectBackend, type ExecutionBackend } from './backends/backend.js';
 import { HostBackend } from './backends/host-backend.js';
@@ -7,6 +11,7 @@ import {
   type ExecutionProvider,
   type ExecutionResult,
 } from './execution.js';
+import { executeRecipe } from './recipe-executor.js';
 
 /**
  * Chooses the executor for a job, from the shape of the job itself.
@@ -32,14 +37,19 @@ export class RoutingExecutionAdapter implements ExecutionProvider {
     private readonly api?: ExecutionProvider,
     private readonly zap?: ExecutionProvider,
     /**
-     * The backends this runner has. Only the host backend exists until the recipe executor
-     * (task 3.4) runs through this seam; a job that names `container` today is refused, which
-     * is the honest answer and not a downgrade.
+     * The backends this runner has. A job that names a backend this runner lacks is refused
+     * rather than run somewhere weaker.
      */
     private readonly backends: readonly ExecutionBackend[] = [new HostBackend()],
+    /** The recipes this runner carries, and whether a tagged image is allowed. */
+    private readonly recipeOptions: {
+      readonly recipes?: readonly ToolRecipe[];
+      readonly solo?: boolean;
+    } = {},
   ) {}
 
   async execute(context: ExecutionContext): Promise<ExecutionResult> {
+    if (context.recipeId !== undefined) return this.executeRecipe(context);
     // Selection is by recipe, not by guessing: a backend the runner lacks is a configuration
     // failure before a single mode is chosen.
     selectBackend(context.backend, this.backends);
@@ -63,6 +73,54 @@ export class RoutingExecutionAdapter implements ExecutionProvider {
     return this.generic.execute({ ...context, command });
   }
 
+  private async executeRecipe(context: ExecutionContext): Promise<ExecutionResult> {
+    const alsoDeclared = [
+      (context as { command?: GenericCommand }).command,
+      context.playwrightProject,
+      context.k6,
+      context.apiCollection,
+      context.zap,
+    ].filter((mode) => mode !== undefined);
+    if (alsoDeclared.length > 0) {
+      throw new RunnerConfigurationError(
+        'A recipe job cannot also declare a command, a Playwright project, a k6 script, an API collection or a ZAP scan',
+      );
+    }
+    const recipes = this.recipeOptions.recipes ?? TOOL_RECIPES;
+    const recipe = recipes.find((candidate) => candidate.id === context.recipeId);
+    if (recipe === undefined) {
+      throw new RunnerConfigurationError(
+        `This runner has no \`${String(context.recipeId)}\` recipe`,
+      );
+    }
+    if (context.inputDirectory === undefined) {
+      throw new RunnerConfigurationError(
+        `Recipe ${recipe.id} needs a workspace, and the job named none`,
+      );
+    }
+    const backend = selectBackend(recipe.backend, this.backends);
+    const artifactsPath =
+      context.outputDirectory ??
+      (await mkdtemp(join(tmpdir(), `lupin-artifacts-${context.jobId}-`)));
+    const env: Record<string, string> = {};
+    for (const key of recipe.env) {
+      const value = process.env[key];
+      if (value !== undefined) env[key] = value;
+    }
+    return executeRecipe({
+      recipe,
+      jobId: context.jobId,
+      workspacePath: context.inputDirectory,
+      artifactsPath,
+      ...(context.cacheDirectory === undefined ? {} : { cachePath: context.cacheDirectory }),
+      backend,
+      solo: this.recipeOptions.solo ?? false,
+      env,
+      timeoutMs: context.deadlineMs,
+      signal: context.signal,
+    });
+  }
+
   private executeZap(context: ExecutionContext): Promise<ExecutionResult> {
     if (this.zap === undefined) {
       throw new RunnerConfigurationError('This runner does not run ZAP scans');
@@ -78,6 +136,12 @@ export class RoutingExecutionAdapter implements ExecutionProvider {
   }
 
   async cleanup(workspacePath: string): Promise<void> {
+    // A recipe's copy is made under the OS temp directory, outside the generic adapter's
+    // workspace root; asking that adapter to delete it would be refused by its own guard.
+    if (workspacePath.startsWith(join(tmpdir(), 'lupin-job-'))) {
+      await rm(workspacePath, { recursive: true, force: true });
+      return;
+    }
     await this.generic.cleanup?.(workspacePath);
   }
 }

@@ -1,4 +1,5 @@
 import { spawn } from 'node:child_process';
+import type { ToolNetworkPolicy, ToolWorkspaceMode } from '@lupin/shared-contracts';
 import { RunnerConfigurationError } from '../execution.js';
 
 /**
@@ -43,10 +44,16 @@ export interface BackendRunRequest {
   readonly argv: readonly string[];
   /** The OCI image, digest-pinned, for a container backend. Ignored by `host`. */
   readonly image?: string;
+  /** A container entrypoint override, for an image whose default would swallow argv. */
+  readonly entrypoint?: string;
   readonly cwd: string;
   readonly env: Readonly<Record<string, string>>;
   readonly mounts: readonly BackendMount[];
   readonly limits?: BackendLimits;
+  /** The recipe's network policy. Absent keeps the backend's legacy behaviour. */
+  readonly network?: ToolNetworkPolicy;
+  /** Whether the workspace mount is a writable copy or a read-only mount. */
+  readonly workspaceMode?: ToolWorkspaceMode;
   readonly timeoutMs: number;
   readonly signal: AbortSignal;
 }

@@ -55,6 +55,7 @@ export const ROUTE_ROLES: ReadonlyArray<
   ['GET', '/api/v1/runs/:runId', 'viewer'],
   ['GET', '/api/v1/runs/:runId/analysis', 'viewer'],
   ['GET', '/api/v1/self-checks', 'viewer'],
+  ['GET', '/api/v1/tools', 'viewer'],
   ['GET', '/api/v1/runs/:runId/artifacts', 'viewer'],
   ['GET', '/api/v1/runs/:runId/artifacts/:artifactId', 'viewer'],
   ['GET', '/api/v1/runs/:runId/events', 'viewer'],
@@ -71,9 +72,12 @@ export const ROUTE_ROLES: ReadonlyArray<
   ['PATCH', '/api/v1/dashboard/quarantine/:id', 'operator'],
   ['DELETE', '/api/v1/dashboard/quarantine/:id', 'operator'],
   ['PATCH', '/api/v1/dashboard/runs/:id/status', 'operator'],
+  // A preview: it derives the steps and starts no work.
+  ['POST', '/api/v1/runs/plan', 'viewer'],
   ['POST', '/api/v1/runs', 'operator'],
   ['POST', '/api/v1/runs/:runId/cancel', 'operator'],
   ['POST', '/api/v1/runs/:runId/retry', 'operator'],
+  ['POST', '/api/v1/runs/:runId/rerun-failed', 'operator'],
   // Changing what "passing" means for everyone is configuration.
   ['POST', '/api/v1/dashboard/quality-gates', 'admin'],
   ['PATCH', '/api/v1/dashboard/quality-gates/:id', 'admin'],

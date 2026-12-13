@@ -15,3 +15,5 @@ export * from './github.js';
 export * from './agents.js';
 export * from './integrations.js';
 export * from './settings.js';
+export * from './quality-desk.js';
+export * from './quality-index.js';

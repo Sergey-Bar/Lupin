@@ -40,6 +40,8 @@ import { Route as reportsRoute } from './routes/dashboard/reports.js';
 import { Route as nowRoute } from './routes/dashboard/now.js';
 import { Route as forPersonaRoute } from './routes/dashboard/for-persona.js';
 import { Route as metricRoute } from './routes/dashboard/metric.js';
+import { Route as qualityRoute } from './routes/dashboard/quality.js';
+import { Route as qualityDimensionRoute } from './routes/dashboard/quality.$dimension.js';
 import {
   AgentsRoute,
   AiCodeRoute,
@@ -67,6 +69,8 @@ const dashboardTree = dashboardRoute.addChildren([
   nowRoute,
   forPersonaRoute,
   metricRoute,
+  qualityRoute,
+  qualityDimensionRoute,
   BriefingRoute,
   PortfolioRoute,
   RepoHealthRoute,

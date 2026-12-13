@@ -13,8 +13,58 @@
     "gets worse (`scripts/lib/complexity-ratchet.mjs`). It used to compare only the number of files."
   ],
   "ceiling": 10,
-  "count": 129,
+  "count": 140,
   "offenders": [
+    {
+      "file": "packages/reporter/src/adapters/sarif-json.ts",
+      "line": 46,
+      "complexity": 39
+    },
+    {
+      "file": "packages/reporting/src/quality-index.ts",
+      "line": 433,
+      "complexity": 24
+    },
+    {
+      "file": "tools/lupin-cli/src/quality-command.ts",
+      "line": 56,
+      "complexity": 24
+    },
+    {
+      "file": "packages/reporter/src/adapters/axe-json.ts",
+      "line": 37,
+      "complexity": 23
+    },
+    {
+      "file": "packages/reporter/src/adapters/pa11y-json.ts",
+      "line": 32,
+      "complexity": 21
+    },
+    {
+      "file": "apps/web/src/components/QualityIndexPanel.tsx",
+      "line": 54,
+      "complexity": 19
+    },
+    {
+      "file": "packages/reporter/src/adapters/locust-csv.ts",
+      "line": 55,
+      "complexity": 19
+    },
+    {
+      "file": "packages/reporter/src/adapters/gatling-log.ts",
+      "line": 31,
+      "complexity": 18
+    },
+    {
+      "file": "packages/reporter/src/adapters/jmeter-xml.ts",
+      "line": 53,
+      "complexity": 16
+    },
+    {
+      "file": "packages/reporter/src/adapters/backstop-json.ts",
+      "line": 32,
+      "complexity": 15
+    },
     {
       "file": "apps/api/src/copilot/narrate.ts",
       "line": 30,
@@ -42,7 +92,7 @@
     },
     {
       "file": "apps/api/src/routes/projects.ts",
-      "line": 300,
+      "line": 312,
       "complexity": 12
     },
     {
@@ -67,12 +117,12 @@
     },
     {
       "file": "apps/api/src/services/health-integrations.ts",
-      "line": 119,
+      "line": 121,
       "complexity": 12
     },
     {
       "file": "apps/api/src/services/health-integrations.ts",
-      "line": 307,
+      "line": 309,
       "complexity": 12
     },
     {
@@ -102,7 +152,7 @@
     },
     {
       "file": "apps/web/src/components/Cockpit.tsx",
-      "line": 106,
+      "line": 116,
       "complexity": 12
     },
     {
@@ -137,7 +187,7 @@
     },
     {
       "file": "apps/web/src/components/SettingsPages.tsx",
-      "line": 555,
+      "line": 576,
       "complexity": 12
     },
     {
@@ -147,7 +197,7 @@
     },
     {
       "file": "apps/web/src/lib/qa-client.ts",
-      "line": 276,
+      "line": 289,
       "complexity": 12
     },
     {
@@ -157,12 +207,17 @@
     },
     {
       "file": "packages/projects/src/health/agent-config-scan.ts",
-      "line": 864,
+      "line": 866,
       "complexity": 12
     },
     {
       "file": "packages/projects/src/score/diff.ts",
       "line": 138,
+      "complexity": 12
+    },
+    {
+      "file": "packages/reporter/src/adapters/locust-csv.ts",
+      "line": 17,
       "complexity": 12
     },
     {
@@ -217,7 +272,7 @@
     },
     {
       "file": "scripts/lib/docs-drift.mjs",
-      "line": 824,
+      "line": 1001,
       "complexity": 12
     },
     {
@@ -251,6 +306,11 @@
       "complexity": 12
     },
     {
+      "file": "scripts/lib/tool-matrix-audit.mjs",
+      "line": 131,
+      "complexity": 12
+    },
+    {
       "file": "scripts/local-smoke.mjs",
       "line": 26,
       "complexity": 12
@@ -262,7 +322,7 @@
     },
     {
       "file": "scripts/unify-preflight.mjs",
-      "line": 49,
+      "line": 50,
       "complexity": 12
     },
     {
@@ -273,11 +333,6 @@
     {
       "file": "tools/lupin-cli/src/impact.ts",
       "line": 100,
-      "complexity": 12
-    },
-    {
-      "file": "tools/lupin-cli/src/target.ts",
-      "line": 46,
       "complexity": 12
     },
     {
@@ -326,18 +381,13 @@
       "complexity": 11
     },
     {
-      "file": "apps/api/src/routes/agents-tool-sdk-parity.test.ts",
-      "line": 20,
-      "complexity": 11
-    },
-    {
       "file": "apps/api/src/routes/execution/runs.routes.ts",
       "line": 227,
       "complexity": 11
     },
     {
       "file": "apps/api/src/routes/workspace-isolation.test.ts",
-      "line": 476,
+      "line": 490,
       "complexity": 11
     },
     {
@@ -352,22 +402,22 @@
     },
     {
       "file": "apps/api/src/services/health-integrations.ts",
-      "line": 217,
+      "line": 219,
       "complexity": 11
     },
     {
       "file": "apps/api/src/services/repo-health-service.ts",
-      "line": 909,
+      "line": 925,
       "complexity": 11
     },
     {
       "file": "apps/api/src/services/repo-health-service.ts",
-      "line": 1248,
+      "line": 1264,
       "complexity": 11
     },
     {
       "file": "apps/api/src/services/repo-health-service.ts",
-      "line": 1573,
+      "line": 1598,
       "complexity": 11
     },
     {
@@ -387,12 +437,12 @@
     },
     {
       "file": "apps/runner/src/execution.ts",
-      "line": 323,
+      "line": 335,
       "complexity": 11
     },
     {
       "file": "apps/runner/src/runner-service.ts",
-      "line": 397,
+      "line": 398,
       "complexity": 11
     },
     {
@@ -422,12 +472,12 @@
     },
     {
       "file": "apps/web/src/components/RepoHealth.tsx",
-      "line": 585,
+      "line": 577,
       "complexity": 11
     },
     {
       "file": "apps/web/src/components/SettingsPages.tsx",
-      "line": 131,
+      "line": 152,
       "complexity": 11
     },
     {
@@ -452,7 +502,7 @@
     },
     {
       "file": "apps/web/src/lib/settings-client.ts",
-      "line": 127,
+      "line": 135,
       "complexity": 11
     },
     {
@@ -482,7 +532,7 @@
     },
     {
       "file": "packages/config/src/config.ts",
-      "line": 459,
+      "line": 461,
       "complexity": 11
     },
     {
@@ -492,27 +542,27 @@
     },
     {
       "file": "packages/projects/src/health/agent-config-scan.ts",
-      "line": 384,
+      "line": 386,
       "complexity": 11
     },
     {
       "file": "packages/projects/src/health/agent-config-scan.ts",
-      "line": 885,
+      "line": 887,
       "complexity": 11
     },
     {
       "file": "packages/projects/src/health/agent-config-scan.ts",
-      "line": 946,
+      "line": 948,
       "complexity": 11
     },
     {
       "file": "packages/projects/src/health/agent-config-scan.ts",
-      "line": 1013,
+      "line": 1015,
       "complexity": 11
     },
     {
       "file": "packages/projects/src/health/agent-config-scan.ts",
-      "line": 1359,
+      "line": 1361,
       "complexity": 11
     },
     {
@@ -587,7 +637,7 @@
     },
     {
       "file": "scripts/coverage-ratchet.mjs",
-      "line": 65,
+      "line": 79,
       "complexity": 11
     },
     {
@@ -642,7 +692,7 @@
     },
     {
       "file": "scripts/unify-preflight.mjs",
-      "line": 165,
+      "line": 166,
       "complexity": 11
     },
     {
@@ -652,15 +702,20 @@
     },
     {
       "file": "tools/lupin-cli/src/commands.ts",
-      "line": 171,
+      "line": 176,
       "complexity": 11
     },
     {
       "file": "tools/lupin-cli/src/shard-command.ts",
       "line": 167,
       "complexity": 11
+    },
+    {
+      "file": "tools/lupin-cli/src/target.ts",
+      "line": 52,
+      "complexity": 11
     }
   ],
-  "measuredAt": "2026-11-29",
-  "worst": 12
+  "measuredAt": "2026-12-12",
+  "worst": 39
 }

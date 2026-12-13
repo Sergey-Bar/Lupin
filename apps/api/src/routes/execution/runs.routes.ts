@@ -272,6 +272,32 @@ export function registerRunRoutes(app: Hono, context: ExecutionRouteContext): vo
     return c.json(toCanonicalRun(result.run), 202);
   });
 
+  /**
+   * `rerun-failed` is the named form of `retry` with `scope: failed`.
+   *
+   * The plan names this route, and a caller that only wants the failed tests should not have
+   * to know the retry body's spelling. The failure selection is the same code path, so the two
+   * cannot select different tests.
+   */
+  app.post('/api/v1/runs/:runId/rerun-failed', async (c) => {
+    const key = c.req.header('idempotency-key');
+    const runId = c.req.param('runId');
+    const previous = await options.store.getRun(runId, ws);
+    const failed = [
+      ...new Set(
+        (previous?.tests ?? [])
+          .filter((test) => FAILED_TEST.has(test.status))
+          .map((test) => storedTestIdentity({ ...test, file: test.file ?? null })),
+      ),
+    ];
+    if (failed.length === 0)
+      throw new DomainError('RUN_NOT_RETRYABLE', 'Run has no failed tests to retry');
+    const result = await options.store.retryRun(runId, ws, key, { selection: failed });
+    if (!result) throw new DomainError('RUN_NOT_RETRYABLE', 'Run is not retryable');
+    c.header('x-idempotent-replay', String(result.duplicate));
+    return c.json(toCanonicalRun(result.run), 202);
+  });
+
   // What changed in this run and why (plan 1795712849115 task 13): compared with the newest
   // earlier finished run of the same project, branch and suite.
   app.get('/api/v1/runs/:runId/analysis', async (c) => {

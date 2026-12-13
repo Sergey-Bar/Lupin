@@ -1,0 +1,33 @@
+{
+  "recipeId": "rspec",
+  "recordedAt": "2026-12-12T13:21:35.366Z",
+  "host": {
+    "platform": "win32",
+    "arch": "x64",
+    "docker": "29.9.2"
+  },
+  "image": "ruby@sha256:d1495ff8630c2f86d61f9bda1b8951851f90274aa840c7e62e97876f7c4b3130",
+  "version": "3.4",
+  "fixture": "tests/fixtures/qa-os/rspec",
+  "argv": [
+    "-c",
+    "mkdir -p /cache/gems /tmp/rspec-home; HOME=/tmp/rspec-home GEM_HOME=/cache/gems GEM_PATH=/cache/gems gem install --no-document rspec:3.13.1 rspec_junit_formatter:0.6.0 >/tmp/gem.log 2>&1 && HOME=/tmp/rspec-home GEM_HOME=/cache/gems GEM_PATH=/cache/gems /cache/gems/bin/rspec --format progress --format RspecJunitFormatter --out /out/rspec.xml"
+  ],
+  "network": "egress-allowlist",
+  "exitCode": 0,
+  "status": "passed",
+  "durationMs": 20336,
+  "report": {
+    "file": "docs/quality/recipe-recordings/reports/rspec/rspec.xml",
+    "sha256": "420c1c6c516a2574ec5003653c84086cbdf78d5f4e29739f8b1f2adf77d9dc1d",
+    "bytes": 384
+  },
+  "stdout": {
+    "sha256": "ce72f82d8cd202a2ff5008bd2a96896c06094512608dba80fb228633a75d2bd3",
+    "bytes": 87
+  },
+  "stderr": {
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "bytes": 0
+  }
+}

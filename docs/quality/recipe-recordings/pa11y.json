@@ -1,0 +1,34 @@
+{
+  "recipeId": "pa11y",
+  "recordedAt": "2026-12-12T15:16:19.547Z",
+  "host": {
+    "platform": "win32",
+    "arch": "x64",
+    "docker": "29.9.2"
+  },
+  "image": "mcr.microsoft.com/playwright:v1.55.0-noble@sha256:b27e719ecbfef153e13fd24e8341736733bf2658b229677eb21ff57ff5d7fb29",
+  "version": "8.0.0",
+  "fixture": "tests/fixtures/qa-os/pa11y",
+  "argv": [
+    "sh",
+    "-c",
+    "mkdir -p /tmp/pa11y-home; python3 -m http.server 8080 --bind 127.0.0.1 -d /work >/tmp/http.log 2>&1 & sleep 2; PUPPETEER_SKIP_DOWNLOAD=1 npm_config_cache=/work/.npm-cache npm install --no-save --prefix /work pa11y@8.0.0 >/tmp/npm.log 2>&1 && HOME=/tmp/pa11y-home PUPPETEER_EXECUTABLE_PATH=$(ls -d /ms-playwright/chromium-*/chrome-linux/chrome | head -1) /work/node_modules/.bin/pa11y http://127.0.0.1:8080/index.html --standard WCAG2AA --reporter json --config /work/pa11y.json > /out/pa11y.json; test -s /out/pa11y.json"
+  ],
+  "network": "egress-allowlist",
+  "exitCode": 0,
+  "status": "passed",
+  "durationMs": 68459,
+  "report": {
+    "file": "docs/quality/recipe-recordings/reports/pa11y/pa11y.json",
+    "sha256": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570",
+    "bytes": 3
+  },
+  "stdout": {
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "bytes": 0
+  },
+  "stderr": {
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "bytes": 0
+  }
+}

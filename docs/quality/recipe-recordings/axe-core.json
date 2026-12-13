@@ -1,0 +1,34 @@
+{
+  "recipeId": "axe-core",
+  "recordedAt": "2026-12-12T15:07:52.951Z",
+  "host": {
+    "platform": "win32",
+    "arch": "x64",
+    "docker": "29.9.2"
+  },
+  "image": "mcr.microsoft.com/playwright:v1.55.0-noble@sha256:b27e719ecbfef153e13fd24e8341736733bf2658b229677eb21ff57ff5d7fb29",
+  "version": "4.10.2",
+  "fixture": "tests/fixtures/qa-os/axe-core",
+  "argv": [
+    "sh",
+    "-c",
+    "mkdir -p /tmp/axe-home; python3 -m http.server 8080 --bind 127.0.0.1 -d /work >/tmp/http.log 2>&1 & sleep 2; npm_config_cache=/work/.npm-cache npm install --no-save --prefix /work playwright-core@1.55.0 axe-core@4.10.2 >/tmp/npm.log 2>&1 && HOME=/tmp/axe-home TARGET_URL=http://127.0.0.1:8080/index.html CHROME_PATH=$(ls -d /ms-playwright/chromium-*/chrome-linux/chrome | head -1) node run-axe.mjs"
+  ],
+  "network": "egress-allowlist",
+  "exitCode": 0,
+  "status": "passed",
+  "durationMs": 22652,
+  "report": {
+    "file": "docs/quality/recipe-recordings/reports/axe-core/axe.json",
+    "sha256": "d77a3d1e29ab633d66567668f0bc8823cc656a8e450cb1647a65112d556ad369",
+    "bytes": 61446
+  },
+  "stdout": {
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "bytes": 0
+  },
+  "stderr": {
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "bytes": 0
+  }
+}

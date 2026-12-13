@@ -69,6 +69,8 @@
     "site:generate": "pr-blocking",
     "docs:capability-register": "pr-blocking",
     "capability:evidence": "pr-blocking",
+    "tools:audit": "release",
+    "recipes:record": "never-in-ci",
     "findings:check": "pr-blocking",
     "release:readiness": "pr-reporting",
     "connectors:live": "nightly",
@@ -278,6 +280,15 @@
     "capability:evidence": {
       "requires": [],
       "why": "**Tier `pr-blocking`, because the default mode is cheap and deterministic.** Static mode reads `docs/migration/capability-register.md`, the root and workspace `package.json` files, the `vitest` configs and the root test globs, and touches nothing else: no binary, no database, no network, no build, about a second. A check that fast and that tool-free belongs in the `quality` job beside `docs:check`, so it needs no row in `requires` and no install step.\n\n**What it decides.** For every register row: the `Command` cell names a command that resolves (a root script, a workspace package and a script it has, or a `vitest run` / `node --test` target that exists and is collected), every file the `Evidence` cell and the qualification cite exists, every cited test file is collected by a runner, and a row asserting `real` rests on a test file or a root gate script. A row that fails any of these is `unverified`, and deleting an evidence test is exactly such a failure (`capability-evidence.test.mjs` proves it on a fixture and on the shipped register).\n\n**What it does not decide, stated because the word `evidence` invites more.** Static mode proves the evidence is present and wired, not that the command passes - `--run` executes each distinct command and is the only mode that does. `--run` took 94 s for the 42 rows on a developer machine with the workspace already built (a fresh checkout fails every vitest command until `pnpm build` has run), so it is not in the pull-request lane and is run by hand or before a release; it passed 42 of 42 when the Command column was filled (ledger CAP-1). Neither mode can tell that a row says `missing` about something that exists: that is a reading of the code against the sentence (ledger REG-1), and no gate reads it."
+    },
+    "tools:audit": {
+      "requires": [],
+      "why": "**The matrix audit is the one gate that decides whether an `execute` level is evidence or a target.** It reads `docs/quality/tool-matrix.md`, the built catalog, and `docs/quality/recipe-recordings/*.json`, and exits 1 in `--strict` mode on a row with no recipe, a recipe with no recording, a recording whose image differs, or a report digest/file that is absent. It needs no binary and no database; it reads the build `pnpm verify` already produced. Tier `release` until every execute row has a recording and the gate is observed green, which is the evidence-then-raise order; `pnpm verify:release` runs it then."
+    },
+    "recipes:record": {
+      "requires": ["docker|podman"],
+      "preinstalledInJobImage": true,
+      "why": "**A writer, never in CI.** It executes a recipe against `tests/fixtures/qa-os/<recipe>` and writes `docs/quality/recipe-recordings/<recipe>.json` plus the report it produced. A workflow that regenerated a recording would make the evidence agree with the tree instead of with the tool — the same reason `render:baseline` and `coverage:baseline` are hand-run. It requires Docker because there is nothing to record without a daemon, and it exits non-zero on a failing run rather than writing a claim."
     },
     "skill-scan": {
       "requires": ["skillspector"],

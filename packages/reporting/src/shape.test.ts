@@ -1,6 +1,12 @@
 import { ShapeReadingSchema } from '@lupin/shared-contracts';
 import { describe, expect, it } from 'vitest';
-import { SHAPE_STALE_DAYS, SHAPE_VERSION, shapeReading, type ShapeInputSignal } from './shape.js';
+import {
+  SHAPE_STALE_DAYS,
+  SHAPE_VERSION,
+  shapeReading,
+  worstReading,
+  type ShapeInputSignal,
+} from './shape.js';
 
 const NOW = new Date('2026-11-11T12:00:00.000Z');
 const DAY = 86_400_000;
@@ -12,6 +18,23 @@ const signal = (overrides: Partial<ShapeInputSignal> = {}): ShapeInputSignal => 
   at: daysAgo(1),
   reason: 'Grade B.',
   ...overrides,
+});
+
+describe('worstReading', () => {
+  it('takes the worst of several readings, and carries an unmeasured signal through', () => {
+    const reading = worstReading(
+      [
+        shapeReading([signal()], NOW),
+        shapeReading(
+          [signal({ id: 'tests', shape: 'unknown', at: null, reason: 'No run recorded.' })],
+          NOW,
+        ),
+      ],
+      NOW,
+    );
+    expect(reading.shape).toBe('caution');
+    expect(reading.reason).toContain('tests');
+  });
 });
 
 describe('shapeReading', () => {

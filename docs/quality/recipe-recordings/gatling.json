@@ -1,0 +1,33 @@
+{
+  "recipeId": "gatling",
+  "recordedAt": "2026-12-12T17:24:02.490Z",
+  "host": {
+    "platform": "win32",
+    "arch": "x64",
+    "docker": "29.9.2"
+  },
+  "image": "maven@sha256:99e61abcff91a9b1333463bd8451fb18495d6eba9250ac66a338b518f8278320",
+  "version": "3.10.5",
+  "fixture": "tests/fixtures/qa-os/gatling",
+  "argv": [
+    "-c",
+    "mkdir -p /tmp/maven-home /cache/m2 /cache/tmp; export HOME=/tmp/maven-home JAVA_TOOL_OPTIONS=-Djava.io.tmpdir=/cache/tmp; mvn -B -q -Dmaven.repo.local=/cache/m2 test-compile gatling:test; cp $(ls -d /out/gatling/*/simulation.log | head -1) /out/gatling.log"
+  ],
+  "network": "egress-allowlist",
+  "exitCode": 0,
+  "status": "passed",
+  "durationMs": 26793,
+  "report": {
+    "file": "docs/quality/recipe-recordings/reports/gatling/gatling.log",
+    "sha256": "ac71cf53861b0d6e5da15e66bae205a634dd62d00fad24e55e7590231ba4ae45",
+    "bytes": 283
+  },
+  "stdout": {
+    "sha256": "2cebe2936cf54edce6d09e4a44ccd68e4a4b6d0e0d28643e17c534c601419dac",
+    "bytes": 5774
+  },
+  "stderr": {
+    "sha256": "a468c8ea0669f7f2c6c609201444d0d285fc4902b630532fd8e25d4b79eabc2e",
+    "bytes": 224
+  }
+}

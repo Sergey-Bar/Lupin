@@ -1,0 +1,124 @@
+{
+	"$schema": "https://schemastore.azurewebsites.net/schemas/json/sarif-2.1.0-rtm.6.json",
+	"runs": [
+		{
+			"invocations": [
+				{
+					"arguments": [
+						"-t",
+						"/work/marker.yaml",
+						"-target",
+						"/work/index.html",
+						"-file",
+						"-sarif-export",
+						"/out/nuclei.sarif",
+						"-duc",
+						"-nc",
+						"-silent"
+					],
+					"commandLine": "nuclei",
+					"executionSuccessful": false,
+					"responseFiles": [
+						{
+							"description": {
+								"text": "Nuclei Sarif Report"
+							},
+							"uri": "file:////out/nuclei.sarif"
+						}
+					]
+				}
+			],
+			"results": [
+				{
+					"kind": "open",
+					"level": "none",
+					"locations": [
+						{
+							"message": {
+								"text": "/work/index.html"
+							},
+							"physicalLocation": {
+								"artifactLocation": {
+									"description": {
+										"text": "/work/index.html"
+									},
+									"uri": "work/index.html",
+									"uriBaseId": "%SRCROOT%"
+								},
+								"contextRegion": {
+									"endLine": 3,
+									"snippet": {
+										"text": "/work/index.html"
+									},
+									"startLine": 1
+								},
+								"region": {
+									"snippet": {
+										"text": "/work/index.html"
+									},
+									"startLine": 1
+								}
+							}
+						}
+					],
+					"message": {
+						"text": "Fixture marker (fixture-marker) found on"
+					},
+					"partialFingerprints": {
+						"primaryLocationLineHash": "2f6e5b58294ae5570e6d160a3efeb96c"
+					},
+					"ruleId": "fixture-marker"
+				}
+			],
+			"tool": {
+				"driver": {
+					"downloadUri": "https://github.com/projectdiscovery/nuclei/releases",
+					"fullDescription": {
+						"text": "Fast and customizable vulnerability scanner based on simple YAML based DSL"
+					},
+					"fullName": "Nuclei v3.11.1",
+					"name": "Nuclei",
+					"organization": "ProjectDiscovery",
+					"product": "Nuclei",
+					"rules": [
+						{
+							"fullDescription": {
+								"text": "\nMore details at\n\n"
+							},
+							"help": {
+								"text": "More details at"
+							},
+							"helpUri": "https://github.com/projectdiscovery/sarif",
+							"id": "fixture-marker",
+							"name": "Fixture marker",
+							"properties": {
+								"security-severity": "1",
+								"tags": [
+									"security"
+								]
+							},
+							"shortDescription": {
+								"text": "Fixture marker"
+							}
+						}
+					],
+					"semanticVersion": "v3.11.1",
+					"shortDescription": {
+						"text": "Fast and Customizable Vulnerability Scanner"
+					}
+				}
+			},
+			"versionControlProvenance": [
+				{
+					"mappedTo": {
+						"uri": ".",
+						"uriBaseId": "%SRCROOT%"
+					},
+					"repositoryUri": "https://github.com/projectdiscovery/nuclei/releases",
+					"revisionId": "unknown"
+				}
+			]
+		}
+	],
+	"version": "2.1.0"
+}

@@ -83,6 +83,37 @@ describe('a ZAP alert is a finding, and the risk decides the outcome', () => {
     const result = parse(report([{ risk: 3, count: 500 }]));
     expect(result.attempts[0]?.title).toContain('500');
   });
+
+  function twoAlerts(firstUri: string, secondUri: string): Uint8Array {
+    const item = (uri: string) => `<alertitem>
+        <pluginid>90004</pluginid>
+        <alert>Missing anti-clickjacking header</alert>
+        <riskcode>1</riskcode>
+        <desc>a description</desc>
+        <count>1</count>
+        <solution>a solution</solution>
+        <riskdesc>Low (Medium)</riskdesc>
+        <cweid>1021</cweid>
+        <instances><instance><uri>${uri}</uri></instance></instances>
+      </alertitem>`;
+    return new TextEncoder().encode(
+      `<OWASPZAPReport version="2.14.0"><site name="example" host="https://example.com" port="443">
+        <alerts>${item(firstUri)}${item(secondUri)}</alerts>
+      </site></OWASPZAPReport>`,
+    );
+  }
+
+  it('distinguishes two alerts that share a plugin id by the instance they were found on', () => {
+    const result = parse(twoAlerts('https://example.com/a', 'https://example.com/b'));
+    expect(new Set(result.attempts.map((attempt) => attempt.testId)).size).toBe(2);
+    expect(result.attempts.map((attempt) => attempt.index)).toEqual([1, 1]);
+    expect(result.status).toBe('failed');
+  });
+
+  it('numbers repeated alerts on one instance without repeating an attempt', () => {
+    const result = parse(twoAlerts('https://example.com/a', 'https://example.com/a'));
+    expect(result.attempts.map((attempt) => attempt.index)).toEqual([1, 2]);
+  });
 });
 
 describe('a scan that found nothing is a pass, and a scan that never ran is not', () => {

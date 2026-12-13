@@ -81,6 +81,22 @@ export const routeManifest = [
     visible: false,
     section: 'now',
   },
+  // The Quality Index in full, and one dimension a level down (QA OS W2). Reached from the
+  // Home panel, never a tab; the address is stable so a link in a message opens the same page.
+  {
+    id: 'quality',
+    path: '/dashboard/quality',
+    label: 'Quality index',
+    visible: false,
+    section: 'now',
+  },
+  {
+    id: 'quality-dimension',
+    path: '/dashboard/quality/:dimension',
+    label: 'Quality dimension',
+    visible: false,
+    section: 'now',
+  },
   // Home read as one persona; the address carries the choice, the selector points here.
   {
     id: 'for-persona',

@@ -1,0 +1,34 @@
+{
+  "recipeId": "jest",
+  "recordedAt": "2026-12-12T12:02:06.771Z",
+  "host": {
+    "platform": "win32",
+    "arch": "x64",
+    "docker": "29.9.2"
+  },
+  "image": "mcr.microsoft.com/playwright:v1.55.0-noble@sha256:b27e719ecbfef153e13fd24e8341736733bf2658b229677eb21ff57ff5d7fb29",
+  "version": "30.0.5",
+  "fixture": "tests/fixtures/qa-os/jest",
+  "argv": [
+    "sh",
+    "-c",
+    "npm_config_cache=/work/.npm-cache npm install --no-save --prefix /work jest@30.0.5 && /work/node_modules/.bin/jest jest --json --outputFile=/out/jest.json"
+  ],
+  "network": "egress-allowlist",
+  "exitCode": 0,
+  "status": "passed",
+  "durationMs": 88033,
+  "report": {
+    "file": "docs/quality/recipe-recordings/reports/jest/jest.json",
+    "sha256": "c94dd573af7e1066024a5bf9ad899b5a8f133a1c4e311ae0c6c4c63a73df7dde",
+    "bytes": 964
+  },
+  "stdout": {
+    "sha256": "caf16f9f1cd7949eebce2945f3aa7a004efc74fb5163b97b2da13629ee945076",
+    "bytes": 92
+  },
+  "stderr": {
+    "sha256": "bfcbb1f0d047e18c94e0783941d15886b2aac5193531eb75186bb78d3b0a4a22",
+    "bytes": 1238
+  }
+}

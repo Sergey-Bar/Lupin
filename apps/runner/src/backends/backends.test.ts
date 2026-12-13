@@ -86,6 +86,65 @@ describe('the container argv', () => {
     expect(args.slice(-4)).toEqual([digest, 'node', '-e', 'console.log(1)']);
   });
 
+  it('maps the declared network policy and refuses an unconfigured one', () => {
+    const networks = {
+      internal: 'lupin-job-internal',
+      'egress-allowlist': 'lupin-job-egress',
+    } as const;
+    expect(
+      containerArgs(request({ image: digest, network: 'none' }), digest, { solo: false }),
+    ).toEqual(expect.arrayContaining(['--network', 'none']));
+    expect(
+      containerArgs(request({ image: digest, network: 'internal' }), digest, {
+        solo: false,
+        networks,
+      }),
+    ).toEqual(expect.arrayContaining(['--network', 'lupin-job-internal']));
+    expect(
+      containerArgs(request({ image: digest, network: 'egress-allowlist' }), digest, {
+        solo: false,
+        networks,
+      }),
+    ).toEqual(expect.arrayContaining(['--network', 'lupin-job-egress']));
+    expect(() =>
+      containerArgs(request({ image: digest, network: 'internal' }), digest, { solo: false }),
+    ).toThrow(RunnerConfigurationError);
+  });
+
+  it('overrides the image entrypoint only when the request names one', () => {
+    expect(
+      containerArgs(request({ image: digest, entrypoint: 'sh' }), digest, { solo: false }),
+    ).toEqual(expect.arrayContaining(['--entrypoint', 'sh']));
+    expect(containerArgs(request({ image: digest }), digest, { solo: false })).not.toEqual(
+      expect.arrayContaining(['--entrypoint']),
+    );
+  });
+
+  it('makes /tmp world-writable inside the container', () => {
+    // A distroless image ships a root-owned /tmp, and the job runs as 65532; Grype failed to
+    // create a listing there in a real run until the tmpfs carried `mode=1777`.
+    expect(containerArgs(request({ image: digest }), digest, { solo: false })).toContain(
+      '/tmp:rw,noexec,nosuid,size=256m,mode=1777',
+    );
+  });
+
+  it('honours the workspace mode for the /work mount', () => {
+    const mounts = [
+      { source: '/tmp/workspace', target: '/work', readOnly: true },
+      { source: '/tmp/artifacts', target: '/out', readOnly: false },
+    ];
+    expect(
+      containerArgs(request({ image: digest, mounts, workspaceMode: 'copy' }), digest, {
+        solo: false,
+      }),
+    ).toEqual(expect.arrayContaining(['--volume', '/tmp/workspace:/work']));
+    expect(
+      containerArgs(request({ image: digest, mounts, workspaceMode: 'readonly' }), digest, {
+        solo: false,
+      }),
+    ).toEqual(expect.arrayContaining(['--volume', '/tmp/workspace:/work:ro']));
+  });
+
   it('refuses a mount that would replace the root filesystem', () => {
     expect(() =>
       containerArgs(
@@ -109,6 +168,15 @@ describe('the host backend', () => {
     expect(result.exitCode).toBe(0);
     expect(result.stdout).toBe('ok');
     expect(result.stderr).toBe('e');
+  });
+
+  it('refuses a network policy it cannot enforce, and a container-only entrypoint', async () => {
+    await expect(host.run(request({ network: 'none' }))).rejects.toBeInstanceOf(
+      RunnerConfigurationError,
+    );
+    await expect(host.run(request({ entrypoint: 'sh' }))).rejects.toBeInstanceOf(
+      RunnerConfigurationError,
+    );
   });
 
   it('kills the process tree at the deadline', async () => {

@@ -138,6 +138,11 @@ export const RETIRED_NAME_EXEMPTIONS = [
     reason:
       'a planning record that quotes the retired path in the working tree it was written against; editing the quote would misstate the evidence the plan cites',
   },
+  {
+    path: 'docs/quality/recipe-recordings/reports/lighthouse/lighthouse.json',
+    reason:
+      'a recorded Lighthouse report whose screenshot thumbnails are base64 JPEG bytes; the retired letters occur inside the image data, not in any text, and rewriting them would break the recording and its digest',
+  },
 ];
 
 /**
