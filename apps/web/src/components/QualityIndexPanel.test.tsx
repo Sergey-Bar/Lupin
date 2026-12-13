@@ -130,6 +130,24 @@ describe('the quality index panel', () => {
     expect(screen.getByTestId('quality-index-loading')).toBeTruthy();
   });
 
+  it('draws an unknown composite as unknown and a poor dimension with the bad tone', async () => {
+    render(
+      <QualityIndexPanel
+        load={load({
+          ...INDEX,
+          composite: null,
+          dimensions: INDEX.dimensions.map((dimension) =>
+            dimension.dimension === 'stability' ? { ...dimension, score: 40 } : dimension,
+          ),
+        })}
+        projectId="p-1"
+      />,
+    );
+    const panel = await screen.findByTestId('quality-index');
+    expect(panel.textContent).toContain('unknown / 100');
+    expect(screen.getByTestId('quality-dimension-stability').textContent).toContain('40.0');
+  });
+
   it('draws a flat trend and says how many days of history it has', async () => {
     const trend = async () => ({
       points: [

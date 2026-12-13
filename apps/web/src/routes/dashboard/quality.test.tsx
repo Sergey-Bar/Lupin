@@ -89,7 +89,7 @@ const PORTFOLIO: QualityPortfolio = {
   worst: null,
 };
 
-function stubFetch(): string[] {
+function stubFetch(projects: unknown[] = []): string[] {
   const asked: string[] = [];
   vi.stubGlobal(
     'fetch',
@@ -101,19 +101,7 @@ function stubFetch(): string[] {
         : url.includes('/api/v1/quality/portfolio?')
           ? JSON.stringify(PORTFOLIO)
           : url.endsWith('/api/v1/projects')
-            ? JSON.stringify({
-                projects: [
-                  {
-                    id: 'p-1',
-                    workspaceId: 'w',
-                    name: 'Project',
-                    slug: 'p-1',
-                    repoPath: null,
-                    detectorVersion: 1,
-                    createdAt: '2026-10-01T00:00:00.000Z',
-                  },
-                ],
-              })
+            ? JSON.stringify({ projects })
             : '[]';
       return new Response(body, { status: 200, headers: { 'Content-Type': 'application/json' } });
     }),
@@ -144,13 +132,35 @@ describe('the quality routes', () => {
 
   it('uses the first project when the address names none', async () => {
     localStorage.clear();
-    const asked = stubFetch();
+    const asked = stubFetch([
+      {
+        id: 'p-1',
+        workspaceId: 'w',
+        name: 'Project',
+        slug: 'p-1',
+        repoPath: null,
+        detectorVersion: 1,
+        createdAt: '2026-10-01T00:00:00.000Z',
+      },
+    ]);
     window.scrollTo = () => undefined;
     render(<MemoryRouter initialEntries={['/dashboard/quality']} />);
 
     expect(await screen.findByTestId('quality-index', {}, { timeout: 15_000 })).toBeInTheDocument();
     expect(asked).toContain('/api/v1/projects');
     expect(asked.some((url) => url.includes('/api/v1/quality/index?projectId=p-1'))).toBe(true);
+  });
+
+  it('draws the page for an install with no project yet', async () => {
+    localStorage.clear();
+    stubFetch();
+    window.scrollTo = () => undefined;
+    render(<MemoryRouter initialEntries={['/dashboard/quality']} />);
+
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'Quality index' }, { timeout: 15_000 }),
+    ).toBeInTheDocument();
+    expect(screen.queryByTestId('quality-index')).toBeNull();
   });
 
   it('draws its own state for a dimension the index does not name', async () => {
