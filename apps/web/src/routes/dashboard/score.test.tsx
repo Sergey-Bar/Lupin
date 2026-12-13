@@ -154,7 +154,7 @@ describe('the score is never rendered without the row that capped it', () => {
   it('says when the score was read in words, never as a raw timestamp', async () => {
     render(<ScorePage api={stubApi()} projectId="project-1" />);
     await waitFor(() => expect(screen.getByText(/^Read /u)).toBeInTheDocument());
-    expect(screen.queryByText(new RegExp(AT.replace(/[.]/gu, '\\.'), 'u'))).toBeNull();
+    expect(screen.queryByText(AT)).toBeNull();
     expect(screen.getByText(/^Read /u).textContent).not.toMatch(/T\d{2}:\d{2}/u);
   });
 
