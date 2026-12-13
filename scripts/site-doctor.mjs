@@ -537,7 +537,116 @@ function checkSitePalette() {
   // nothing holds its curve to the product's. Read in the `.vue` files too, because that is
   // where the site's component styles live.
   for (const file of siteMotionSources()) {
-    problems.push(...literalMotion(read(file), file));
+    problems.push(...componentStyleProblems(read(file), file));
+  }
+  return problems;
+}
+
+/** Motion, backdrop-filter and direction rules for one site stylesheet or component. */
+const componentStyleProblems = (/** @type {string} */ source, /** @type {string} */ file) => [
+  ...literalMotion(source, file),
+  ...backdropFilterProblems(source, file),
+  ...physicalDirectionProblems(source, file),
+];
+
+/**
+ * The only selectors in the site that may carry `backdrop-filter`: the nav bar is the one
+ * site surface admitted to the product's translucent material (`surface-translucent`).
+ */
+const TRANSLUCENT_SITE_SELECTORS = new Set(['.VPNavBar']);
+
+const BLUR_TOKEN = /blur\(\s*var\(--lupin-translucent-blur\)\s*\)/i;
+const LITERAL_LENGTH = /\d(?:px|r?em|vh|vw|pt|cm|mm|in|ch)\b/i;
+
+/**
+ * The CSS a file contributes, comments removed: the whole of a stylesheet, only the
+ * `<style>` blocks of a component.
+ *
+ * @param {string} source
+ * @param {string} label
+ */
+function styleText(source, label) {
+  const css = label.endsWith('.vue')
+    ? [...source.matchAll(/<style[^>]*>([\s\S]*?)<\/style>/g)].map((m) => m[1]).join('\n')
+    : source;
+  return css.replace(/\/\*[\s\S]*?\*\//g, '');
+}
+
+/**
+ * Every declaration in the CSS with the chain of preludes (selectors and at-rules) it sits in.
+ *
+ * @param {string} css
+ * @returns {Generator<{ text: string, preludes: string[] }>}
+ */
+function* declarations(css) {
+  /** @type {string[]} */
+  const preludes = [];
+  let buffer = '';
+  for (const ch of css) {
+    if (ch === '{') {
+      preludes.push(buffer.trim());
+      buffer = '';
+    } else if (ch === '}' || ch === ';') {
+      yield { text: buffer.trim(), preludes: [...preludes] };
+      buffer = '';
+      if (ch === '}') preludes.pop();
+    } else {
+      buffer += ch;
+    }
+  }
+}
+
+/** @param {string} selector */
+const admitted = (selector) =>
+  selector.split(',').every((one) => TRANSLUCENT_SITE_SELECTORS.has(one.trim()));
+
+/** The blur argument is exactly the token, and no literal length is anywhere in the value. @param {string} value */
+function blursByToken(value) {
+  const rest = value.replace(BLUR_TOKEN, '');
+  return rest !== value && !/blur\(/i.test(rest) && !LITERAL_LENGTH.test(rest);
+}
+
+/**
+ * The one problem a filter declaration has, or null. Every selector in the chain must be
+ * admitted, so `.x { .VPNavBar { ... } }` is `.x`'s filter.
+ *
+ * @param {string} value
+ * @param {string[]} preludes
+ * @param {string} label
+ * @returns {string | null}
+ */
+function filterProblem(value, preludes, label) {
+  const selectors = preludes.filter((p) => !p.startsWith('@'));
+  const where = `\`${label}\` \`${selectors.at(-1) ?? ''}\``;
+  if (!selectors.every(admitted)) {
+    return `${where} has a backdrop-filter; only ${[...TRANSLUCENT_SITE_SELECTORS].join(', ')} is admitted.`;
+  }
+  if (!preludes.some((p) => /^@supports\s*\(\s*(?:-webkit-)?backdrop-filter/i.test(p))) {
+    return `${where} has a backdrop-filter outside an @supports block.`;
+  }
+  return blursByToken(value)
+    ? null
+    : `${where} has a backdrop-filter that is not blur(var(--lupin-translucent-blur)).`;
+}
+
+/**
+ * Every `backdrop-filter` in a stylesheet or component style that is not the nav bar's
+ * material: under another selector, outside `@supports`, or with a literal blur radius.
+ * `none` is the opaque fallback and is always fine; `::backdrop` is not this property.
+ *
+ * @param {string} source
+ * @param {string} label
+ * @returns {string[]}
+ */
+function backdropFilterProblems(source, label) {
+  /** @type {string[]} */
+  const problems = [];
+  for (const { text, preludes } of declarations(styleText(source, label))) {
+    const decl = /^(?:-webkit-)?backdrop-filter\s*:\s*([\s\S]*)$/i.exec(text);
+    const value = (decl?.[1] ?? 'none').trim();
+    if (value.toLowerCase() === 'none') continue;
+    const problem = filterProblem(value, preludes, label);
+    if (problem !== null) problems.push(problem);
   }
   return problems;
 }
@@ -577,6 +686,35 @@ function literalMotion(source, label) {
       ({ line, number }) =>
         `\`${label}:${String(number)}\` has a literal duration or easing: ${line.trim()}`,
     );
+}
+
+/**
+ * A physical margin, padding, inset, border side, radius corner, or `text-align: left|right`.
+ * The interface is written start/end so a right-to-left page mirrors; `*-block-*` is the
+ * block axis' logical form and is the repository's spelling there too.
+ */
+const PHYSICAL_PROPERTY =
+  /^(?:(?:margin|padding)-(?:left|right|top|bottom)|(?:left|right|top|bottom)|border-(?:left|right|top|bottom)(?:-(?:width|style|color))?|border-(?:top|bottom)-(?:left|right)-radius)$/;
+
+/** @param {string} declaration */
+function isPhysical(declaration) {
+  const [property = '', ...rest] = declaration.split(':');
+  const name = property.trim().toLowerCase();
+  if (name === 'text-align') return /^(?:left|right)\b/i.test(rest.join(':').trim());
+  return PHYSICAL_PROPERTY.test(name);
+}
+
+/**
+ * Every physical-direction declaration in a stylesheet or component style, as problems.
+ *
+ * @param {string} source
+ * @param {string} label
+ * @returns {string[]}
+ */
+function physicalDirectionProblems(source, label) {
+  return [...declarations(styleText(source, label))]
+    .filter(({ text }) => isPhysical(text))
+    .map(({ text }) => `\`${label}\` has a physical direction: ${text}. Use the logical property.`);
 }
 
 /** The site theme's stylesheets and components, sorted. */
@@ -621,13 +759,54 @@ function checkImageAlts(pages) {
   return problems;
 }
 
+/**
+ * The built stylesheets carry the product's type scale, as plain custom properties.
+ *
+ * The scale (`--text-*`) is declared only inside Tailwind `@theme` blocks, which a browser drops;
+ * `site/.vitepress/config.mts` reads each block as `:root`. Without that step every
+ * `clamp(var(--text-*), …)` heading on the site falls back to the inherited 16px, and the
+ * minifier keeps the dropped `@theme` block, so both halves are asserted: no `@theme` left, and
+ * `--text-5xl:` present. Reads `site/dist`, so it runs with the DOM half.
+ *
+ * @returns {string[]}
+ */
+function checkBuiltTypeScale() {
+  const assets = path.join('site', 'dist', 'assets');
+  const css = existsSync(path.join(ROOT, assets))
+    ? readdirSync(path.join(ROOT, assets))
+        .filter((file) => file.endsWith('.css'))
+        .map((file) => read(path.join(assets, file)))
+        .join('\n')
+    : '';
+  const problems = [];
+  if (/@theme\b/.test(css)) {
+    problems.push(
+      'the built site CSS still holds a `@theme` block, which a browser drops: the `@theme` step in `site/.vitepress/config.mts` did not run.',
+    );
+  }
+  if (!css.includes('--text-5xl:')) {
+    problems.push(
+      'the built site CSS has no `--text-5xl:`, so the product type scale did not reach the site.',
+    );
+  }
+  if (!css.includes('--animate-reveal:') || !css.includes('@keyframes lupin-reveal')) {
+    problems.push(
+      'the built site CSS lacks `--animate-reveal` or `@keyframes lupin-reveal`, so the home reveal would not run.',
+    );
+  }
+  return problems;
+}
+
 /** @param {Array<{ file: string, html: string }> | null} pages
  * @returns {Check} */
 function checkImages(pages) {
   // Two halves in two functions, because one function doing both scored over the
   // complexity ceiling. The `GAP` decision is the only thing that needs to see both,
   // which is why the composition lives here rather than in either half.
-  const problems = [...checkSitePalette(), ...(pages === null ? [] : checkImageAlts(pages))];
+  const problems = [
+    ...checkSitePalette(),
+    ...(pages === null ? [] : [...checkImageAlts(pages), ...checkBuiltTypeScale()]),
+  ];
 
   if (pages === null) {
     if (problems.length > 0) {
@@ -646,7 +825,7 @@ function checkImages(pages) {
     name: CHECK_8_NAME,
     outcome: problems.length === 0 ? 'pass' : 'fail',
     problems,
-    note: `every stylesheet under ${SITE_THEME_DIR} has no literal colour: the palette is the product's.`,
+    note: `every stylesheet under ${SITE_THEME_DIR} has no literal colour: the palette is the product's, and the built CSS carries its type scale.`,
   };
 }
 
@@ -780,7 +959,9 @@ function hasLangAttribute(html) {
   // a check nobody has run is not a check that works. The search is now over the
   // document rather than over its first line, which is what "does this page declare a
   // language" actually asks.
-  const tag = /<html\b[^>]*>/.exec(html)?.[0];
+  // The attributes only, without the closing `>`: when `lang` is the last attribute
+  // (`<html lang="en">`) the token would otherwise read `lang="en">` and fail.
+  const tag = /<html\b([^>]*)>/.exec(html)?.[1];
   if (tag === undefined) return false;
   // The attribute is read off the tag rather than matched out of the whole document, so
   // the pattern is a single anchored literal with no adjacent quantifier — which is what

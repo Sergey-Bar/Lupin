@@ -11,6 +11,10 @@
  * one fixed step, and that choice is the only design decision this block makes.
  */
 :root {
+  /* These continue the app's 1.2 type ladder above --text-5xl, for the marketing page only. */
+  --site-text-6xl: calc(var(--text-5xl) * 1.2);
+  --site-text-7xl: calc(var(--text-5xl) * 1.44);
+  --site-text-8xl: calc(var(--text-5xl) * 1.728);
   --site-canvas: var(--lupin-surface-raised);
   --site-surface: var(--lupin-surface);
   --site-text: var(--lupin-fg);
@@ -26,7 +30,9 @@
   --site-width: 100%;
   --site-gutter: clamp(24px, 4vw, 96px);
   --site-home-width: 100%;
-  --site-radius: 8px;
+  /* One composition width for the home's hero, sections and closing. */
+  --site-composition: 88rem;
+  --site-radius: var(--radius-lg);
   --site-space: 8px;
 }
 html.dark,
@@ -62,24 +68,23 @@ body {
 }
 /* The wordmark (design-language "The brand"): the product face, semibold, tight tracking, sentence case. */
 .VPNavBarTitle .title {
-  font-size: 22px;
+  font-size: var(--text-xl);
   letter-spacing: -0.02em;
   text-transform: none;
   font-weight: 600;
-  /* The full stop follows the name in every locale; RTL would draw it first. */
   direction: ltr;
 }
 .lupin-wordmark-dot {
   color: var(--site-accent);
-  font-size: 22px;
+  font-size: var(--text-xl);
   font-weight: 600;
 }
 .VPNavBarMenuLink {
-  font-size: 13px;
+  font-size: var(--text-sm);
   font-weight: 500;
 }
 .VPNavBarMenuLink:last-child {
-  border-radius: 6px;
+  border-radius: var(--radius-full);
   height: 38px;
   padding-inline: 16px;
   line-height: 36px;
@@ -100,8 +105,47 @@ body {
 .VPNavBar .container {
   max-width: var(--site-width);
 }
+/* The nav bar is the one site surface admitted to the product's translucent material
+   (`surface-translucent`, same tokens). VitePress paints its own background on the bar and
+   on `.content-body`, so the bar's fill is !important and the inner one is cleared. Check 8
+   admits a backdrop-filter under `.VPNavBar` only. */
+.VPNavBar {
+  background-color: var(--lupin-surface-raised) !important;
+}
+.VPNavBar .content-body {
+  background-color: transparent !important;
+}
+@supports (backdrop-filter: blur(1px)) {
+  .VPNavBar {
+    background-color: color-mix(
+      in srgb,
+      var(--lupin-surface-raised) var(--lupin-translucent-opacity),
+      transparent
+    ) !important;
+    -webkit-backdrop-filter: blur(var(--lupin-translucent-blur)) saturate(180%);
+    backdrop-filter: blur(var(--lupin-translucent-blur)) saturate(180%);
+  }
+}
+@media (prefers-reduced-transparency: reduce) {
+  .VPNavBar {
+    background-color: var(--lupin-surface-raised) !important;
+    backdrop-filter: none;
+  }
+}
+@media (prefers-contrast: more) {
+  .VPNavBar {
+    background-color: var(--lupin-surface-raised) !important;
+    backdrop-filter: none;
+  }
+}
+@media (forced-colors: active) {
+  .VPNavBar {
+    background-color: Canvas !important;
+    backdrop-filter: none;
+  }
+}
 .language-dialog {
-  border-radius: 8px !important;
+  border-radius: var(--radius-lg) !important;
 }
 .lupin-home {
   max-width: var(--site-home-width);
@@ -110,7 +154,8 @@ body {
 }
 .lupin-home h1,
 .lupin-home h2,
-.lupin-home h3 {
+.lupin-home h3,
+.lupin-home h4 {
   font-family: var(--site-sans);
   color: var(--site-text);
   font-weight: 550;
@@ -121,13 +166,26 @@ body {
   gap: 64px;
   align-items: center;
   padding-block: 112px 88px;
+  /* Full-bleed band: the first screen is the whole window, edge to edge. */
+  min-height: calc(100svh - var(--vp-nav-height, 64px));
+  margin-inline: calc(-1 * var(--site-gutter));
+  padding-inline: max(
+    var(--site-gutter),
+    calc((100% - var(--site-composition)) / 2 + var(--site-gutter))
+  );
+  background: var(--lupin-surface);
+  border-block-end: 1px solid var(--site-border);
+  position: relative;
+  isolation: isolate;
 }
 .lupin-kicker {
   display: flex;
+  /* Shrink-wrapped, so an English kicker on a right-to-left home still sits on the start edge. */
+  width: fit-content;
   gap: 8px;
   align-items: center;
   color: var(--site-muted);
-  font-size: 13px;
+  font-size: var(--text-sm);
   font-weight: 500;
   line-height: 1.6;
   margin: 0 0 24px;
@@ -142,9 +200,10 @@ body {
   border-radius: 50%;
 }
 .lupin-hero h1 {
-  font-size: clamp(38px, 4.4vw, 68px);
-  line-height: 1.07;
-  letter-spacing: -0.055em;
+  font-family: var(--lupin-font-display);
+  line-height: var(--text-5xl--line-height);
+  font-weight: var(--text-5xl--font-weight);
+  letter-spacing: var(--text-5xl--letter-spacing);
   margin: 0;
   text-wrap: balance;
 }
@@ -152,10 +211,10 @@ body {
   color: var(--site-muted);
 }
 .lupin-lead {
-  max-width: 560px;
+  max-width: 44rem;
   margin: 28px 0 0;
   color: var(--site-muted);
-  font-size: 18px;
+  font-size: clamp(var(--text-lg), 1.2vw, 1.3125rem);
   line-height: 1.7;
   text-wrap: pretty;
 }
@@ -174,77 +233,72 @@ body {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 16px;
+  gap: 8px;
   min-height: 44px;
   padding: 10px 18px;
-  border: 1px solid var(--site-muted);
-  border-radius: 6px;
-  font-size: 14px;
+  border: 1px solid var(--lupin-border-strong);
+  border-radius: var(--radius-full);
+  font-size: var(--text-base);
   font-weight: 500;
   line-height: 22px;
   color: var(--site-text);
   transition:
     background-color var(--lupin-duration-100) var(--lupin-ease-out),
-    color var(--lupin-duration-100) var(--lupin-ease-out);
+    opacity var(--lupin-duration-100) var(--lupin-ease-out),
+    transform var(--lupin-duration-75) var(--lupin-ease-out);
 }
-.lupin-button.primary {
-  color: var(--site-on-accent);
-  background: var(--site-accent);
-  border-color: var(--site-accent);
+/* The app's primary: the primary fill under its own label, not the accent. */
+.lupin-button.primary,
+.VPNavBarMenuLink:last-child {
+  color: var(--lupin-on-primary);
+  background-color: var(--lupin-primary);
+  background-image: var(--lupin-gradient-primary);
+  border-color: var(--lupin-primary);
+  box-shadow: var(--shadow-elevation-1);
 }
-.lupin-button:hover {
-  background: var(--site-soft);
-  color: var(--site-accent);
+.lupin-button:active,
+.lupin-copy:active {
+  transform: scale(var(--lupin-press-scale));
 }
-.lupin-hero-note {
-  color: var(--site-muted);
-  margin-block-start: 20px;
-  font-size: 12px;
-  line-height: 1.7;
+@media (hover: hover) {
+  .lupin-button:not(.primary):hover,
+  .lupin-copy:hover {
+    background: var(--lupin-surface-muted);
+  }
+  .lupin-button.primary:hover,
+  .VPNavBarMenuLink:last-child:hover {
+    opacity: 0.9;
+  }
 }
-.lupin-section-line {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 16px;
-  margin-block-end: 20px;
-}
-.lupin-section-line h2 {
-  font-size: 18px;
-  letter-spacing: -0.02em;
+@media (prefers-contrast: more), (forced-colors: active) {
+  .lupin-button.primary,
+  .VPNavBarMenuLink:last-child {
+    background-image: none;
+  }
 }
 .lupin-home a:not(.lupin-button) {
   color: var(--site-accent);
-}
-.lupin-section-line a,
-.lupin-text-link {
-  font-size: 14px;
 }
 .lupin-home a:hover:not(.lupin-button),
 .lupin-footer a:hover {
   text-decoration: underline;
   text-underline-offset: 4px;
 }
-.lupin-showcase figure {
-  margin: 0;
-}
-.lupin-showcase img {
-  display: block;
-  width: 100%;
-  height: auto;
-  border: 1px solid var(--site-border);
-  border-radius: var(--site-radius);
-}
-.lupin-showcase figcaption {
-  font-size: 12px;
-  color: var(--site-muted);
-  line-height: 1.7;
-  margin-block-start: 12px;
-}
 .lupin-section {
-  padding-block: 96px;
-  border-block-end: 1px solid var(--site-border);
+  padding-block: clamp(64px, 7vw, 120px);
   scroll-margin-top: 88px;
+}
+/*
+ * A pane, the app's: one opaque plane step, a hairline, the pane radius and its soft shadow. The lower
+ * home sits on these the way the app's pages sit on cards, rather than between page-wide rules.
+ */
+.lupin-steps > li,
+.lupin-quickstart,
+.lupin-honest-panel {
+  background: var(--site-surface);
+  border: 1px solid var(--site-border);
+  border-radius: var(--radius-2xl);
+  box-shadow: var(--shadow-elevation-1);
 }
 .lupin-section-heading {
   max-width: 720px;
@@ -252,16 +306,16 @@ body {
 }
 .lupin-section h2,
 .lupin-closing h2 {
-  font-size: clamp(30px, 3.5vw, 48px);
-  line-height: 1.15;
-  letter-spacing: -0.04em;
+  font-family: var(--lupin-font-display);
+  font-size: clamp(var(--text-3xl), 4vw, var(--site-text-6xl));
+  line-height: var(--text-5xl--line-height);
+  font-weight: var(--text-5xl--font-weight);
+  letter-spacing: var(--text-5xl--letter-spacing);
   text-wrap: balance;
   margin: 0 0 20px;
 }
-.lupin-section-heading > p:last-child,
-.lupin-install p,
-.lupin-open p {
-  font-size: 17px;
+.lupin-section-heading > p:last-child {
+  font-size: var(--text-lg);
   line-height: 1.75;
   color: var(--site-muted);
 }
@@ -269,83 +323,31 @@ body {
   list-style: none;
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 40px;
+  gap: 16px;
   padding: 0;
 }
+.lupin-steps > li {
+  padding: 28px;
+}
 .lupin-index {
-  font: 12px var(--site-mono);
+  font: var(--text-xs) var(--site-mono);
   color: var(--site-accent);
 }
-.lupin-steps h3,
-.lupin-capabilities h3 {
-  font-size: 22px;
+.lupin-steps h3 {
+  font-size: var(--text-xl);
   line-height: 1.4;
   letter-spacing: -0.025em;
   margin-block: 20px 12px;
 }
-.lupin-steps p,
-.lupin-capabilities p {
-  font-size: 16px;
+.lupin-steps p {
+  font-size: var(--text-base);
   line-height: 1.75;
   color: var(--site-muted);
 }
 .lupin-steps a {
   display: inline-block;
   margin-block-start: 20px;
-  font-size: 14px;
-}
-.lupin-capabilities {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 0 40px;
-}
-.lupin-capabilities article {
-  border-block-start: 1px solid var(--site-border);
-  padding-block: 28px 36px;
-}
-.lupin-capabilities h3 a {
-  color: var(--site-text) !important;
-}
-.lupin-capabilities h3 span {
-  color: var(--site-accent);
-  font-size: 16px;
-}
-.lupin-integrations {
-  list-style: none;
-  padding: 0;
-  display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
-  border-block: 1px solid var(--site-border);
-  margin-block-end: 24px;
-}
-.lupin-integrations li {
-  padding: 28px 12px 28px 0;
-}
-.lupin-integrations strong {
-  display: block;
-  font-size: 19px;
-  font-weight: 550;
-  margin-block-end: 12px;
-}
-.lupin-integrations span {
-  color: var(--site-muted);
-  font-size: 12px;
-  line-height: 1.7;
-  display: block;
-}
-.lupin-open {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 80px;
-  align-items: center;
-}
-.lupin-technical-note {
-  font-size: 12px;
-  line-height: 1.8;
-  color: var(--site-muted);
-}
-.lupin-technical-note code {
-  font-size: inherit;
+  font-size: var(--text-base);
 }
 .lupin-closing {
   text-align: center;
@@ -371,7 +373,7 @@ body {
 }
 .lupin-footer p,
 .lupin-footer small {
-  font-size: 12px;
+  font-size: var(--text-xs);
   line-height: 1.8;
   color: var(--site-muted);
   margin-block: 8px;
@@ -382,46 +384,20 @@ body {
   align-items: flex-start;
   flex-wrap: wrap;
   gap: 24px;
-  font-size: 13px;
+  font-size: var(--text-sm);
 }
 .lupin-home :is(a, button):focus-visible,
 .lupin-footer a:focus-visible {
-  outline: 2px solid var(--site-accent);
-  outline-offset: 4px;
-}
-.localized-home {
-  max-width: var(--site-width) !important;
-}
-.localized-home h1 {
-  font-family: var(--site-sans);
-  font-size: clamp(36px, 5vw, 72px) !important;
-  letter-spacing: -0.035em;
-}
-.localized-home img {
-  border-radius: 8px;
+  outline: 2px solid var(--lupin-accent);
+  outline-offset: 2px;
 }
 @media (max-width: 960px) {
   .lupin-hero {
     grid-template-columns: 1fr;
     gap: 48px;
   }
-  .lupin-shots {
-    grid-template-columns: 1fr;
-  }
-  .lupin-open {
-    gap: 40px;
-  }
-  .lupin-integrations {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
-  .lupin-capabilities {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
   .lupin-footer {
     flex-direction: column;
-  }
-  .lupin-steps {
-    gap: 24px;
   }
 }
 @media (max-width: 767px) {
@@ -431,46 +407,14 @@ body {
   .lupin-hero {
     padding-block: 64px 48px;
   }
-  .lupin-hero h1 {
-    letter-spacing: -0.045em;
-  }
-  .lupin-lead {
-    font-size: 16px;
-  }
-  .lupin-section {
-    padding-block: 64px;
-  }
-  .lupin-steps,
-  .lupin-capabilities,
-  .lupin-open {
-    grid-template-columns: 1fr;
-  }
   .lupin-steps {
-    gap: 32px;
+    grid-template-columns: 1fr;
   }
   .lupin-section-heading {
     margin-block-end: 32px;
   }
-  .lupin-section-line {
-    align-items: start;
-    flex-direction: column;
-    gap: 8px;
-  }
-  .lupin-integrations {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
   .lupin-closing {
     padding-block: 72px;
-  }
-  .lupin-quickstart li {
-    grid-template-columns: 1fr;
-    gap: 8px;
-  }
-  .lupin-decision li {
-    grid-template-columns: auto 1fr auto;
-  }
-  .lupin-decision-detail {
-    display: none;
   }
   .lupin-footer {
     padding-inline: 24px;
@@ -482,165 +426,12 @@ body {
     padding-inline: 0 !important;
   }
   .VPNavBarTitle .title {
-    font-size: 22px;
+    font-size: var(--text-xl);
   }
   .VPNavBar .content-body {
     gap: 0;
   }
 }
-/* home: the hero's release decision. A reading, so it is a surface a step above the page. */
-.lupin-decision {
-  margin: 0;
-  background: var(--site-surface);
-  border: 1px solid var(--site-border);
-  border-radius: 12px;
-  box-shadow:
-    0 1px 0 var(--lupin-border),
-    0 24px 48px -32px color-mix(in oklab, var(--lupin-fg) 30%, transparent);
-  overflow: hidden;
-}
-.lupin-decision header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px;
-  padding: 18px 20px;
-  border-block-end: 1px solid var(--site-border);
-}
-.lupin-decision header strong {
-  display: block;
-  font-size: 16px;
-  font-weight: 600;
-  letter-spacing: -0.01em;
-}
-.lupin-mono {
-  font: 12px var(--site-mono);
-  color: var(--site-muted);
-}
-.lupin-verdict {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  padding: 4px 10px;
-  border-radius: 999px;
-  font-size: 13px;
-  font-weight: 600;
-}
-.lupin-verdict[data-tone='bad'] {
-  color: var(--lupin-danger);
-  background: color-mix(in oklab, var(--lupin-danger) 12%, transparent);
-}
-.lupin-decision ul {
-  list-style: none;
-  margin: 0;
-  padding: 6px 0;
-}
-.lupin-decision li {
-  display: grid;
-  grid-template-columns: auto minmax(0, 0.9fr) minmax(0, 1.2fr) auto;
-  align-items: center;
-  gap: 12px;
-  padding: 12px 20px;
-  font-size: 14px;
-}
-.lupin-decision li + li {
-  border-block-start: 1px solid color-mix(in oklab, var(--lupin-border) 60%, transparent);
-}
-.lupin-decision-domain {
-  font-weight: 550;
-}
-.lupin-decision-detail {
-  color: var(--site-muted);
-  font-size: 13px;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-.lupin-decision-word {
-  font-size: 13px;
-  font-weight: 550;
-  justify-self: end;
-}
-.lupin-dot {
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: var(--lupin-fg-muted);
-}
-.lupin-dot[data-tone='good'] {
-  background: var(--lupin-success);
-}
-.lupin-dot[data-tone='warn'] {
-  background: var(--lupin-warning);
-}
-.lupin-dot[data-tone='bad'] {
-  background: var(--lupin-danger);
-}
-/* Hollow, so "not measured" never reads as a fourth verdict colour (the StatusDot rule). */
-.lupin-dot[data-tone='unknown'] {
-  background: transparent;
-  box-shadow: inset 0 0 0 1px var(--lupin-fg-muted);
-}
-.lupin-decision-word[data-tone='good'] {
-  color: var(--lupin-success);
-}
-.lupin-decision-word[data-tone='warn'] {
-  color: var(--lupin-warning);
-}
-.lupin-decision-word[data-tone='bad'] {
-  color: var(--lupin-danger);
-}
-.lupin-decision-word[data-tone='unknown'] {
-  color: var(--site-muted);
-}
-.lupin-decision figcaption {
-  padding: 14px 20px;
-  border-block-start: 1px solid var(--site-border);
-  background: var(--lupin-surface-muted);
-  font: 12px var(--site-mono);
-  color: var(--site-muted);
-}
-
-/* home: product screenshots in a quiet window frame. */
-.lupin-shots {
-  display: grid;
-  grid-template-columns: 1.35fr 1fr;
-  gap: 24px;
-  align-items: start;
-}
-.lupin-frame {
-  margin: 0;
-}
-.lupin-frame-bar {
-  display: flex;
-  gap: 6px;
-  padding: 10px 12px;
-  background: var(--lupin-surface-muted);
-  border: 1px solid var(--site-border);
-  border-block-end: 0;
-  border-start-start-radius: 10px;
-  border-start-end-radius: 10px;
-}
-.lupin-frame-bar span {
-  width: 9px;
-  height: 9px;
-  border-radius: 50%;
-  background: var(--lupin-border-strong);
-}
-.lupin-frame img {
-  display: block;
-  width: 100%;
-  height: auto;
-  border: 1px solid var(--site-border);
-  border-end-start-radius: 10px;
-  border-end-end-radius: 10px;
-}
-.lupin-frame figcaption {
-  font-size: 13px;
-  color: var(--site-muted);
-  margin-block-start: 12px;
-}
-
 /* home: quick start. The commands are evidence, so they are mono on the surface step. */
 .lupin-quickstart {
   list-style: none;
@@ -648,67 +439,252 @@ body {
   margin: 0;
   display: grid;
   gap: 0;
-  border-block-start: 1px solid var(--site-border);
 }
 .lupin-quickstart li {
-  display: grid;
-  grid-template-columns: 48px minmax(0, 1fr);
-  gap: 24px;
-  padding-block: 28px;
-  border-block-end: 1px solid var(--site-border);
+  padding: 24px clamp(20px, 2.5vw, 32px);
 }
-.lupin-quickstart h3 {
+.lupin-quickstart li + li {
+  border-block-start: 1px solid var(--site-border);
+}
+/* After the base rule: equal specificity, so the later one wins. */
+.lupin-quickstart h4 {
   margin: 0 0 12px;
   font-size: 20px;
   letter-spacing: -0.02em;
 }
-.lupin-quickstart h3 a {
+.lupin-quickstart h4 a {
   color: var(--site-text) !important;
 }
 .lupin-quickstart pre {
   margin: 0;
   padding: 14px 16px;
   overflow-x: auto;
-  background: var(--site-surface);
+  background: var(--site-canvas);
   border: 1px solid var(--site-border);
-  border-radius: 8px;
+  border-radius: var(--radius-xl);
 }
 .lupin-quickstart code {
-  font: 13px/1.6 var(--site-mono);
+  font: var(--text-sm)/1.6 var(--site-mono);
   /* A command is copied, so --flag must read as two hyphens, not a ligature dash. */
   font-variant-ligatures: none;
   color: var(--site-text);
 }
 .lupin-quickstart p {
   margin: 10px 0 0;
-  font-size: 14px;
+  font-size: var(--text-base);
   color: var(--site-muted);
 }
-.lupin-closing .lupin-wordmark-dot {
-  font-size: inherit;
+.lupin-start {
+  margin-block-start: clamp(64px, 7vw, 112px);
+  scroll-margin-top: 88px;
+}
+.lupin-start-title {
+  font-family: var(--lupin-font-display);
+  font-size: var(--text-3xl);
+  letter-spacing: -0.02em;
+  margin: 0 0 24px;
+}
+.lupin-command {
+  display: flex;
+  align-items: start;
+  gap: 8px;
+}
+.lupin-command pre {
+  flex: 1;
+  min-width: 0;
+}
+/* A command wraps rather than scrolls, so a phone shows all of it. */
+.lupin-command pre,
+.lupin-command code {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+/* A 44px target, the site's button height (design-language "Shape"). */
+.lupin-copy {
+  min-width: 64px;
+  min-height: 44px;
+  padding-inline: 14px;
+  border: 1px solid var(--site-border);
+  border-radius: var(--radius-full);
+  background: var(--site-surface);
+  color: var(--site-text);
+  font-size: var(--text-sm);
+  font-weight: 500;
+  cursor: pointer;
 }
 
-/* Full-bleed hero band: the first screen is the whole window, edge to edge. */
-.lupin-hero {
-  min-height: calc(100svh - var(--vp-nav-height, 64px));
-  margin-inline: calc(-1 * var(--site-gutter));
-  padding-inline: var(--site-gutter);
-  background: var(--lupin-surface);
-  border-block-end: 1px solid var(--site-border);
+.lupin-arrow {
+  display: inline-block;
 }
-.lupin-hero h1 {
-  font-size: clamp(44px, 5.2vw, 104px);
+
+/* home: the status band, the site's port of the app's `Hero`. A flat panel on the plane:
+   colour is on the mark and the word only. */
+.lupin-band {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  padding: clamp(24px, 3vw, 40px);
+  background: var(--lupin-surface-raised);
+  border: 1px solid var(--site-border);
+  border-radius: var(--radius-2xl);
+  box-shadow: var(--shadow-elevation-1);
 }
-.lupin-lead {
+.lupin-band[data-verdict='go'] {
+  --band-tone: var(--lupin-success);
+}
+.lupin-band[data-verdict='caution'] {
+  --band-tone: var(--lupin-warning);
+}
+.lupin-band[data-verdict='no-go'] {
+  --band-tone: var(--lupin-danger);
+}
+.lupin-band p {
+  margin: 0;
+}
+.lupin-band-eyebrow {
+  font-size: var(--text-sm);
+  font-weight: 500;
+  color: var(--site-muted);
+}
+.lupin-band-word {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-block-start: 8px !important;
+  font-family: var(--lupin-font-display);
+  font-size: clamp(var(--text-4xl), 4.5vw, var(--site-text-6xl));
+  font-weight: 600;
+  line-height: 1.05;
+  letter-spacing: var(--text-5xl--letter-spacing);
+  color: var(--band-tone);
+}
+.lupin-band-mark {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: var(--radius-sm);
+  background: var(--band-tone);
+  box-shadow: 0 0 0 3px color-mix(in oklab, var(--band-tone) 20%, transparent);
+}
+.lupin-band-reason {
+  margin-block-start: 12px !important;
+  max-width: 34rem;
+  font-size: var(--text-lg);
+  line-height: 1.6;
+  color: var(--site-text);
+  text-wrap: balance;
+}
+.lupin-band-facts {
+  list-style: none;
+  margin: 0;
+  padding: 20px;
+  display: flex;
+  flex-wrap: wrap;
+  align-self: flex-start;
+  width: fit-content;
+  gap: 16px 32px;
+  border: 1px solid var(--site-border);
+  border-radius: var(--radius-lg);
+  background: var(--lupin-surface-muted);
+}
+.lupin-band-facts li {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.lupin-band-facts strong {
+  font-family: var(--lupin-font-display);
+  font-size: var(--text-3xl);
+  font-weight: 600;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+  color: var(--site-text);
+}
+.lupin-band-facts span {
+  font-size: var(--text-sm);
+  color: var(--site-muted);
+}
+.lupin-band-action a {
+  font-size: var(--text-base);
+  font-weight: 500;
+}
+
+/* home: the product scenes. Stacked below lg; from lg up the copy sits beside the shot, in DOM order. */
+.lupin-scenes {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: clamp(64px, 8vw, 128px);
+}
+.lupin-scene {
+  display: grid;
+  gap: 24px;
+}
+.lupin-scene-copy h3 {
+  margin: 0 0 12px;
+  font-size: var(--text-2xl);
+  line-height: 1.3;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+}
+.lupin-scene-copy p {
+  margin: 0;
+  max-width: 28rem;
+  font-size: var(--text-lg);
+  line-height: 1.7;
+  color: var(--site-muted);
+  text-wrap: pretty;
+}
+.lupin-shot img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border: 1px solid var(--site-border);
+  border-radius: var(--site-radius);
+}
+@media (min-width: 1024px) {
+  .lupin-scene {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 2.2fr);
+    align-items: center;
+    gap: 64px;
+  }
+}
+
+/* home: honest by design. One sentence and where to check it. */
+.lupin-honest-panel {
+  padding: clamp(28px, 4vw, 56px);
+}
+.lupin-honest-panel h2 {
+  margin-block-start: 0;
+}
+.lupin-honest-panel > p {
   max-width: 44rem;
-  font-size: clamp(17px, 1.2vw, 21px);
+  margin: 0;
+  font-size: var(--text-lg);
+  line-height: 1.75;
+  color: var(--site-muted);
+  text-wrap: pretty;
+}
+.lupin-honest-panel > .lupin-honest-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 32px;
+  margin-block-start: 24px;
+  font-size: var(--text-base);
+}
+.lupin-closing h2 span {
+  color: var(--site-muted);
+}
+
+.lupin-hero h1 {
+  font-size: clamp(var(--text-4xl), 6vw, var(--site-text-8xl));
 }
 .lupin-section,
-.lupin-showcase {
-  padding-block: clamp(80px, 9vw, 160px);
-}
-.lupin-showcase {
-  padding-block-end: 0;
+.lupin-closing {
+  max-width: var(--site-composition);
+  margin-inline: auto;
 }
 .lupin-footer {
   padding-inline: var(--site-gutter) !important;
@@ -734,23 +710,43 @@ body {
 .lupin-hero-copy > .lupin-arrive:nth-child(5) {
   animation-delay: var(--lupin-duration-200);
 }
-.lupin-decision.lupin-arrive {
+.lupin-band.lupin-arrive {
   animation-delay: var(--lupin-duration-300);
 }
-.lupin-capabilities article,
 .lupin-quickstart pre {
   transition: border-color var(--lupin-duration-100) var(--lupin-ease-out);
 }
-.lupin-capabilities article:hover {
-  border-block-start-color: var(--site-accent);
+/*
+ * Sections 2 to 5 reveal once, on the expressive tier (`--animate-reveal`). The hero is not one of
+ * them: it already arrives above, so it does not animate twice. Hidden only under `.js-reveal`,
+ * which `reveal.ts` sets, so no script and no hydration still shows the page.
+ */
+.js-reveal [data-reveal]:not([data-revealed]) {
+  opacity: 0;
+}
+[data-revealed]:not([data-revealed='static']) {
+  animation: var(--animate-reveal);
 }
 @media (prefers-reduced-motion: reduce) {
   .lupin-arrive {
     animation: none;
   }
-  .lupin-capabilities article,
+  .js-reveal [data-reveal]:not([data-revealed]),
+  [data-reveal] {
+    opacity: 1;
+    animation: none;
+  }
   .lupin-quickstart pre {
     transition: none;
+  }
+}
+/* Paper shows everything: nothing prints a section that never scrolled into view. */
+@media print {
+  .js-reveal [data-reveal]:not([data-revealed]),
+  .js-reveal [data-reveal] {
+    opacity: 1;
+    transform: none;
+    animation: none;
   }
 }
 /* home: motion end */
@@ -777,10 +773,6 @@ body {
 }
 
 /* Shared material language: luminous entry surface, quiet reading surfaces. */
-.lupin-hero {
-  position: relative;
-  isolation: isolate;
-}
 .lupin-hero::before {
   content: '';
   position: absolute;
@@ -788,27 +780,43 @@ body {
   z-index: -1;
   pointer-events: none;
   background-image: var(--lupin-gradient-shell);
-  border-radius: 24px;
   opacity: 0.5;
 }
-.lupin-decision {
-  background: color-mix(in oklab, var(--site-surface) 92%, transparent);
-  border-radius: 20px;
-}
-.lupin-capabilities article {
-  border: 1px solid var(--site-border);
-  border-radius: 16px;
-  padding: 24px;
-  background: var(--site-surface);
-}
-.lupin-capabilities article:focus-within {
-  border-color: var(--site-accent);
-}
 @media (prefers-reduced-transparency: reduce), (forced-colors: active) {
-  .lupin-decision {
-    background: var(--site-surface);
-  }
   .lupin-hero::before {
     display: none;
   }
+}
+
+/* The guide shell: the sidebar, the code blocks. Callouts are in custom.css beside the tokens. */
+.VPSidebar .VPSidebarItem.level-0 > .item .text,
+.VPSidebar .VPSidebarItem.level-0.has-active > .item > .text {
+  color: var(--lupin-fg-muted);
+  font-size: var(--text-sm);
+  font-weight: 600;
+  text-transform: none;
+}
+.VPSidebarItem:is(.level-1, .level-2, .level-3) .text {
+  color: var(--lupin-fg);
+}
+.VPSidebarItem .text,
+.VPSidebarItem .indicator {
+  /* The active item is set after hydration; a fade from the old colour is a flash, not feedback. */
+  transition: none;
+}
+.VPSidebarItem.is-active > .item .link > .text {
+  color: var(--lupin-accent);
+  font-weight: 600;
+}
+/* VitePress draws this bar only from level 2 and on the left; the guide's leaves sit at level 1. */
+.VPSidebarItem .indicator {
+  inset-inline-start: -12px;
+}
+.VPSidebarItem.is-active > .item > .indicator {
+  background-color: var(--lupin-accent);
+}
+.vp-doc [class*='language-'] {
+  background-color: var(--lupin-surface-sunken);
+  border: 1px solid var(--lupin-border);
+  border-radius: var(--radius-lg);
 }

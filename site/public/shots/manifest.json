@@ -1,0 +1,24 @@
+{
+  "appCommit": "e2db3ab4d2edc76f66db163cd0f1cfc8258a9053",
+  "capturedAt": "2026-12-12T07:58:09.295Z",
+  "shots": [
+    {
+      "id": "verdict",
+      "route": "/dashboard/now",
+      "themes": ["light", "dark"],
+      "sm": true
+    },
+    {
+      "id": "tests",
+      "route": "/dashboard/insights",
+      "themes": ["light", "dark"],
+      "sm": true
+    },
+    {
+      "id": "health",
+      "route": "/dashboard/repo/:projectId/overview",
+      "themes": ["light", "dark"],
+      "sm": true
+    }
+  ]
+}

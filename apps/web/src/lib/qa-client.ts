@@ -299,3 +299,18 @@ function describeError(body: unknown, response: Response): string {
   // true, and a reader is better served by it than by `undefined`.
   return `HTTP ${String(response.status)}`;
 }
+
+/**
+ * The release verdict, read once for every screen that states one (Home's hero, the Runs
+ * status band): the chosen project's, else the first registered one's, over seven days.
+ * Runs used to judge "the newest run on each branch" on its own and said Green beside Home's
+ * No-go; a second reading of the same question is how two screens come to disagree.
+ */
+export async function releaseReadiness(
+  qa: Pick<QaClient, 'listProjects' | 'getReadiness'>,
+  projectId: string | undefined,
+): Promise<ReleaseReadinessCard> {
+  const id = projectId ?? (await qa.listProjects())[0]?.id;
+  if (id === undefined) throw new Error('not found');
+  return qa.getReadiness(id, 7);
+}

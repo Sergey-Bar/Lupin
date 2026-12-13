@@ -9,36 +9,11 @@ import { formatDuration } from '../../lib/insights.js';
 import { describeGateReason } from '../../lib/gate-reason.js';
 import { statusWord } from '../../lib/status-word.js';
 import { Timestamp } from '../Timestamp.js';
-import { Bdi } from '../Bidi.js';
+import { Bdi, UserText } from '../Bidi.js';
 import { Paged, Panel } from '../kit.js';
 import { CopilotExplain } from '../CopilotExplain.js';
 import { BranchHistory } from '../BranchHistory.js';
 import { formatDate, PhaseTimeline, TestEvidence, isFailure } from './evidence.js';
-import { createQaClient } from '../../lib/qa-client.js';
-
-/** A project's name for a run, or `null` until it is read (the id stands in meanwhile). */
-type ListProjects = () => Promise<readonly { id: string; name: string }[]>;
-
-function useProjectName(
-  projectId: string | null | undefined,
-  listProjects: ListProjects,
-): string | null {
-  const [name, setName] = useState<string | null>(null);
-  React.useEffect(() => {
-    if (!projectId) return undefined;
-    let live = true;
-    listProjects()
-      .then((projects) => {
-        if (live) setName(projects.find((project) => project.id === projectId)?.name ?? null);
-      })
-      // The id is still a true answer; a failed lookup only costs the friendlier name.
-      .catch(() => undefined);
-    return () => {
-      live = false;
-    };
-  }, [projectId, listProjects]);
-  return name;
-}
 
 /**
  * Run detail: the summary, evidence and gate panels, and the live hero. Moved out of
@@ -59,17 +34,14 @@ function readinessTone(decision: string): 'success' | 'danger' | 'warning' {
   return decision === 'blocked' ? 'danger' : 'warning';
 }
 
-const listRegisteredProjects: ListProjects = () => createQaClient().listProjects();
-
 export function SummaryPanels({
   run,
-  listProjects = listRegisteredProjects,
+  projectName,
 }: {
   run: Run;
-  /** Where a project's name is read from; the registered projects by default. */
-  listProjects?: ListProjects;
+  /** The registry's name for a project id; never print the id itself. */
+  projectName: (id: string) => string;
 }) {
-  const projectName = useProjectName(run.projectId, listProjects);
   return (
     <>
       <div className="shrink-0 rounded-2xl surface-pane px-4 py-3 sm:px-5 sm:py-4">
@@ -111,7 +83,7 @@ export function SummaryPanels({
             <ContextItem
               label="Project"
               testId="run-project"
-              value={projectName ?? run.projectId}
+              value={<UserText>{projectName(run.projectId)}</UserText>}
             />
           ) : null}
           {run.environmentId ? <ContextItem label="Environment" value={run.environmentId} /> : null}

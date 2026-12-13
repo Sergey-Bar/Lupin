@@ -90,6 +90,12 @@ test('the demo registers one project and sends three JUnit runs on one commit', 
   assert.match(await readFile(path.join(repoPath, 'package.json'), 'utf8'), /vitest/u);
 });
 
+test('the demo commit is one the report upload accepts', () => {
+  // Mirrors TestReportQuerySchema.commit, packages/shared-contracts/src/schemas/test-reports.ts:44
+  // (not importable from a script). The stub above has no validator, so only this catches it.
+  assert.match(DEMO_COMMIT, /^[0-9a-f]{7,64}$/iu);
+});
+
 test('a second demo reuses the project the slug already names', async (t) => {
   const { requests, baseUrl } = await stub(t, { projectExists: true });
   const repoPath = await mkdtemp(path.join(os.tmpdir(), 'lupin-demo-'));

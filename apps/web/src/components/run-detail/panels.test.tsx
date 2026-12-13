@@ -1,26 +1,24 @@
 import { describe, expect, it } from 'vitest';
-import { render, screen, waitFor } from '@testing-library/react';
+import { render, screen } from '@testing-library/react';
 import { makeRun } from '../../test-utils.js';
 import { SummaryPanels } from './panels.js';
 
 describe('SummaryPanels', () => {
-  it('names the run by its project, not the project id', async () => {
+  it('names the run by its project, not the project id', () => {
     render(
       <SummaryPanels
         run={makeRun({ projectId: 'lupin' })}
-        listProjects={() => Promise.resolve([{ id: 'lupin', name: 'Storefront' }])}
+        projectName={(id) => (id === 'lupin' ? 'Storefront' : 'Unknown project')}
       />,
     );
-    await waitFor(() => expect(screen.getByTestId('run-project')).toHaveTextContent('Storefront'));
+    expect(screen.getByTestId('run-project')).toHaveTextContent('Storefront');
   });
 
-  it('keeps the id when the projects cannot be read', async () => {
+  it('never prints the id, even for a project the registry does not hold', () => {
     render(
-      <SummaryPanels
-        run={makeRun({ projectId: 'lupin' })}
-        listProjects={() => Promise.reject(new Error('offline'))}
-      />,
+      <SummaryPanels run={makeRun({ projectId: 'lupin' })} projectName={() => 'Unknown project'} />,
     );
-    await waitFor(() => expect(screen.getByTestId('run-project')).toHaveTextContent('lupin'));
+    expect(screen.getByTestId('run-project')).toHaveTextContent('Unknown project');
+    expect(screen.getByTestId('run-project')).not.toHaveTextContent('lupin');
   });
 });

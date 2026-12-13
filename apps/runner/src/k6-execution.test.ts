@@ -455,6 +455,14 @@ describe('the verdict', () => {
     );
   });
 
+  it('keeps what k6 prints to stderr, redacted, beside the stdout log', async () => {
+    const h = harness({ summary: CLEAN_SUMMARY, stderr: 'WARN token=s3cr3t-value\n', code: 0 });
+    const result = await h.adapter.execute(context({ redactions: ['s3cr3t-value'] }));
+    expect(await readFile(join(result.workspacePath, 'stderr.log'), 'utf8')).toBe(
+      'WARN token=[REDACTED]\n',
+    );
+  });
+
   it('reports an event the API could not take as infrastructure, not as a result', async () => {
     const h = harness({ summary: CLEAN_SUMMARY, code: 0 });
     const result = await h.adapter.execute(
@@ -505,6 +513,18 @@ describe('time, cancellation and a process that will not start', () => {
     expect((await h.adapter.execute(context({ signal: controller.signal }))).status).toBe(
       'cancelled',
     );
+  });
+
+  // Every other test injects a fake spawner; this one goes through the real `spawn`, so the
+  // default spawner is exercised on a host without k6 (CI), not only where k6 is installed.
+  it('spawns for real when no spawner is injected, and reports a missing binary as infrastructure', async () => {
+    const h = harness(undefined, {
+      spawnProcess: undefined,
+      k6Binary: join(sandbox, 'no-such-k6'),
+    });
+    const result = await h.adapter.execute(context());
+    expect(result.status).toBe('infra_failed');
+    expect(result.error?.message).toContain('ENOENT');
   });
 
   it('reports a k6 that cannot be started as infrastructure, with the reason', async () => {

@@ -45,10 +45,13 @@ describe('before versus now', () => {
 });
 
 describe('formatting', () => {
-  it('formats durations at three scales', () => {
+  it('formats durations at four scales', () => {
     expect(formatDuration(850)).toBe('850 ms');
     expect(formatDuration(4_200)).toBe('4.2 s');
     expect(formatDuration(192_000)).toBe('3m 12s');
+    // A recovery is hours, not a run of minutes: one hour reads 1h 0m, never 60m 0s.
+    expect(formatDuration(3_600_000)).toBe('1h 0m');
+    expect(formatDuration(5_430_000)).toBe('1h 30m');
   });
 
   it('signs a delta in the metric’s own unit, and dashes an absent one', () => {

@@ -101,6 +101,7 @@ export function formatDuration(milliseconds: number): string {
   const seconds = milliseconds / 1_000;
   if (seconds < 60) return `${seconds.toFixed(1)} s`;
   const minutes = Math.floor(seconds / 60);
+  if (minutes >= 60) return `${String(Math.floor(minutes / 60))}h ${String(minutes % 60)}m`;
   return `${String(minutes)}m ${String(Math.round(seconds - minutes * 60))}s`;
 }
 

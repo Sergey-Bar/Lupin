@@ -1,12 +1,11 @@
 <script setup lang="ts">
 import { withBase } from 'vitepress';
-import { githubUrl } from '../locales';
+import { githubUrl } from '../links';
 </script>
 <template>
   <footer class="lupin-footer">
     <div>
       <a class="lupin-wordmark" :href="withBase('/')">Lupin<span aria-hidden="true">.</span></a>
-      <p>Observe. Investigate. Decide.</p>
       <small>© 2026 Lupin Platform Contributors</small>
     </div>
     <nav aria-label="Footer">

@@ -179,7 +179,21 @@ describe('grade', () => {
     expect(result.score).toBeLessThanOrEqual(GATE_CEILING);
   });
 
-  it('caps for failing tests on the default branch', () => {
+  it('never says no test failed when no test result was read', () => {
+    // The demo: plain JUnit names no score category, so Tests is unmeasured and the count is
+    // null. "No failing tests" beside a failed run claimed a reading nobody took.
+    const unread = grade(inputs({ failingTests: null }));
+    const gate = unread.gates.find((entry) => entry.id === 'failing-tests');
+    expect(gate).toMatchObject({ tripped: false, statement: 'Failing tests are not measured yet' });
+    // Read, the count is every test that failed in the runs the QA score reads, which span
+    // every branch: the statement says that, not "on the default branch".
+    const read = grade(inputs({ failingTests: 0 }));
+    expect(read.gates.find((entry) => entry.id === 'failing-tests')?.statement).toBe(
+      'No test failed in recent runs',
+    );
+  });
+
+  it('caps for failing tests in recent runs', () => {
     const result = grade(
       inputs({
         failingTests: 3,
@@ -189,7 +203,7 @@ describe('grade', () => {
       }),
     );
     expect(result.cappedBy).toBe('failing-tests');
-    expect(result.limiter).toBe('Capped at D — 3 failing tests on the default branch');
+    expect(result.limiter).toBe('Capped at D — 3 tests failed in recent runs');
     expect(result.fixNext[0]?.key).toBe('gate:failing-tests');
   });
 

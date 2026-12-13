@@ -1,7 +1,6 @@
-import { isNothingYet } from '../lib/nothing-yet.js';
 import React from 'react';
 import { ArrowRight, Button, Hero, Skeleton, RefreshCw } from '@lupin/ui';
-import { heroVerdict } from '../lib/hero.js';
+import { settledHero } from '../lib/hero.js';
 import { useResource } from '../hooks/useResource.js';
 import type { ReleaseReadinessCard } from '../lib/qa.js';
 
@@ -31,8 +30,8 @@ function HomeHeroReading({
         <Skeleton className="h-64 w-full" />
       </div>
     );
-  const empty = card.status === 'error' && isNothingYet(card.message);
-  const hero = heroVerdict(card.status === 'ready' ? card.value : null);
+  const hero = settledHero(card);
+  const empty = hero.empty;
   return (
     <Hero
       featured
@@ -53,13 +52,7 @@ function HomeHeroReading({
       }
       verdict={hero.verdict}
       word={hero.word}
-      reason={
-        empty
-          ? 'No release data is available yet. Connect a repository and send its first run.'
-          : card.status === 'error'
-            ? `Lupin could not read the release gates (${card.message.replace(/\.$/u, '')}).`
-            : hero.reason
-      }
+      reason={hero.reason}
       eyebrow="Release readiness"
     >
       <div className="flex flex-wrap items-center gap-3">
