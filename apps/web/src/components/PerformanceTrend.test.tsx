@@ -35,6 +35,17 @@ const TREND: TestPerformanceResponse = {
 const load = (value: TestPerformanceResponse | null) => async () => value;
 
 describe('the performance trend', () => {
+  it('shows the page title while the trend is still loading', () => {
+    render(
+      <PerformanceTrend
+        source={() => new Promise<TestPerformanceResponse | null>(() => {})}
+        projectId="p-1"
+      />,
+    );
+    expect(screen.getByRole('heading', { name: 'Test performance' })).toBeInTheDocument();
+    expect(screen.getByTestId('performance-trend-loading')).toBeInTheDocument();
+  });
+
   it('shows the percentiles, the previous p95 and the regression chip', async () => {
     render(<PerformanceTrend source={load(TREND)} projectId="p-1" />);
     expect(await screen.findByTestId('performance-trend-page')).toBeTruthy();
