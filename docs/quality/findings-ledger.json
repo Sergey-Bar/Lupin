@@ -9027,6 +9027,48 @@
           "asserts": "The route exists and is in the router tree; its measurement is what the reference install must record."
         }
       ]
+    },
+    {
+      "id": "MNT-215",
+      "title": "The real-k6 tests can exhaust their 60 s budget when the full tree runs at once",
+      "band": "Minor",
+      "provenance": "hand",
+      "status": "debt",
+      "summary": "On 2026-12-15 `pnpm test:coverage` ran all 54 Turbo test tasks at once on the 20-CPU host. `@lupin/runner` took 464 s for 382 tests and 64% of that was module import, so the suite was starved before its tests began. In that state the k6 breach case - a two-second script with a 60 s per-test budget - reached the budget and failed. The same package passes 24 of 24 files and 382 of 382 tests in 14.6 s when it runs alone (`pnpm --filter @lupin/runner test`), including the real k6 v2.2.0 binary. This is the same shape as E-6, E-7, D-4b and W7-4: a loading problem read as a product failure. It does not say the k6 adapter is wrong; the passing run is the counter-evidence, and the thresholds it enforces were not changed.",
+      "owner": "The quality-gates owner for test runtime, with the runner suite's owner.",
+      "removalCondition": "The runner suite completes `pnpm test:coverage` on this host without exhausting the two real-k6 per-test budgets, either because the suite no longer import-starves under full-tree concurrency or because the budgets are raised from the measured import time; the recorded run's duration is the evidence.",
+      "evidence": [
+        {
+          "path": "apps/runner/src/k6-execution.test.ts",
+          "asserts": "The real-k6 cases carry a 60,000 ms per-test budget around a two-second script."
+        },
+        {
+          "path": "docs/quality/baseline-2026-12-15.md",
+          "asserts": "Records the 464 s concurrent run and the 14.6 s run alone, with 382 of 382 tests passing in the second."
+        }
+      ]
+    },
+    {
+      "id": "E2E-5",
+      "title": "The Tests performance route rendered no page content while it loaded",
+      "band": "Major",
+      "provenance": "hand",
+      "status": "fixed",
+      "summary": "Found on main, not by the plan: Unified CI on 7edb4d41 (the merge of PR #232) failed Product E2E with 20 assertions, every one on `/dashboard/tests/performance`: 'rendered no page content, which passes the overflow check by having nothing in it'. The layout spec asserts visible content before it waits for network idle, and the route's loading branch returned a bare Skeleton with no h1, no p and no role, so a page that was merely slow to fetch was indistinguishable from one that failed to mount. Nine hundred and six other tests passed; this route was the only failure. The fix renders PageFrame and PageHeader before the resource settles and puts every state's body (loading, unread, empty, table) inside PageBody, so the screen's h1 exists from the first frame. The unit test that fails on the old branch is 'shows the page title while the trend is still loading'; the seven layout-fit tests that select the route (three lg viewports, two narrow, two right-to-left) pass. This does not change what the route fetches or how percentiles are computed.",
+      "evidence": [
+        {
+          "path": "apps/web/src/components/PerformanceTrend.tsx",
+          "asserts": "PageFrame and PageHeader render before the resource settles, and every state's body sits inside PageBody."
+        },
+        {
+          "path": "apps/web/src/components/PerformanceTrend.test.tsx",
+          "asserts": "The test asserts the title and the skeleton together while the source promise is unresolved."
+        },
+        {
+          "path": "tests/e2e/layout/no-scroll.spec.ts",
+          "asserts": "The layout project requires visible page content before it waits for network idle, and visits every route in the manifest, including tests-performance."
+        }
+      ]
     }
   ]
 }

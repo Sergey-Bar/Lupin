@@ -7,14 +7,15 @@ truth for this page. A capability is not promoted because a page says it is.
 
 **What the statuses mean**, in the register's own words:
 
-| Status       | Count | Meaning                                                                 |
-| ------------ | ----- | ----------------------------------------------------------------------- |
-| **real**     | 104   | implemented and exercised, with the stated qualification.               |
-| **missing**  | 4     | no usable implementation exists in the target.                          |
-| **deferred** | 2     | intentionally outside the launch scope pending a separate decision.     |
-| **obsolete** | 6     | retained only as historical residue and not part of the target product. |
+| Status       | Count | Meaning                                                                   |
+| ------------ | ----- | ------------------------------------------------------------------------- |
+| **real**     | 108   | implemented and exercised, with the stated qualification.                 |
+| **mock**     | 1     | a route, response, or UI exists but does not provide the target behavior. |
+| **missing**  | 5     | no usable implementation exists in the target.                            |
+| **deferred** | 2     | intentionally outside the launch scope pending a separate decision.       |
+| **obsolete** | 6     | retained only as historical residue and not part of the target product.   |
 
-The rows to act on are `missing` (nothing usable exists yet) and `mock` (something exists but does not do the job). Today there are 4 `missing` and 0 `mock`.
+The rows to act on are `missing` (nothing usable exists yet) and `mock` (something exists but does not do the job). Today there are 5 `missing` and 1 `mock`.
 
 The numbers above are derived. To change one, edit the file this page names as
 its source, then run `pnpm site:generate`.
@@ -107,7 +108,7 @@ its source, then run `pnpm site:generate`.
 | ZAP scan producer: an image that runs a scan                                                                | `missing`  |
 | ZAP XML import                                                                                              | `real`     |
 | Provider-backed chat completions                                                                            | `real`     |
-| Persisted conversations, messages and tool runs                                                             | `missing`  |
+| Persisted conversations, messages and tool runs                                                             | `mock`     |
 | AI test proposals from surviving mutants and uncovered diff lines                                           | `real`     |
 | Browser/API/load/security/mobile agents (umbrella row)                                                      | `obsolete` |
 | `browser.run` through the execution pipeline                                                                | `real`     |
@@ -137,5 +138,11 @@ its source, then run `pnpm site:generate`.
 | Member management and the admin pages for people and the audit trail (team)                                 | `real`     |
 | SCIM 2.0 provisioning (enterprise)                                                                          | `real`     |
 | Several workspaces per install (team)                                                                       | `real`     |
+| The six-dimension Quality Index, its snapshots and its portfolio                                            | `real`     |
+| The Quality Desk: suites, cases, requirements, plans, manual runs and traceability                          | `real`     |
+| Saved dashboards and their widgets                                                                          | `real`     |
+| Alert rules and their fired and resolved events                                                             | `real`     |
+| Visual review of Playwright snapshot and diff artifacts                                                     | `missing`  |
+| Signed, expiring, read-only share links for one dashboard or report                                         | `missing`  |
 
 <!-- /generated -->

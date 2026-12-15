@@ -11,9 +11,9 @@ its source, then run `pnpm site:generate`.
 
 | Status           | Rows |
 | ---------------- | ---- |
-| `debt`           | 12   |
+| `debt`           | 13   |
 | `false-positive` | 6    |
-| `fixed`          | 349  |
+| `fixed`          | 350  |
 | `open`           | 6    |
 
 ## Open (6)

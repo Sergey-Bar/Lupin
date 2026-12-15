@@ -107,3 +107,48 @@ Every open or partial row above maps to exactly one plan C task group, so no ite
 | Plan A residual: 129 complexity offenders, `MNT-205`, `PERF-2`                                     | C7.1                  |
 | Plan A residual: live logs and recorded ZAP run                                                    | C3.6, C4.6            |
 | Plan B residual: runner in the bundle, setup repo detection, state-matrix gate, DB-backed baseline | C5.1, C2.7, C0.2/C7.5 |
+
+## Plan D — 6.0 GA closure (2026-12-15)
+
+`.kilo/plans/1797312276629-lupin-6-ga-closure.md` supersedes plan C's wave order for `6.0.0`. It
+keeps plan C's product scope: the QA gaps, Liquid Glass v5, the PWA and the parity pack. This
+section is the reconciliation plan D's H1 asks for: every item above that is still open or partial,
+and every open or `debt` row of `docs/quality/findings-ledger.json`, maps to exactly one task of
+the H/Q/D/P/X/R gates. An item appears once. A row marked `done` above keeps the evidence it
+already names and is not counted again here. The C task IDs in the tables above remain the history
+of how the gates got here; for an item still open, the plan D task below is the authority.
+
+| Open item                                                                       | Recorded in                                          | One plan D task |
+| ------------------------------------------------------------------------------- | ---------------------------------------------------- | --------------- |
+| Live logs on a running job, already fixed                                       | plan A12 (partial), ledger `MNT-207` (fixed)         | H3              |
+| No recorded ZAP scan                                                            | plan A12 (partial), ledger `BK-2` (debt)             | H3              |
+| Home has no rendering ceiling                                                   | plan A15 and B-4.4 (partial), ledger `PERF-2` (open) | D3              |
+| Scorecard is still reporting-only                                               | plan A20 (open)                                      | R3              |
+| `frontend.complexity` fails on the recorded offender count                      | ledger `Q-1` (debt)                                  | H5              |
+| No database-backed baseline was recorded here                                   | plan B-W0.2 (open)                                   | H1              |
+| Product E2E at its raised ceiling                                               | plan D current state                                 | H4              |
+| `test:integration` and `site-doctor` re-walk the tree per process               | plan D current state, ledger `D-4` (debt)            | H4              |
+| The real-k6 tests can exhaust their 60 s budget under full-tree concurrency     | ledger `MNT-215` (debt)                              | H4              |
+| The release bundle carries no runner                                            | plan B-1.3 (partial)                                 | R1              |
+| Setup does not select projects or tools                                         | plan B-1.4 (open)                                    | Q6              |
+| The state matrix has no node:test that fails on drift                           | plan B-4.3 (partial)                                 | D1              |
+| `packages/shared-contracts` mutation below its floor                            | ledger `MNT-210` (open)                              | H3              |
+| No API or worker mutation score                                                 | ledger `MNT-205` (open)                              | H3              |
+| StrykerJS runs no test against a mutant on Vitest 5                             | ledger `MNT-90` (debt)                               | H3              |
+| Pooled eval attempts overstate the comparison                                   | ledger `W7-22` (debt)                                | H3              |
+| Boot-time vault rotation re-seals the default workspace only                    | ledger `W7-23` (debt)                                | H3              |
+| Node 26 is LTS and the tree is still pinned to 24                               | ledger `RUNTIME-1` (open)                            | H4              |
+| PostgreSQL 18 waits on the RF-5 rehearsal                                       | ledger `DEP-5` (open)                                | H4              |
+| TypeScript 7 waits on typescript-eslint                                         | ledger `DEP-4` (open)                                | H4              |
+| `eslint-plugin-jsx-a11y` minimatch override                                     | ledger `MNT-169` (debt)                              | H4              |
+| The picomatch ReDoS has no patched release                                      | ledger `REL-6` (debt)                                | H4              |
+| `skill-scan` never ran in CI                                                    | ledger `MNT-30` (debt)                               | H4              |
+| Dependency-Check needs an NVD API key                                           | ledger `MNT-213` (debt)                              | R2              |
+| A third of the dashboard schema has no reader                                   | ledger `C-6` (debt)                                  | Q5              |
+| The Quality Index routes have no rendering ceiling                              | ledger `MNT-214` (debt)                              | D6              |
+| The capability register describes the QA surfaces as they were before the waves | plan D current state                                 | H2              |
+
+**What this does to the ledger.** `MNT-207` and `MNT-211` stay closed: H3 re-checks that their
+evidence paths still exist. `PERF-2`, `MNT-205`, `RUNTIME-1`, `DEP-5` and `DEP-4` remain open
+under plan D's decision 2 until their named measurement runs; none is claimed green. Every debt
+row keeps its owner and removal condition, so none becomes an unexplained defect.
