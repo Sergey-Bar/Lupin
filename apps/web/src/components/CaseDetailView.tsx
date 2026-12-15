@@ -2,7 +2,7 @@ import React from 'react';
 import { Skeleton } from '@lupin/ui';
 import type { CaseDetail } from '@lupin/shared-contracts';
 import { useResource } from '../hooks/useResource.js';
-import { PageShell } from './kit.js';
+import { PageShell } from './PageShell.js';
 
 /**
  * One manual case (QA OS W4): its steps, the automated tests linked to it, and the append-only

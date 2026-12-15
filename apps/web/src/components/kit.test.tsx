@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen } from '@testing-library/react';
-import { Kpi, PageBody, PageHeader, PageShell, ScrollRegion, Segmented } from './kit.js';
+import { Kpi, PageBody, PageHeader, ScrollRegion, Segmented } from './kit.js';
 
 describe('ScrollRegion', () => {
   it('is a labelled region a keyboard can reach', () => {
@@ -99,18 +99,6 @@ it('switches segments by wheel while preserving browser zoom and boundaries', ()
   expect(onChange).toHaveBeenCalledWith('two');
   fireEvent.wheel(group, { deltaY: 100 });
   expect(onChange).toHaveBeenCalledTimes(1);
-});
-
-describe('PageShell', () => {
-  it('keeps the screen name and the body in every state, including before the data arrives', () => {
-    render(
-      <PageShell title="Test health" testId="tests-health-page">
-        <p>Loading</p>
-      </PageShell>,
-    );
-    expect(screen.getByRole('heading', { level: 1, name: 'Test health' })).toBeInTheDocument();
-    expect(screen.getByTestId('tests-health-page')).toHaveTextContent('Loading');
-  });
 });
 
 describe('Kpi', () => {

@@ -2,7 +2,7 @@ import React from 'react';
 import { Skeleton } from '@lupin/ui';
 import type { ApiQuality } from '@lupin/shared-contracts';
 import { useResource } from '../hooks/useResource.js';
-import { PageShell } from './kit.js';
+import { PageShell } from './PageShell.js';
 
 /**
  * API quality (QA OS W5): each collection recipe that ran, its assertion pass rate and p95.

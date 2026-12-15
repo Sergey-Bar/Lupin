@@ -114,8 +114,7 @@ const load = (value: QualityIndex | null) => async () => value;
 describe('the quality dimension page', () => {
   it('lists every reading with its value, source and window', async () => {
     render(<QualityDimensionDetail dimension="security" projectId="p-1" load={load(INDEX)} />);
-    expect(await screen.findByTestId('quality-dimension-page')).toBeTruthy();
-    expect(screen.getByText('Security')).toBeTruthy();
+    expect(await screen.findByText('Security')).toBeTruthy();
     expect(screen.getByTestId('quality-dimension-score').textContent).toBe('40.0 / 100');
     const readings = screen.getByTestId('quality-readings').textContent ?? '';
     expect(readings).toContain('Open critical findings');

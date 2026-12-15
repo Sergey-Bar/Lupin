@@ -3,7 +3,7 @@ import { Input, Select, Skeleton } from '@lupin/ui';
 import type { AlertEventView, AlertRuleView } from '@lupin/shared-contracts';
 import { useResource } from '../hooks/useResource.js';
 import { UserText } from './Bidi.js';
-import { PageShell } from './kit.js';
+import { PageShell } from './PageShell.js';
 
 /**
  * Alert rules and transitions (QA OS W6): add a rule on the Quality Index composite, and read

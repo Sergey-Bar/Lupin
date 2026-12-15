@@ -2,7 +2,7 @@ import React from 'react';
 import { Skeleton } from '@lupin/ui';
 import type { AccessibilitySummary } from '@lupin/shared-contracts';
 import { useResource } from '../hooks/useResource.js';
-import { PageShell } from './kit.js';
+import { PageShell } from './PageShell.js';
 
 /**
  * Accessibility findings (QA OS W5): open findings by severity, rule and page.

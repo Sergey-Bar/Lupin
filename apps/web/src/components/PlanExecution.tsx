@@ -2,7 +2,7 @@ import React from 'react';
 import { Skeleton } from '@lupin/ui';
 import type { ManualResultView, ManualRunView, PlanDetail } from '@lupin/shared-contracts';
 import { useResource } from '../hooks/useResource.js';
-import { PageShell } from './kit.js';
+import { PageShell } from './PageShell.js';
 
 /**
  * Execute a manual plan (QA OS W4): start a run, then record pass, fail, blocked or skip per

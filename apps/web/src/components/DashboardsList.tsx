@@ -3,7 +3,7 @@ import { Skeleton } from '@lupin/ui';
 import type { DashboardView } from '@lupin/shared-contracts';
 import { useResource } from '../hooks/useResource.js';
 import { Bdi, UserText } from './Bidi.js';
-import { PageShell } from './kit.js';
+import { PageShell } from './PageShell.js';
 
 /**
  * Saved dashboards (QA OS W6). Each row opens the dashboard, which lists its widgets; a

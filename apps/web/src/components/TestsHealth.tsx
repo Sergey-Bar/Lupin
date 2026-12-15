@@ -2,7 +2,7 @@ import React from 'react';
 import { Skeleton } from '@lupin/ui';
 import { SMART_TAGS, type SmartTag, type SmartTaggedTests } from '@lupin/shared-contracts';
 import { useResource } from '../hooks/useResource.js';
-import { PageShell } from './kit.js';
+import { PageShell } from './PageShell.js';
 
 /**
  * Test Health (QA OS W3): what each test is, why, and since when.

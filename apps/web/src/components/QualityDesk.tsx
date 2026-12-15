@@ -2,7 +2,7 @@ import React from 'react';
 import { Skeleton } from '@lupin/ui';
 import { useResource } from '../hooks/useResource.js';
 import type { QualityDeskData } from '../lib/quality-desk-client.js';
-import { PageShell } from './kit.js';
+import { PageShell } from './PageShell.js';
 
 /**
  * The Quality Desk in the Tests area (QA OS W4): the cases that exist, the requirements they

@@ -9076,14 +9076,14 @@
       "band": "Major",
       "provenance": "hand",
       "status": "fixed",
-      "summary": "PR #233's Product E2E, after the Tests performance fix, failed 10 tests and passed 915: `tests-health`, `tests-desk`, `tests-case`, `tests-plan`, `tests-api-quality`, `tests-accessibility`, `dashboards` and `dashboard-view` each returned a bare Skeleton while their first read hung, so the state matrix saw a `<main>` with no h1, p, section or role; `alerts`, with no project selected, answered 'Choose a project to read its alerts' in both the mocked-empty and mocked-error states, which says neither that nothing exists nor that the read failed. Both defects are the same shape: the loading and no-project branches rendered a state without the page around it. The fix adds `PageShell` to kit.tsx - the frame, the h1 and the body in one place - and the nine screens use it for every state, so the screen's name exists before the data does. Alerts' no-project sentence now says no project is selected and the alerts could not be read. The state matrix's 27 tests for these nine routes pass. No fetch, percentile or write path changed.",
+      "summary": "PR #233's Product E2E, after the Tests performance fix, failed 10 tests and passed 915: `tests-health`, `tests-desk`, `tests-case`, `tests-plan`, `tests-api-quality`, `tests-accessibility`, `dashboards` and `dashboard-view` each returned a bare Skeleton while their first read hung, so the state matrix saw a `<main>` with no h1, p, section or role; `alerts`, with no project selected, answered 'Choose a project to read its alerts' in both the mocked-empty and mocked-error states, which says neither that nothing exists nor that the read failed. Both defects are the same shape: the loading and no-project branches rendered a state without the page around it. The fix adds `PageShell` (`apps/web/src/components/PageShell.tsx`) - the frame, the h1 and the body in one place - and the nine screens use it for every state, so the screen's name exists before the data does. Alerts' no-project sentence now says no project is selected and the alerts could not be read. The state matrix's 27 tests for these nine routes pass. No fetch, percentile or write path changed.",
       "evidence": [
         {
-          "path": "apps/web/src/components/kit.tsx",
+          "path": "apps/web/src/components/PageShell.tsx",
           "asserts": "PageShell renders the frame, the heading and the body together, so a state cannot render without the screen's name."
         },
         {
-          "path": "apps/web/src/components/kit.test.tsx",
+          "path": "apps/web/src/components/PageShell.test.tsx",
           "asserts": "Asserts the h1 and the body are present in a state that has not loaded."
         },
         {
