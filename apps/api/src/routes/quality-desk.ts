@@ -1,4 +1,4 @@
-import { and, desc, eq, inArray, isNull } from 'drizzle-orm';
+import { and, desc, eq, isNull } from 'drizzle-orm';
 import type { Context, Hono, MiddlewareHandler } from 'hono';
 import {
   caseAutomationLinks,
@@ -310,19 +310,18 @@ export function registerQualityDeskRoutes(app: Hono, route: QualityDeskRouteOpti
       .where(and(eq(testPlans.workspaceId, workspaceId), eq(testPlans.id, context.req.param('id'))))
       .limit(1);
     if (plan === undefined) notFound('No such test plan');
-    const links = await db
-      .select()
-      .from(testPlanCases)
-      .where(and(eq(testPlanCases.workspaceId, workspaceId), eq(testPlanCases.planId, plan.id)));
-    const caseIds = links.map((link) => link.caseId);
-    const cases =
-      caseIds.length === 0
-        ? []
-        : await db
-            .select()
-            .from(testCases)
-            .where(and(eq(testCases.workspaceId, workspaceId), inArray(testCases.id, caseIds)));
-    return context.json({ plan, cases });
+    const cases = await db
+      .select({ case: testCases })
+      .from(testCases)
+      .innerJoin(testPlanCases, eq(testPlanCases.caseId, testCases.id))
+      .where(
+        and(
+          eq(testCases.workspaceId, workspaceId),
+          eq(testPlanCases.workspaceId, workspaceId),
+          eq(testPlanCases.planId, plan.id),
+        ),
+      );
+    return context.json({ plan, cases: cases.map((row) => row.case) });
   });
 
   app.post('/api/v1/plans/:id/cases', route.operator, async (context) => {
