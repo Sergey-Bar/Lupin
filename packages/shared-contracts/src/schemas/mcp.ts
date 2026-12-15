@@ -25,6 +25,8 @@ export const MCP_TOOL_NAMES = [
   'get_briefing',
   // Better, worse, steady or unknown, and why (plan 1795712849115 task 14).
   'get_pulse',
+  // The six-dimension Quality Index (QA OS W2/W6).
+  'get_quality_index',
   // The QA read tools (plan task 24).
   'list_runs',
   'get_test_history',

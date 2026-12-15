@@ -1,4 +1,4 @@
-﻿import React from 'react';
+import React from 'react';
 import { Skeleton, Sparkline, StatusDot, type DotStatus } from '@lupin/ui';
 import type {
   QualityDimensionView,
@@ -14,7 +14,7 @@ import { useResource } from '../hooks/useResource.js';
  * A dimension the install could not measure is drawn with the word `unknown` and a muted dot,
  * never a zero and never a green one: the grey dot is what tells a reader "not measured"
  * apart from "measured and poor". The rows open the dimension page, which lists the readings
- * â€” value, unit, source and window â€” the composite was computed from.
+ * — value, unit, source and window — the composite was computed from.
  */
 export type QualityIndexSource = (projectId: string | undefined) => Promise<QualityIndex | null>;
 

@@ -1,13 +1,64 @@
-﻿import { Hono, type Context } from 'hono';
+import { Hono, type Context } from 'hono';
 import {
+  AccessibilitySummarySchema,
+  AlertEventsResponseSchema,
+  AlertRuleBodySchema,
+  AlertRulePatchSchema,
+  AlertRulesResponseSchema,
+  AlertRuleViewSchema,
+  ApiQualitySchema,
+  ConversationBodySchema,
+  ConversationDetailSchema,
+  ConversationsResponseSchema,
+  ConversationViewSchema,
+  MessageBodySchema,
+  MessageViewSchema,
+  DashboardBodySchema,
+  DashboardPatchSchema,
+  DashboardViewSchema,
+  DashboardsResponseSchema,
   QualityIndexHistorySchema,
   QualityIndexSchema,
   QualityPortfolioSchema,
   QualityPulseSchema,
   SignoffBodySchema,
+  SmartTaggedTestsSchema,
+  SmartTagRulesSchema,
+  TestPerformanceResponseSchema,
 } from '@lupin/shared-contracts';
 import { projectPulse } from '../services/quality-pulse-service.js';
 import { portfolioQualityIndex, projectQualityIndex } from '../services/quality-index-service.js';
+import {
+  loadSmartTagRules,
+  projectSmartTags,
+  saveSmartTagRules,
+} from '../services/smart-tag-service.js';
+import { projectPerformanceTrend } from '../services/performance-trend-service.js';
+import { projectApiQuality } from '../services/api-quality-service.js';
+import { projectAccessibility } from '../services/accessibility-service.js';
+import {
+  appendMessage,
+  createConversation,
+  deleteConversation,
+  getConversation,
+  listConversations,
+} from '../services/conversation-service.js';
+import {
+  createAlertRule,
+  deleteAlertRule,
+  evaluateProjectAlerts,
+  listAlertEvents,
+  listAlertRules,
+  updateAlertRule,
+} from '../services/alert-service.js';
+import {
+  createDashboard,
+  deleteDashboard,
+  getDashboard,
+  listDashboards,
+  updateDashboard,
+} from '../services/dashboard-service.js';
+import { registerQualityDeskRoutes } from './quality-desk.js';
 import {
   readQualityIndexHistory,
   recordQualityIndexSnapshot,
@@ -116,8 +167,8 @@ import { createRepoHealthRoutes, type RepoHealthRouteOptions } from './repo-heal
  * against the stored profile. There is deliberately no body field for an argv: a
  * body that could carry one would make the typed command registry advisory, because
  * a caller could send any executable and the registry would be consulted only to be
- * overridden. Correcting a detected command is a *profile edit* â€” `lupin.config.json`
- * or `PATCH /projects/:id` â€” which is reviewable, version-controlled, and says why.
+ * overridden. Correcting a detected command is a *profile edit* — `lupin.config.json`
+ * or `PATCH /projects/:id` — which is reviewable, version-controlled, and says why.
  *
  * ## Every number is served with its limiter
  *
@@ -158,7 +209,7 @@ export interface ProjectsRouteOptions extends ProjectRegistryServiceOptions {
   scanner?: RepoScanner;
   /**
    * What the readiness card reads beyond the registry: the run history and the count of
-   * quarantined tests awaiting a decision. Absent, the readiness route is not mounted â€”
+   * quarantined tests awaiting a decision. Absent, the readiness route is not mounted —
    * an install with no run store has no readiness to report.
    */
   reliability?: {
@@ -277,11 +328,11 @@ const RegisterProjectBodySchema = z
  *
  * `context.req.json()` **rejects** on a malformed body, and a route that only
  * throws a `DomainError` would surface that rejection to the app's error handler as
- * a 500 â€” telling an operator that their request was our fault when they sent one
+ * a 500 — telling an operator that their request was our fault when they sent one
  * byte of punctuation short of JSON. Returning `null` instead lets the Zod parse
  * fail and answer 400, which is what a malformed request is.
  *
- * The alternative â€” a `try`/`catch` per handler â€” was what this file had before, and
+ * The alternative — a `try`/`catch` per handler — was what this file had before, and
  * it was the reason this bug survived: four handlers, four `catch`es, and the one
  * that mattered was in a handler nobody had exercised.
  */
@@ -384,7 +435,7 @@ export function createProjectsRoutes(options: ProjectsRouteOptions): Hono {
       access,
     }),
   );
-  // Settings â†’ Projects: rename, re-branch, replace the token, delete.
+  // Settings - Projects: rename, re-branch, replace the token, delete.
   app.route(
     '/',
     createProjectAdminRoutes({
@@ -394,7 +445,7 @@ export function createProjectsRoutes(options: ProjectsRouteOptions): Hono {
       access,
     }),
   );
-  // Settings â†’ Integrations: the workspace's GitHub App, a vault entry like a project token.
+  // Settings - Integrations: the workspace's GitHub App, a vault entry like a project token.
   app.route(
     '/',
     createGitHubAppRoutes({
@@ -462,6 +513,12 @@ export function createProjectsRoutes(options: ProjectsRouteOptions): Hono {
               const project = await getProject(options, projectId);
               const now = reliability.now?.() ?? new Date();
               return projectPulse(options, reliability.store, project.id, days, now);
+            },
+            quality: async (projectId: string, days: number) => {
+              const reliability = options.reliability as NonNullable<typeof options.reliability>;
+              const project = await getProject(options, projectId);
+              const now = reliability.now?.() ?? new Date();
+              return projectQualityIndex(options, reliability.store, project.id, days, now);
             },
           }),
     }),
@@ -695,13 +752,13 @@ export function createProjectsRoutes(options: ProjectsRouteOptions): Hono {
    * A stored profile is a **proposal from whenever the detector last ran**, and a
    * profile written by an older detector must never be read under newer rules. So
    * this re-reads the manifests and rewrites the proposal rather than echoing the
-   * stored one back â€” which is also what makes a changed `package.json` show up
+   * stored one back — which is also what makes a changed `package.json` show up
    * without anyone re-registering the project.
    */
   app.post('/api/v1/projects/:id/detect', operator, async (context) => {
     // `refreshProject`, not `registerProject`: re-registering with the project's own
     // slug collides with the row it is meant to update, so the endpoint answered 422
-    // for every project, always â€” and this is the button a reader presses after
+    // for every project, always — and this is the button a reader presses after
     // changing their `package.json`.
     const refreshed = await refreshProject(options, context.req.param('id'));
     return context.json(refreshed);
@@ -733,7 +790,7 @@ export function createProjectsRoutes(options: ProjectsRouteOptions): Hono {
     // unknown command id means the client is out of date with the profile, and
     // guessing at a nearby command would run a suite the operator did not ask for.
     // The repository is only walked when the id is not a profile command, so the
-    // common case â€” a detected test suite â€” costs no scan.
+    // common case — a detected test suite — costs no scan.
     const commands = await listCommands(options, projectId);
     const inProfile = commands.some((candidate) => candidate.id === parsed.data.commandId);
     const command = resolveCommand(
@@ -928,6 +985,9 @@ export function createProjectsRoutes(options: ProjectsRouteOptions): Hono {
       const days = windowDays(context.req.query('days'), 7);
       const index = await projectQualityIndex(options, reliability.store, project.id, days, now);
       await recordQualityIndexSnapshot(options, project.id, index, now);
+      if (index.composite !== null) {
+        await evaluateProjectAlerts(options, project.id, index.composite, now);
+      }
       return context.json({
         day: now.toISOString().slice(0, 10),
         window: index.window,
@@ -971,6 +1031,281 @@ export function createProjectsRoutes(options: ProjectsRouteOptions): Hono {
       );
     });
 
+    /**
+     * Smart tags (W3): what each test is, why, and since when. The evaluator is pure and this
+     * route gathers; a tag is never stored as a state.
+     */
+    app.get('/api/v1/tests/smart-tags', viewer, async (context) => {
+      const projectId = context.req.query('projectId')?.trim();
+      if (projectId === undefined || projectId === '') {
+        throw new DomainError(
+          ErrorCode.MISSING_REQUIRED_FIELD,
+          'A smart-tag read needs the projectId query parameter',
+        );
+      }
+      const project = await getProject(options, projectId);
+      const now = reliability.now?.() ?? new Date();
+      const days = windowDays(context.req.query('days'), 7);
+      return context.json(
+        SmartTaggedTestsSchema.parse(
+          await projectSmartTags(options, reliability.store, project.id, days, now),
+        ),
+      );
+    });
+
+    /** The effective rules: the code defaults merged with this workspace's overrides. */
+    app.get('/api/v1/tests/smart-tag-rules', viewer, async (context) =>
+      context.json(await loadSmartTagRules(options)),
+    );
+
+    /** Override a rule's enabled flag or thresholds; a body that is not five rules is a 400. */
+    app.put('/api/v1/tests/smart-tag-rules', operator, async (context) => {
+      const parsed = SmartTagRulesSchema.safeParse(await readJson(context));
+      if (!parsed.success) {
+        throw new DomainError(
+          ErrorCode.INVALID_REQUEST_BODY,
+          'A smart-tag rule update needs all five rules',
+          { details: { issues: parsed.error.issues } },
+        );
+      }
+      await saveSmartTagRules(options, parsed.data);
+      return context.json(parsed.data);
+    });
+
+    /**
+     * Test-duration trends (W5): p50/p95/p99 for the window and a regression only against
+     * the test's own previous window, when both carry enough samples.
+     */
+    app.get('/api/v1/tests/performance', viewer, async (context) => {
+      const projectId = context.req.query('projectId')?.trim();
+      if (projectId === undefined || projectId === '') {
+        throw new DomainError(
+          ErrorCode.MISSING_REQUIRED_FIELD,
+          'A performance read needs the projectId query parameter',
+        );
+      }
+      const project = await getProject(options, projectId);
+      const now = reliability.now?.() ?? new Date();
+      const days = windowDays(context.req.query('days'), 7);
+      return context.json(
+        TestPerformanceResponseSchema.parse(
+          await projectPerformanceTrend(options, reliability.store, project.id, days, now),
+        ),
+      );
+    });
+
+    /**
+     * API collections (W5): one row per collection recipe the runner executed, with its
+     * assertion pass rate and p95 response time.
+     */
+    app.get('/api/v1/tests/api-quality', viewer, async (context) => {
+      const projectId = context.req.query('projectId')?.trim();
+      if (projectId === undefined || projectId === '') {
+        throw new DomainError(
+          ErrorCode.MISSING_REQUIRED_FIELD,
+          'An API-quality read needs the projectId query parameter',
+        );
+      }
+      const project = await getProject(options, projectId);
+      const now = reliability.now?.() ?? new Date();
+      const days = windowDays(context.req.query('days'), 7);
+      return context.json(
+        ApiQualitySchema.parse(
+          await projectApiQuality(options, reliability.store, project.id, days, now),
+        ),
+      );
+    });
+
+    /**
+     * Accessibility findings (W5): the axe-ingested rows by rule, severity and page, with an
+     * expired suppression counted as open through the same policy the grade uses.
+     */
+    app.get('/api/v1/tests/accessibility', viewer, async (context) => {
+      const projectId = context.req.query('projectId')?.trim();
+      if (projectId === undefined || projectId === '') {
+        throw new DomainError(
+          ErrorCode.MISSING_REQUIRED_FIELD,
+          'An accessibility read needs the projectId query parameter',
+        );
+      }
+      const project = await getProject(options, projectId);
+      const branch = context.req.query('branch')?.trim() ?? 'main';
+      const now = reliability.now?.() ?? new Date();
+      return context.json(
+        AccessibilitySummarySchema.parse(
+          await projectAccessibility(options, project.id, branch, now),
+        ),
+      );
+    });
+
+    /** Saved dashboards (W6): list, create, read, update and delete in the workspace. */
+    app.get('/api/v1/dashboards', viewer, async (context) => {
+      const projectId = context.req.query('projectId')?.trim();
+      return context.json(
+        DashboardsResponseSchema.parse({
+          dashboards: await listDashboards(
+            options,
+            projectId === undefined || projectId === '' ? undefined : projectId,
+          ),
+        }),
+      );
+    });
+
+    app.post('/api/v1/dashboards', operator, async (context) => {
+      const body = DashboardBodySchema.safeParse(await readJson(context));
+      if (!body.success) {
+        throw new DomainError(
+          ErrorCode.INVALID_REQUEST_BODY,
+          'A dashboard needs a name, a slug and a widget list',
+          { details: { issues: body.error.issues } },
+        );
+      }
+      return context.json(
+        DashboardViewSchema.parse(await createDashboard(options, body.data)),
+        201,
+      );
+    });
+
+    app.get('/api/v1/dashboards/:id', viewer, async (context) =>
+      context.json(DashboardViewSchema.parse(await getDashboard(options, context.req.param('id')))),
+    );
+
+    app.patch('/api/v1/dashboards/:id', operator, async (context) => {
+      const body = DashboardPatchSchema.safeParse(await readJson(context));
+      if (!body.success) {
+        throw new DomainError(
+          ErrorCode.INVALID_REQUEST_BODY,
+          'A dashboard update carries fields to change',
+          { details: { issues: body.error.issues } },
+        );
+      }
+      return context.json(
+        DashboardViewSchema.parse(
+          await updateDashboard(options, context.req.param('id'), body.data),
+        ),
+      );
+    });
+
+    app.delete('/api/v1/dashboards/:id', operator, async (context) => {
+      await deleteDashboard(options, context.req.param('id'));
+      return context.body(null, 204);
+    });
+
+    /** Alert rules and transitions (W6): rules per project, events as transitions. */
+    app.get('/api/v1/alert-rules', viewer, async (context) => {
+      const projectId = context.req.query('projectId')?.trim();
+      return context.json(
+        AlertRulesResponseSchema.parse({
+          rules: await listAlertRules(
+            options,
+            projectId === undefined || projectId === '' ? undefined : projectId,
+          ),
+        }),
+      );
+    });
+
+    app.post('/api/v1/alert-rules', operator, async (context) => {
+      const body = AlertRuleBodySchema.safeParse(await readJson(context));
+      if (!body.success) {
+        throw new DomainError(
+          ErrorCode.INVALID_REQUEST_BODY,
+          'An alert rule needs a project, a name, a comparator and a threshold',
+          { details: { issues: body.error.issues } },
+        );
+      }
+      return context.json(
+        AlertRuleViewSchema.parse(await createAlertRule(options, body.data)),
+        201,
+      );
+    });
+
+    app.patch('/api/v1/alert-rules/:id', operator, async (context) => {
+      const body = AlertRulePatchSchema.safeParse(await readJson(context));
+      if (!body.success) {
+        throw new DomainError(
+          ErrorCode.INVALID_REQUEST_BODY,
+          'An alert rule update carries fields to change',
+          { details: { issues: body.error.issues } },
+        );
+      }
+      return context.json(
+        AlertRuleViewSchema.parse(
+          await updateAlertRule(options, context.req.param('id'), body.data),
+        ),
+      );
+    });
+
+    app.delete('/api/v1/alert-rules/:id', operator, async (context) => {
+      await deleteAlertRule(options, context.req.param('id'));
+      return context.body(null, 204);
+    });
+
+    app.get('/api/v1/alert-events', viewer, async (context) => {
+      const projectId = context.req.query('projectId')?.trim();
+      if (projectId === undefined || projectId === '') {
+        throw new DomainError(
+          ErrorCode.MISSING_REQUIRED_FIELD,
+          'An alert-event read needs the projectId query parameter',
+        );
+      }
+      const project = await getProject(options, projectId);
+      return context.json(
+        AlertEventsResponseSchema.parse({
+          events: await listAlertEvents(options, project.id),
+        }),
+      );
+    });
+
+    /** Saved copilot conversations (W6): the list, one conversation, its messages. */
+    app.get('/api/v1/conversations', viewer, async (context) =>
+      context.json(
+        ConversationsResponseSchema.parse({
+          conversations: await listConversations(options),
+        }),
+      ),
+    );
+
+    app.post('/api/v1/conversations', operator, async (context) => {
+      const body = ConversationBodySchema.safeParse(await readJson(context));
+      if (!body.success) {
+        throw new DomainError(
+          ErrorCode.INVALID_REQUEST_BODY,
+          'A conversation carries an optional title',
+          { details: { issues: body.error.issues } },
+        );
+      }
+      return context.json(
+        ConversationViewSchema.parse(await createConversation(options, body.data)),
+        201,
+      );
+    });
+
+    app.get('/api/v1/conversations/:id', viewer, async (context) =>
+      context.json(
+        ConversationDetailSchema.parse(await getConversation(options, context.req.param('id'))),
+      ),
+    );
+
+    app.post('/api/v1/conversations/:id/messages', operator, async (context) => {
+      const body = MessageBodySchema.safeParse(await readJson(context));
+      if (!body.success) {
+        throw new DomainError(
+          ErrorCode.INVALID_REQUEST_BODY,
+          'A message needs a role and content',
+          { details: { issues: body.error.issues } },
+        );
+      }
+      return context.json(
+        MessageViewSchema.parse(await appendMessage(options, context.req.param('id'), body.data)),
+        201,
+      );
+    });
+
+    app.delete('/api/v1/conversations/:id', operator, async (context) => {
+      await deleteConversation(options, context.req.param('id'));
+      return context.body(null, 204);
+    });
+
     // Release sign-off (plan Wave 1 task 5): recorded against the verdict computed here, now.
     app.get('/api/v1/projects/:id/signoffs', viewer, async (context) => {
       const project = await getProject(options, context.req.param('id'));
@@ -1005,6 +1340,14 @@ export function createProjectsRoutes(options: ProjectsRouteOptions): Hono {
         details: { commit: signoff.commit, decision: signoff.decision, verdict: signoff.verdict },
       });
       return context.json(signoff, 201);
+    });
+
+    // The Quality Desk (W4): workspace-level manual QA, its links and its traceability.
+    registerQualityDeskRoutes(app, {
+      options: { db: options.db, workspaceId: options.workspaceId },
+      viewer,
+      operator,
+      readJson,
     });
   }
 
@@ -1073,9 +1416,9 @@ export function createProjectsRoutes(options: ProjectsRouteOptions): Hono {
   /**
    * Flaky tests, split into the two kinds the score distinguishes.
    *
-   * **Strong** is the same fingerprint on the same commit with a different outcome â€”
+   * **Strong** is the same fingerprint on the same commit with a different outcome —
    * unambiguous. **Weak** is three or more flips across the last ten runs regardless
-   * of commit â€” weaker evidence, and never enough to quarantine a test on its own,
+   * of commit — weaker evidence, and never enough to quarantine a test on its own,
    * because "this test flips" and "this test is wrong" are different claims.
    */
   app.get('/api/v1/projects/:id/qa/flaky', viewer, async (context) => {
@@ -1107,7 +1450,7 @@ export function createProjectsRoutes(options: ProjectsRouteOptions): Hono {
    *
    * ## `since` is an **instant**, and it is a real filter
    *
-   * There is no stored score to diff against, and that is deliberate â€” `score()` is a
+   * There is no stored score to diff against, and that is deliberate — `score()` is a
    * pure derivation and a `health_scores` table would be a fourth blocking number
    * that has to agree with the coverage floor, the performance threshold and the gate
    * tier. So the caller passes the instant to recompute the earlier reading from, and
@@ -1117,8 +1460,8 @@ export function createProjectsRoutes(options: ProjectsRouteOptions): Hono {
    * ends are two windows rather than one window counted twice. It used to do not: the
    * read had no time parameter at all, `at` was a label, and this endpoint subtracted
    * a number from itself on every request. The comment that made that survive review
-   * â€” "two readings of the same instant would produce an empty diff, which is a true
-   * answer rather than an error" â€” was **the claim, and it was wrong twice**: the two
+   * — "two readings of the same instant would produce an empty diff, which is a true
+   * answer rather than an error" — was **the claim, and it was wrong twice**: the two
    * readings were never of the same instant, and an empty diff over a row set compared
    * with itself is not an answer about the code.
    *
@@ -1145,7 +1488,7 @@ export function createProjectsRoutes(options: ProjectsRouteOptions): Hono {
     } catch (failure) {
       // **A schema failure is not a refusal.** `diffScores` parses its own output
       // through `ScoreDeltaSchema`, so a `ZodError` here means the product computed
-      // something the contract does not allow â€” a server fault, and reporting it as
+      // something the contract does not allow — a server fault, and reporting it as
       // `400 INVALID_REQUEST` would tell the caller their request was wrong when the
       // server is. It goes to the boundary untouched.
       if (failure instanceof ZodError) throw failure;
@@ -1164,7 +1507,7 @@ export function createProjectsRoutes(options: ProjectsRouteOptions): Hono {
    * The copilot.
    *
    * **A derivation over the score, not a model.** Every suggestion is arithmetic on a
-   * cell â€” `presence === 0`, `depth === 0`, a hollow fingerprint, a strong flake â€” so
+   * cell — `presence === 0`, `depth === 0`, a hollow fingerprint, a strong flake — so
    * the same question has the same answer every time and each one cites the row it came
    * from. `CopilotAnswerSchema` refuses a suggestion with no evidence at the boundary,
    * which is the plan's hard rule enforced where it cannot be forgotten.

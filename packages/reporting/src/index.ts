@@ -13,6 +13,8 @@ export * from './failure-clusters.js';
 export * from './run-analysis.js';
 export * from './quality-pulse.js';
 export * from './quality-index.js';
+export * from './smart-tags.js';
+export * from './performance-trend.js';
 export * from './self-checks.js';
 export * from './flake-cost.js';
 export * from './persona-dashboard.js';

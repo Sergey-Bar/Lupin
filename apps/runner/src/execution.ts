@@ -80,6 +80,12 @@ export interface ExecutionContext {
   deadlineMs: number;
   signal: AbortSignal;
   onEvent?: (event: z.infer<typeof eventLineSchema>) => Promise<void>;
+  /**
+   * Batches of the child's output while it runs (MNT-207). The adapter redacts each line
+   * before it calls this; the sink is the runner's event queue, which assigns the sequence
+   * and posts a bounded `run.log` event.
+   */
+  onLog?: (stream: 'stdout' | 'stderr', lines: readonly string[]) => void;
   redactions?: string[];
   /**
    * The test identities a rerun of failed tests names (the run's `selection`). Empty or absent

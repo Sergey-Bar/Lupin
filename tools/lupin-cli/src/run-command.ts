@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto';
+import { dockerRun, type DockerIo } from './docker.js';
 import { branchOf, commitOf, target, type Io } from './commands.js';
 import { optional, parseOptions } from './args.js';
 import { EXIT, type ExitCode, usage } from './errors.js';
@@ -50,6 +51,57 @@ interface RunResultRow {
   outcome: string;
 }
 
+type RunIo = Io & { err: (line: string) => void } & DockerIo;
+
+/**
+ * The offline precondition (QA OS W7): every image the plan names must already be local.
+ * The cache and scanner databases live on the runner and the CLI cannot inspect them, so
+ * this proves the half it can and names the exact command for the rest.
+ */
+function imageCatalogue(body: { tools?: unknown } | null): Map<string, string> {
+  const images = new Map<string, string>();
+  for (const row of Array.isArray(body?.tools) ? body.tools : []) {
+    if (typeof row !== 'object' || row === null) continue;
+    const entry = row as { id?: unknown; image?: unknown };
+    if (typeof entry.id === 'string' && typeof entry.image === 'string' && entry.image !== '') {
+      images.set(entry.id, entry.image);
+    }
+  }
+  return images;
+}
+
+async function missingImages(
+  io: RunIo,
+  destination: Target,
+  steps: readonly { recipeId: string }[],
+): Promise<Array<{ recipeId: string; image: string }>> {
+  const body = (await send(io.fetch, destination, new URL('/api/v1/tools', destination.origin), {
+    method: 'GET',
+  })) as { tools?: unknown } | null;
+  const images = imageCatalogue(body);
+  const missing: Array<{ recipeId: string; image: string }> = [];
+  for (const step of steps) {
+    const image = images.get(step.recipeId);
+    if (image === undefined) continue;
+    if (dockerRun(io, ['image', 'inspect', image]).status !== 0) {
+      missing.push({ recipeId: step.recipeId, image });
+    }
+  }
+  return missing;
+}
+
+async function offlineGuard(
+  io: RunIo,
+  destination: Target,
+  steps: readonly { recipeId: string }[],
+): Promise<ExitCode | null> {
+  const missing = await missingImages(io, destination, steps);
+  for (const item of missing) {
+    io.err(`missing ${item.recipeId} (${item.image}); run \`lupin tools pull\``);
+  }
+  return missing.length === 0 ? null : EXIT.refused;
+}
+
 function sleepDefault(ms: number): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, ms));
 }
@@ -62,13 +114,10 @@ function sleepDefault(ms: number): Promise<void> {
  * mechanism, and a CLI that opened five jobs against a one-slot runner would only queue
  * them.
  */
-export async function runProject(
-  argv: readonly string[],
-  io: Io & { err: (line: string) => void },
-): Promise<ExitCode> {
+export async function runProject(argv: readonly string[], io: RunIo): Promise<ExitCode> {
   const parsed = parseOptions(argv, {
     values: ['project', 'recipe', 'exclude', 'branch', 'commit', 'timeout'],
-    switches: ['yes', 'dry-run', 'json'],
+    switches: ['yes', 'dry-run', 'json', 'offline'],
   });
   const destination = target(io, parsed);
   const recipes = splitList(optional(parsed, 'recipe'));
@@ -82,6 +131,10 @@ export async function runProject(
     io.err('Nothing to run: the plan is empty.');
     return EXIT.ok;
   }
+  const offline = parsed.switches.has('offline')
+    ? await offlineGuard(io, destination, steps)
+    : null;
+  if (offline !== null) return offline;
   if (!parsed.switches.has('yes') || parsed.switches.has('dry-run')) {
     if (!parsed.switches.has('json')) io.out('Re-run with --yes to execute this plan.');
     return EXIT.ok;

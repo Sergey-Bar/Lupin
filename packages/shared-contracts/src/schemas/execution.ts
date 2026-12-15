@@ -467,6 +467,21 @@ export const GateEvaluatedEventPayloadSchema = z.object({
 });
 export type GateEvaluatedEventPayload = z.infer<typeof GateEvaluatedEventPayloadSchema>;
 
+/**
+ * A bounded batch of a running job's output (MNT-207).
+ *
+ * The runner redacts each line before it sends it and never sends more than 50 lines of at
+ * most 1000 characters per event; `dropped` counts lines the batch refused, so a reader can
+ * tell a quiet job from a flood rather than seeing a truncated log as the whole log. The event
+ * is additive: it changes no run state, and a client that does not understand it may ignore it.
+ */
+export const RunLogEventPayloadSchema = z.object({
+  stream: z.enum(['stdout', 'stderr']),
+  lines: z.array(z.string().max(1000)).min(1).max(50),
+  dropped: z.number().int().nonnegative().optional(),
+});
+export type RunLogEventPayload = z.infer<typeof RunLogEventPayloadSchema>;
+
 export const RunEventTypeSchema = z.enum([
   'run.queued',
   'run.assigned',
@@ -478,6 +493,7 @@ export const RunEventTypeSchema = z.enum([
   'run.completed',
   'artifact.created',
   'gate.evaluated',
+  'run.log',
 ]);
 export type RunEventType = z.infer<typeof RunEventTypeSchema>;
 
@@ -521,6 +537,10 @@ export const RunEventEnvelopeSchema = z.discriminatedUnion('type', [
   RunEventBaseSchema.extend({
     type: z.literal('gate.evaluated'),
     payload: GateEvaluatedEventPayloadSchema,
+  }),
+  RunEventBaseSchema.extend({
+    type: z.literal('run.log'),
+    payload: RunLogEventPayloadSchema,
   }),
 ]);
 export type RunEventEnvelope = z.infer<typeof RunEventEnvelopeSchema>;

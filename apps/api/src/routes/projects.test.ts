@@ -1,4 +1,4 @@
-﻿import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { eq } from 'drizzle-orm';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
@@ -25,6 +25,11 @@ import {
   ReleaseReadinessCardSchema,
   RepoScanSchema,
   ScoreDeltaSchema,
+  SmartTaggedTestsSchema,
+  SmartTagRulesSchema,
+  TestPerformanceResponseSchema,
+  ApiQualitySchema,
+  AccessibilitySummarySchema,
 } from '@lupin/shared-contracts';
 
 /**
@@ -66,8 +71,8 @@ function migrationSql(): string {
   ) as { entries: Array<{ idx: number; tag: string }> };
   // Each file is split on its own statement breakpoints and rejoined with a
   // semicolon, exactly as `routes/execution.test.ts` does it. Joining the files
-  // *with* a literal `--> statement-breakpoint` instead â€” the obvious reading of
-  // the format â€” produces `--> ;` where a file already ended in one, which PGlite
+  // *with* a literal `--> statement-breakpoint` instead — the obvious reading of
+  // the format — produces `--> ;` where a file already ended in one, which PGlite
   // rejects at position 4 of the whole script.
   return journal.entries
     .slice()
@@ -244,7 +249,7 @@ describe('registering a repository', () => {
       expect(body.project.profile.ecosystem).toBe('node');
       expect(body.project.detectorVersion).toBe(1);
       expect(body.commands.length).toBeGreaterThan(0);
-      // argv, never a string â€” the shape that makes a shell unavailable.
+      // argv, never a string — the shape that makes a shell unavailable.
       expect(Array.isArray(body.commands[0]?.argv)).toBe(true);
       // The screen renders `label` and nothing else (`ConnectRepository.tsx`), and the web
       // client refuses a command without one, so a registration that drops it reads as a
@@ -615,7 +620,7 @@ describe('stopping a run records why', () => {
   it('404s a run that does not exist', async () => {
     // A well-formed uuid that names no row. A *malformed* id is a different
     // answer: `runs.id` is a uuid column, so `'missing'` is rejected by
-    // PostgreSQL as `22P02` and correctly surfaces as a 400 rather than a 404 â€”
+    // PostgreSQL as `22P02` and correctly surfaces as a 400 rather than a 404 —
     // the client sent a broken request, not a request for something absent.
     const { client, db } = await migrated();
     try {
@@ -682,7 +687,7 @@ describe('every remaining endpoint of the group is reachable and validated', () 
         method: 'POST',
       });
       // **200, not 422.** This used to answer 422 for every project, always, because
-      // it re-registered the row with its own slug and collided with itself â€” and it
+      // it re-registered the row with its own slug and collided with itself — and it
       // is the button a reader presses after changing their `package.json`.
       expect(response.status).toBe(200);
       const body = (await response.json()) as {
@@ -707,8 +712,8 @@ describe('every remaining endpoint of the group is reachable and validated', () 
     const { client, db, app, projectId } = await registered();
     try {
       // A row migrated in from before the column existed, or one whose path was
-      // cleared. Re-running detection would otherwise read `.` â€” the runner's own
-      // working directory â€” and report whatever manifests happened to be there as this
+      // cleared. Re-running detection would otherwise read `.` — the runner's own
+      // working directory — and report whatever manifests happened to be there as this
       // customer's project. The refusal is the whole value of this branch.
       await db
         .update(schema.projects)
@@ -730,7 +735,7 @@ describe('every remaining endpoint of the group is reachable and validated', () 
     try {
       // The project has never run, so both readings read no rows and nothing moved.
       // **This used to answer 200 with an empty `contributions` array**, and the
-      // comment beside it called that "a true answer rather than an error" â€” which is
+      // comment beside it called that "a true answer rather than an error" — which is
       // what let the defect survive review. It is not an answer: nothing was compared.
       // A `ScoreDelta` whose every contribution must cite evidence would otherwise
       // have rendered a confident, sourced, wrong diff.
@@ -749,12 +754,12 @@ describe('every remaining endpoint of the group is reachable and validated', () 
     try {
       // Two runs, one either side of `since`. The first observes a passing security
       // test; the second observes it failing. Before this fix the two reads were
-      // unfiltered, so both ends saw both runs and the diff was empty â€” which the
+      // unfiltered, so both ends saw both runs and the diff was empty — which the
       // endpoint's own comment called "a true answer rather than an error".
       //
       // **Dated in 2020, deliberately.** The current reading is taken at
       // `new Date().toISOString()`, so any fixture near "today" makes this test
-      // correct until the calendar moves past it â€” and a test that expires is a
+      // correct until the calendar moves past it — and a test that expires is a
       // test that was lying about the time it proved something.
       await client.query(
         `INSERT INTO runs (id, workspace_id, project_id, started_at, phase, outcome)
@@ -812,7 +817,7 @@ describe('every remaining endpoint of the group is reachable and validated', () 
   it('refuses a diff with no `since`, because an instant is the only anchor there is', async () => {
     const { client, app, projectId } = await registered();
     try {
-      // There is no stored score to diff against, and that is deliberate â€” a
+      // There is no stored score to diff against, and that is deliberate — a
       // `health_scores` table would be a fourth `no-second-authority` number. So the
       // caller names the instant to recompute from, and omitting it would mean guessing
       // one.
@@ -887,7 +892,7 @@ describe('every remaining endpoint of the group is reachable and validated', () 
     const { client, app, projectId } = await registered();
     try {
       // `context.req.json()` **rejects** on a malformed body. A route that only
-      // throws `DomainError` would surface that rejection as a 500 â€” telling an
+      // throws `DomainError` would surface that rejection as a 500 — telling an
       // operator their request was our fault when they sent one byte of punctuation
       // short of JSON.
       const response = await app.request(`/api/v1/projects/${projectId}/run.start`, {
@@ -909,7 +914,7 @@ describe('every remaining endpoint of the group is reachable and validated', () 
         literalView({ ...NODE_REPO, 'lupin.config.json': '{ "version": 1, ' }),
       );
       // A customer with one missing brace must be told **which file** to fix. The
-      // alternative â€” treating it as absent and silently falling back to detection â€”
+      // alternative — treating it as absent and silently falling back to detection —
       // would make the override they wrote look like it had been honoured.
       const response = await post(app, '/api/v1/projects', {
         name: 'Service',
@@ -1080,7 +1085,7 @@ describe('history and readiness', () => {
     }
   });
 
-  it('never serves one workspaceâ€™s history to another', async () => {
+  it('never serves one workspace’s history to another', async () => {
     const { client, db } = await migrated();
     try {
       const now = () => new Date('2026-10-20T10:05:00.000Z');
@@ -1103,7 +1108,7 @@ describe('history and readiness', () => {
     }
   });
 
-  it('cascades a projectâ€™s history away with the project', async () => {
+  it('cascades a project’s history away with the project', async () => {
     const { client, db } = await migrated();
     try {
       const app = withReliability(db, { now: () => new Date('2026-10-20T10:05:00.000Z') });
@@ -1140,7 +1145,7 @@ describe('history and readiness', () => {
     }
   });
 
-  it('reads the release branch only, under the workspace policy, with this projectâ€™s quarantine', async () => {
+  it('reads the release branch only, under the workspace policy, with this project’s quarantine', async () => {
     const { client, db } = await migrated();
     try {
       const store = new InMemoryExecutionStore();
@@ -1213,7 +1218,7 @@ describe('history and readiness', () => {
     }
   });
 
-  it('reads the projectâ€™s runs and its coverage readings into the card', async () => {
+  it('reads the project’s runs and its coverage readings into the card', async () => {
     const { client, db } = await migrated();
     try {
       const store = new InMemoryExecutionStore();
@@ -1609,6 +1614,592 @@ describe('GET /api/v1/quality/index (QA OS W2)', () => {
       );
       expect(empty.best).toBeNull();
       expect(empty.worst).toBeNull();
+    } finally {
+      await client.close();
+    }
+  });
+
+  it('tags flaky, slow, new and always-failing tests, and honours a disabled rule', async () => {
+    const { client, db } = await migrated();
+    try {
+      const routes = app(db, storeOf([]));
+      const id = await projectIdOf(routes);
+      const run = (
+        createdAt: string,
+        tests: Array<{ id: string; status: string; durationMs: number | null }>,
+      ) => ({
+        id: `${createdAt}-${tests[0]?.id ?? 'run'}`,
+        projectId: id,
+        createdAt,
+        startedAt: createdAt,
+        outcome: 'passed',
+        policyEvaluation: null,
+        tests: tests.map((test) => ({
+          id: test.id,
+          stableId: test.id,
+          title: test.id,
+          file: 'a.spec.ts',
+          status: test.status,
+          durationMs: test.durationMs,
+        })),
+        summary: {
+          total: tests.length,
+          passed: tests.filter((test) => test.status === 'passed').length,
+          failed: tests.filter((test) => test.status === 'failed').length,
+          flaky: tests.filter((test) => test.status === 'flaky').length,
+          skipped: 0,
+          blocked: 0,
+          unknown: 0,
+          durationMs: 1000,
+        },
+      });
+      const withRuns = app(
+        db,
+        storeOf([
+          run('2026-10-07T09:00:00.000Z', [{ id: 'checkout', status: 'passed', durationMs: 1000 }]),
+          run('2026-10-08T09:00:00.000Z', [{ id: 'checkout', status: 'passed', durationMs: 1000 }]),
+          run('2026-10-07T09:00:00.000Z', [{ id: 'search', status: 'passed', durationMs: 1000 }]),
+          run('2026-10-14T09:00:00.000Z', [
+            { id: 'checkout', status: 'passed', durationMs: 1000 },
+            { id: 'search', status: 'failed', durationMs: 2000 },
+          ]),
+          run('2026-10-15T09:00:00.000Z', [
+            { id: 'checkout', status: 'failed', durationMs: 1000 },
+            { id: 'search', status: 'failed', durationMs: 2000 },
+          ]),
+          run('2026-10-16T09:00:00.000Z', [
+            { id: 'checkout', status: 'passed', durationMs: 1000 },
+            { id: 'search', status: 'failed', durationMs: 2000 },
+          ]),
+          run('2026-10-17T09:00:00.000Z', [
+            { id: 'checkout', status: 'flaky', durationMs: 600_000 },
+          ]),
+          // The retry passed and the test's latest outcome is a pass: flaky is about the
+          // flip, not about the current state, and `new-failure` needs a current failure.
+          run('2026-10-18T09:00:00.000Z', [
+            { id: 'checkout', status: 'passed', durationMs: 600_000 },
+          ]),
+        ]),
+      );
+      const tags = SmartTaggedTestsSchema.parse(
+        await (await withRuns.request(`/api/v1/tests/smart-tags?projectId=${id}`)).json(),
+      );
+      const byId = new Map(
+        tags.tests.map((test) => [test.testId, test.tags.map((tag) => tag.tag).sort()]),
+      );
+      expect(byId.get('checkout')).toEqual(['flaky', 'slow']);
+      expect(byId.get('search')).toEqual(['always-failing', 'new-failure']);
+
+      const rules = SmartTagRulesSchema.parse(
+        await (await withRuns.request('/api/v1/tests/smart-tag-rules')).json(),
+      );
+      expect(rules.flaky.enabled).toBe(true);
+      const disabled = { ...rules, flaky: { ...rules.flaky, enabled: false } };
+      const put = await withRuns.request('/api/v1/tests/smart-tag-rules', {
+        method: 'PUT',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify(disabled),
+      });
+      expect(put.status).toBe(200);
+      const after = SmartTaggedTestsSchema.parse(
+        await (await withRuns.request(`/api/v1/tests/smart-tags?projectId=${id}`)).json(),
+      );
+      expect(
+        after.tests
+          .find((test) => test.testId === 'checkout')
+          ?.tags.some((tag) => tag.tag === 'flaky'),
+      ).toBe(false);
+
+      // Another workspace reads the defaults, not ws-1's override.
+      const other = SmartTagRulesSchema.parse(
+        await (await app(db, storeOf([]), 'ws-2').request('/api/v1/tests/smart-tag-rules')).json(),
+      );
+      expect(other.flaky.enabled).toBe(true);
+    } finally {
+      await client.close();
+    }
+  });
+
+  it('refuses a smart-tag read with no project and a rules write with no body', async () => {
+    const { client, db } = await migrated();
+    try {
+      const routes = app(db, storeOf([]));
+      const read = await routes.request('/api/v1/tests/smart-tags');
+      expect(read.status, await read.clone().text()).toBe(400);
+      const put = await routes.request('/api/v1/tests/smart-tag-rules', {
+        method: 'PUT',
+        headers: { 'content-type': 'application/json' },
+        body: '{}',
+      });
+      expect(put.status, await put.clone().text()).toBe(400);
+    } finally {
+      await client.close();
+    }
+  });
+
+  it('reports a per-test duration regression against its own previous window', async () => {
+    const { client, db } = await migrated();
+    try {
+      const routes = app(db, storeOf([]));
+      const id = await projectIdOf(routes);
+      const run = (createdAt: string, entries: Array<{ id: string; durationMs: number }>) => ({
+        id: `perf-${createdAt}-${entries[0]?.id ?? 'run'}`,
+        projectId: id,
+        createdAt,
+        startedAt: createdAt,
+        outcome: 'passed',
+        policyEvaluation: null,
+        tests: entries.map((entry) => ({
+          id: entry.id,
+          stableId: entry.id,
+          title: entry.id,
+          file: 'a.spec.ts',
+          status: 'passed',
+          durationMs: entry.durationMs,
+        })),
+        summary: {
+          total: entries.length,
+          passed: entries.length,
+          failed: 0,
+          flaky: 0,
+          skipped: 0,
+          blocked: 0,
+          unknown: 0,
+          durationMs: 1000,
+        },
+      });
+      const days = (base: string, entry: { id: string; durationMs: number }) =>
+        [7, 8, 9, 10, 11].map((day) =>
+          run(`2026-10-${String(day).padStart(2, '0')}T09:00:00.000Z`, [entry]),
+        );
+      const currentDays = (entry: { id: string; durationMs: number }) =>
+        [14, 15, 16, 17, 18].map((day) =>
+          run(`2026-10-${String(day).padStart(2, '0')}T09:00:00.000Z`, [entry]),
+        );
+      const withRuns = app(
+        db,
+        storeOf([
+          ...days('2026-10-05', { id: 'checkout', durationMs: 100 }),
+          ...currentDays({ id: 'checkout', durationMs: 1000 }),
+          ...currentDays({ id: 'fast', durationMs: 10 }),
+        ]),
+      );
+      const body = TestPerformanceResponseSchema.parse(
+        await (await withRuns.request(`/api/v1/tests/performance?projectId=${id}`)).json(),
+      );
+      const checkout = body.tests.find((test) => test.testId === 'checkout');
+      expect(checkout?.p95Ms).toBe(1000);
+      expect(checkout?.previousP95Ms).toBe(100);
+      expect(checkout?.regression).toBe(true);
+      expect(body.tests.find((test) => test.testId === 'fast')?.regression).toBe(false);
+      expect((await routes.request('/api/v1/tests/performance')).status).toBe(400);
+      expect(
+        (await app(db, storeOf([]), 'ws-2').request(`/api/v1/tests/performance?projectId=${id}`))
+          .status,
+      ).toBe(404);
+    } finally {
+      await client.close();
+    }
+  });
+
+  it('counts only API collection recipes and their assertion pass rate', async () => {
+    const { client, db } = await migrated();
+    try {
+      const routes = app(db, storeOf([]));
+      const id = await projectIdOf(routes);
+      const run = (
+        recipe: string,
+        createdAt: string,
+        tests: Array<{ id: string; status: string; durationMs: number | null }>,
+      ) => ({
+        id: `${recipe}-${createdAt}`,
+        projectId: id,
+        createdAt,
+        startedAt: createdAt,
+        outcome: 'passed',
+        policyEvaluation: null,
+        configuration: { recipe },
+        tests: tests.map((test) => ({
+          id: test.id,
+          stableId: test.id,
+          title: test.id,
+          file: 'api.spec.ts',
+          status: test.status,
+          durationMs: test.durationMs,
+        })),
+        summary: {
+          total: tests.length,
+          passed: tests.filter((test) => test.status === 'passed').length,
+          failed: tests.filter((test) => test.status === 'failed').length,
+          flaky: 0,
+          skipped: 0,
+          blocked: 0,
+          unknown: 0,
+          durationMs: 300,
+        },
+      });
+      const withRuns = app(
+        db,
+        storeOf([
+          run('newman', '2026-10-19T09:00:00.000Z', [
+            { id: 'a', status: 'passed', durationMs: 100 },
+            { id: 'b', status: 'failed', durationMs: 200 },
+          ]),
+          run('playwright', '2026-10-19T09:00:00.000Z', [
+            { id: 'c', status: 'passed', durationMs: 100 },
+          ]),
+          run('pact', '2026-10-19T10:00:00.000Z', [
+            { id: 'd', status: 'skipped', durationMs: null },
+          ]),
+        ]),
+      );
+      const body = ApiQualitySchema.parse(
+        await (await withRuns.request(`/api/v1/tests/api-quality?projectId=${id}`)).json(),
+      );
+      expect(body.collections.map((collection) => collection.recipe)).toEqual(['newman', 'pact']);
+      expect(body.collections[0]).toMatchObject({
+        runs: 1,
+        tests: 2,
+        passed: 1,
+        failed: 1,
+        passRate: 0.5,
+      });
+      expect(body.collections[1]).toMatchObject({
+        recipe: 'pact',
+        tests: 1,
+        passRate: 0,
+        p95Ms: null,
+      });
+      expect((await routes.request('/api/v1/tests/api-quality')).status).toBe(400);
+      expect(
+        (await app(db, storeOf([]), 'ws-2').request(`/api/v1/tests/api-quality?projectId=${id}`))
+          .status,
+      ).toBe(404);
+    } finally {
+      await client.close();
+    }
+  });
+
+  it('summarises accessibility findings and counts an expired suppression as open', async () => {
+    const { client, db } = await migrated();
+    try {
+      const routes = app(db, storeOf([]));
+      const id = await projectIdOf(routes);
+      await db.insert(schema.healthFindings).values([
+        {
+          workspaceId: 'ws-1',
+          projectId: id,
+          branch: 'main',
+          fingerprint: 'f1',
+          toolKey: 'axe',
+          tool: 'axe-core',
+          ruleId: 'image-alt',
+          kind: 'violation',
+          severity: 'critical',
+          dimension: 'accessibility',
+          path: 'http://x/index.html',
+          message: 'images need alt text',
+          state: 'open',
+        },
+        {
+          workspaceId: 'ws-1',
+          projectId: id,
+          branch: 'main',
+          fingerprint: 'f2',
+          toolKey: 'axe',
+          tool: 'axe-core',
+          ruleId: 'image-alt',
+          kind: 'violation',
+          severity: 'critical',
+          dimension: 'accessibility',
+          path: 'http://x/index.html',
+          message: 'images need alt text',
+          state: 'suppressed',
+          triageReason: 'old suppression',
+          triageExpiresAt: new Date('2026-10-19T00:00:00Z'),
+        },
+        {
+          workspaceId: 'ws-1',
+          projectId: id,
+          branch: 'main',
+          fingerprint: 'f3',
+          toolKey: 'axe',
+          tool: 'axe-core',
+          ruleId: 'label',
+          kind: 'violation',
+          severity: 'medium',
+          dimension: 'accessibility',
+          path: 'http://x/form.html',
+          message: 'form needs a label',
+          state: 'accepted',
+          triageReason: 'accepted for now',
+          triageExpiresAt: new Date('2027-01-01T00:00:00Z'),
+        },
+      ]);
+      const summary = AccessibilitySummarySchema.parse(
+        await (
+          await routes.request(`/api/v1/tests/accessibility?projectId=${id}&branch=main`)
+        ).json(),
+      );
+      expect(summary.branch).toBe('main');
+      expect(summary.totals.critical).toBe(2);
+      expect(summary.totals.medium).toBe(0);
+      expect(summary.rows.find((row) => row.ruleId === 'image-alt')).toMatchObject({
+        open: 2,
+        suppressed: 0,
+      });
+      expect(summary.rows.find((row) => row.ruleId === 'label')).toMatchObject({
+        open: 0,
+        accepted: 1,
+      });
+      expect((await routes.request('/api/v1/tests/accessibility')).status).toBe(400);
+      expect(
+        (await app(db, storeOf([]), 'ws-2').request(`/api/v1/tests/accessibility?projectId=${id}`))
+          .status,
+      ).toBe(404);
+    } finally {
+      await client.close();
+    }
+  });
+
+  it('creates, reads, updates and deletes a dashboard, and refuses a duplicate slug', async () => {
+    const { client, db } = await migrated();
+    try {
+      const routes = app(db, storeOf([]));
+      const id = await projectIdOf(routes);
+      const created = await post(routes, '/api/v1/dashboards', {
+        name: 'Release',
+        slug: 'release',
+        projectId: id,
+        widgets: [
+          { id: 'w1', type: 'trend', title: 'Pass rate', metric: 'pass-rate' },
+          { id: 'w2', type: 'markdown', title: 'Note', markdown: 'ship it' },
+        ],
+      });
+      expect(created.status).toBe(201);
+      const dashboard = (await created.json()) as { id: string; slug: string };
+      expect(dashboard.slug).toBe('release');
+
+      const invalid = await post(routes, '/api/v1/dashboards', { name: 'No slug' });
+      expect(invalid.status).toBe(400);
+      expect((await invalid.json()) as { error: { code: string } }).toMatchObject({
+        error: { code: 'INVALID_REQUEST_BODY' },
+      });
+
+      const list = (await (await routes.request('/api/v1/dashboards')).json()) as {
+        dashboards: Array<{ id: string }>;
+      };
+      expect(list.dashboards.map((item) => item.id)).toContain(dashboard.id);
+
+      const read = (await (await routes.request(`/api/v1/dashboards/${dashboard.id}`)).json()) as {
+        config: { widgets: unknown[] };
+      };
+      expect(read.config.widgets).toHaveLength(2);
+
+      const patched = await routes.request(`/api/v1/dashboards/${dashboard.id}`, {
+        method: 'PATCH',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ name: 'Release 6.0' }),
+      });
+      expect(patched.status).toBe(200);
+      expect(((await patched.json()) as { name: string }).name).toBe('Release 6.0');
+
+      const duplicate = await post(routes, '/api/v1/dashboards', {
+        name: 'Other',
+        slug: 'release',
+      });
+      expect(duplicate.status).toBe(409);
+
+      const foreignProject = await post(routes, '/api/v1/dashboards', {
+        name: 'Foreign',
+        slug: 'foreign',
+        projectId: '00000000-0000-4000-8000-000000000099',
+      });
+      expect(foreignProject.status).toBe(404);
+
+      expect(
+        (await routes.request(`/api/v1/dashboards/${dashboard.id}`, { method: 'DELETE' })).status,
+      ).toBe(204);
+      expect((await routes.request(`/api/v1/dashboards/${dashboard.id}`)).status).toBe(404);
+      expect(
+        (await app(db, storeOf([]), 'ws-2').request(`/api/v1/dashboards/${dashboard.id}`)).status,
+      ).toBe(404);
+    } finally {
+      await client.close();
+    }
+  });
+
+  it('fires an alert once, resolves it, and refuses a foreign rule', async () => {
+    const { client, db } = await migrated();
+    try {
+      const routes = app(db, storeOf([]));
+      const id = await projectIdOf(routes);
+      const withRuns = app(
+        db,
+        storeOf([finished(id, '2026-10-19T09:00:00.000Z', 'passed', 120_000)]),
+      );
+      const created = await post(withRuns, '/api/v1/alert-rules', {
+        projectId: id,
+        name: 'below target',
+        comparator: 'above',
+        threshold: 0,
+      });
+      expect(created.status).toBe(201);
+      const rule = (await created.json()) as { id: string };
+
+      const invalid = await post(withRuns, '/api/v1/alert-rules', { projectId: id });
+      expect(invalid.status).toBe(400);
+      expect((await invalid.json()) as { error: { code: string } }).toMatchObject({
+        error: { code: 'INVALID_REQUEST_BODY' },
+      });
+      const invalidPatch = await withRuns.request(`/api/v1/alert-rules/${rule.id}`, {
+        method: 'PATCH',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ comparator: 'sideways' }),
+      });
+      expect(invalidPatch.status).toBe(400);
+
+      const list = (await (
+        await withRuns.request(`/api/v1/alert-rules?projectId=${id}`)
+      ).json()) as {
+        rules: Array<{ id: string }>;
+      };
+      expect(list.rules.map((item) => item.id)).toContain(rule.id);
+
+      expect(
+        (
+          await withRuns.request(`/api/v1/quality/index/snapshot?projectId=${id}`, {
+            method: 'POST',
+          })
+        ).status,
+      ).toBe(200);
+      const first = (await (
+        await withRuns.request(`/api/v1/alert-events?projectId=${id}`)
+      ).json()) as { events: Array<{ resolvedAt: string | null }> };
+      expect(first.events).toHaveLength(1);
+      expect(first.events[0]?.resolvedAt).toBeNull();
+
+      // A re-run on the same day is the same transition, not a second alert.
+      await withRuns.request(`/api/v1/quality/index/snapshot?projectId=${id}`, { method: 'POST' });
+      const again = (await (
+        await withRuns.request(`/api/v1/alert-events?projectId=${id}`)
+      ).json()) as { events: unknown[] };
+      expect(again.events).toHaveLength(1);
+
+      const raised = await withRuns.request(`/api/v1/alert-rules/${rule.id}`, {
+        method: 'PATCH',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ threshold: 101 }),
+      });
+      expect(raised.status).toBe(200);
+      await withRuns.request(`/api/v1/quality/index/snapshot?projectId=${id}`, { method: 'POST' });
+      const resolved = (await (
+        await withRuns.request(`/api/v1/alert-events?projectId=${id}`)
+      ).json()) as { events: Array<{ resolvedAt: string | null }> };
+      expect(resolved.events[0]?.resolvedAt).not.toBeNull();
+
+      const foreign = await post(withRuns, '/api/v1/alert-rules', {
+        projectId: '00000000-0000-4000-8000-000000000099',
+        name: 'foreign',
+        comparator: 'above',
+        threshold: 0,
+      });
+      expect(foreign.status).toBe(404);
+      expect(
+        (await routes.request(`/api/v1/alert-rules/${rule.id}`, { method: 'DELETE' })).status,
+      ).toBe(204);
+      expect((await routes.request('/api/v1/alert-events')).status).toBe(400);
+    } finally {
+      await client.close();
+    }
+  });
+
+  it('saves a copilot conversation, its messages, and refuses a foreign one', async () => {
+    const { client, db } = await migrated();
+    try {
+      const routes = app(db, storeOf([]));
+      for (const id of ['ws-1', 'ws-2']) {
+        await db
+          .insert(schema.workspaces)
+          .values({ id, name: id, configPath: '.', createdAt: new Date() })
+          .onConflictDoNothing();
+      }
+      const created = await post(routes, '/api/v1/conversations', { title: 'Triage' });
+      expect(created.status, await created.clone().text()).toBe(201);
+      const conversation = (await created.json()) as { id: string };
+
+      const invalid = await post(routes, '/api/v1/conversations', { title: 42 });
+      expect(invalid.status).toBe(400);
+      expect((await invalid.json()) as { error: { code: string } }).toMatchObject({
+        error: { code: 'INVALID_REQUEST_BODY' },
+      });
+      const invalidMessage = await post(
+        routes,
+        `/api/v1/conversations/${conversation.id}/messages`,
+        { role: 'user' },
+      );
+      expect(invalidMessage.status).toBe(400);
+
+      const list = (await (await routes.request('/api/v1/conversations')).json()) as {
+        conversations: Array<{ id: string; messageCount: number }>;
+      };
+      expect(list.conversations.find((item) => item.id === conversation.id)?.messageCount).toBe(0);
+
+      expect(
+        (
+          await post(routes, `/api/v1/conversations/${conversation.id}/messages`, {
+            role: 'user',
+            content: 'why did checkout fail?',
+          })
+        ).status,
+      ).toBe(201);
+      expect(
+        (
+          await post(routes, `/api/v1/conversations/${conversation.id}/messages`, {
+            role: 'assistant',
+            content: 'the card element timed out',
+          })
+        ).status,
+      ).toBe(201);
+      const detail = (await (
+        await routes.request(`/api/v1/conversations/${conversation.id}`)
+      ).json()) as { messages: unknown[]; conversation: { messageCount: number } };
+      expect(detail.messages).toHaveLength(2);
+      expect(detail.conversation.messageCount).toBe(2);
+
+      const [foreign] = await db
+        .insert(schema.conversations)
+        .values({
+          id: 'foreign-conversation',
+          workspaceId: 'ws-2',
+          title: 'another tenant',
+          createdAt: new Date(),
+          updatedAt: new Date(),
+        })
+        .returning();
+      expect((await routes.request(`/api/v1/conversations/${foreign?.id}`)).status).toBe(404);
+      expect(
+        (
+          await post(routes, `/api/v1/conversations/${foreign?.id}/messages`, {
+            role: 'user',
+            content: 'no',
+          })
+        ).status,
+      ).toBe(404);
+
+      expect(
+        (await routes.request(`/api/v1/conversations/${conversation.id}`, { method: 'DELETE' }))
+          .status,
+      ).toBe(204);
+      expect((await routes.request(`/api/v1/conversations/${conversation.id}`)).status).toBe(404);
+      expect(
+        (
+          await post(routes, `/api/v1/conversations/${conversation.id}/messages`, {
+            role: 'user',
+            content: 'x',
+          })
+        ).status,
+      ).toBe(404);
     } finally {
       await client.close();
     }

@@ -40,6 +40,20 @@ function QualityPage(): React.ReactElement {
           navigate={(to) => void navigate({ to })}
         />
         <QualityPortfolioSummary load={portfolio} />
+        <nav aria-label="More quality views" className="flex flex-wrap gap-4 text-sm">
+          <a
+            className="text-fg underline focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-border-focus"
+            href="/dashboard/alerts"
+          >
+            Alerts
+          </a>
+          <a
+            className="text-fg underline focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-border-focus"
+            href="/dashboard/dashboards"
+          >
+            Dashboards
+          </a>
+        </nav>
       </PageBody>
     </PageFrame>
   );

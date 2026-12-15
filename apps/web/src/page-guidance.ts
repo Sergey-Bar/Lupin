@@ -149,6 +149,105 @@ export const pageGuidance = {
     ],
     remember: 'A pattern is useful when you can trace it back to individual runs.',
   },
+  'tests-health': {
+    purpose: 'See which tests are flaky, new failures, always failing, slow or regressed, and why.',
+    steps: [
+      'Read the tag counts first: they say how broad the problem is.',
+      'Open a row and check the reason and the date the tag began.',
+      'Check the rules below the table: they are the thresholds this workspace measured against.',
+    ],
+    remember:
+      'A tag is evidence, not a verdict. A test with no tag still has its history in Test History.',
+  },
+  'tests-desk': {
+    purpose:
+      'See the manual cases, which requirements they cover, and what a release plan still lacks.',
+    steps: [
+      'Read the gaps line first: a requirement with no case and a case with no result are the work.',
+      'Open a requirement to see its cases and the automated test each case is linked to.',
+      'Check the plans and exploratory sessions to see what a release actually ran.',
+    ],
+    remember:
+      'A requirement with no case is not covered because nobody wrote the case yet, not because it passed.',
+  },
+  'tests-case': {
+    purpose:
+      'Read one manual case: its steps, the automated test it is linked to, and every version.',
+    steps: [
+      'Read the steps in order; a step without an expectation is only an action.',
+      'Check the automated tests: a case with none is manual only.',
+      'Read the history before changing the case: every version is what a run actually executed.',
+    ],
+    remember: 'Deleting a case keeps its history; it does not erase what was run.',
+  },
+  'tests-plan': {
+    purpose: 'Execute a manual test plan and record each case outcome.',
+    steps: [
+      'Start a run before recording anything; a result belongs to a run.',
+      'Record pass, fail, blocked or skip per case, and correct a mistake by recording again.',
+      'Read the run status when every case has been recorded.',
+    ],
+    remember:
+      'A recorded result is evidence: recording again updates it, it does not duplicate it.',
+  },
+  'tests-performance': {
+    purpose:
+      'Read each test duration distribution and see which tests regressed against their own past.',
+    steps: [
+      'Start with p95: it is the tail a person feels, not the median.',
+      'Compare the previous p95 and the change ratio before acting on a regression.',
+      'Read "needs more samples" as an honest gap, not as a pass.',
+    ],
+    remember:
+      'A slow test is not a regression; a regression is the same test getting slower than its own last window.',
+  },
+  'tests-api-quality': {
+    purpose:
+      'Read the assertion pass rate and response time of each API collection recipe that ran.',
+    steps: [
+      'Compare the pass rate, not only the run count: one collection can pass every run and fail an assertion.',
+      'Read p95 for the tail a consumer feels, and the last-run date for whether the reading is current.',
+      'A missing collection did not run in the window; it is not a passing one.',
+    ],
+    remember:
+      'Assertion pass rate is not run pass rate, and neither is a schema-compatibility promise.',
+  },
+  'tests-accessibility': {
+    purpose: 'Read the open accessibility findings by severity, rule and page.',
+    steps: [
+      'Start with the critical and high totals; they are the findings the grade counts against the project.',
+      'Open a rule to see the pages and whether the finding is open, accepted or suppressed.',
+      'A suppression past its expiry is counted as open here, the same as in the grade.',
+    ],
+    remember: 'A page with no finding was not scanned, which is not the same as a clean page.',
+  },
+  alerts: {
+    purpose: 'Add a threshold on the Quality Index and read the transitions it produced.',
+    steps: [
+      'Name the rule and choose above or below with a threshold on the composite.',
+      'Read transitions, not samples: a rule fires once on a crossing and resolves once back.',
+      'A re-run of the nightly job on the same day is the same transition, not a second alert.',
+    ],
+    remember: 'An alert is about crossing a line, not about a single bad reading.',
+  },
+  dashboards: {
+    purpose: 'Open a saved dashboard, or see the dashboards this workspace holds.',
+    steps: [
+      'Read the widget count before opening one; a dashboard with no widget is still being edited.',
+      'Open a dashboard to see its widgets and the metric each one names.',
+      'A dashboard is saved per workspace, so a teammate sees the same list.',
+    ],
+    remember: 'A widget names a metric; it does not hold a copy of the metric value.',
+  },
+  'dashboard-view': {
+    purpose: 'Read one saved dashboard widget by widget.',
+    steps: [
+      'Read a markdown widget as the note it is.',
+      'Follow a metric widget to the metric page for the value and its evidence.',
+      'A widget with no metric is a draft; it is not a zero value.',
+    ],
+    remember: 'A dashboard with no widget is empty, not broken.',
+  },
   analytics: {
     purpose: 'See how test quality changes over time.',
     steps: [

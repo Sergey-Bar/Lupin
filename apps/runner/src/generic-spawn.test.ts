@@ -53,6 +53,8 @@ interface Harness {
   finish: (code: number | null) => Promise<void>;
   /** Resolves once the child has actually been spawned. */
   started: Promise<void>;
+  /** Writes output to the spawned child, as the command would. */
+  say: (text: string, stream?: 'stdout' | 'stderr') => void;
 }
 
 function harness(
@@ -102,6 +104,9 @@ function harness(
     adapter,
     calls,
     started,
+    say: (text: string, stream: 'stdout' | 'stderr' = 'stdout') => {
+      child?.[stream].write(text);
+    },
     finish: async (code) => {
       await started;
       resolveExit?.(code);
@@ -760,6 +765,62 @@ describe('the log cap is a cap in bytes', () => {
       expect(spawned).not.toBeNull();
       expect(Buffer.byteLength(result.stdout)).toBeLessThanOrEqual(1000);
       expect(result.stdout).toBe('é'.repeat(500));
+    } finally {
+      await cleanup();
+    }
+  });
+});
+
+describe('a running job streams its output (MNT-207)', () => {
+  it('batches redacted complete lines before the child exits', async () => {
+    const { repo, workspace, cleanup } = await scaffold();
+    try {
+      const { adapter, started, say, finish } = harness(repo, workspace, {
+        redactions: ['s3cr3t'],
+      });
+      const batches: Array<{ stream: string; lines: string[] }> = [];
+      const running = adapter.execute(
+        context({
+          command: command(['echo']),
+          onLog: (stream, lines) => batches.push({ stream, lines: [...lines] }),
+        }),
+      );
+      await started;
+      say('hello\ns3cr3t-world\n');
+      say(`${Array.from({ length: 50 }, (_, index) => `line-${String(index)}`).join('\n')}\n`);
+      await new Promise((resolve) => setTimeout(resolve, 20));
+
+      // Fifty lines are a batch even though the child is still running: the page sees output
+      // before the job ends, which is the whole of the defect.
+      expect(batches).toHaveLength(1);
+      expect(batches[0]?.lines).toHaveLength(50);
+      expect(batches[0]?.lines).toContain('hello');
+      expect(batches[0]?.lines).toContain('[REDACTED]-world');
+      expect(batches[0]?.lines.join('\n')).not.toContain('s3cr3t');
+
+      await finish(0);
+      await running;
+    } finally {
+      await cleanup();
+    }
+  });
+
+  it('flushes a partial line and a pending batch when the child exits', async () => {
+    const { repo, workspace, cleanup } = await scaffold();
+    try {
+      const { adapter, started, say, finish } = harness(repo, workspace);
+      const batches: string[] = [];
+      const running = adapter.execute(
+        context({
+          command: command(['echo']),
+          onLog: (_stream, lines) => batches.push(...lines),
+        }),
+      );
+      await started;
+      say('no trailing newline');
+      await finish(0);
+      await running;
+      expect(batches).toEqual(['no trailing newline']);
     } finally {
       await cleanup();
     }

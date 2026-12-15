@@ -213,6 +213,9 @@ describe('migration graph', () => {
       '0069_branch_verdict_source_check',
       '0070_quality_desk',
       '0071_quality_index_snapshots',
+      '0072_smart_tag_rules',
+      '0073_dashboards',
+      '0074_alerts',
     ]);
   });
 

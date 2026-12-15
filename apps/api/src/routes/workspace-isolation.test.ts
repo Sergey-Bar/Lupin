@@ -257,6 +257,49 @@ const WORKSPACE_SCOPED_FAMILIES: ReadonlyArray<{
     family: 'quality index',
     files: ['services/quality-index-service.ts', 'services/quality-index-snapshot-service.ts'],
   },
+  // Smart tags read the execution store and the rules table with the bound workspace;
+  // `routes/projects.test.ts` proves another workspace reads the default rules, not ws-1's.
+  {
+    family: 'smart tags',
+    files: ['services/smart-tag-service.ts'],
+  }, // Test performance reads the execution store with the bound workspace; `projects.test.ts`
+  // proves another workspace's project is a 404 to the performance read.
+  {
+    family: 'test performance',
+    files: ['services/performance-trend-service.ts'],
+  },
+  // API quality reads the execution store with the bound workspace; `projects.test.ts`
+  // proves another workspace's project is a 404 to the collection read.
+  {
+    family: 'api quality',
+    files: ['services/api-quality-service.ts'],
+  }, // Accessibility reads the health findings with the bound workspace; `projects.test.ts`
+  // proves another workspace's project is a 404 to the accessibility read.
+  {
+    family: 'accessibility',
+    files: ['services/accessibility-service.ts'],
+  }, // Saved dashboards are workspace-scoped; `projects.test.ts` proves a foreign project id is a
+  // 404 and another workspace cannot read the dashboard.
+  {
+    family: 'dashboards',
+    files: ['services/dashboard-service.ts'],
+  }, // Alert rules and events are workspace-scoped; `projects.test.ts` proves a foreign project
+  // is a 404 to rule creation and another workspace cannot read the rule.
+  {
+    family: 'alerts',
+    files: ['services/alert-service.ts'],
+  }, // Copilot conversations are workspace-scoped; `projects.test.ts` proves a foreign
+  // conversation is a 404 to both the read and the message append.
+  {
+    family: 'conversations',
+    files: ['services/conversation-service.ts'],
+  },
+  // The Quality Desk is workspace-level by design; `quality-desk.test.ts` proves another
+  // workspace sees neither the case list nor the case itself.
+  {
+    family: 'quality desk',
+    files: ['routes/quality-desk.ts'],
+  },
   // Change risk: what `lupin diff-guard` sent per commit, and each pull request's assessed risk
   // per head. `diff-guard-service.test.ts` and `change-risk-service.test.ts` prove another
   // workspace can neither write nor read either for a project, and that a commit or pull request
@@ -410,8 +453,8 @@ const WORKSPACE_SCOPED_FAMILIES: ReadonlyArray<{
   {
     // Both reporter write paths, claimed for the same reason: they now *write* a
     // workspace id. Before this gate's change they wrote NULL, and a run reported by a
-    // real producer was persisted and invisible to `GET /api/v1/runs` — the reporter →
-    // API → browser path end to end, which eleven E2E tests were asserting and could not
+    // real producer was persisted and invisible to `GET /api/v1/runs` — the reporter -
+    // API - browser path end to end, which eleven E2E tests were asserting and could not
     // see. `reporter-persistence.test.ts` pins the stamped value to the one the listing
     // filters on, and `run-repository.ts` holds the field and the single-tenant default.
     //

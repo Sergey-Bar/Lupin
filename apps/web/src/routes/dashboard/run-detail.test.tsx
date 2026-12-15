@@ -12,7 +12,7 @@ import {
   TEST_PROJECT,
   TEST_TIMESTAMP,
 } from '../../test-utils.js';
-import { ApiError, type ApiClient, type Run } from '../../lib/api.js';
+import { ApiError, type ApiClient, type Run, type RunEvent } from '../../lib/api.js';
 
 const artifact = {
   id: 'artifact-1',
@@ -558,6 +558,32 @@ describe('RunDetailPage', () => {
       );
     });
     await waitFor(() => expect(screen.getByText('run.phase_changed')).toBeInTheDocument());
+  });
+
+  it('appends a running job output to the live log, not the event timeline', async () => {
+    let emit: ((event: RunEvent) => void) | undefined;
+    const api = detailApi(passedRun, {
+      subscribeToRunEvents: vi.fn((subscription) => {
+        emit = subscription.onEvent;
+        return () => undefined;
+      }),
+    });
+    render(<RunDetailPage id="run-123" api={api} />);
+    await waitFor(() => expect(screen.getByTestId('run-detail-page')).toBeInTheDocument());
+    const log: RunEvent = {
+      version: '1',
+      eventId: 'log-1',
+      sequence: 7,
+      occurredAt: TEST_TIMESTAMP,
+      runId: 'run-123',
+      type: 'run.log',
+      payload: { stream: 'stdout', lines: ['compiling', 'running tests'] },
+    };
+    act(() => emit?.(log));
+    await waitFor(() => expect(screen.getByTestId('live-logs')).toHaveTextContent('compiling'));
+    expect(screen.getByTestId('live-logs')).toHaveTextContent('running tests');
+    // The batch is output, not a timeline entry: a job can emit hundreds of them.
+    expect(screen.queryByText('run.log')).toBeNull();
   });
 
   it('cancels an active run and refetches authoritative state', async () => {

@@ -3,8 +3,8 @@ import { HealthGateResponseSchema, MCP_TOOL_NAMES } from './mcp.js';
 import { DashboardAnalyticsSummarySchema } from './analytics-trend.js';
 
 describe('the MCP contracts', () => {
-  it('names seventeen tools, each once, and every one of them a read', () => {
-    expect(MCP_TOOL_NAMES).toHaveLength(17);
+  it('names eighteen tools, each once, and every one of them a read', () => {
+    expect(MCP_TOOL_NAMES).toHaveLength(18);
     expect(new Set(MCP_TOOL_NAMES).size).toBe(MCP_TOOL_NAMES.length);
     for (const name of MCP_TOOL_NAMES) expect(name).toMatch(/^(get|list)_/u);
   });

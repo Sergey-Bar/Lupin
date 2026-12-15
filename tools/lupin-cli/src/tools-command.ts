@@ -1,7 +1,8 @@
 import { spawnSync } from 'node:child_process';
 import type { Io } from './commands.js';
-import { parseOptions } from './args.js';
-import { CliError, EXIT, type ExitCode } from './errors.js';
+import { optional, parseOptions } from './args.js';
+import { dockerRun, type DockerIo } from './docker.js';
+import { CliError, EXIT, usage, type ExitCode } from './errors.js';
 import { send } from './http.js';
 import { resolveOriginTarget, type Target } from './target.js';
 
@@ -18,10 +19,12 @@ interface ToolRow {
   support?: unknown;
   version?: unknown;
   backend?: unknown;
+  image?: unknown;
 }
 
 /** `lupin tools [--json]` — what this install can run, and at what level. */
 export async function tools(argv: readonly string[], io: Io): Promise<ExitCode> {
+  if (argv[0] === 'pull') return pullTools(argv.slice(1), io);
   const parsed = parseOptions(argv, { values: [], switches: ['json'] });
   const target = resolveOriginTarget(io.env);
   const body = (await send(io.fetch, target, new URL('/api/v1/tools', target.origin), {
@@ -47,6 +50,148 @@ export async function tools(argv: readonly string[], io: Io): Promise<ExitCode> 
     );
   }
   return EXIT.ok;
+}
+
+type PullIo = Io & DockerIo;
+
+interface PullResult {
+  id: string;
+  image: string;
+  status: 'pulled' | 'failed';
+  detail: string;
+}
+
+/**
+ * `lupin tools pull` (QA OS W7): fetch every pinned recipe image and prove the digest.
+ *
+ * A pull that resolves a tag to a different digest is refused rather than accepted: the
+ * recipe's claim is the digest, and an image that changed under it is not the recipe. The
+ * Cypress cache is populated from the image the same pull fetched, because the hardened job
+ * cannot write its own home and the cache must exist before an offline run.
+ */
+function digestExpected(image: string): string | null {
+  const at = image.indexOf('@');
+  const expected = at === -1 ? '' : image.slice(at);
+  return expected.startsWith('@sha256:') ? expected : null;
+}
+
+function pullFailure(row: { id: string; image: string }, pulled: { stderr: string }): PullResult {
+  const detail = pulled.stderr.trim();
+  return {
+    id: row.id,
+    image: row.image,
+    status: 'failed',
+    detail: detail === '' ? 'docker pull failed' : detail,
+  };
+}
+
+function inspectPull(io: PullIo, row: { id: string; image: string }, expected: string): PullResult {
+  const inspected = dockerRun(io, [
+    'image',
+    'inspect',
+    row.image,
+    '--format',
+    '{{index .RepoDigests 0}}',
+  ]);
+  const resolved = inspected.stdout.trim();
+  if (inspected.status !== 0 || !resolved.endsWith(expected)) {
+    return {
+      id: row.id,
+      image: row.image,
+      status: 'failed',
+      detail: `the pulled digest ${resolved === '' ? '(none)' : resolved} does not match ${expected}`,
+    };
+  }
+  return { id: row.id, image: row.image, status: 'pulled', detail: expected };
+}
+
+function pullOne(io: PullIo, row: { id: string; image: string }): PullResult {
+  const expected = digestExpected(row.image);
+  if (expected === null) {
+    return {
+      id: row.id,
+      image: row.image,
+      status: 'failed',
+      detail: 'the recipe is not digest-pinned',
+    };
+  }
+  const pulled = dockerRun(io, ['pull', row.image]);
+  return pulled.status === 0 ? inspectPull(io, row, expected) : pullFailure(row, pulled);
+}
+
+function populateCypress(
+  io: PullIo,
+  images: readonly { id: string; image: string }[],
+  cache: string | undefined,
+): PullResult | null {
+  const cypress = images.find((row) => row.id.includes('cypress'));
+  if (cache === undefined || cache === '' || cypress === undefined) return null;
+  const copied = dockerRun(io, [
+    'run',
+    '--rm',
+    '--entrypoint',
+    'sh',
+    '-v',
+    `${cache}:/cache`,
+    cypress.image,
+    '-c',
+    'mkdir -p /cache && cp -a /root/.cache/Cypress/. /cache/',
+  ]);
+  const detail = copied.stderr.trim();
+  return {
+    id: 'cypress-cache',
+    image: cypress.image,
+    status: copied.status === 0 ? 'pulled' : 'failed',
+    detail:
+      copied.status === 0 ? `populated ${cache}` : detail === '' ? 'the cache copy failed' : detail,
+  };
+}
+
+function catalogueOf(body: { tools?: unknown } | null): ToolRow[] {
+  return Array.isArray(body?.tools)
+    ? body.tools.filter((row): row is ToolRow => typeof row === 'object' && row !== null)
+    : [];
+}
+
+function imageRows(rows: readonly ToolRow[]): Array<ToolRow & { id: string; image: string }> {
+  return rows.filter(
+    (row): row is ToolRow & { id: string; image: string } =>
+      typeof row.id === 'string' && typeof row.image === 'string' && row.image !== '',
+  );
+}
+
+function reportPull(results: readonly PullResult[], io: Io, asJson: boolean): void {
+  if (asJson) {
+    io.out(JSON.stringify(results, null, 2));
+    return;
+  }
+  for (const result of results) {
+    io.out(
+      result.status === 'pulled'
+        ? `pulled ${result.id} ${result.detail}`
+        : `failed ${result.id} - ${result.detail}`,
+    );
+  }
+}
+
+async function pullTools(argv: readonly string[], io: Io): Promise<ExitCode> {
+  const parsed = parseOptions(argv, { values: ['cache'], switches: ['json'] });
+  const target = resolveOriginTarget(io.env);
+  const body = (await send(io.fetch, target, new URL('/api/v1/tools', target.origin), {
+    method: 'GET',
+  })) as { tools?: unknown } | null;
+  const images = imageRows(catalogueOf(body));
+  if (images.length === 0) {
+    throw usage('This install carries no container recipe images to pull.');
+  }
+
+  const ioPull = io as PullIo;
+  const results = images.map((row) => pullOne(ioPull, row));
+  const cacheResult = populateCypress(ioPull, images, optional(parsed, 'cache'));
+  if (cacheResult !== null) results.push(cacheResult);
+
+  reportPull(results, io, parsed.switches.has('json'));
+  return results.every((result) => result.status === 'pulled') ? EXIT.ok : EXIT.gateFailed;
 }
 
 interface Check {

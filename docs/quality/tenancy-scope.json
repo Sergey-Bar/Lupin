@@ -24,10 +24,10 @@
   ],
   "whatDoesNotBlock": "Workspace-scoped tables without a hard boundary. That is real debt, counted and reported by `pnpm tenancy:check`, because failing on it would make the gate permanently red — and a permanently red gate stops catching the regressions above.",
   "tally": {
-    "total": 93,
+    "total": 97,
     "global": 11,
-    "workspaceScoped": 82,
-    "workspaceScopedWithHardBoundary": 82,
+    "workspaceScoped": 86,
+    "workspaceScopedWithHardBoundary": 86,
     "workspaceScopedNullable": 0,
     "workspaceScopedAbsent": 0,
     "note": "**Derived, not asserted.** An earlier version of this file carried a hand-written tally of 19 / 37 / 18, which was wrong in every field — the numbers had been written from memory rather than measured. `scripts/lib/tenancy-scope.test.mjs` now recomputes all six from the schema and this register and fails if any disagree, so they cannot drift again. That is the `no-second-authority` failure this repository records as `P-6` and `P-5`, committed by the author of the skill that describes it.",
@@ -498,6 +498,26 @@
       "scope": "workspace",
       "column": "not-null",
       "reason": "A tenant's daily Quality Index: the computed index verbatim plus composite and confidence, unique on `(workspace_id, project_id, day, window_key)` so the nightly writer's upsert is idempotent. Hard-scoped from its first migration (`0071_quality_index_snapshots.sql`). Isolation: `tests/integration/src/quality-index.test.ts`."
+    },
+    "smart_tag_rules": {
+      "scope": "workspace",
+      "column": "not-null",
+      "reason": "A tenant's overrides of the five smart-tag rules (enabled and thresholds), unique on `(workspace_id, tag)`. Absence means the default in `packages/reporting/src/smart-tags.ts`; this table never holds another workspace's threshold. Hard-scoped from its first migration (`0072_smart_tag_rules.sql`). Isolation: `tests/integration/src/smart-tags.test.ts`."
+    },
+    "alert_rules": {
+      "scope": "workspace",
+      "column": "not-null",
+      "reason": "A tenant's alert rules over its own projects, unique on (workspace_id, project_id, name). Hard-scoped from its first migration (0074_alerts.sql). Isolation: tests/integration/src/alerts.test.ts."
+    },
+    "alert_events": {
+      "scope": "workspace",
+      "column": "not-null",
+      "reason": "A tenant's alert transitions (fire and resolve), unique on dedup_key so a same-day re-run inserts nothing. Hard-scoped from its first migration (0074_alerts.sql). Isolation: tests/integration/src/alerts.test.ts."
+    },
+    "dashboards": {
+      "scope": "workspace",
+      "column": "not-null",
+      "reason": "A tenant's saved dashboards and their widget layout, unique on `(workspace_id, slug)` so an import cannot create a second copy. A project dashboard is one a tenant chose to scope; the tenant is the boundary either way. Hard-scoped from its first migration (`0073_dashboards.sql`). Isolation: `tests/integration/src/dashboards.test.ts`."
     }
   }
 }

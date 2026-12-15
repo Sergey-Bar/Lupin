@@ -85,6 +85,12 @@ const SENTINELS: Record<string, string> = {
   persona: 'qa-engineer',
   // One of the six Quality Index dimensions; an unknown one renders the invalid-dimension state.
   dimension: 'stability',
+  // A case id: the case page's not-found state under the sentinel project, like the run page.
+  caseId: '44444444-4444-4444-8444-444444444444',
+  // A plan id: the plan page's not-found state.
+  planId: '55555555-5555-4555-8555-555555555555',
+  // A dashboard id: the dashboard page's not-found state.
+  dashboardId: '66666666-6666-4666-8666-666666666666',
 };
 
 function concretePath(template: string): string {

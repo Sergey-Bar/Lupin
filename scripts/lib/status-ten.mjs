@@ -203,12 +203,27 @@ export function loadContext(root) {
   };
 }
 
+/** Directories that hold build output or another checkout of this repository. */
+const SKIP_DIRECTORIES = new Set([
+  'node_modules',
+  'dist',
+  'coverage',
+  '.git',
+  '.turbo',
+  '.claude',
+  '.worktrees',
+]);
+
 /**
  * Every tracked file under the repository root, as `/`-separated relative paths.
  *
  * Excludes the same four directories every other walker in `scripts/lib` excludes,
  * and `coverage/` for the fifth reason: it holds thousands of generated HTML
  * reports, and a probe looking for a source file must not find one of those first.
+ * It also leaves out the agent checkouts — `.claude/`, `.worktrees/` and
+ * `.kilo/worktrees/` — because each is a second copy of this repository: their
+ * files are this tree's files with different bytes on disk, and walking them took
+ * one `collectDriftEnvironment` call from 25 seconds to 147.
  *
  * @param {string} root
  * @param {string} [relative]
@@ -217,15 +232,11 @@ export function loadContext(root) {
 export function indexFiles(root, relative = '') {
   const base = relative === '' ? root : path.join(root, relative);
   if (!existsSync(base)) return [];
-  /** @type {string[]} */
-  const found = [];
-  for (const entry of readdirSync(base, { withFileTypes: true })) {
-    if (['node_modules', 'dist', 'coverage', '.git', '.turbo'].includes(entry.name)) continue;
+  return readdirSync(base, { withFileTypes: true }).flatMap((entry) => {
     const child = relative === '' ? entry.name : `${relative}/${entry.name}`;
-    if (entry.isDirectory()) found.push(...indexFiles(root, child));
-    else found.push(child);
-  }
-  return found;
+    if (SKIP_DIRECTORIES.has(entry.name) || child === '.kilo/worktrees') return [];
+    return entry.isDirectory() ? indexFiles(root, child) : [child];
+  });
 }
 
 /**

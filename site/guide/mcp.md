@@ -21,6 +21,7 @@ Every tool reads. None of them writes, triages, starts a scan or spends the mode
 | `get_test_effectiveness` | Mutation score, diff coverage of the latest commits, flaky tests and their cost, failure causes.                                                 |
 | `get_briefing`           | What happened over a window, every line cited. One project, or all of them when none is named.                                                   |
 | `get_pulse`              | Better, worse, steady or unknown against the window before, the one sign that decided it, and every sign compared, AI-written change among them. |
+| `get_quality_index`      | The six-dimension Quality Index: the composite, its confidence, every reading with its source and window, the drivers and the one action.        |
 | `list_runs`              | Recent runs, newest first, with outcome, branch, commit and test counts.                                                                         |
 | `get_test_history`       | One test's recent results, and how often it failed, was flaky or flipped.                                                                        |
 | `list_quarantine`        | Quarantined tests and their status; pending ones still count in the pass rate.                                                                   |

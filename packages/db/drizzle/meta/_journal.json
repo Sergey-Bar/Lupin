@@ -505,6 +505,27 @@
       "when": 1797101453864,
       "tag": "0071_quality_index_snapshots",
       "breakpoints": true
+    },
+    {
+      "idx": 72,
+      "version": "7",
+      "when": 1797135519390,
+      "tag": "0072_smart_tag_rules",
+      "breakpoints": true
+    },
+    {
+      "idx": 73,
+      "version": "7",
+      "when": 1797200134831,
+      "tag": "0073_dashboards",
+      "breakpoints": true
+    },
+    {
+      "idx": 74,
+      "version": "7",
+      "when": 1797266845013,
+      "tag": "0074_alerts",
+      "breakpoints": true
     }
   ]
 }
