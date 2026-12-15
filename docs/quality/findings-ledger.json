@@ -8815,13 +8815,36 @@
       "title": "A runner job's log is visible only after the job ends",
       "band": "Minor",
       "provenance": "hand",
-      "status": "open",
-      "confirmed": true,
-      "confirmedOn": "2026-11-26",
-      "confirmedBy": "kilo:read-the-code",
-      "summary": "The generic adapter writes `stdout.log` and `stderr.log` and uploads them as artifacts after the process exits (`generic-spawn.ts`), and the runner forwards only test events while a job runs (`runner-service.ts` onEvent). `RunEventTypeSchema` has no log event, so `GET /api/v1/events` cannot carry one, and a long suite shows nothing until it finishes.",
-      "owner": "The realtime owner (`packages/shared-contracts/src/schemas/execution.ts`, `apps/api/src/routes/events.ts`).",
-      "removalCondition": "A bounded `run.log` event type exists in `RunEventTypeSchema`, the runner batches redacted output lines into it while a job runs, and run detail appends them from the SSE stream, each proved by a test."
+      "status": "fixed",
+      "wave": "W3",
+      "summary": "**Fixed.** The generic adapter streams complete output lines in bounded batches while the child runs: `collectLogs` keeps the byte-capped artifact capture and adds a line tap that emits at most 50 lines of at most 1000 characters every 400 ms, after the same redaction the artifact gets. The runner-service turns each batch into a `run.log` event (`RunEventTypeSchema` now carries it, and the payload refuses more than 50 lines or an empty batch). Run detail renders the batches in a Live output panel from the shared SSE stream and keeps them out of the event timeline. The artifact remains the record for a job that has ended; the live panel is the view for one that has not.",
+      "evidence": [
+        {
+          "path": "packages/shared-contracts/src/schemas/execution.ts",
+          "asserts": "`RunEventTypeSchema` lists `run.log` and `RunLogEventPayloadSchema` bounds the batch to 50 lines of 1000 characters."
+        },
+        {
+          "path": "apps/runner/src/generic-spawn.ts",
+          "asserts": "`collectLogs` taps complete lines, batches them and calls the redacting `onLog` sink while the child runs."
+        },
+        {
+          "path": "apps/runner/src/runner-service.ts",
+          "asserts": "The executor receives `onLog` and posts each batch as a `run.log` event through the sequenced event queue."
+        },
+        {
+          "path": "apps/web/src/components/run-detail/LiveLogs.tsx",
+          "asserts": "Run detail renders `run.log` payloads as the last 200 output lines, with an explicit empty state."
+        },
+        {
+          "path": "apps/runner/src/generic-spawn.test.ts",
+          "asserts": "A child that prints more than fifty lines yields a redacted batch before it exits, and a partial line flushes on exit."
+        },
+        {
+          "path": "apps/web/src/routes/dashboard/run-detail.test.tsx",
+          "asserts": "A streamed `run.log` event appears in the live output and not in the event timeline."
+        }
+      ],
+      "resolution": "The removal condition is met: a bounded `run.log` event exists, the runner batches redacted lines into it while a job runs, and run detail appends them from the SSE stream, each proved by a test."
     },
     {
       "summary": "Both stores built a retry by copying the original run's `externalId`. On PostgreSQL `runs_workspace_external_source_unique` holds `(workspace_id, source, external_id)` unique, so the insert failed with 23505 and the route answered 409 \"a row with that identity already exists\": the Retry button on any run submitted with an external id (a CI job id through `POST /api/v1/runs`) could never work on the durable store. The in-memory store has no such index, so every unit test of retry passed. Found by `store-parity-reads.test.ts`, the first suite to retry such a run on both stores.",

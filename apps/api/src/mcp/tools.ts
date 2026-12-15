@@ -11,9 +11,11 @@ import {
   HealthGateResponseSchema,
   PortfolioSchema,
   ProjectHealthSchema,
+  QualityIndexSchema,
   QualityPulseSchema,
   ScorecardSchema,
   type McpToolName,
+  type QualityIndex,
   type QualityPulse,
   type Scorecard,
 } from '@lupin/shared-contracts';
@@ -62,6 +64,8 @@ export interface McpScope {
   pinned: string | null;
   /** The quality pulse, when the composition has a run history to read it from. */
   pulse?: (projectId: string, days: number) => Promise<QualityPulse>;
+  /** The six-dimension Quality Index, when the composition has the stores to compute it. */
+  quality?: (projectId: string, days: number) => Promise<QualityIndex>;
 }
 
 export interface ToolAnswer {
@@ -355,6 +359,27 @@ const getPulse = projectTool({
   },
 });
 
+const getQualityIndex = projectTool({
+  name: 'get_quality_index',
+  title: 'Quality index',
+  description:
+    'The six-dimension Quality Index (stability, speed, confidence, security, cleanliness, delivery): the composite, its confidence, every reading with its source and window, the drivers that moved it and the one action with the largest expected gain. A dimension this install did not measure says unknown.',
+  input: { projectId: ProjectId, days: Days(7) },
+  answer: async (scope, args) => {
+    if (scope.quality === undefined) {
+      throw new DomainError(ErrorCode.NOT_CONFIGURED, 'This install has no quality index to read', {
+        callerSafe: true,
+      });
+    }
+    const value = QualityIndexSchema.parse(await scope.quality(args.projectId, args.days));
+    const score = value.composite === null ? 'unknown' : value.composite.toFixed(1);
+    return {
+      summary: `Quality Index: ${score} / 100, ${String(Math.round(value.confidence * 100))}% confidence.`,
+      value,
+    };
+  },
+});
+
 export const MCP_TOOLS: readonly McpTool[] = [
   listProjects,
   getHealth,
@@ -367,5 +392,6 @@ export const MCP_TOOLS: readonly McpTool[] = [
   getTestEffectiveness,
   getBriefing,
   getPulse,
+  getQualityIndex,
   ...QA_READ_TOOLS,
 ];

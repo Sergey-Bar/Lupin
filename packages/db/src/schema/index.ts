@@ -17,3 +17,6 @@ export * from './integrations.js';
 export * from './settings.js';
 export * from './quality-desk.js';
 export * from './quality-index.js';
+export * from './smart-tags.js';
+export * from './dashboards.js';
+export * from './alerts.js';

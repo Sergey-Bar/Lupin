@@ -647,12 +647,30 @@ export function execCommand(command, root) {
     shell: true,
     encoding: 'utf8',
     maxBuffer: 64 * 1024 * 1024,
-    timeout: 20 * 60 * 1000,
+    // 60 minutes: `pnpm test:integration` is a legitimate 23-minute gate on this host, and
+    // a ceiling below a gate that passes turns a pass into an infra failure. The static
+    // scanner ceiling clamp uses the same upper bound.
+    timeout: 60 * 60 * 1000,
   });
   return {
     status: result.status ?? 1,
     output: `${result.stdout ?? ''}${result.stderr ?? ''}${result.error ? String(result.error) : ''}`,
   };
+}
+
+/**
+ * Whether a command's own output reports `not_configured`, rather than merely containing the
+ * word. Test runners print test names, and a test named after the status is not a gate that
+ * reported it; a TAP or Vitest result line is therefore excluded, and a verdict line anywhere
+ * else is not.
+ *
+ * @param {string} output
+ */
+export function reportsNotConfigured(output) {
+  const testLine = /^\s*(?:ok|not ok|#|ℹ|✔|✓|✖|×|✗)\b/u;
+  return output
+    .split(/\r?\n/u)
+    .some((line) => !testLine.test(line) && /\bnot_configured\b/iu.test(line));
 }
 
 /**
@@ -691,9 +709,9 @@ export function runCommands(report, options) {
         }
         // Strict mode is the authority the plan asks for (task 1.4): a row may not say
         // `real` while its command answered `not_configured`. A gate can exit 0 and report
-        // that it did not scan — `LUPIN_HOST_SCANNERS=unavailable` makes the static
-        // scanners do exactly that — so a zero exit is not evidence the capability ran.
-        if (strict && row.status === 'real' && /not_configured/i.test(outcome.output)) {
+        // that it did not scan -- `LUPIN_HOST_SCANNERS=unavailable` makes the static
+        // scanners do exactly that -- so a zero exit is not evidence the capability ran.
+        if (strict && row.status === 'real' && reportsNotConfigured(outcome.output)) {
           return [
             `command \`${command}\` reported not_configured${tail ? `: ${tail}` : ''}; a real ` +
               'row cannot rest on a command that did not run its check',

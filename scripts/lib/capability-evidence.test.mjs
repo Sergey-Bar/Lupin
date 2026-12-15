@@ -444,6 +444,49 @@ test('strict mode: a real row whose command reports not_configured is unverified
   }
 });
 
+test('strict mode: the word inside a passing test name is not a not_configured gate', () => {
+  const { root, cleanup } = fixture();
+  try {
+    const register = registerOf(
+      rowOf({ id: 'a.gate', command: '`pnpm docs:check`', evidence: '`package.json`' }),
+    );
+    const report = evaluateRegister({ root, registerText: register });
+    const exec = () => ({
+      status: 0,
+      output:
+        'ok 1 - the manifest covers every script whose gate exits not_configured without a binary',
+    });
+    const strict = runCommands(report, { root, exec, strict: true });
+    assert.equal(strict.rows[0].verdict, 'verified', strict.rows[0].reasons.join('\n'));
+  } finally {
+    cleanup();
+  }
+});
+
+test('strict mode: quoted, punctuated and separated not_configured verdicts are unverified', () => {
+  const { root, cleanup } = fixture();
+  try {
+    const register = registerOf(
+      rowOf({ id: 'a.gate', command: '`pnpm docs:check`', evidence: '`package.json`' }),
+    );
+    const report = evaluateRegister({ root, registerText: register });
+    for (const output of [
+      '{"status": "not_configured"}',
+      'gate: not_configured.',
+      'semgrep not_configured - skipped',
+    ]) {
+      const strict = runCommands(report, {
+        root,
+        exec: () => ({ status: 0, output }),
+        strict: true,
+      });
+      assert.equal(strict.rows[0].verdict, 'unverified', output);
+    }
+  } finally {
+    cleanup();
+  }
+});
+
 test('the CLI --strict flag runs a real row and fails it on a not_configured gate', () => {
   const { root, put, cleanup } = fixture();
   try {

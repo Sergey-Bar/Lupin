@@ -204,8 +204,19 @@ export class GenericSpawnAdapter implements ExecutionProvider {
       windowsVerbatimArguments: launch.verbatim,
     });
 
-    const logs = collectLogs(child, this.options.logMaxBytes);
+    const logs = collectLogs(
+      child,
+      this.options.logMaxBytes,
+      context.onLog === undefined
+        ? undefined
+        : (stream, lines) =>
+            context.onLog?.(
+              stream,
+              lines.map((line) => this.redact(line, redactions).slice(0, 1000)),
+            ),
+    );
     const timedOut = await this.awaitChild(child, context);
+    logs.end();
     const stdout = this.redact(logs.stdout(), redactions);
     const stderr = this.redact(logs.stderr(), redactions);
     await writeFile(join(workspacePath, 'stdout.log'), stdout);
@@ -553,8 +564,20 @@ function contentType(path: string): string {
   return 'application/octet-stream';
 }
 
-/** Bounded stdout/stderr capture. */
-function collectLogs(child: ChildProcessWithoutNullStreams, maxBytes: number) {
+/**
+ * Bounded stdout/stderr capture, with an optional live tap.
+ *
+ * The tap emits complete lines in batches of at most 50 every 400 ms — a suite that prints
+ * one line and then runs for an hour still reaches the page, and a flood is batched rather
+ * than sent line by line. It is separate from the artifact capture: the span cap, the byte
+ * cap and the redaction are the same, but the tap's job is liveness and the file's job is the
+ * record.
+ */
+function collectLogs(
+  child: ChildProcessWithoutNullStreams,
+  maxBytes: number,
+  onLines?: (stream: 'stdout' | 'stderr', lines: readonly string[]) => void,
+) {
   // Bytes, not characters. `text.slice(0, n)` counts UTF-16 code units, so non-ASCII
   // output stored up to three times the cap, and decoding each chunk on its own split
   // any multibyte character that straddled two chunks. The chunks are kept as bytes,
@@ -571,11 +594,71 @@ function collectLogs(child: ChildProcessWithoutNullStreams, maxBytes: number) {
       taken += accepted.byteLength;
     };
   };
-  child.stdout?.on('data', capture(stdout));
-  child.stderr?.on('data', capture(stderr));
+  const taps =
+    onLines === undefined
+      ? undefined
+      : { stdout: lineTap('stdout', onLines), stderr: lineTap('stderr', onLines) };
+  const captureStdout = capture(stdout);
+  const captureStderr = capture(stderr);
+  child.stdout?.on('data', (chunk: Buffer | string) => {
+    captureStdout(chunk);
+    taps?.stdout.push(chunk);
+  });
+  child.stderr?.on('data', (chunk: Buffer | string) => {
+    captureStderr(chunk);
+    taps?.stderr.push(chunk);
+  });
   return {
     stdout: () => decodeCapped(stdout),
     stderr: () => decodeCapped(stderr),
+    /** Flushes a partial line and any pending batch. */
+    end: (): void => {
+      taps?.stdout.end();
+      taps?.stderr.end();
+    },
+  };
+}
+
+/** Complete lines, batched for the live `run.log` event. */
+function lineTap(
+  stream: 'stdout' | 'stderr',
+  emit: (stream: 'stdout' | 'stderr', lines: readonly string[]) => void,
+) {
+  const decoder = new StringDecoder('utf8');
+  let buffer = '';
+  const pending: string[] = [];
+  let timer: NodeJS.Timeout | undefined;
+  const flush = (): void => {
+    if (timer !== undefined) {
+      clearTimeout(timer);
+      timer = undefined;
+    }
+    if (pending.length === 0) return;
+    emit(stream, pending.splice(0, 50));
+  };
+  const schedule = (): void => {
+    if (timer !== undefined) return;
+    timer = setTimeout(flush, 400);
+    timer.unref?.();
+  };
+  return {
+    push(chunk: Buffer | string): void {
+      buffer += typeof chunk === 'string' ? chunk : decoder.write(chunk);
+      let index = buffer.indexOf('\n');
+      while (index >= 0) {
+        pending.push(buffer.slice(0, index).replace(/\r$/u, '').slice(0, 1000));
+        buffer = buffer.slice(index + 1);
+        if (pending.length >= 50) flush();
+        index = buffer.indexOf('\n');
+      }
+      schedule();
+    },
+    end(): void {
+      buffer += decoder.end();
+      if (buffer !== '') pending.push(buffer.replace(/\r$/u, '').slice(0, 1000));
+      buffer = '';
+      flush();
+    },
   };
 }
 

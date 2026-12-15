@@ -9,9 +9,9 @@ truth for this page. A capability is not promoted because a page says it is.
 
 | Status       | Count | Meaning                                                                 |
 | ------------ | ----- | ----------------------------------------------------------------------- |
-| **real**     | 100   | implemented and exercised, with the stated qualification.               |
+| **real**     | 104   | implemented and exercised, with the stated qualification.               |
 | **missing**  | 4     | no usable implementation exists in the target.                          |
-| **deferred** | 6     | intentionally outside the launch scope pending a separate decision.     |
+| **deferred** | 2     | intentionally outside the launch scope pending a separate decision.     |
 | **obsolete** | 6     | retained only as historical residue and not part of the target product. |
 
 The rows to act on are `missing` (nothing usable exists yet) and `mock` (something exists but does not do the job). Today there are 4 `missing` and 0 `mock`.
@@ -50,12 +50,12 @@ its source, then run `pnpm site:generate`.
 | **Isolation** of Playwright execution (pinned image, isolated runner)                                       | `missing`  |
 | JUnit producer adapter                                                                                      | `real`     |
 | **Evidence** from Playwright (events, artifacts, gates)                                                     | `real`     |
-| API quality domain                                                                                          | `deferred` |
-| Performance and load quality domain                                                                         | `deferred` |
+| API quality domain                                                                                          | `real`     |
+| Performance and load quality domain                                                                         | `real`     |
 | Load and performance quality domain                                                                         | `real`     |
 | Mobile quality domain                                                                                       | `deferred` |
 | Accessibility quality domain: **ingestion** of axe-core results                                             | `real`     |
-| Security and SARIF quality domain                                                                           | `deferred` |
+| Security and SARIF quality domain                                                                           | `real`     |
 | Repository health grade, findings, triage and pull-request gate                                             | `real`     |
 | Dashboard: whether the product is better or worse than it was, and why                                      | `real`     |
 | Dashboard: pull requests worth a look                                                                       | `real`     |
@@ -121,7 +121,7 @@ its source, then run `pnpm site:generate`.
 | Read-only MCP server over Streamable HTTP, and a stdio proxy for editors                                    | `real`     |
 | Upload CLI and the GitHub composite action                                                                  | `real`     |
 | Whole-tree scan of test source and CI workflows for the anti-patterns that make a green suite untrustworthy | `real`     |
-| Fingerprinted suppression policy                                                                            | `deferred` |
+| Fingerprinted suppression policy                                                                            | `real`     |
 | Product dashboard and KPIs                                                                                  | `real`     |
 | Webwright, MCP, legacy automation, and admin surfaces                                                       | `obsolete` |
 | Tauri desktop application                                                                                   | `obsolete` |

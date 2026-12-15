@@ -5,6 +5,8 @@ import * as schema from '@lupin/db';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/streamableHttp.js';
 import {
+  QUALITY_DIMENSION_IDS,
+  QualityIndexSchema,
   QualityPulseSchema,
   AgentQualitySnapshotSchema,
   AiCodeReportSchema,
@@ -282,6 +284,48 @@ describe('the MCP server at /api/v1/mcp', () => {
     expect(unconfigured).toMatchObject({
       isError: true,
       summary: 'NOT_CONFIGURED: This install has no run history to read',
+    });
+  });
+
+  it('answers get_quality_index with six dimensions and says when it has none', async () => {
+    const quality = async (projectId: string, days: number) => ({
+      window: `${String(days)}d`,
+      composite: 72.5,
+      confidence: 0.8,
+      delta: null,
+      dimensions: QUALITY_DIMENSION_IDS.map((dimension) => ({
+        dimension,
+        label: dimension,
+        weight: 10,
+        score: 70,
+        confidence: 1,
+        status: 'measured' as const,
+        delta: null,
+        readings: [],
+      })),
+      drivers: [],
+      suggestedAction: null,
+      unavailable: [],
+    });
+    const { connect, viewer, projectId } = await harness({}, undefined, { quality });
+    const result = answer(
+      await (
+        await connect(viewer)
+      ).callTool({ name: 'get_quality_index', arguments: { projectId, days: 14 } }),
+    );
+    expect(result.isError).toBe(false);
+    expect(QualityIndexSchema.parse(result.value).dimensions).toHaveLength(6);
+    expect(result.summary).toContain('72.5');
+
+    const bare = await harness();
+    const unconfigured = answer(
+      await (
+        await bare.connect(bare.viewer)
+      ).callTool({ name: 'get_quality_index', arguments: { projectId: bare.projectId } }),
+    );
+    expect(unconfigured).toMatchObject({
+      isError: true,
+      summary: 'NOT_CONFIGURED: This install has no quality index to read',
     });
   });
 

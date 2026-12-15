@@ -1,10 +1,13 @@
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
 import test from 'node:test';
 import {
   POINTS,
   VERDICTS,
   evaluate,
+  indexFiles,
   loadContext,
   markdownTable,
   repoRoot,
@@ -555,4 +558,31 @@ test('point 7 reads the register: a row that loses its command, or its test, fai
   const flipped = noTest?.clauses.find((clause) => clause.claim.includes('every row is backed'));
   assert.equal(flipped?.verdict, 'fail');
   assert.match(flipped?.reason ?? '', /tool\.junit/);
+});
+
+test('the file index leaves out agent checkouts, so a gate reads this tree once', () => {
+  // `.claude/` and the worktree directories are ignored local state, and each holds a
+  // second copy of this repository. Walking them made one `collectDriftEnvironment`
+  // call take 147 seconds against 50 739 files, and a source file found inside a
+  // worktree is not this checkout's file even though it looks identical.
+  const root = mkdtempSync(path.join(tmpdir(), 'lupin-index-'));
+  /** @param {string} relative */
+  const write = (relative) => {
+    const full = path.join(root, relative);
+    mkdirSync(path.dirname(full), { recursive: true });
+    writeFileSync(full, 'x\n', 'utf8');
+  };
+  try {
+    write('src/real.ts');
+    write('.kilo/plans/keep.md');
+    write('.claude/worktrees/other/src/real.ts');
+    write('.kilo/worktrees/other/src/real.ts');
+    write('.worktrees/other/src/real.ts');
+    write('node_modules/pkg/index.js');
+    write('apps/api/dist/out.js');
+
+    assert.deepEqual(indexFiles(root).sort(), ['src/real.ts', '.kilo/plans/keep.md'].sort());
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
 });

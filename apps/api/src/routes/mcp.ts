@@ -34,6 +34,7 @@ export interface McpRouteOptions {
   health: RepoHealthOptions;
   history?: McpScope['history'] | undefined;
   pulse?: McpScope['pulse'] | undefined;
+  quality?: McpScope['quality'] | undefined;
   /** Where a tool's server-side failure is logged; console.error when absent. */
   log?: McpLog | undefined;
 }
@@ -75,6 +76,7 @@ export function createMcpRoutes(options: McpRouteOptions): Hono {
           health: options.health,
           ...(options.history === undefined ? {} : { history: options.history }),
           ...(options.pulse === undefined ? {} : { pulse: options.pulse }),
+          ...(options.quality === undefined ? {} : { quality: options.quality }),
           pinned: caller.uploaderFor,
         },
         options.log,

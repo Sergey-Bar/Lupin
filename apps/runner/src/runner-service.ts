@@ -483,6 +483,16 @@ export class RunnerService {
           const draft = this.reporterEvent(claim, event);
           if (draft) await this.event(claim, state, draft);
         },
+        // The adapter redacts before it calls this; the event queue assigns the sequence and
+        // posts a bounded batch, so a running job's output reaches the page before it ends
+        // (MNT-207). A failure to post is logged; it must not abort the job it describes.
+        onLog: (stream, lines) => {
+          if (lines.length === 0) return;
+          void this.event(claim, state, {
+            type: 'run.log',
+            payload: { stream, lines: [...lines] },
+          }).catch(this.onError);
+        },
       });
       workspacePath = result.workspacePath;
       await state.eventChain;

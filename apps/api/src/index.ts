@@ -70,6 +70,7 @@ import { registerBrowserAgent } from './agents/browser-adapter.js';
 import { registerLoadAgent } from './agents/load-adapter.js';
 import { registerSecurityAgent } from './agents/security-adapter.js';
 import { createChatRoutes } from './routes/chat.js';
+import { appendMessage } from './services/conversation-service.js';
 import { createCopilotRoutes } from './copilot/routes.js';
 import { createLiveAiGateway } from './observability/live-ai-gateway.js';
 import { createSettingsService } from './services/settings-service.js';
@@ -1210,7 +1211,25 @@ function buildWorkspace(workspaceId: string) {
             }),
       }),
     );
-    target.route('/', createChatRoutes({ gateway: gateways.chat }));
+    target.route(
+      '/',
+      createChatRoutes({
+        gateway: gateways.chat,
+        ...(databaseResources === undefined
+          ? {}
+          : {
+              conversations: {
+                append: async (conversationId, role, content) => {
+                  await appendMessage(
+                    { db: databaseResources.db as never, workspaceId },
+                    conversationId,
+                    { role, content },
+                  );
+                },
+              },
+            }),
+      }),
+    );
     target.route(
       '/',
       createCopilotRoutes({

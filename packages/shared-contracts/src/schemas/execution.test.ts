@@ -261,6 +261,29 @@ describe('canonical execution dimensions', () => {
     ).toBe(false);
   });
 
+  it('accepts a bounded run.log batch and refuses one past its bound', () => {
+    const log = {
+      ...runStartedEvent,
+      type: 'run.log',
+      payload: { stream: 'stdout', lines: ['compiling', 'running'] },
+    };
+    const parsed = RunEventEnvelopeSchema.parse(log);
+    expect(parsed.type).toBe('run.log');
+    if (parsed.type === 'run.log') expect(parsed.payload.lines).toHaveLength(2);
+    expect(
+      RunEventEnvelopeSchema.safeParse({
+        ...log,
+        payload: { stream: 'stdout', lines: Array.from({ length: 51 }, () => 'x') },
+      }).success,
+    ).toBe(false);
+    expect(
+      RunEventEnvelopeSchema.safeParse({
+        ...log,
+        payload: { stream: 'stdout', lines: [] },
+      }).success,
+    ).toBe(false);
+  });
+
   it('parses runner registration, heartbeat, claims, batches, and completion', () => {
     expect(RunnerManifestSchema.parse(manifest).arch).toBe('x64');
     expect(

@@ -20,6 +20,7 @@ function harness(
     routes?: Record<string, (url: URL) => Response>;
     docker?: { ok: boolean; detail: string };
     injectDocker?: boolean;
+    runTool?: (args: readonly string[]) => { status: number; stdout: string; stderr: string };
   } = {},
 ) {
   const out: string[] = [];
@@ -42,6 +43,7 @@ function harness(
     ...(options.injectDocker === false
       ? {}
       : { docker: () => options.docker ?? { ok: true, detail: 'Docker server 27.0.0' } }),
+    ...(options.runTool === undefined ? {} : { runTool: options.runTool }),
   };
   return { io, out, err, fetched };
 }
@@ -269,5 +271,144 @@ describe('lupin doctor', () => {
     });
     expect(await run(['doctor'], io)).toBe(EXIT.ok);
     expect(out.some((line) => /^(ok|warn) container-runtime:/u.test(line))).toBe(true);
+  });
+});
+
+const IMAGE = `mcr.microsoft.com/playwright@sha256:${'b'.repeat(64)}`;
+
+function pullHarness(
+  tools: unknown[],
+  inspectStdout = IMAGE,
+  pullStatus = 0,
+  inspectStatus = 0,
+  pullStderr = 'denied',
+  runStatus = 0,
+): {
+  io: ReturnType<typeof harness>['io'];
+  out: string[];
+  err: string[];
+  calls: string[][];
+} {
+  const calls: string[][] = [];
+  const { io, out, err } = harness({
+    routes: { '/api/v1/tools': () => json({ tools }) },
+    runTool: (args) => {
+      calls.push([...args]);
+      if (args[0] === 'pull') {
+        return { status: pullStatus, stdout: '', stderr: pullStatus === 0 ? '' : pullStderr };
+      }
+      if (args[0] === 'image') {
+        return {
+          status: inspectStatus,
+          stdout: `${inspectStdout}\n`,
+          stderr: inspectStatus === 0 ? '' : 'inspect denied',
+        };
+      }
+      return { status: runStatus, stdout: '', stderr: runStatus === 0 ? '' : 'copy denied' };
+    },
+  });
+  return { io, out, err, calls };
+}
+
+describe('lupin tools pull', () => {
+  it('pulls every pinned image and proves the digest', async () => {
+    const { io, out, calls } = pullHarness([{ id: 'playwright', image: IMAGE }]);
+    expect(await run(['tools', 'pull'], io)).toBe(EXIT.ok);
+    expect(out).toEqual([`pulled playwright ${IMAGE.slice(IMAGE.indexOf('@'))}`]);
+    expect(calls[0]).toEqual(['pull', IMAGE]);
+    expect(calls[1]?.[0]).toBe('image');
+  });
+
+  it('refuses an image whose resolved digest is not the pinned one', async () => {
+    const other = `mcr.microsoft.com/playwright@sha256:${'c'.repeat(64)}`;
+    const { io, out } = pullHarness([{ id: 'playwright', image: IMAGE }], other);
+    expect(await run(['tools', 'pull'], io)).toBe(EXIT.gateFailed);
+    expect(out[0]).toContain('does not match');
+  });
+
+  it('refuses a recipe that is not digest-pinned', async () => {
+    const { io, out, calls } = pullHarness([{ id: 'alpine', image: 'alpine:3.22' }]);
+    expect(await run(['tools', 'pull'], io)).toBe(EXIT.gateFailed);
+    expect(out[0]).toContain('not digest-pinned');
+    expect(calls).toEqual([]);
+  });
+
+  it('populates the Cypress cache from the image it pulled', async () => {
+    const cypress = `cypress/included@sha256:${'d'.repeat(64)}`;
+    const { io, out, calls } = pullHarness([{ id: 'cypress', image: cypress }], cypress);
+    expect(await run(['tools', 'pull', '--cache', 'C:/cache/cypress'], io)).toBe(EXIT.ok);
+    expect(out.some((line) => line.includes('populated C:/cache/cypress'))).toBe(true);
+    expect(
+      calls.some((call) => call[0] === 'run' && call.includes('C:/cache/cypress:/cache')),
+    ).toBe(true);
+  });
+
+  it('prints the pull report as JSON', async () => {
+    const { io, out } = pullHarness([{ id: 'playwright', image: IMAGE }]);
+    expect(await run(['tools', 'pull', '--json'], io)).toBe(EXIT.ok);
+    const report = JSON.parse(out.join('\n')) as Array<{ id: string; status: string }>;
+    expect(report).toEqual([
+      { id: 'playwright', image: IMAGE, status: 'pulled', detail: IMAGE.slice(IMAGE.indexOf('@')) },
+    ]);
+  });
+
+  it('reports a refused pull and a refused inspect as failures', async () => {
+    const pullFailed = pullHarness([{ id: 'playwright', image: IMAGE }], IMAGE, 1);
+    expect(await run(['tools', 'pull'], pullFailed.io)).toBe(EXIT.gateFailed);
+    expect(pullFailed.out[0]).toContain('denied');
+
+    const inspectFailed = pullHarness([{ id: 'playwright', image: IMAGE }], IMAGE, 0, 1);
+    expect(await run(['tools', 'pull'], inspectFailed.io)).toBe(EXIT.gateFailed);
+    expect(inspectFailed.out[0]).toContain('does not match');
+  });
+
+  it('refuses to pull when the install carries no image at all', async () => {
+    const { io, err } = pullHarness([{ id: 'host-tool', image: null }]);
+    expect(await run(['tools', 'pull'], io)).toBe(EXIT.usage);
+    expect(err.join('\n')).toContain('no container recipe images');
+  });
+
+  it('does not touch a cache when no Cypress recipe is carried', async () => {
+    const { io, calls } = pullHarness([{ id: 'playwright', image: IMAGE }]);
+    expect(await run(['tools', 'pull', '--cache', 'C:/cache'], io)).toBe(EXIT.ok);
+    expect(calls.some((call) => call[0] === 'run')).toBe(false);
+  });
+});
+
+describe('lupin tools pull edge cases', () => {
+  it('refuses a catalogue answer with no tools array', async () => {
+    const { io, err } = harness({ routes: { '/api/v1/tools': () => json({}) } });
+    expect(await run(['tools', 'pull'], io)).toBe(EXIT.usage);
+    expect(err.join('\n')).toContain('no container recipe images');
+  });
+
+  it('names a pull failure that carried no stderr', async () => {
+    const { io, out } = pullHarness([{ id: 'playwright', image: IMAGE }], IMAGE, 1, 0, '');
+    expect(await run(['tools', 'pull'], io)).toBe(EXIT.gateFailed);
+    expect(out[0]).toContain('docker pull failed');
+  });
+
+  it('says (none) when the inspect resolved no digest', async () => {
+    const { io, out } = pullHarness([{ id: 'playwright', image: IMAGE }], '', 0, 0);
+    expect(await run(['tools', 'pull'], io)).toBe(EXIT.gateFailed);
+    expect(out[0]).toContain('(none)');
+  });
+});
+
+describe('the Cypress cache pull failure', () => {
+  it('reports a failed cache copy and exits 1', async () => {
+    const cypress = `cypress/included@sha256:${'d'.repeat(64)}`;
+    const { io, out } = pullHarness(
+      [{ id: 'cypress', image: cypress }],
+      cypress,
+      0,
+      0,
+      'denied',
+      1,
+    );
+    expect(await run(['tools', 'pull', '--cache', 'C:/cache'], io)).toBe(EXIT.gateFailed);
+    expect(
+      out.some((line) => line.includes('failed cypress-cache') && line.includes('copy denied')),
+    ).toBe(true);
   });
 });
