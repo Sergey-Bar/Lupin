@@ -157,8 +157,10 @@ describe('an empty desk', () => {
     expect(screen.getByTestId('desk-exploratory').textContent).toContain('No exploratory');
   });
 
-  it('says to choose a workspace when the read returns nothing', async () => {
+  it('says no workspace is selected when the read returns nothing', async () => {
     render(<QualityDesk load={async () => null} />);
-    expect(await screen.findByText('Choose a workspace to read.')).toBeInTheDocument();
+    expect(
+      await screen.findByText('No workspace is selected, so there is no desk to read.'),
+    ).toBeInTheDocument();
   });
 });

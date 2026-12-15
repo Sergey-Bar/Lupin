@@ -3,7 +3,7 @@ import { Input, Select, Skeleton } from '@lupin/ui';
 import type { AlertEventView, AlertRuleView } from '@lupin/shared-contracts';
 import { useResource } from '../hooks/useResource.js';
 import { UserText } from './Bidi.js';
-import { PageBody, PageFrame, PageHeader } from './kit.js';
+import { PageShell } from './PageShell.js';
 
 /**
  * Alert rules and transitions (QA OS W6): add a rule on the Quality Index composite, and read
@@ -176,29 +176,44 @@ export function Alerts({
     [api, projectId, version],
   );
   if (rules.status === 'loading' || events.status === 'loading') {
-    return <Skeleton data-testid="alerts-loading" className="h-64 w-full" />;
+    return (
+      <PageShell title="Alerts" testId="alerts-page">
+        <Skeleton data-testid="alerts-loading" className="h-64 w-full" />
+      </PageShell>
+    );
   }
-  if (rules.status === 'error') return <Unread message={rules.message} />;
-  if (events.status === 'error') return <Unread message={events.message} />;
+  if (rules.status === 'error') {
+    return (
+      <PageShell title="Alerts" testId="alerts-page">
+        <Unread message={rules.message} />
+      </PageShell>
+    );
+  }
+  if (events.status === 'error') {
+    return (
+      <PageShell title="Alerts" testId="alerts-page">
+        <Unread message={events.message} />
+      </PageShell>
+    );
+  }
   if (projectId === undefined) {
     return (
-      <p data-testid="alerts-empty" role="status" className="text-sm text-fg-muted">
-        Choose a project to read its alerts.
-      </p>
+      <PageShell title="Alerts" testId="alerts-page">
+        <p data-testid="alerts-empty" role="status" className="text-sm text-fg-muted">
+          No project is selected, so the alerts could not be read. Choose one to see its rules.
+        </p>
+      </PageShell>
     );
   }
   return (
-    <PageFrame data-testid="alerts-page">
-      <PageHeader title="Alerts" />
-      <PageBody className="gap-4">
-        <AlertRuleForm
-          projectId={projectId}
-          create={api.create}
-          onAdded={() => setVersion((current) => current + 1)}
-        />
-        <RuleList rules={rules.value} />
-        <EventList events={events.value} />
-      </PageBody>
-    </PageFrame>
+    <PageShell title="Alerts" testId="alerts-page">
+      <AlertRuleForm
+        projectId={projectId}
+        create={api.create}
+        onAdded={() => setVersion((current) => current + 1)}
+      />
+      <RuleList rules={rules.value} />
+      <EventList events={events.value} />
+    </PageShell>
   );
 }
