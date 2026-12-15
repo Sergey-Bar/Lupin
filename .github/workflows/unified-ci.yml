@@ -581,7 +581,9 @@ jobs:
     # suite cannot finish inside is a red check that says nothing about the product.
     # Raised to 50 for 5.0.0: the release journey specs (packed tools, a 50 000-test suite) took
     # `test:e2e` to 24 min, and with setup and `test:local:browser` the job hit 35 with 721 passed.
-    timeout-minutes: 50
+    # Raised to 65 on 2026-12-15: the QA OS pages took the suite to 926 tests, and the 50-min
+    # ceiling cancelled it at test 786 with nothing failing.
+    timeout-minutes: 65
     services:
       postgres:
         image: postgres:16-alpine@sha256:aa6cb33cf4c19c765cefcf48d96176258800870a9a1e930ad126200f9d825139
