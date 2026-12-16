@@ -49,10 +49,12 @@ loopback host, or a database named test, e2e or ci).
 
 ```powershell
 $env:DATABASE_URL = '<loopback postgres url>'
-$env:E2E_API_PORT = '3111'   # keep clear of a dev API on 3000
-$env:E2E_WEB_PORT = '5273'   # keep clear of a dev web server on 5173
 $env:UI_AUDIT_SHOTS = '1'    # optional: screenshots and per-page JSON
 pnpm exec playwright test --project=layout-fit
+
+The suite's defaults are 43871 (API) and 43872 (web), deliberately clear of a development
+server on 3000 or 5173. When those ports are busy too, `E2E_API_PORT` and `E2E_WEB_PORT`
+move the suite; the server and the client read the same variables.
 ```
 
 Two things in a developer checkout break a first run, and neither is a product defect:
