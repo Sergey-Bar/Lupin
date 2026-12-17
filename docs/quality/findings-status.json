@@ -416,6 +416,7 @@
     "CONN-1": "fixed",
     "CONN-2": "fixed",
     "CONN-3": "fixed",
-    "SCOPE-2": "fixed"
+    "SCOPE-2": "fixed",
+    "CLI-3": "fixed"
   }
 }

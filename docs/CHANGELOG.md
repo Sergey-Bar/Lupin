@@ -222,6 +222,8 @@
 - `lupin upload` (and `deploy`, `agent-config`, `test-hygiene`) refuses a 200 whose body is
   not JSON instead of reporting a successful upload with zero findings (`CLI-1`), and upload
   refuses a `--file` that resolves outside the working directory through a link (`CLI-2`).
+  It opens the report once and checks and reads that descriptor, closing a CodeQL
+  file-system race (`CLI-3`).
 
 ## 5.2.0 - 2026-11-29 - the branch verdict
 

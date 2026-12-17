@@ -56,8 +56,10 @@ const load = (value: SmartTaggedTests | null) => async () => value;
 describe('the Tests Health screen', () => {
   it('counts every tag and shows each reason and the date it began', async () => {
     render(<TestsHealth source={load(TAGGED)} projectId="p-1" />);
-    expect(await screen.findByTestId('tests-health-page')).toBeTruthy();
-    expect(screen.getByTestId('tests-health-count-flaky').textContent).toContain('1');
+    // The page test id is on the loading shell too, so awaiting it and then reading the
+    // counts raced the fetch: CI rendered the shell, the assertion ran, and the data had
+    // not arrived. Await a count instead — it exists only in the loaded tree.
+    expect((await screen.findByTestId('tests-health-count-flaky')).textContent).toContain('1');
     expect(screen.getByTestId('tests-health-count-slow').textContent).toContain('1');
     expect(screen.getByTestId('tests-health-count-new-failure').textContent).toContain('1');
     expect(screen.getByTestId('tests-health-count-always-failing').textContent).toContain('1');

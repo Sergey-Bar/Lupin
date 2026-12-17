@@ -9932,6 +9932,30 @@
         }
       ],
       "summary": "Found by the final pre-merge review of SCOPE-1. The write half of the narrowing was fixed; the read half was left with the same fallback the write half was written to remove."
+    },
+    {
+      "id": "CLI-3",
+      "title": "The upload checked the report file by path and then read it by path",
+      "band": "Major",
+      "provenance": "hand",
+      "status": "fixed",
+      "confirmed": true,
+      "confirmedOn": "2026-12-17",
+      "confirmedBy": "kilo:codeql-on-the-pull-request",
+      "owner": "The CI CLI owner.",
+      "removalCondition": "Met: the report is opened once and the stat and the read use that descriptor; CodeQL reports no `js/file-system-race` on the pull request.",
+      "resolution": "CLI-2 added a containment check with `realpath` and a regular-file check with `lstat`, then read the same path with `readFile` — a check-then-use race CodeQL reports as high (`js/file-system-race`): the file can be replaced between the checks and the read. The upload now resolves the path, opens it once, and takes both the `isFile()` check and the bytes from that descriptor, closing it in `finally`. The symlink and traversal tests still pass.",
+      "evidence": [
+        {
+          "path": "tools/lupin-cli/src/commands.ts",
+          "asserts": "`open` returns a handle, `handle.stat()` and `handle.readFile()` use it, and `finally` closes it."
+        },
+        {
+          "path": "tools/lupin-cli/src/cli.test.ts",
+          "asserts": "A report reached through a junction to an outside directory still exits `EXIT.usage` with no request."
+        }
+      ],
+      "summary": "Found by the CodeQL check on PR #235, after the CLI-2 fix. The containment rule is unchanged; the check and the read are now the same open file."
     }
   ]
 }

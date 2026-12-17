@@ -1,4 +1,4 @@
-import { lstat, mkdir, readFile, realpath, writeFile } from 'node:fs/promises';
+import { mkdir, open, realpath, writeFile, type FileHandle } from 'node:fs/promises';
 import path from 'node:path';
 import { collectAgentConfig } from './agent-config.js';
 import { collectTestHygiene } from './test-hygiene.js';
@@ -113,18 +113,24 @@ export async function upload(argv: readonly string[], io: Io): Promise<ExitCode>
   // same rule at the one door that takes a named file.
   const root = await realpath(io.cwd);
   let bytes: Uint8Array<ArrayBuffer>;
+  let handle: FileHandle | undefined;
   try {
     const resolved = await realpath(path.resolve(io.cwd, file));
-    if (!inside(root, resolved) || !(await lstat(resolved)).isFile()) {
-      throw new Error('not a regular file inside the working directory');
-    }
-    bytes = new Uint8Array(await readFile(resolved));
+    if (!inside(root, resolved)) throw new Error('outside the working directory');
+    // One open, then the stat and the read from that descriptor. A stat-then-read by path
+    // is a check-then-use race CodeQL reports as high (`js/file-system-race`): the file
+    // can be replaced between the two calls. The descriptor pins the file the check saw.
+    handle = await open(resolved, 'r');
+    if (!(await handle.stat()).isFile()) throw new Error('not a regular file');
+    bytes = new Uint8Array(await handle.readFile());
   } catch {
     // A scanner that wrote nothing is not a clean scan, and a link out of the tree is not
     // a report.
     throw usage(
       `Report ${file} was not written inside the working directory; the scanner did not produce it.`,
     );
+  } finally {
+    await handle?.close();
   }
   const url = projectUrl(destination, '/health/reports', {
     format,
