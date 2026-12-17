@@ -139,6 +139,38 @@ export function refusalOf(
 }
 
 /**
+ * Whether a connector base URL points at a link-local address or the cloud metadata service.
+ *
+ * Base URLs are admin configuration (`connectors:manage`), and self-hosted Jira or GitHub
+ * Enterprise on a private or loopback address is a supported deployment, so this does not
+ * block private ranges. It blocks the one destination that is never a connector: the
+ * link-local metadata endpoint, which is where a mis-set base URL with a bearer token turns
+ * into cloud-credential disclosure. DNS names that resolve into a blocked range are left to
+ * the network policy; a hostname here is checked as written.
+ *
+ * @param hostname the URL's `hostname`, with or without IPv6 brackets
+ */
+export function isLinkLocalConnectorHost(hostname: string): boolean {
+  const host = hostname.replace(/^\[|\]$/gu, '').toLowerCase();
+  if (host === 'metadata' || host.endsWith('metadata.google.internal')) return true;
+  // An IPv4-mapped IPv6 address is the same host, and the URL parser normalises the dotted
+  // form: `[::ffff:169.254.169.254]` arrives as `::ffff:a9fe:a9fe`. Treating it as "not
+  // dotted and not fe80" let the metadata endpoint through in that spelling.
+  const dotted = /^::ffff:(\d{1,3})\.(\d{1,3})\./u.exec(host);
+  if (dotted !== null) return Number(dotted[1]) === 169 && Number(dotted[2]) === 254;
+  const mapped = /^::ffff:([0-9a-f]{4}):[0-9a-f]{1,4}$/u.exec(host);
+  if (mapped !== null) {
+    const high = Number.parseInt(host.slice(7, 9), 16);
+    const low = Number.parseInt(host.slice(9, 11), 16);
+    return high === 169 && low === 254;
+  }
+  const v4 = /^(\d{1,3})\.(\d{1,3})\.\d{1,3}\.\d{1,3}$/u.exec(host);
+  if (v4 !== null) return Number(v4[1]) === 169 && Number(v4[2]) === 254;
+  // IPv6 link-local is fe80::/10: fe80 through febf.
+  return host.startsWith('fe80:') || /^fe[89ab][0-9a-f]:/u.test(host);
+}
+
+/**
  * The manifest's entry for an operation, or a refusal naming what does exist.
  *
  * Every adapter answered the same request regardless of what the caller asked for, which

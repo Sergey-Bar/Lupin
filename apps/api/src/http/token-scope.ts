@@ -9,8 +9,11 @@ import type { Permission } from '@lupin/shared-contracts';
  */
 const AREAS: Readonly<Record<string, 'settings' | 'ai' | 'connectors'>> = {
   'access-tokens': 'settings',
+  'alert-rules': 'settings',
   audit: 'settings',
+  dashboards: 'settings',
   features: 'settings',
+  identity: 'settings',
   members: 'settings',
   onboarding: 'settings',
   'pairing-codes': 'settings',
@@ -19,6 +22,7 @@ const AREAS: Readonly<Record<string, 'settings' | 'ai' | 'connectors'>> = {
   'scim-tokens': 'settings',
   schedules: 'settings',
   settings: 'settings',
+  'smart-tags': 'settings',
   'triage-labels': 'settings',
   workspaces: 'settings',
   agents: 'ai',
@@ -30,6 +34,24 @@ const AREAS: Readonly<Record<string, 'settings' | 'ai' | 'connectors'>> = {
   'notification-channels': 'connectors',
   webhooks: 'connectors',
 };
+
+/**
+ * The areas a run-scoped token may act on, whatever the method.
+ *
+ * `mcp` is here because the MCP surface is read-only by construction (its tools issue
+ * queries), and `artifacts` because a run's evidence is uploaded and read with the same
+ * credential that started the run.
+ */
+const RUN_AREAS: ReadonlySet<string> = new Set([
+  'artifacts',
+  'events',
+  'jobs',
+  'manual-runs',
+  'mcp',
+  'plans',
+  'runners',
+  'runs',
+]);
 
 /** The read and write permission of each area a request can fall in. */
 const PERMISSIONS_OF: Readonly<
@@ -46,7 +68,16 @@ export function permissionForRequest(method: string, path: string): Permission {
   const read = method === 'GET' || method === 'HEAD';
   const segments = path.split('?')[0]?.split('/') ?? [];
   const area = segments[1] === 'api' && segments[2] === 'v1' ? (segments[3] ?? '') : '';
-  const kind = AREAS[area] ?? (segments.includes('tests') ? 'tests' : 'runs');
+  // A read stays a run-domain read on an area with no scope of its own, because every
+  // unlisted record a scoped token can read is a QA record. A write does not fall through
+  // to `runs:write`: `runs:write` means "start and stop runs", and it used to admit
+  // creating projects, dashboards and alert rules. An unlisted write is a settings write
+  // unless the area is explicitly a run area.
+  const kind = segments.includes('tests')
+    ? 'tests'
+    : RUN_AREAS.has(area)
+      ? 'runs'
+      : (AREAS[area] ?? (read ? 'runs' : 'settings'));
   const [readPermission, writePermission] = PERMISSIONS_OF[kind];
   return read ? readPermission : writePermission;
 }

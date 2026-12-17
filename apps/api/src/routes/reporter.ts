@@ -283,7 +283,7 @@ function looksLikeLocustCsv(document: UploadDocument): boolean {
  *
  * Refusing rather than guessing: the parsers fail in opposite ways, and a caller who
  * mislabelled a k6 summary as ZAP would otherwise get "this document contains no test
- * cases" â€” a message about the wrong file, produced by the wrong parser, about a document
+ * cases" — a message about the wrong file, produced by the wrong parser, about a document
  * that does contain something the right parser reads.
  *
  * **The message names the canonical id, not only the wrong one**, so the caller is told

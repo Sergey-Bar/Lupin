@@ -9938,9 +9938,10 @@
               "required": ["id", "ruleId", "projectId", "value", "firedAt", "resolvedAt"],
               "additionalProperties": false
             }
-          }
+          },
+          "truncated": { "default": false, "type": "boolean" }
         },
-        "required": ["events"],
+        "required": ["events", "truncated"],
         "additionalProperties": false
       },
       "AlertRuleBodySchema": {

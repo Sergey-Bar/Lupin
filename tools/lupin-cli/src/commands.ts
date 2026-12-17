@@ -1,4 +1,4 @@
-import { mkdir, readFile, writeFile } from 'node:fs/promises';
+import { lstat, mkdir, readFile, realpath, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { collectAgentConfig } from './agent-config.js';
 import { collectTestHygiene } from './test-hygiene.js';
@@ -74,6 +74,29 @@ export function pullRequestOf(flag: string | undefined): number | undefined {
   return number;
 }
 
+/** Whether `target` is the root or inside it, by path segments rather than by prefix. */
+function inside(root: string, target: string): boolean {
+  return target === root || target.startsWith(`${root}${path.sep}`);
+}
+
+/**
+ * The JSON object a success answer has to be.
+ *
+ * `send` returns the body of any 2xx, and `bodyOf` returns the raw text when the body is
+ * not JSON. A `LUPIN_URL` pointed at the web app answered `/api/v1/…` with `index.html` and
+ * 200, and every command read `answer?.findings ?? 0` from a string and reported success
+ * with nothing uploaded. The contract is one object; anything else is a refusal, not a zero.
+ */
+function answerObject(value: unknown, what: string): Record<string, unknown> {
+  if (typeof value !== 'object' || value === null || Array.isArray(value)) {
+    throw new CliError(
+      `${what} answered with something that is not JSON; refusing to report it as success`,
+      EXIT.refused,
+    );
+  }
+  return value as Record<string, unknown>;
+}
+
 /** `lupin upload --format <f> --file <path> [--branch --commit --digest --source-root]` */
 export async function upload(argv: readonly string[], io: Io): Promise<ExitCode> {
   const parsed = parseOptions(argv, {
@@ -84,12 +107,24 @@ export async function upload(argv: readonly string[], io: Io): Promise<ExitCode>
   const digest = optional(parsed, 'digest');
   if (digest !== undefined && !DIGEST.test(digest)) throw usage('--digest is sha256:<64 hex>');
   const destination = target(io, parsed);
+  // The path is resolved and checked before it is read. A repository can commit the report
+  // as a link to a host file (`~/.ssh/id_ed25519`, a cloud credential), and `readFile`
+  // followed it and posted the bytes; `agent-config` already refused links, and this is the
+  // same rule at the one door that takes a named file.
+  const root = await realpath(io.cwd);
   let bytes: Uint8Array<ArrayBuffer>;
   try {
-    bytes = new Uint8Array(await readFile(path.resolve(io.cwd, file)));
+    const resolved = await realpath(path.resolve(io.cwd, file));
+    if (!inside(root, resolved) || !(await lstat(resolved)).isFile()) {
+      throw new Error('not a regular file inside the working directory');
+    }
+    bytes = new Uint8Array(await readFile(resolved));
   } catch {
-    // A scanner that wrote nothing is not a clean scan.
-    throw usage(`Report ${file} was not written; the scanner did not produce it.`);
+    // A scanner that wrote nothing is not a clean scan, and a link out of the tree is not
+    // a report.
+    throw usage(
+      `Report ${file} was not written inside the working directory; the scanner did not produce it.`,
+    );
   }
   const url = projectUrl(destination, '/health/reports', {
     format,
@@ -98,13 +133,20 @@ export async function upload(argv: readonly string[], io: Io): Promise<ExitCode>
     digest,
     sourceRoot: optional(parsed, 'source-root', io.env['GITHUB_WORKSPACE']),
   });
-  const result = (await send(io.fetch, destination, url, {
-    method: 'POST',
-    body: bytes,
-    contentType: 'application/octet-stream',
-  })) as { findings?: { new?: number }; grade?: { letter?: string | null } } | null;
+  const answer = answerObject(
+    await send(io.fetch, destination, url, {
+      method: 'POST',
+      body: bytes,
+      contentType: 'application/octet-stream',
+    }),
+    'The upload',
+  );
+  const result = answer as unknown as {
+    findings?: { new?: number };
+    grade?: { letter?: string | null };
+  };
   io.out(
-    `Uploaded ${file} as ${format}: ${String(result?.findings?.new ?? 0)} new finding(s), grade ${result?.grade?.letter ?? 'incomplete'}.`,
+    `Uploaded ${file} as ${format}: ${String(result.findings?.new ?? 0)} new finding(s), grade ${result.grade?.letter ?? 'incomplete'}.`,
   );
   return EXIT.ok;
 }
@@ -238,11 +280,14 @@ export async function deploy(argv: readonly string[], io: Io): Promise<ExitCode>
     ...Object.fromEntries([...parsed.switches].map((name) => [name, true])),
   };
   const destination = target(io, parsed);
-  await send(io.fetch, destination, projectUrl(destination, '/delivery/deployments'), {
-    method: 'POST',
-    contentType: 'application/json',
-    body: JSON.stringify(body),
-  });
+  answerObject(
+    await send(io.fetch, destination, projectUrl(destination, '/delivery/deployments'), {
+      method: 'POST',
+      contentType: 'application/json',
+      body: JSON.stringify(body),
+    }),
+    'The deployment record',
+  );
   io.out(`Recorded a ${status} deployment to ${environment} (${body.externalId}).`);
   return EXIT.ok;
 }
@@ -258,16 +303,14 @@ export async function agentConfig(argv: readonly string[], io: Io): Promise<Exit
     path.resolve(io.cwd, optional(parsed, 'dir') ?? '.'),
   );
   for (const file of skipped) io.out(`Skipped ${file}: over the size or file limit.`);
-  const result = (await send(
-    io.fetch,
-    destination,
-    projectUrl(destination, '/health/agent-config'),
-    {
+  const result = answerObject(
+    await send(io.fetch, destination, projectUrl(destination, '/health/agent-config'), {
       method: 'POST',
       contentType: 'application/json',
       body: JSON.stringify({ branch, ...(commit === undefined ? {} : { commit }), files }),
-    },
-  )) as { findings?: unknown; mcpServers?: unknown } | null;
+    }),
+    'The agent-config scan',
+  ) as { findings?: unknown; mcpServers?: unknown };
   io.out(
     `Sent ${String(files.length)} agent-config file(s): ${String(result?.findings ?? 0)} finding(s), ${String(result?.mcpServers ?? 0)} MCP server(s).`,
   );
@@ -291,28 +334,31 @@ export async function testHygiene(argv: readonly string[], io: Io): Promise<Exit
     path.resolve(io.cwd, optional(parsed, 'dir') ?? '.'),
   );
   for (const file of skipped) io.out(`Skipped ${file}: over the size or file limit.`);
-  const result = (await send(
-    io.fetch,
-    destination,
-    projectUrl(destination, '/health/test-hygiene', {
-      ...(parsed.switches.has('heuristics') ? { heuristics: 'true' } : {}),
-    }),
-    {
-      method: 'POST',
-      contentType: 'application/json',
-      body: JSON.stringify({
-        ...(branch === undefined ? {} : { branch }),
-        ...(commit === undefined ? {} : { commit }),
-        files,
+  const result = answerObject(
+    await send(
+      io.fetch,
+      destination,
+      projectUrl(destination, '/health/test-hygiene', {
+        ...(parsed.switches.has('heuristics') ? { heuristics: 'true' } : {}),
       }),
-    },
-  )) as {
+      {
+        method: 'POST',
+        contentType: 'application/json',
+        body: JSON.stringify({
+          ...(branch === undefined ? {} : { branch }),
+          ...(commit === undefined ? {} : { commit }),
+          files,
+        }),
+      },
+    ),
+    'The test-hygiene scan',
+  ) as unknown as {
     findings?: { new?: number; fixed?: number };
     truncated?: boolean;
     heuristics?: boolean;
-  } | null;
-  const findings = result?.findings?.new ?? 0;
-  const truncated = result?.truncated === true ? ' (truncated)' : '';
+  };
+  const findings = result.findings?.new ?? 0;
+  const truncated = result.truncated === true ? ' (truncated)' : '';
   io.out(
     `Sent ${String(files.length)} test-hygiene file(s): ${String(findings)} new finding(s)${truncated}.`,
   );

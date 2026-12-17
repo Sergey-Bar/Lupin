@@ -4,6 +4,7 @@ import {
   ConnectorInputError,
   ConnectorRejectionError,
   executeWithRetry,
+  isLinkLocalConnectorHost,
   isRetryableStatus,
   requireString,
   type ConnectorAdapter,
@@ -56,6 +57,11 @@ function apiBaseOf(raw: string): string {
   }
   if (url.search !== '' || url.hash !== '') {
     throw new Error('GitHub API URL must not have a query string or fragment');
+  }
+  // GitHub Enterprise on a private or loopback address is supported; the metadata
+  // endpoint is not, and it is where a mis-set base URL sends the token.
+  if (isLinkLocalConnectorHost(url.hostname)) {
+    throw new Error('GitHub API URL must not point at a link-local or metadata address');
   }
   return `${url.origin}${url.pathname.replace(/\/+$/u, '')}`;
 }

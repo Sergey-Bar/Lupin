@@ -420,5 +420,180 @@ describe('legacyReporterAdapter', () => {
       expect(first.eventId).not.toBe(otherTest.eventId);
       expect(first.eventId).toContain('t1');
     });
+
+    it('leaves the test id and attempt slots empty for a run event', () => {
+      // The two empty slots in the deterministic id are what a run event writes when it
+      // has no test id and no attempt. A mutation that filled them survived because no
+      // test read the whole id; this pins the shape.
+      const result = adapt({ type: 'run:start', runId: 'external run/1' });
+      expect(result.eventId).toBe('legacy:run%3Astart:external%20run%2F1::');
+    });
+
+    it('prefers the context event id over the event envelope for a test:end', () => {
+      const result = adapt(
+        {
+          type: 'test:end',
+          runId: 'r',
+          eventId: 'from-envelope',
+          payload: { testId: 't', status: 'passed' },
+        },
+        { eventId: 'from-context' },
+      );
+      expect(result.eventId).toBe('from-context');
+    });
+
+    it('skips a non-finite number and takes the next key', () => {
+      // `Number.isFinite` does not coerce, so the only input that tells the two readings
+      // apart is a value that is a number and is not finite: a mutated `&&` to `||`
+      // accepts `NaN`, the envelope then refuses it, and the duration that should have
+      // been 25 is missing. A string would not distinguish them.
+      const result = adapt({
+        type: 'test:end',
+        runId: 'r',
+        payload: { testId: 't', durationMs: Number.NaN, duration: 25 },
+      });
+      expect(result.type).toBe('test.completed');
+      if (result.type === 'test.completed') expect(result.payload.durationMs).toBe(25);
+    });
+
+    it('falls back to the payload timestamp when the envelope has none', () => {
+      const result = legacyReporterAdapter(
+        {
+          type: 'run:start',
+          runId: 'r',
+          payload: { timestamp: '2026-04-04T00:00:00.000Z' },
+        },
+        { runId: 'c', sequence: 1 },
+      );
+      expect(result.occurredAt).toBe('2026-04-04T00:00:00.000Z');
+    });
+
+    it('reads an error message from the flat message key and ignores an empty one', () => {
+      const result = adapt({
+        type: 'test:end',
+        runId: 'r',
+        errorMessage: '',
+        payload: { testId: 't', status: 'failed', message: 'flat failure' },
+      });
+      if (result.type === 'test.completed') {
+        expect(result.payload.error).toEqual({ code: 'legacy_error', message: 'flat failure' });
+      }
+    });
+
+    it('reads a title from name when the title key is an empty string', () => {
+      const result = adapt({
+        type: 'test:begin',
+        runId: 'r',
+        payload: { testId: 't', title: '', name: 'from name' },
+      });
+      if (result.type === 'test.started') expect(result.payload.title).toBe('from name');
+    });
+
+    it('reads a file from its plain keys and a suite from the payload', () => {
+      const result = adapt({
+        type: 'test:end',
+        runId: 'r',
+        payload: { testId: 't', file: 'a.spec.ts', suite: 'smoke' },
+      });
+      if (result.type === 'test.completed') {
+        expect(result.payload.file).toBe('a.spec.ts');
+        expect(result.payload.suite).toBe('smoke');
+      }
+    });
+
+    it('takes the nested summary over a flat total and defaults every count', () => {
+      const result = adapt({
+        type: 'run:end',
+        runId: 'r',
+        payload: {
+          outcome: 'passed',
+          total: 99,
+          skipped: 1,
+          unknown: 2,
+          summary: { total: 4, durationMs: 12 },
+        },
+      });
+      if (result.type === 'run.completed') {
+        expect(result.payload.summary).toMatchObject({
+          total: 4,
+          passed: 0,
+          failed: 0,
+          flaky: 0,
+          skipped: 1,
+          unknown: 2,
+          durationMs: 12,
+        });
+      }
+    });
+
+    it('returns no artifact ids when the payload value is not an array', () => {
+      const result = adapt({
+        type: 'test:end',
+        runId: 'r',
+        payload: { testId: 't', artifactIds: 'trace-1' },
+      });
+      if (result.type === 'test.completed') expect(result.payload.artifactIds).toEqual([]);
+    });
+
+    it('reads each alternative title, file and status key on its own', () => {
+      // Each key the adapter accepts in order is a mutation target, and a test that sends
+      // two of them passes whichever one the mutant kept. These send exactly one.
+      const cases: Array<[string, Record<string, unknown>, 'title' | 'file', string]> = [
+        ['title', { title: 'by title' }, 'title', 'by title'],
+        ['name', { name: 'by name' }, 'title', 'by name'],
+        ['file', { file: 'by-file.ts' }, 'file', 'by-file.ts'],
+        ['fileName', { fileName: 'by-filename.ts' }, 'file', 'by-filename.ts'],
+        ['specPath', { specPath: 'by-spec.ts' }, 'file', 'by-spec.ts'],
+        ['path', { path: 'by-path.ts' }, 'file', 'by-path.ts'],
+      ];
+      for (const [name, extra, field, expected] of cases) {
+        const result = adapt({
+          type: 'test:end',
+          runId: 'r',
+          payload: { testId: 't', ...extra },
+        });
+        expect(result.type, name).toBe('test.completed');
+        if (result.type === 'test.completed') expect(result.payload[field], name).toBe(expected);
+      }
+      const viaResult = adapt({
+        type: 'test:end',
+        runId: 'r',
+        payload: { testId: 't', result: 'passed' },
+      });
+      if (viaResult.type === 'test.completed') expect(viaResult.payload.status).toBe('passed');
+      const viaOutcome = adapt({
+        type: 'run:end',
+        runId: 'r',
+        payload: { outcome: 'passed' },
+      });
+      expect(viaOutcome.payload).toMatchObject({ outcome: 'passed' });
+      const viaNestedOutcome = adapt({
+        type: 'run:end',
+        runId: 'r',
+        payload: { result: { outcome: 'failed' } },
+      });
+      expect(viaNestedOutcome.payload).toMatchObject({ outcome: 'failed' });
+    });
+
+    it('prefers the durationMs key over duration, and payload occurredAt over timestamp', () => {
+      const duration = adapt({
+        type: 'test:end',
+        runId: 'r',
+        payload: { testId: 't', durationMs: 50, duration: 25 },
+      });
+      if (duration.type === 'test.completed') expect(duration.payload.durationMs).toBe(50);
+      const time = legacyReporterAdapter(
+        {
+          type: 'run:start',
+          runId: 'r',
+          payload: {
+            occurredAt: '2026-05-05T00:00:00.000Z',
+            timestamp: '2026-06-06T00:00:00.000Z',
+          },
+        },
+        { runId: 'c', sequence: 1 },
+      );
+      expect(time.occurredAt).toBe('2026-05-05T00:00:00.000Z');
+    });
   });
 });

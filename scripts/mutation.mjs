@@ -2,27 +2,34 @@
  * `pnpm mutation`: runs StrykerJS once per core package and leaves
  * `<package>/reports/mutation/mutation.json` for `pnpm mutation:ratchet`.
  *
- *   node scripts/mutation.mjs [packages/auth ...]   (default: all five)
+ *   node scripts/mutation.mjs [packages/auth ...]   (default: all five packages)
+ *   node scripts/mutation.mjs apps/api              (one application, for its own job)
  *
  * Tier: nightly. Stryker runs in place (`inPlace: true`, see `.config/stryker.config.mjs`)
  * because each package's Vitest config imports `../../.config/vitest.shared.js`, which a
  * copied sandbox would break. Exits non-zero if any package's run fails; a package that
  * produced no report is then reported by the ratchet rather than skipped here.
+ *
+ * The default target stays the five packages on purpose. The applications are accepted
+ * by name only (`MUTATION_APP_PACKAGES`), so `pnpm mutation` in the packages job cannot
+ * start a multi-day app run by accident, and an app score is measured before it is
+ * allowed to gate anything (ledger `MNT-205`). The worker is measured nightly; the API
+ * is 36,080 mutants and its dry run fails on a runner-relative path, so it is manual
+ * until those are fixed.
  */
 import { spawnSync } from 'node:child_process';
 import { existsSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { MUTATION_PACKAGES } from './lib/mutation-ratchet.mjs';
+import { MUTATION_APP_PACKAGES, MUTATION_PACKAGES } from './lib/mutation-ratchet.mjs';
 import { strykerEnvironment } from './lib/mutation-environment.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const requested = process.argv.slice(2);
-const unknown = requested.filter((name) => !MUTATION_PACKAGES.includes(name));
+const known = [...MUTATION_PACKAGES, ...MUTATION_APP_PACKAGES];
+const unknown = requested.filter((name) => !known.includes(name));
 if (unknown.length > 0) {
-  console.error(
-    `Not a mutation package: ${unknown.join(', ')}. Known: ${MUTATION_PACKAGES.join(', ')}`,
-  );
+  console.error(`Not a mutation target: ${unknown.join(', ')}. Known: ${known.join(', ')}`);
   process.exit(2);
 }
 const targets = requested.length > 0 ? requested : [...MUTATION_PACKAGES];

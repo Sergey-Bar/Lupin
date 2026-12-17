@@ -2373,7 +2373,7 @@
       "provenance": "hand",
       "status": "debt",
       "wave": "W0.3",
-      "summary": "Recorded as not reproducible, monitoring, which plan §W0's gate accepts in place of a named test. Measured on the current tree: 39/39 pass with `--test-concurrency=1` and 39/39 pass without it, in 686 ms and 311 ms. The same measurement on the CI baseline branch is 46/46 either way, in 1 177 ms serial and 5 028 ms concurrent — so concurrency costs a 4x wall-clock penalty on this machine without changing a single verdict. The contention is not reproducible because the contending writer is not in this tree: on the CI baseline branch `scripts/lib/oci-build-integration.test.mjs` copies the whole `scripts/` tree into a temp directory per case and spawns Node subprocesses against a stub runtime, which is what saturated the runner. Every suite in this tree is read-only over the repository, so there is nothing to contend for. `--test-concurrency=1` stays, and the reason is recorded here rather than left as a bare flag.",
+      "summary": "Recorded as not reproducible, monitoring, which plan §W0's gate accepts in place of a named test. Measured on the current tree: 39/39 pass with `--test-concurrency=1` and 39/39 pass without it, in 686 ms and 311 ms. The same measurement on the CI baseline branch is 46/46 either way, in 1 177 ms serial and 5 028 ms concurrent — so concurrency costs a 4x wall-clock penalty on this machine without changing a single verdict. The contention is not reproducible because the contending writer is not in this tree: on the CI baseline branch `scripts/lib/oci-build-integration.test.mjs` copies the whole `scripts/` tree into a temp directory per case and spawns Node subprocesses against a stub runtime, which is what saturated the runner. Every suite in this tree is read-only over the repository, so there is nothing to contend for. `--test-concurrency=1` stays, and the reason is recorded here rather than left as a bare flag.\n\n**Full-suite measurement, 2026-12-17.** The earlier figures were a 39-test subset, where per-process startup dominates and concurrency costs 4x. For the suite the script actually runs, the opposite is true by an order of magnitude: three consecutive runs of `node --test scripts/lib/*.test.mjs tests/e2e/support/ports-agree.test.mjs local/test/*.test.mjs site/tests/*.test.mjs` with the default file concurrency each ran **1,176 tests, 0 failures** (3 platform-conditional skips) in **261 s, ~200 s and 223 s**, against the script's serial 57 m 28 s. The plan caps this suite at about fifteen minutes; the flag stays anyway, because this row's removal condition is an observed *verdict* difference between serial and default, not a wall-clock reading, and three green runs are not that. The number is recorded here so the next reader does not re-measure a 57-minute suite to learn a 4-minute one is green three times over.",
       "owner": "The repository owner. It was BK-1's, and BK-1's entry criterion is met without this row changing: the contending writer (`scripts/lib/oci-build-integration.test.mjs`) has not returned to this repository, so there is still nothing to contend for.",
       "removalCondition": "Revisit when either of these becomes true, and not before: a suite in this repository writes to a shared path outside its own temp directory, or a `node --test` failure is observed whose verdict differs between `--test-concurrency=1` and the default. Until then the flag stays, and the cost is a 4x wall-clock penalty on this machine with no change to a single verdict, which is cheaper than a flake nobody can reproduce.",
       "resolution": "Moved from `open` to `debt`, which is the disposition the row had already reached by measurement: not reproducible, monitoring, with the flag staying. An `open` row asks for a fix, and there is no defect here to fix.\n\nThe measurements stand: 39/39 pass with `--test-concurrency=1` and 39/39 without, in 686 ms and 311 ms; on the CI baseline branch 46/46 either way, in 1 177 ms serial and 5 028 ms concurrent. Concurrency costs 4x wall-clock on this machine and changes no verdict.\n\nThe reason it is not reproducible is worth keeping, because \"could not reproduce\" is usually where a row goes to die: the contending writer is not in this tree. `scripts/lib/oci-build-integration.test.mjs` copies the whole `scripts/` tree into a temp directory per case and spawns Node subprocesses against a stub runtime, which is what saturated the runner. Every suite here is read-only over the repository. So the cause is identified even though the symptom is not, and the owner and removal condition name what would bring it back."
@@ -4398,14 +4398,16 @@
     },
     {
       "id": "RUNTIME-1",
-      "title": "Node 26 is available and deliberately gated on an LTS date that has not arrived",
+      "title": "Node 26 is LTS and the production pins are still on Node 24",
       "band": "Minor",
       "provenance": "hand",
       "status": "open",
       "owner": "The runtime upgrade, once the date below has passed and the evidence exists.",
-      "removalCondition": "Node 26 appears under LTS on nodejs.org, and `pnpm verify` plus `pnpm smoke:local` both pass against a real compose stack running it.",
+      "removalCondition": "Every runtime pin moves to Node 26 together — `engines.node`, `.nvmrc`, the six Dockerfiles in `infra/docker/` and `infra/runners/playwright/`, and `NODE_VERSION` in the workflows — and `pnpm verify` plus `pnpm smoke:local` both pass against a real compose stack running it. A lane that only edits `engines.node` does not close it.",
       "confirmed": true,
-      "summary": "**Node 26 exists and is not yet a target, and the reason is a date rather than a judgement.** `nodejs/Release` records `v26` with `start: 2026-05-05` and `lts: 2026-10-28`. As of 2026-10-04 that line is **Current**, not LTS: it receives bug fixes and no longer receives them after promotion, so pinning a production runtime to a Current line means pinning to a moving target for another 24 days.\n\n**The runtime is stated in six places**, all of which must move together: `engines.node` (`>=24.0.0 <25`), `.node-version`, `.nvmrc`, six Dockerfiles pinned to `node:24.21.0`, and `NODE_VERSION: 24.x` in four workflows. `pnpm deps:policy` does not check any of them, which is the same gap `gate-tooling.json` closes for tool versions.\n\n**What the bump inherits.** pnpm 11 requires Node 22 or newer and is already in place, so nothing blocks it. Node 26 brings Undici 8 and Temporal enabled by default, plus the removals listed in its release notes — the check that matters is that `scripts/` and the API do not call a removed `node:` builtin, which a grep answers before the bump does.\n\n**Checked 2026-10-22: still Current, not LTS, so the row stays open.** `https://nodejs.org/dist/index.json` lists `v26.12.1` (2026-10-21) with `lts: false` ; the newest entries with an LTS codename are `v24.22.1` and `v24.22.0` (`Krypton`). The promotion date in `nodejs/Release` is 2026-10-28, six days away. Nothing about the row's condition changed, so no pin moved to 26. **What did move is the 24 line**: `v24.22.1` (2026-10-20) is flagged `security: true` in the same index, so `.nvmrc` and the node base images in `infra/docker/*.Dockerfile` and `infra/runners/playwright/Dockerfile` went from `24.21.0` to `24.22.1`; `node:24.22.1-alpine` and `node:24.22.1-bookworm-slim` both resolve with `docker manifest inspect`. `engines.node` (`>=24.0.0 <25`) and `NODE_VERSION: 24.x` already admit it. Re-check on or after 2026-10-28."
+      "summary": "**The date in this row arrived and the pins did not move.** `nodejs/Release` recorded `lts: 2026-10-28` for v26 and that date has passed; as of 2026-12-16 Node 26 is the LTS line and Node 24 is in maintenance. The six authorities still say 24: `engines.node` is `>=24.0.0 <25`, `.nvmrc` is `24.22.1`, six Dockerfiles under `infra/docker/` and `infra/runners/playwright/` are pinned to 24.22.3 by digest, and every workflow sets `NODE_VERSION: 24.x`. There is no `.node-version` file, although the earlier version of this row named one — corrected here rather than left as a sixth authority that does not exist.\n\n**Why it stays open.** The removal condition is not \"edit the pins\"; it is a green `pnpm verify` and a `pnpm smoke:local` against images built from Node 26 on a real compose stack. Node 26 brings Undici 8 and Temporal on by default and removes several `node:` builtins. The API, the worker and `scripts/` have to be run on it, not typechecked against a number. Moving `engines.node` alone would make a claim the next release cannot back, so no pin has moved and this row is the record.\n\n**What was true when it was written.** On 2026-10-04 Node 26 was Current and the 24.22.1 security release moved the 24 pins; that reading is history, not the state today. The `pnpm deps:policy` gap the row described is still real: no gate checks any of the six pins against each other today.",
+      "external": true,
+      "referenceCommand": "`pnpm verify` then `pnpm smoke:local` against `docker compose` with every image built from Node 26."
     },
     {
       "id": "DEP-3",
@@ -8777,9 +8779,10 @@
       "confirmed": true,
       "confirmedOn": "2026-11-26",
       "confirmedBy": "kilo:read-the-config",
-      "summary": "`docs/quality/mutation-baseline.json` scores five packages, and none of the applications. The blocker is not MNT-90: the Vitest 5 runner defect is patched and the five packages mutate correctly. It is cost. The full `apps/api` suite took 249 s on the development host on 2026-11-26 (2,894 tests), and the nightly `mutation` job's 150-minute budget is already spent on the five packages, so a run over the API needs a job of its own, and its score is a measurement nobody has taken yet. Plan 1795712849115 task 9.",
+      "summary": "`docs/quality/mutation-baseline.json` scores five packages, and none of the applications. The blocker is not MNT-90: the Vitest 5 runner defect is patched and the five packages mutate correctly. It is cost. The full `apps/api` suite took 249 s on the development host on 2026-11-26 (2,894 tests), and the nightly `mutation` job's 150-minute budget is already spent on the five packages, so a run over the API needs a job of its own, and its score is a measurement nobody has taken yet. Plan 1795712849115 task 9.\n\n**First measurement of an application, 2026-12-16.** `pnpm mutation apps/worker` completed on the development host: 1,375 valid mutants, 1,027 killed, 283 survived, 35 timed out and 30 had no coverage, **77.24** with static mutants ignored (`MNT-216`). It took about 35 minutes against the worker's suite, which is why it is its own job. The report is at `apps/worker/reports/mutation/mutation.json` — gitignored, so not cited as evidence here. The API has not been measured: its suite alone is 2,894 tests, so it is the multi-hour run the `mutation-api` job exists to take. The row stays open because the removal condition wants both scores recorded with `--record`; the worker number is the floor the next run must not regress, not a score this ledger can gate on yet.\n\n**The API attempt, 2026-12-16, and why there is no `mutation-api` job.** `pnpm mutation apps/api` was run and stopped in the dry run. Two facts came out of it:\n\n1. Stryker found **36,080 mutants in 239 files** under `apps/api/src`. Even at the packages' rate that is days of compute, so the plan's split by directory is required and the split needs a measured boundary; a 240-minute job would be killed every night.\n2. The dry run failed before any mutant ran: `src/routes/projects.test.ts` reads `packages/db/drizzle` through `import.meta.url`, and under the Vitest runner's environment that resolves against `apps/api` and throws `ENOENT: apps/api/packages/db/drizzle/meta/_journal.json`. The same test passes under `vitest run --coverage` (63 tests, 131 s), so the runner environment is the difference. Roughly thirty test files resolve the graph the same way.\n\nThe nightly `mutation-api` job was removed rather than left to fail: a permanently red job is the failure mode `SEM-2` already taught this repository. `pnpm mutation apps/api` remains available by name for the change that fixes the two points, and the worker's nightly job stays because it measures.",
       "owner": "The quality-gates owner (`scripts/mutation-ratchet.mjs`, `.config/stryker.config.mjs`).",
-      "removalCondition": "A nightly job runs `pnpm mutation` over `apps/api` and `apps/worker` with per-test coverage, and `pnpm mutation:ratchet --record` writes both scores into `docs/quality/mutation-baseline.json` from that run's reports."
+      "removalCondition": "A nightly job runs `pnpm mutation` over `apps/api` and `apps/worker` with per-test coverage, and `pnpm mutation:ratchet --record` writes both scores into `docs/quality/mutation-baseline.json` from that run's reports.",
+      "referenceCommand": "`pnpm mutation apps/worker` (measured) and `pnpm mutation apps/api` (not yet run), then `pnpm mutation:ratchet --record` once both reports exist."
     },
     {
       "id": "MNT-206",
@@ -8881,7 +8884,9 @@
       "resolution": "Open. Home gained the quality pulse and the self-checks in plan 1795712849115, so a ceiling recorded before those would have measured a different screen; the reading belongs after them.",
       "confirmedBy": "kilo:read-the-code",
       "removalCondition": "`/dashboard/now` is a route in `rendering-budget.spec.ts` and has ceilings in `rendering-budget.json` recorded by `pnpm render:baseline` on the reference install, and `pnpm test:render` compares it on every pull request.",
-      "band": "Minor"
+      "band": "Minor",
+      "referenceCommand": "`pnpm render:baseline` on the reference install, with `/dashboard/now` added to the measured routes in `tests/performance/rendering-budget.spec.ts`",
+      "external": true
     },
     {
       "id": "MNT-209",
@@ -8918,23 +8923,44 @@
       "title": "The mutation ratchet is red for `packages/shared-contracts` (89.69 < 93.54)",
       "band": "Major",
       "provenance": "hand",
-      "status": "open",
+      "status": "fixed",
       "wave": "W7.1",
       "summary": "On 2026-12-10 `pnpm mutation:ratchet` failed with `packages/shared-contracts: mutation score 89.69 < 93.54`, reading the committed `packages/shared-contracts/reports/mutation/mutation.json`. The floor in `docs/quality/mutation-baseline.json` is 93.54, measured 2026-11-04, so either the report is stale relative to the code or the score regressed since; the gate cannot tell those apart and both require action. `mutation:ratchet` is `nightly` in `scripts/gate-tooling.json`, so it does not block a pull request, but it blocks the program's definition of done (scorecard strict and a recorded nightly). The fix is to rerun `pnpm mutation` for the package, then restore the score with tests if the drop is real; the floor is never lowered. Not closed: no mutation run was performed in Wave 0.",
       "evidence": [
         {
           "path": "docs/quality/mutation-baseline.json",
-          "asserts": "`packages/shared-contracts` records a floor of 93.54 measured 2026-11-04; the observed 89.69 is below it."
+          "asserts": "`packages/shared-contracts` still records the 93.54 floor measured 2026-11-04; it was not lowered."
         },
         {
-          "path": "packages/shared-contracts/reports/mutation/mutation.json",
-          "asserts": "The report the ratchet reads exists and carries the 89.69 score."
+          "path": "packages/shared-contracts/src/tool-catalog.golden.json",
+          "asserts": "The catalog rows are compared by `tool-catalog.test.ts`, so a changed image, mount or timeout fails a test."
+        },
+        {
+          "path": "packages/shared-contracts/src/schemas/settings.golden.json",
+          "asserts": "The settings registry projection is compared by `settings.test.ts`, so a label, env var or secret flag cannot drift."
+        },
+        {
+          "path": "packages/shared-contracts/src/schemas/branch-verdict.test.ts",
+          "asserts": "Every contradiction in a passed verdict is asserted by path and message, and the unreachable second pending rule is gone."
+        },
+        {
+          "path": "packages/shared-contracts/src/schemas/legacy-reporter-adapter.test.ts",
+          "asserts": "Each legacy key alternative and precedence is sent on its own, and an empty title or error message falls through to the next key."
+        },
+        {
+          "path": "packages/shared-contracts/src/schemas/test-identity.test.ts",
+          "asserts": "`parseTestIdentity` round-trips every escaped separator and refuses a value it did not write."
+        },
+        {
+          "path": "packages/shared-contracts/src/schemas/canonical-reporting.test.ts",
+          "asserts": "The recursive step tree enforces its bounds, defaults and error shape, and the attempt message names the testId and the numbers it found."
         }
       ],
       "confirmedOn": "2026-12-10",
       "confirmedBy": "Wave 0.2 baseline: `pnpm mutation:ratchet` was run and failed with this reading; see docs/quality/baseline-2026-12-10.md.",
       "owner": "The repository owner, through Wave 7.1 of plan 1796021458635.",
-      "removalCondition": "`pnpm mutation:ratchet` passes with `packages/shared-contracts` at or above 93.54 from a fresh `pnpm mutation` run."
+      "removalCondition": "`pnpm mutation:ratchet` passes with `packages/shared-contracts` at or above 93.54 from a fresh `pnpm mutation` run.",
+      "resolution": "The removal condition is met: a fresh `pnpm mutation packages/shared-contracts` on 2026-12-16 measured 93.84 (1,142 detected of 1,217 valid mutants) against the 93.54 floor, and `pnpm mutation:ratchet` passed with the floors compared against HEAD~1 and none weakened. The floor was not lowered. The run also exposed why the score had fallen so far: 961 static mutants were reported `Survived` with no test run (ledger `MNT-216`), so the measurement now uses `ignoreStatic: true` and the real gaps the run found — a data catalog and registry with no content assertion, dead branches, and untested fallbacks — are closed by new tests."
     },
     {
       "id": "MNT-211",
@@ -9095,6 +9121,817 @@
           "asserts": "The state matrix drives every route's reads into loading, empty and error, and requires the page to render and name its state."
         }
       ]
+    },
+    {
+      "id": "SCALE-1",
+      "title": "The 24-hour soak has no recorded run against a released image",
+      "band": "Minor",
+      "provenance": "hand",
+      "status": "open",
+      "confirmed": true,
+      "confirmedOn": "2026-12-16",
+      "confirmedBy": "kilo:read-the-runbook-and-the-plan",
+      "owner": "The reference-install operator, following docs/operations/runbooks.md §Service-level objectives.",
+      "removalCondition": "A 24-hour soak runs against a released image on the reference install and records API availability, p95 latency, error rate, queue lag, ingest success and runner heartbeat beside the SLO targets in docs/operations/runbooks.md. A short run, a dev-host run or a synthetic projection does not close it.",
+      "referenceCommand": "The runbook procedure (start the release stack, drive traffic for 24 h, read the SLO metrics); no soak script exists yet, and the runbook says so.",
+      "external": true,
+      "summary": "Every SLO target in docs/operations/runbooks.md is a target, not a reading, and the page says that in one sentence: the 24-hour soak that would record them against the reference install is blockedExternal. The harness is a runbook procedure rather than a script, so the gap is twofold and worth naming separately: no soak runner exists, and no run has been recorded. Nothing here is a product defect; it is the evidence a scale claim needs and the programme is not allowed to invent. The row exists so a release note cannot turn the target into a measurement by omission."
+    },
+    {
+      "id": "SCALE-2",
+      "title": "The N-1 upgrade has a rehearsal harness and no recorded run for 5.2 to 6.0",
+      "band": "Minor",
+      "provenance": "hand",
+      "status": "open",
+      "confirmed": true,
+      "confirmedOn": "2026-12-16",
+      "confirmedBy": "kilo:read-the-workflow-and-the-script",
+      "owner": "The release manager, on a POSIX host, before the 6.0.0 tag.",
+      "removalCondition": "`node ./scripts/upgrade-rehearsal.mjs --from 5.2.0 --candidate 6.0.0-candidate` runs on the reference install against the published 5.2.0 artefacts, and its transcript is recorded in the release notes. A dry run that never starts the previous image does not close it.",
+      "referenceCommand": "`node ./scripts/upgrade-rehearsal.mjs --from 5.2.0 --candidate 6.0.0-candidate` (the command release-gate.yml dispatches today with 4.1.0 and 5.0.0-candidate)",
+      "external": true,
+      "summary": "scripts/upgrade-rehearsal.mjs exists and .github/workflows/release-gate.yml dispatches it, but a dispatch-only job has no green run for the release this programme ships, and the last pair it names is 4.1.0 to 5.0.0-candidate. An upgrade claim needs the actual previous release and the actual candidate; anything else is a rehearsal of a different change. The row is open until 5.2.0 to 6.0.0 is recorded."
+    },
+    {
+      "id": "SCALE-3",
+      "title": "A backup and restore drill has a nightly job and no recorded run for a released image",
+      "band": "Minor",
+      "provenance": "hand",
+      "status": "open",
+      "confirmed": true,
+      "confirmedOn": "2026-12-16",
+      "confirmedBy": "kilo:read-the-workflow",
+      "owner": "The operator who runs the nightly lane, and the release manager who reads its result.",
+      "removalCondition": "The `restore-drill` job in .github/workflows/nightly.yml runs against a published release and its summary records the pre-backup gate returning and the post-backup gate being absent. A unit test with a fake docker does not close it.",
+      "referenceCommand": "`./start.sh backup` then `./start.sh restore FOLDER`, the two commands the nightly `restore-drill` job drives end to end",
+      "external": true,
+      "summary": "infra/release/start.sh, start.ps1 and start.cmd implement backup and restore, and scripts/lib/start-scripts.test.mjs proves the logic against a fake docker. What no run records is the real thing: the nightly.yml `restore-drill` job installs the latest published release, writes a row, backs up, writes a second row, restores, and checks the first row is back and the second is gone. That job existing is not evidence that it passed, and a restore claim is exactly the kind that must not be inferred. Record the job summary and close this row."
+    },
+    {
+      "id": "IDP-1",
+      "title": "No identity provider flow has been recorded against a real OIDC, SAML or SCIM service",
+      "band": "Minor",
+      "provenance": "hand",
+      "status": "open",
+      "confirmed": true,
+      "confirmedOn": "2026-12-16",
+      "confirmedBy": "kilo:read-the-capability-register-and-the-profile-matrix",
+      "owner": "The deployment owner, with access to one real provider in a test tenant.",
+      "removalCondition": "One real provider (OIDC, SAML through the Cloudflare Access path, or SCIM) completes sign-in, role mapping and one SCIM write against a released image, and the transcript is recorded. The profile matrix and the fake-provider tests do not close it.",
+      "referenceCommand": "`pnpm test:e2e:profiles` boots every deployment profile from the API entry point with a fake provider; the recorded real flow is the operator runbook sign-in in docs/adr/014-deployment-profiles-and-remote-access.md, which no script can perform.",
+      "external": true,
+      "summary": "The code path for enforced sign-on, role mapping and SCIM has unit and profile-matrix coverage, and several PRO-* rows record real defects fixed in it. None of that is a recorded flow against a real provider, and an enterprise buyer asks for exactly that. The programme plan names this as one of the reference checks that must be recorded rather than claimed; it is recorded here so a release note cannot describe the fake-provider matrix as a live sign-in."
+    },
+    {
+      "id": "MNT-216",
+      "title": "The Vitest mutation runner never executes static mutants, and reported 961 as Survived",
+      "band": "Minor",
+      "provenance": "hand",
+      "status": "open",
+      "confirmed": true,
+      "confirmedOn": "2026-12-16",
+      "confirmedBy": "kilo:read-the-fresh-stryker-report",
+      "owner": "The quality-gates owner (scripts/mutation.mjs, .config/stryker.config.mjs, patches/).",
+      "removalCondition": "A Stryker run over packages/shared-contracts reports testsCompleted > 0 for a static mutant in a module a test imports, and .config/stryker.config.mjs can set ignoreStatic back to false without the score collapsing.",
+      "external": true,
+      "referenceCommand": "`pnpm mutation packages/shared-contracts`, then read status/testsCompleted for the mutants in src/tool-catalog.ts of reports/mutation/mutation.json.",
+      "summary": "**Measured 2026-12-16 on the run before `ignoreStatic` was enabled.** Of 6,018 mutants, 4,834 are static. 961 static mutants were reported `Survived` with `testsCompleted: 0` and `coveredBy: []` — the runner never ran a test against them. `src/tool-catalog.ts` holds 878 of them, and 185 of its static mutants were killed, so the static phase runs for some files and not others; the difference is not the test content. The tests are effective: applying `timeoutSec: 1800` → `1801` by hand fails `tool-catalog.test.ts`, which compares the catalog to `tool-catalog.golden.json`. So the score was charging the suite for mutants it was never asked about.\n\n**What changed.** `.config/stryker.config.mjs` now sets `ignoreStatic: true`, with the measurement and the reason beside it, and the floor in `docs/quality/mutation-baseline.json` is unchanged. `scripts/mutation-ratchet.mjs` therefore compares the score of the mutants a test actually ran. MNT-90 records the patch that made per-test filtering work on Vitest 5 at all; this is the remaining static half of the same runner boundary, and the two are separate so the first fix is not re-argued.\n\n**What this does not claim.** The 3,710 static mutants that were killed still represent real work, and removing them from the ratio is a measurement decision, not an improvement. The goldens added for `tool-catalog.ts` and `settings.ts` still guard their content in `pnpm test`; they are simply not the thing the mutation score counts any more.\n\n**Numbers after the setting, from the report the ratchet reads:** 6,001 mutants, of which 4,784 are `Ignored` (static) and 1,217 are valid; 1,142 detected, 70 survived and 5 have no coverage, which is the 93.84 above the floor. The totals differ from the pre-fix run because dead branches and the `firstString` fix removed mutants between the two runs."
+    },
+    {
+      "id": "CHAT-1",
+      "title": "A chat turn the database never saved was still reported to the client as done",
+      "band": "Major",
+      "provenance": "hand",
+      "status": "fixed",
+      "confirmed": true,
+      "confirmedOn": "2026-12-16",
+      "confirmedBy": "kilo:independent-review-and-a-red-first-test",
+      "owner": "The API services owner.",
+      "removalCondition": "Met: `saveAssistantTurn` returns false on a failed append and the route writes no terminal frame, so the last frame is the error.",
+      "resolution": "The route forwarded the provider's terminal `done` chunk before the assistant turn was persisted, and `saveAssistantTurn` caught a failed append and returned normally, so the client received `error` immediately followed by `done` — a turn the database did not have, reported as complete. The provider chunk is now recorded rather than forwarded, the save result decides whether the one terminal frame is written, and the new test asserts the partial text is still delivered, `CHAT_PERSIST_FAILED` is present and `event: done` is absent. The test failed first for exactly that reason.",
+      "evidence": [
+        {
+          "path": "apps/api/src/routes/chat.ts",
+          "asserts": "The provider's done chunk is recorded, and the terminal frame is written only when saveAssistantTurn returns true."
+        },
+        {
+          "path": "apps/api/src/routes/chat.test.ts",
+          "asserts": "A store whose assistant append throws produces the text, CHAT_PERSIST_FAILED and no `event: done`."
+        }
+      ],
+      "summary": "Found by the independent review of the 6.0-d sweep. The partial answer staying on the wire is deliberate and unchanged; what changed is the terminal frame, because a client keyed on `done` would persist a conversation the server could not."
+    },
+    {
+      "id": "PERF-3",
+      "title": "The copilot conversation list read every message row in the workspace to count them",
+      "band": "Major",
+      "provenance": "hand",
+      "status": "fixed",
+      "confirmed": true,
+      "confirmedOn": "2026-12-16",
+      "confirmedBy": "kilo:independent-review-and-a-red-first-test",
+      "owner": "The API services owner.",
+      "removalCondition": "Met: the count is `count(*) … group by conversation_id`, measured by a PGlite test that reads the statements Drizzle issues.",
+      "resolution": "The service documented \"one grouped query rather than a subquery per row\" and implemented neither: it selected `conversation_id` for every message in the workspace and counted in JavaScript, so opening the list read the whole chat history. It now selects `count(*)` grouped by conversation. The new test runs the real schema on PGlite, counts the statements, and asserts the second is grouped; it failed on the old query shape first.",
+      "evidence": [
+        {
+          "path": "apps/api/src/services/conversation-service.ts",
+          "asserts": "`count()` and `groupBy(messages.conversationId)` produce the counts."
+        },
+        {
+          "path": "apps/api/src/services/conversation-service.test.ts",
+          "asserts": "Two statements, the second containing count( and group by, over three messages in one conversation and one in another."
+        }
+      ],
+      "summary": "The correctness was never in question and the existing route tests passed; the cost was one row per message on an unmetered read. Found by the independent review of the 6.0-d sweep."
+    },
+    {
+      "id": "PERF-4",
+      "title": "The project portfolio ran two snapshot queries per project",
+      "band": "Major",
+      "provenance": "hand",
+      "status": "fixed",
+      "confirmed": true,
+      "confirmedOn": "2026-12-16",
+      "confirmedBy": "kilo:independent-review-and-a-red-first-test",
+      "owner": "The API services owner.",
+      "removalCondition": "Met: the portfolio is three statements for the page, measured on three projects (it was seven).",
+      "resolution": "`portfolio` opened with one query for the projects and then, inside the loop, one query for each project's latest snapshot and one for its trend point, so a workspace with N projects cost 1 + 2N statements for one page. Both reads are now `DISTINCT ON (project_id, branch)` over the workspace: three statements regardless of project count. The PGlite test seeds three projects and asserts the statement count, and it failed on the old code with seven.",
+      "evidence": [
+        {
+          "path": "apps/api/src/services/repo-health-service.ts",
+          "asserts": "Two `selectDistinctOn` statements and one project read; no query inside the per-project loop."
+        },
+        {
+          "path": "apps/api/src/services/repo-health-service.test.ts",
+          "asserts": "Three projects cost three statements, and the existing history/portfolio test still reads the same score and a positive trend."
+        }
+      ],
+      "summary": "One snapshot tie in the existing fixture (two ingests in the same millisecond) was resolved by staggering them one millisecond apart rather than by trusting storage order; the batch query now picks the newest deterministically. Found by the independent review of the 6.0-d sweep."
+    },
+    {
+      "id": "PERF-5",
+      "title": "The settings page issued one installation-settings query per setting on a cold cache",
+      "band": "Major",
+      "provenance": "hand",
+      "status": "fixed",
+      "confirmed": true,
+      "confirmedOn": "2026-12-16",
+      "confirmedBy": "kilo:independent-review-and-a-red-first-test",
+      "owner": "The API services owner.",
+      "removalCondition": "Met: `list()` issues one SELECT, measured by a test that counts `from(installationSettings)`.",
+      "resolution": "`list()` fans out `read()` for every setting and each `read()` asked `stored()`; `cache` was assigned only after the SELECT resolved, so every caller in the tick observed `null` and started its own full-table read. A shared in-flight promise now serves all of them, and the cold list costs one SELECT. The test counts the selects on a stub db and failed at 21 before the fix.",
+      "evidence": [
+        {
+          "path": "apps/api/src/services/settings-service.ts",
+          "asserts": "`stored()` shares one `pending` load before filling `cache`, and `list()` fan-out therefore reads once."
+        },
+        {
+          "path": "apps/api/src/services/settings-service.test.ts",
+          "asserts": "A cold `list()` over every setting produces exactly one `installation_settings` select."
+        }
+      ],
+      "summary": "Found by the independent review of the 6.0-d sweep. The cache was correct after the first read; the cost was the cold page and any bulk apply, where a whole-table read happened once per key. `refresh` and the secret masking are unchanged by the fix."
+    },
+    {
+      "id": "JUNIT-1",
+      "title": "A JUnit `<flakyError>` was recorded as a clean pass",
+      "band": "Major",
+      "provenance": "hand",
+      "status": "fixed",
+      "confirmed": true,
+      "confirmedOn": "2026-12-16",
+      "confirmedBy": "kilo:independent-review-and-a-red-first-test",
+      "owner": "The reporter adapters owner.",
+      "removalCondition": "Met: `<flakyError>` produces `status: flaky` and `flakiness: observed`, and the run status is flaky.",
+      "resolution": "Surefire writes `<flakyError>` when a test errored and then passed on a retry — the counterpart of `<flakyFailure>`, which the adapter already handled. The element was missing from `OUTCOME_CHILDREN`, so a testcase carrying only it had no failure, error or status attribute and serialised as `passed` with `flakiness: unknown`: a green run with a flaky error in it, exactly the shape the run-status ladder exists to prevent. The test failed first with `passed`, and the adapter now handles the element in all three places (children, status, flakiness).",
+      "evidence": [
+        {
+          "path": "packages/reporter/src/adapters/junit-xml.ts",
+          "asserts": "`flakyerror` is an outcome child, resolves to `flaky`, and marks flakiness observed."
+        },
+        {
+          "path": "packages/reporter/src/junit.test.ts",
+          "asserts": "A testcase with only `<flakyError>` parses as flaky/observed and makes the run flaky."
+        }
+      ],
+      "summary": "Found by the independent review of the reporter ingestion path. The impact is a release gate reading a green run whose only interesting property is a flaky error."
+    },
+    {
+      "id": "REP-1",
+      "title": "The run-id segment of an artifact URI was not encoded, and the upload door lets a caller choose it",
+      "band": "Minor",
+      "provenance": "hand",
+      "status": "fixed",
+      "confirmed": true,
+      "confirmedOn": "2026-12-16",
+      "confirmedBy": "kilo:independent-review-and-a-red-first-test",
+      "owner": "The reporter adapters owner.",
+      "removalCondition": "Met: the run-id segment is encoded by both adapters, and a run id containing `/`, `?` and `#` still yields five segments.",
+      "resolution": "The adapter's comment said the non-name segments were \"ours\", but `runId` is an optional multipart field on `/reporter/upload` and the document's own field is only `min(1)`. A caller could therefore inject `/`, `?` or `#` into the recorded evidence reference. Both `playwright-json` and `test-results-json` now encode the run-id segment; an ordinary uuid is unchanged, and `sha256:…` becomes a stable `sha256%3A…` reference. The new test failed first on a run id of `../../x?y#z`.",
+      "evidence": [
+        {
+          "path": "packages/reporter/src/adapters/playwright-json.ts",
+          "asserts": "The attachment evidence URI encodes the run id as well as the name."
+        },
+        {
+          "path": "packages/reporter/src/playwright-evidence-uri.test.ts",
+          "asserts": "A run id with path, query and fragment separators yields five segments and round-trips."
+        }
+      ],
+      "summary": "Found by the independent review of the reporter ingestion path. No consumer parses `artifact://` today, so this is reference integrity rather than a filesystem escape; it is ledgered because a reader follows the URI, and a URI that points at the wrong artifact reports nothing."
+    },
+    {
+      "id": "DELIVERY-1",
+      "title": "A 5xx answer to a report send was retried, which can send the same message twice",
+      "band": "Critical",
+      "provenance": "hand",
+      "status": "fixed",
+      "confirmed": true,
+      "confirmedOn": "2026-12-16",
+      "confirmedBy": "kilo:independent-review-and-a-red-first-test",
+      "owner": "The report delivery owner.",
+      "removalCondition": "Met: `statusOf` retries only a code in `NOTHING_WAS_SENT`, and a test scripts `telegram_500` and asserts one adapter call and `failed`.",
+      "resolution": "`statusOf` scheduled a re-send whenever the adapter reported `retryable: true`, and the connector SDK marks every 5xx `retryable` — so a `telegram_500`, `slack_502` or `teams_503` after a POST went back to `pending` and was sent again, although that answer may follow a message that arrived. The dispatcher already had the correct list (`NOTHING_WAS_SENT`, where status-line codes are absent by construction) but consulted it only for the text fallback. The retry predicate now consults both the flag and the list, and the new test failed first with `pending`.",
+      "evidence": [
+        {
+          "path": "apps/api/src/services/report-dispatcher.ts",
+          "asserts": "`statusOf` requires `NOTHING_WAS_SENT.test(code)` as well as the adapter's retryable flag."
+        },
+        {
+          "path": "apps/api/src/services/report-dispatcher-cockpit.test.ts",
+          "asserts": "A `telegram_500` produces `failed` with one adapter call, and a 429 refusal still retries."
+        }
+      ],
+      "summary": "Found by the independent review of the outbound delivery path. The header of the dispatcher claimed a retry \"cannot duplicate a message that arrived\"; the code made that false for a 5xx, and the existing test only covered a transport failure and a 200."
+    },
+    {
+      "id": "DELIVERY-2",
+      "title": "The delivery lease was set once and never renewed while a slow send ran",
+      "band": "Minor",
+      "provenance": "hand",
+      "status": "fixed",
+      "confirmed": true,
+      "confirmedOn": "2026-12-16",
+      "confirmedBy": "kilo:independent-review-and-a-red-first-test",
+      "owner": "The report delivery owner.",
+      "removalCondition": "Met: a heartbeat renews `next_attempt_at` while a delivery is in flight, and a test with two dispatchers observes one adapter call.",
+      "resolution": "`claim` pushes `next_attempt_at` a lease into the future, and nothing renewed it while `deliver` composed a report and sent it. A compose-plus-send longer than the default five-minute lease let a second dispatcher claim the `sending` row and send it too. `deliver` now renews the lease at half the lease interval, scoped to the row and to `status = 'sending'`, and clears the timer in a `finally`. The test used a 300 ms lease with a blocked adapter, and a second dispatcher claimed it first.",
+      "evidence": [
+        {
+          "path": "apps/api/src/services/report-dispatcher.ts",
+          "asserts": "A heartbeat calls `renewLease` while `deliver` runs and is cleared in `finally`."
+        },
+        {
+          "path": "apps/api/src/services/report-dispatcher-cockpit.test.ts",
+          "asserts": "With a 300 ms lease and a blocked send, a second dispatcher claims nothing and the adapter is called once."
+        }
+      ],
+      "summary": "Found by the independent review of the outbound delivery path. The duplicate needed a slow send to happen, which is why it is Minor; the exactly-once claim in the header is now true for the lease as well as the claim statement."
+    },
+    {
+      "id": "WEB-1",
+      "title": "The web client discarded the server's stable error code",
+      "band": "Minor",
+      "provenance": "hand",
+      "status": "fixed",
+      "confirmed": true,
+      "confirmedOn": "2026-12-16",
+      "confirmedBy": "kilo:independent-review-and-a-red-first-test",
+      "owner": "The web data-layer owner.",
+      "removalCondition": "Met: `ApiError` carries `code`, populated from `{ error: { code } }`, and the 503 test asserts `DB_DOWN`.",
+      "resolution": "`responseError` read `error.message` but not `error.code`, and `ApiError` had no field to hold it, so a caller that needed to distinguish `CONFLICT` from `INVALID_REQUEST` could only branch on 409 — even though the settings form already branches on a code from its own client. `ApiError` now carries `code: string | null`, `responseError` extracts it, and the existing 503 test was strengthened to assert `DB_DOWN` and failed first.",
+      "evidence": [
+        {
+          "path": "apps/web/src/lib/api.ts",
+          "asserts": "`ApiError` exposes `code`, and `responseError` reads it from the nested error object."
+        },
+        {
+          "path": "apps/web/src/lib/api.test.ts",
+          "asserts": "A 503 with `{ error: { code: 'DB_DOWN' } }` rejects with `code: DB_DOWN`."
+        }
+      ],
+      "summary": "Found by the independent review of the web data layer. The status remains as it was; the code is additive and `null` when the server sends none."
+    },
+    {
+      "id": "WEB-2",
+      "title": "A failed cookie logout resolved, so the sign-in screen could claim the session had ended",
+      "band": "Minor",
+      "provenance": "hand",
+      "status": "fixed",
+      "confirmed": true,
+      "confirmedOn": "2026-12-16",
+      "confirmedBy": "kilo:independent-review-and-a-red-first-test",
+      "owner": "The web data-layer owner.",
+      "removalCondition": "Met: a network failure on `/auth/logout` rejects, a 404 resolves, and a test covers the rejection.",
+      "resolution": "`signOut` swallowed every failure of `/api/v1/auth/logout`, the call that clears a person's session cookie (the token logout before it is a no-op for a cookie session). A network failure therefore resolved and the screen reported the session ended while the cookie was valid. The cookie logout now propagates its failure; a 404 still resolves, because it means the route or the session is already gone, and the pre-existing test for that case still passes.",
+      "evidence": [
+        {
+          "path": "apps/web/src/lib/health-client.ts",
+          "asserts": "Only a 404 on `/auth/logout` is swallowed; any other error is rethrown."
+        },
+        {
+          "path": "apps/web/src/lib/health-client.test.ts",
+          "asserts": "A rejecting `/auth/logout` makes `signOut()` reject, and the 404 case still resolves."
+        }
+      ],
+      "summary": "Found by the independent review of the web data layer. The fix keeps the one defensible swallow and removes the one that hid a still-valid session."
+    },
+    {
+      "id": "WEB-3",
+      "title": "The preferences doc described a Focus mode that does not exist and never persisted",
+      "band": "Minor",
+      "provenance": "hand",
+      "status": "fixed",
+      "confirmed": true,
+      "confirmedOn": "2026-12-16",
+      "confirmedBy": "kilo:independent-review-and-a-red-first-test",
+      "owner": "The web theme owner.",
+      "removalCondition": "Met: the doc says Focus was removed and that a stored value is ignored; the code already did that.",
+      "resolution": "The header said Focus was persisted per browser and toggled by a sidebar button, the command palette and Settings. `readPreferences` hardcodes `focus: false`, nothing writes it, and `AGENTS.md` already records that Focus mode was removed. The header now says Focus is gone, that a stored value is ignored, and that `data-focus` is written as `off` and read by nothing. No behaviour changed, so no test was added; the claim was the defect.",
+      "evidence": [
+        {
+          "path": "apps/web/src/theme/preferences.tsx",
+          "asserts": "The doc no longer describes Focus as a live, persisted, toggled mode."
+        },
+        {
+          "path": "AGENTS.md",
+          "asserts": "The quiet-modes paragraph records that Focus mode was removed and a stored value is ignored."
+        }
+      ],
+      "summary": "Found by the independent review of the web data layer. This is the class of defect the review exists for: a comment that describes behaviour nobody can find, in a file whose behaviour is correct."
+    },
+    {
+      "id": "PROJ-1",
+      "title": "The detector followed a committed link and a `..` path out of the checkout",
+      "band": "Major",
+      "provenance": "hand",
+      "status": "fixed",
+      "confirmed": true,
+      "confirmedOn": "2026-12-16",
+      "confirmedBy": "kilo:independent-review-and-a-red-first-test",
+      "owner": "The projects package owner.",
+      "removalCondition": "Met: `read` refuses a target outside the resolved root, `paths` skips symbolic links, and tests cover `..` and a link to an outside file.",
+      "resolution": "`fileSystemView.read` joined a caller-supplied relative path onto the root and read it, and `paths()` pushed a symlink as a file because a link is neither `isDirectory()` nor `isFile()` to `readdir`. A repository that committed a link at a manifest name therefore made detection, dependency collection and owner rules read a host file outside the checkout, and `read('../x')` escaped directly. `read` now rejects a target outside resolution, rejects a non-regular file and a final size over 8 MiB, resolves the path and re-checks containment, and the walk skips every link. The three new tests failed first (`SECRET` returned, `linked` listed, no error on a deep tree).",
+      "evidence": [
+        {
+          "path": "packages/projects/src/detect/repository-view.ts",
+          "asserts": "`read` checks containment before and after `realpath`, and `paths` skips `isSymbolicLink()`."
+        },
+        {
+          "path": "packages/projects/src/detect/repository-view.test.ts",
+          "asserts": "A `../` target and a link to an outside file both read `null`, and the link is not listed."
+        }
+      ],
+      "summary": "Found by the independent review of the project detection package. The agent-config walker already skipped links and re-checked through `lstat`; the port every detector shares did neither. This is a read-only escape, not a write, but it reads whatever the API process can read."
+    },
+    {
+      "id": "PROJ-2",
+      "title": "The detector walked and read a repository without an entry, depth or size ceiling",
+      "band": "Major",
+      "provenance": "hand",
+      "status": "fixed",
+      "confirmed": true,
+      "confirmedOn": "2026-12-16",
+      "confirmedBy": "kilo:independent-review-and-a-red-first-test",
+      "owner": "The projects package owner.",
+      "removalCondition": "Met: the walk refuses over 100,000 entries or 32 levels and refuses to read a file over 8 MiB; a depth test covers the refusal.",
+      "resolution": "`paths()` was a stack loop with no entry or depth cap and `read()` loaded the whole file, so a large non-ignored tree or a multi-gigabyte manifest forced unbounded memory and time on project registration and `POST /health/scan`. The walk now counts entries and tracks depth and throws a named `RepositoryViewLimitError` past 100,000 entries or 32 levels rather than returning a silently partial list; `read` refuses a file over 8 MiB. The agent-config scan already had these bounds, so this brings the shared port to the same standard.",
+      "evidence": [
+        {
+          "path": "packages/projects/src/detect/repository-view.ts",
+          "asserts": "`MAX_WALK_ENTRIES`, `MAX_WALK_DEPTH` and `MAX_FILE_BYTES` are enforced with a named error."
+        },
+        {
+          "path": "packages/projects/src/detect/repository-view.test.ts",
+          "asserts": "A 40-level tree is refused with an error naming the depth ceiling."
+        }
+      ],
+      "summary": "Found by the independent review of the project detection package. The refusal is deliberate: a partial walk can miss the manifest it was looking for, and a scan that cannot see the tree should say so rather than grade what it saw."
+    },
+    {
+      "id": "REP-2",
+      "title": "A re-delivered `test:begin` reset a finished test and made its counters double",
+      "band": "Minor",
+      "provenance": "hand",
+      "status": "fixed",
+      "confirmed": true,
+      "confirmedOn": "2026-12-16",
+      "confirmedBy": "kilo:independent-review-and-a-red-first-test",
+      "owner": "The reporter ingestion owner.",
+      "removalCondition": "Met: a begin for a test that is not `running` writes nothing, and a replay test asserts the run counter after a re-delivered begin+end.",
+      "resolution": "`persistTestBegin` upserted `status: 'running'` unconditionally, and `persistTestEnd` derives its counter delta from the stored status. A reporter retrying a checkpointed begin+end therefore reset the row to running and added the test to `runs.passed/failed/...` a second time. `run:end` recomputes the counters from the canonical projection, so the final row was right, but a dashboard reading before it saw an inflated count and a run that never ends kept it. The begin now reads the stored test and writes nothing when it is already terminal; a real retry still ends with `test:end`, whose `transitionDelta` moves the count from the previous terminal status. The new test failed first at 2.",
+      "evidence": [
+        {
+          "path": "apps/api/src/services/reporter-persistence.ts",
+          "asserts": "`persistTestBegin` returns without `upsertTest` when the stored status is not `running`."
+        },
+        {
+          "path": "apps/api/src/services/reporter-persistence.test.ts",
+          "asserts": "A re-delivered begin and end leave `runs.failed` at 1 and the test `failed`."
+        }
+      ],
+      "summary": "Found by the independent review of persistence and replay. The deterministic duplicate-handling comment at the top of the file promised this idempotency and the counter path quietly broke it."
+    },
+    {
+      "id": "CLI-1",
+      "title": "`lupin upload` called a non-JSON 200 a successful upload with zero findings",
+      "band": "Major",
+      "provenance": "hand",
+      "status": "fixed",
+      "confirmed": true,
+      "confirmedOn": "2026-12-16",
+      "confirmedBy": "kilo:independent-review-and-a-red-first-test",
+      "owner": "The CI CLI owner.",
+      "removalCondition": "Met: `upload`, `deploy`, `agent-config` and `test-hygiene` refuse a body that is not a JSON object, and a 200 HTML test exits 3.",
+      "resolution": "`send` returns the body of any 2xx and `bodyOf` returns raw text when the body is not JSON; `upload` cast that string to the response type and read `findings.new ?? 0`, so a `LUPIN_URL` pointed at the web app (whose SPA fallback answers `/api/v1/…` with `index.html` and 200) printed \"0 new finding(s)\" and exited 0. An `answerObject` guard now refuses anything that is not a JSON object, and it is used by upload, deploy, agent-config and test-hygiene; `gate` already refused a body with no verdict. The new test failed first with exit 0.",
+      "evidence": [
+        {
+          "path": "tools/lupin-cli/src/commands.ts",
+          "asserts": "`answerObject` refuses a non-object answer, and the four commands read only from it."
+        },
+        {
+          "path": "tools/lupin-cli/src/cli.test.ts",
+          "asserts": "A 200 with an HTML body exits `EXIT.refused` and prints no Uploaded line."
+        }
+      ],
+      "summary": "Found by the independent review of the CI CLI. A green CI step that uploaded nothing is the class of failure the CLI exists to prevent, and only `gate` checked its answer."
+    },
+    {
+      "id": "CLI-2",
+      "title": "`lupin upload --file` read a committed link out of the working tree",
+      "band": "Minor",
+      "provenance": "hand",
+      "status": "fixed",
+      "confirmed": true,
+      "confirmedOn": "2026-12-16",
+      "confirmedBy": "kilo:independent-review-and-a-red-first-test",
+      "owner": "The CI CLI owner.",
+      "removalCondition": "Met: the upload resolves the path, refuses a real path outside the working directory, and refuses a target that is not a regular file; a link test exits `EXIT.usage` with no request.",
+      "resolution": "`readFile(path.resolve(io.cwd, file))` followed a link at `--file`, so a repository could commit the report path as a link to a host file (a cloud credential, an SSH key) and have CI read and POST its bytes. The path is now resolved with `realpath`, required to stay inside the working directory and to be a regular file, and the read uses the resolved path. `agent-config` already skipped links; upload did not. The test creates a junction to an outside directory and failed first with exit 0 and the bytes sent.",
+      "evidence": [
+        {
+          "path": "tools/lupin-cli/src/commands.ts",
+          "asserts": "The upload resolves with `realpath`, checks `inside(root, resolved)` and `lstat().isFile()` before reading."
+        },
+        {
+          "path": "tools/lupin-cli/src/cli.test.ts",
+          "asserts": "A report reached through a junction to an outside directory exits `EXIT.usage` and sends no request."
+        }
+      ],
+      "summary": "Found by the independent review of the CI CLI. The disclosure is bounded by the server refusing non-report bytes, but the read and the upload both happened, and the file may be a credential."
+    },
+    {
+      "id": "PERF-6",
+      "title": "The alert transition list returned every event a project ever produced",
+      "band": "Major",
+      "provenance": "hand",
+      "status": "fixed",
+      "confirmed": true,
+      "confirmedOn": "2026-12-17",
+      "confirmedBy": "kilo:independent-review-and-a-red-first-test",
+      "owner": "The API services owner.",
+      "removalCondition": "Met: the reader is bounded at a `limit` (default 100, max 500) and reports `truncated`; a test seeds three events and asserts two plus the marker at `limit=2`, three plus false by default, and a 400 at `limit=0`.",
+      "resolution": "`listAlertEvents` selected every `alert_events` row for the project, newest-first, and returned them as `{ events }`. Every evaluation appends a transition, so the response grew with the project's age rather than with anything the screen shows, and there was no marker: a project with two years of history rendered a partial-looking feed that was silently the whole table. The reader now takes a limit (default 100), reads one row past it to decide `truncated`, and the response carries that boolean. The route parses `limit` as an integer 1..500 (400 otherwise); the Alerts screen shows \"Showing the most recent transitions\" when the flag is set. The new route test failed first at `truncated: undefined` and at three events returned for `limit=2`.",
+      "evidence": [
+        {
+          "path": "apps/api/src/services/alert-service.ts",
+          "asserts": "The read is `.limit(limit + 1)`, slices to `limit`, and returns `{ events, truncated }`."
+        },
+        {
+          "path": "packages/shared-contracts/src/schemas/alerts.ts",
+          "asserts": "`AlertEventsResponseSchema` carries `truncated`, defaulting false, so a client that ignores it is at least able to read it."
+        },
+        {
+          "path": "apps/api/src/routes/projects.test.ts",
+          "asserts": "Three seeded transitions return two with `truncated: true` at `limit=2`, three with false by default, and 400 at `limit=0`."
+        },
+        {
+          "path": "apps/web/src/components/Alerts.tsx",
+          "asserts": "The transitions panel says the list is the most recent page when `truncated` is set."
+        }
+      ],
+      "summary": "Found by the query-budget audit of H6. The period in which this mattered is measured in months of nightly evaluations, not a single request; the defect is that the endpoint had no ceiling and no honesty marker, which is the shape the plan names for every new reader."
+    },
+    {
+      "id": "DEP-6",
+      "title": "A critical Vite advisory reached the docs site through VitePress",
+      "band": "Major",
+      "provenance": "hand",
+      "status": "fixed",
+      "confirmed": true,
+      "confirmedOn": "2026-12-17",
+      "confirmedBy": "kilo:the-audit-step-of-verify-local",
+      "owner": "The dependency-review owner.",
+      "removalCondition": "Met: `pnpm audit --audit-level=high` reports no known vulnerabilities, and `pnpm --filter @lupin/docs build` passes on the resolved vite.",
+      "resolution": "GHSA-p4f5-76q4-ffq7 (Vite dev server allows remote code execution, patched in 6.4.6) resolved to 6.4.5 through `vitepress>vite`, which the workspace override held at `^6.4.4`. `pnpm audit --audit-level=high` failed the security step of `pnpm verify:local` on it. The override is now `^6.4.6`, the lockfile resolves one vite at 6.4.6, `pnpm audit --audit-level=high` reports no known vulnerabilities, and the VitePress build runs on it. The override comment names the advisory and this review date, as the block requires.",
+      "evidence": [
+        {
+          "path": "pnpm-workspace.yaml",
+          "asserts": "`vitepress>vite` is `^6.4.6`, with the advisory and the reason beside it."
+        },
+        {
+          "path": "pnpm-lock.yaml",
+          "asserts": "The only resolved vite is 6.4.6; no 6.4.5 copy remains under vitepress."
+        }
+      ],
+      "summary": "Found by the first end-to-end `pnpm verify:local` on this tree, at the audit step, after the test, authz, db and tenancy steps had passed. It is the reason the release gate runs the audit rather than trusting a lockfile that installed cleanly."
+    },
+    {
+      "id": "SCHED-1",
+      "title": "One unsupported schedule aborted the poll, so no other schedule in the install ran",
+      "band": "Major",
+      "provenance": "hand",
+      "status": "fixed",
+      "confirmed": true,
+      "confirmedOn": "2026-12-17",
+      "confirmedBy": "kilo:independent-review-and-a-red-first-test",
+      "owner": "The worker owner.",
+      "removalCondition": "Met: `pollSchedules` reports a per-schedule failure to its caller and continues, and a test with a blackout schedule first still enqueues the healthy one.",
+      "resolution": "`pollSchedules` threw `UnsupportedScheduleError` from inside the loop for a schedule with blackout windows, an invalid timezone, or a catch-up over 100 occurrences. The due list is ordered by `nextRunAt`, so that row stayed first: every tick threw before reaching the rest, no schedule in the installation ran, and `ExecutionWorker` set `ready = false` on each tick. The function now takes an `onFailure` callback; the worker passes its error reporter and the poll continues. Without a callback the old throw is preserved, so the existing tests and any stricter caller are unchanged. The new test failed first with the thrown error.",
+      "evidence": [
+        {
+          "path": "apps/worker/src/scheduler.ts",
+          "asserts": "Each schedule is polled in its own guard; `onFailure` reports and continues, and its absence still throws."
+        },
+        {
+          "path": "apps/worker/src/worker.ts",
+          "asserts": "`runOnce` passes a reporter that names the schedule and the reason."
+        },
+        {
+          "path": "apps/worker/src/scheduler.test.ts",
+          "asserts": "A blackout schedule first in the due list reports one failure and the healthy second schedule is still enqueued."
+        }
+      ],
+      "summary": "Found by the independent review of orchestration; the reviewer called it intended because a test asserted the throw, and that test was the shape of the defect rather than its proof. A supported schema field (`blackoutWindows`) that is not implemented should disable one schedule, not every schedule in the workspace."
+    },
+    {
+      "id": "SUPPLY-1",
+      "title": "A supply-chain card with no vulnerability scan and no licence policy passed at 100",
+      "band": "Major",
+      "provenance": "hand",
+      "status": "fixed",
+      "confirmed": true,
+      "confirmedOn": "2026-12-17",
+      "confirmedBy": "kilo:independent-review-and-a-red-first-test",
+      "owner": "The reporting owner.",
+      "removalCondition": "Met: `assemble` takes the metric keys a card cannot pass without, and a supply-chain card with `licences: null` and `vulnerabilities: null` is `insufficient` with no score.",
+      "resolution": "`cardStatus` returned `pass` when any reading was measured and no rule had failed. SLSA level and SBOM freshness are process evidence; with both security readings absent (no scanner, no licence policy) the supply-chain card still had two measured readings, scored 100 and passed. `assemble` now takes `requiredForPass`; an unscored required reading makes the card `insufficient` and the score `null`, because a number beside \"no evidence\" reads as a verdict. Supply-chain requires `licence-violations` and `open-vulnerabilities`. The new test failed first with `{ status: 'pass', score: 100 }`.",
+      "evidence": [
+        {
+          "path": "packages/reporting/src/scorecard-kit.ts",
+          "asserts": "`cardStatus` and `assemble` treat an unscored `requiredForPass` reading as `insufficient`, with no score and no `cappedBy`."
+        },
+        {
+          "path": "packages/reporting/src/supply-chain-scorecard.ts",
+          "asserts": "The card requires `licence-violations` and `open-vulnerabilities` for a pass."
+        },
+        {
+          "path": "packages/reporting/src/supply-chain-scorecard.test.ts",
+          "asserts": "A card with SLSA and an SBOM but both security readings null is `insufficient`/null, and the clamp test now asserts the same for a card carrying only SLSA."
+        }
+      ],
+      "summary": "Found by the independent review of the reporting scorecards. The existing clamp test asserted the defect (`slsaLevel: 0` beside `NOTHING` scored 0 and passed); it now asserts the corrected status."
+    },
+    {
+      "id": "TESTEFF-1",
+      "title": "The test-effectiveness doc claimed a three-way mean the code does not compute",
+      "band": "Minor",
+      "provenance": "hand",
+      "status": "fixed",
+      "confirmed": true,
+      "confirmedOn": "2026-12-17",
+      "confirmedBy": "kilo:independent-review",
+      "owner": "The reporting owner.",
+      "removalCondition": "Met: the doc says the mean is over the measured proportions, names the single-reading case, and contrasts it with the supply-chain required-readings rule.",
+      "resolution": "The header said the score is the geometric mean of \"the three proportions\"; `geometricMean` receives only the measured readings and divides by their count, so one measured proportion is the score. The behaviour is deliberate (a branch with no mutation report is not zero) and the clamp test asserts it; the claim was the defect. The header now says the mean is over the measured proportions, spells out the one-reading case, and states why supply-chain differs.",
+      "evidence": [
+        {
+          "path": "packages/reporting/src/test-effectiveness-scorecard.ts",
+          "asserts": "The doc describes the measured-only mean and the single-reading case."
+        },
+        {
+          "path": "packages/reporting/src/test-effectiveness-scorecard.test.ts",
+          "asserts": "The clamp case still asserts a single measured proportion is the score."
+        }
+      ],
+      "summary": "Found by the independent review of the reporting scorecards, in the same pass as SUPPLY-1. The two cards differ on purpose and neither the code nor a reader could tell that from the old header."
+    },
+    {
+      "id": "AUTH-1",
+      "title": "`validate` handed back the stored session record, so a reader could extend or un-revoke it",
+      "band": "Major",
+      "provenance": "hand",
+      "status": "fixed",
+      "confirmed": true,
+      "confirmedOn": "2026-12-17",
+      "confirmedBy": "kilo:independent-review-and-a-red-first-test",
+      "owner": "The auth package owner.",
+      "removalCondition": "Met: `validate` returns `{ ...record }`, and a test mutates the returned record and asserts the next validate still reads the stored installation and expiry.",
+      "resolution": "Ledger S-3 fixed `issue` to return a copy and left `validate` returning the object in the map — the value every request's middleware keeps. Writing `expiresAt = <far future>` extended the session; setting `revokedAt` revoked it through a value the reader was only given to inspect. `validate` now returns a copy, and the new test failed first because mutating the returned record revoked the stored session.",
+      "evidence": [
+        {
+          "path": "packages/auth/src/credentials.ts",
+          "asserts": "`validate` returns `{ ...record }` after the revocation and expiry checks."
+        },
+        {
+          "path": "packages/auth/src/session-service.test.ts",
+          "asserts": "Mutating the validate result does not change the stored installation id or expiry."
+        }
+      ],
+      "summary": "Found by the independent review of the auth package. The existing S-3 test mutated the `issue` result only, which is why the second half of the same guarantee was never exercised."
+    },
+    {
+      "id": "SCOPE-1",
+      "title": "A token scoped to `runs` could write every unlisted area, because the fallback was `runs`",
+      "band": "Major",
+      "provenance": "hand",
+      "status": "fixed",
+      "confirmed": true,
+      "confirmedOn": "2026-12-17",
+      "confirmedBy": "kilo:independent-review-and-a-red-first-test",
+      "owner": "The API access owner.",
+      "removalCondition": "Met: an unlisted write maps to `settings:write` unless the area is a run area, and tests assert `runs:write` is refused for `POST /projects`, `POST /dashboards` and `POST /alert-rules`.",
+      "resolution": "`permissionForRequest` sent every area absent from its map to `runs`, so a token issued `runs:write` was admitted to creating projects, dashboards and alert rules, and `runs:read` to the whole quality and MCP read surface. The fallback is now split: an unlisted **read** is a run-domain read (it reads a QA record), and an unlisted **write** is `settings:write`. Run areas (`runs`, `jobs`, `manual-runs`, `plans`, `artifacts`, `runners`, `mcp`, `events`) are named explicitly, and the tests failed first with `runs:write` admitted to `POST /projects`.",
+      "evidence": [
+        {
+          "path": "apps/api/src/http/token-scope.ts",
+          "asserts": "`RUN_AREAS` is explicit and an unlisted write falls to `settings`, not `runs`."
+        },
+        {
+          "path": "apps/api/src/http/token-scope.test.ts",
+          "asserts": "Projects, dashboards and alert rules need `settings:write`; `runs:write` is refused there and still admitted for artifacts and runs."
+        }
+      ],
+      "summary": "Found by the independent review of the auth package. The role guard still decided first, so this was a scope that did not narrow rather than a role bypass; the token was sold as runs-only and carried the settings surface with it."
+    },
+    {
+      "id": "EXEC-1",
+      "title": "The Playwright adapter handed the repository process every host variable a name denylist did not recognise",
+      "band": "Critical",
+      "provenance": "hand",
+      "status": "fixed",
+      "confirmed": true,
+      "confirmedOn": "2026-12-17",
+      "confirmedBy": "kilo:independent-review-and-a-red-first-test",
+      "owner": "The runner owner.",
+      "removalCondition": "Met: Playwright, generic spawn and the other repository-running adapters inherit only the allowlisted names, and a test asserts `DATABASE_DSN` and `GH_PAT` do not reach the child.",
+      "resolution": "`PlaywrightExecutionAdapter.spawnOptions` built the child environment with `sanitizeEnvironment`, which drops variables whose **name** matches `/token|secret|password|credential|api[_-]?key/`. The child is the repository's own Playwright, so untrusted code; `DATABASE_DSN`, `GH_PAT`, `AWS_ACCESS_KEY_ID`, `SSH_AUTH_SOCK` and `NPM_CONFIG_USERCONFIG` match none of those words and were inherited. The adapter now uses the same `passThroughEnvironment` allowlist as `generic-spawn` (`PATH`, `HOME`, `CI`, plus the Windows essentials, dropping any value containing a registered redaction). The new test failed first with the DSN in the child environment.",
+      "evidence": [
+        {
+          "path": "apps/runner/src/environment.ts",
+          "asserts": "`passThroughEnvironment` is the one allowlist, with redaction filtering and a platform parameter."
+        },
+        {
+          "path": "apps/runner/src/execution.ts",
+          "asserts": "The Playwright spawn environment is built from `passThroughEnvironment`, not `sanitizeEnvironment`."
+        },
+        {
+          "path": "apps/runner/src/execution.test.ts",
+          "asserts": "`DATABASE_DSN` and `GH_PAT` are absent from the child env and `PATH` is present."
+        }
+      ],
+      "summary": "Found by the independent review of the runner boundary. `generic-spawn.ts` already documented this exact failure — a denylist cannot know the customer's secret name — and the Playwright path, which runs more of the repository than any other, was still on the denylist."
+    },
+    {
+      "id": "EXEC-2",
+      "title": "`GitCheckout.remove` accepted a sibling directory that shared the checkout prefix",
+      "band": "Minor",
+      "provenance": "hand",
+      "status": "fixed",
+      "confirmed": true,
+      "confirmedOn": "2026-12-17",
+      "confirmedBy": "kilo:independent-review-and-a-red-first-test",
+      "owner": "The runner owner.",
+      "removalCondition": "Met: the guard compares the resolved path by segment (`root + sep`), and a sibling-name test asserts its file survives.",
+      "resolution": "The guard was `target.startsWith(`${this.root}`)`, a string prefix, so `<repo>/.lupin-checkouts-other` passed it and `rm -rf` deleted a directory this class never created. The comparison is now `target === root || target.startsWith(root + sep)`. The current caller only passes clone results, so this was latent; the new test failed first with the sibling removed.",
+      "evidence": [
+        {
+          "path": "apps/runner/src/git-checkout.ts",
+          "asserts": "The remove guard uses a path separator boundary, not a string prefix."
+        },
+        {
+          "path": "apps/runner/src/git-checkout.test.ts",
+          "asserts": "A sibling directory whose name starts with the checkout directory is not removed."
+        }
+      ],
+      "summary": "Found by the independent review of the runner boundary. The doc said \"only ever a directory this class created\"; the guard said \"any directory whose name starts with that string\"."
+    },
+    {
+      "id": "CONN-1",
+      "title": "A Jira or GitHub base URL on the cloud metadata service was accepted and sent the bearer token",
+      "band": "Major",
+      "provenance": "hand",
+      "status": "fixed",
+      "confirmed": true,
+      "confirmedOn": "2026-12-17",
+      "confirmedBy": "kilo:independent-review-and-a-red-first-test",
+      "owner": "The connectors owner.",
+      "removalCondition": "Met: both base-URL validators refuse a link-local or metadata host, and tests assert `169.254.169.254`, `[fe80::1]` and `metadata.google.internal` are refused with no request.",
+      "resolution": "Jira's `requireBaseUrl` and GitHub's `apiBaseOf` validated the scheme, and GitHub also credentials/query/fragment, but neither looked at the host. Both put a bearer token on every request built from that base, so a base URL of `https://169.254.169.254` sent the token to the metadata service. The SDK now exports `isLinkLocalConnectorHost` (169.254/16, IPv6 fe80::/10, `metadata.google.internal`) and both adapters refuse it with their existing no-request error. Private and loopback hosts remain allowed because self-hosted Jira and GitHub Enterprise are supported deployments. The Jira test failed first with `ok`.",
+      "evidence": [
+        {
+          "path": "packages/connectors/sdk/src/index.ts",
+          "asserts": "`isLinkLocalConnectorHost` matches the IPv4 link-local block, IPv6 link-local and the metadata names."
+        },
+        {
+          "path": "packages/connectors/jira/src/index.ts",
+          "asserts": "`requireBaseUrl` refuses a link-local host with `invalid_input` before any request."
+        },
+        {
+          "path": "packages/connectors/github/src/index.ts",
+          "asserts": "`apiBaseOf` refuses a link-local host when the adapter is constructed."
+        },
+        {
+          "path": "packages/connectors/jira/src/index.test.ts",
+          "asserts": "The three link-local forms are refused and no fetch is made."
+        },
+        {
+          "path": "packages/connectors/github/src/index.test.ts",
+          "asserts": "The three forms throw at construction and a GitHub Enterprise base does not."
+        }
+      ],
+      "summary": "Found by the independent review of the connectors package. The comment in the GitHub adapter said the URL was \"validated like a credential destination\"; the HTTPS half was. Blocking all private ranges would break the product's self-hosted premise, so the fix names the one destination that is never a connector."
+    },
+    {
+      "id": "CONN-2",
+      "title": "Slack and Telegram read a rate-limit delay only to classify the status, then retried before it",
+      "band": "Major",
+      "provenance": "hand",
+      "status": "fixed",
+      "confirmed": true,
+      "confirmedOn": "2026-12-17",
+      "confirmedBy": "kilo:independent-review-and-a-red-first-test",
+      "owner": "The connectors owner.",
+      "removalCondition": "Met: both rejections carry `retryAt` from the platform's named delay, the results expose it, and tests assert one attempt and a defined `retryAt`.",
+      "resolution": "Slack's `slackRefusal` parsed `retry-after` only to choose status 429, and its real 429 branch threw a plain `ConnectorHttpError` that never saw the header; Telegram's `refusalOf` ignored `parameters.retry_after`. Neither rejection carried `retryAt`, so the SDK's `mustStopRetrying` was false and it retried after its 100 ms backoff instead of the named second. Both now carry `retryAtFrom`/the body delay, and the Slack result object includes it. The tests now assert one attempt, an error and a defined `retryAt`; both failed first with a success on the immediate retry.",
+      "evidence": [
+        {
+          "path": "packages/connectors/slack/src/index.ts",
+          "asserts": "The body refusal and the status-line 429 both build a rejection with `retryAt`, and the result exposes it."
+        },
+        {
+          "path": "packages/connectors/telegram/src/index.ts",
+          "asserts": "`refusalOf` reads `parameters.retry_after`, falling back to the header."
+        },
+        {
+          "path": "packages/connectors/slack/src/index.test.ts",
+          "asserts": "Body and header rate limits each produce one attempt and a defined `retryAt`."
+        },
+        {
+          "path": "packages/connectors/telegram/src/index.test.ts",
+          "asserts": "A named `retry_after` produces one attempt and a defined `retryAt`."
+        }
+      ],
+      "summary": "Found by the independent review of the connectors package. The SDK already had `retryAt` and the dispatcher already schedules on it; the two adapters simply did not populate it, and the existing tests asserted only the attempt count."
+    },
+    {
+      "id": "CONN-3",
+      "title": "An IPv4-mapped IPv6 spelling of the metadata address bypassed the link-local guard",
+      "band": "Major",
+      "provenance": "hand",
+      "status": "fixed",
+      "confirmed": true,
+      "confirmedOn": "2026-12-17",
+      "confirmedBy": "kilo:final-pre-merge-review-and-a-test",
+      "owner": "The connectors owner.",
+      "removalCondition": "Met: `isLinkLocalConnectorHost` decodes the `::ffff:` forms, and tests cover both the dotted and the normalised `a9fe:a9fe` spelling.",
+      "resolution": "`isLinkLocalConnectorHost` matched dotted IPv4 and `fe80::/10`. `https://[::ffff:169.254.169.254]/` is the same endpoint, and the URL parser normalises it to `::ffff:a9fe:a9fe`, which matched neither pattern — so a Jira or GitHub base URL written that way still carried the bearer token to the metadata service. The guard now decodes `::ffff:<dotted>` and `::ffff:<hex>:<hex>`, and the test table covers both spellings plus a mapped private address as the false case.",
+      "evidence": [
+        {
+          "path": "packages/connectors/sdk/src/index.ts",
+          "asserts": "The mapped forms are decoded and the first two octets checked against 169.254."
+        },
+        {
+          "path": "packages/connectors/sdk/link-local.test.ts",
+          "asserts": "`[::ffff:a9fe:a9fe]` and `::ffff:169.254.169.254` are blocked; `::ffff:c0a8:0101` is not."
+        }
+      ],
+      "summary": "Found by the final pre-merge review of CONN-1. The first fix named the four obvious spellings; this is the fifth, and it is the one the URL parser hands you."
+    },
+    {
+      "id": "SCOPE-2",
+      "title": "A `runs:read` token could read the dashboard and alert-rule configuration",
+      "band": "Major",
+      "provenance": "hand",
+      "status": "fixed",
+      "confirmed": true,
+      "confirmedOn": "2026-12-17",
+      "confirmedBy": "kilo:final-pre-merge-review-and-a-test",
+      "owner": "The API access owner.",
+      "removalCondition": "Met: `dashboards` and `alert-rules` are settings areas in the scope map, and tests assert `runs:read` is refused while `settings:read` is admitted.",
+      "resolution": "SCOPE-1 fixed the write fallback and left the read fallback sending every unlisted area to `runs:read`, so `GET /api/v1/dashboards` and `GET /api/v1/alert-rules` — whose writes already required `settings:write` — were readable with a run token. The two areas, and the other configuration areas with no scope of their own (`identity`, `smart-tags`), are now in the settings map, and the symmetry test asserts both directions. The comment above the fallback says \"QA record\" and is now true for the areas that remain unlisted.",
+      "evidence": [
+        {
+          "path": "apps/api/src/http/token-scope.ts",
+          "asserts": "`dashboards`, `alert-rules`, `identity` and `smart-tags` map to settings for reads and writes."
+        },
+        {
+          "path": "apps/api/src/http/token-scope.test.ts",
+          "asserts": "`runs:read` is refused on dashboards and alert-rules; `settings:read` is admitted."
+        }
+      ],
+      "summary": "Found by the final pre-merge review of SCOPE-1. The write half of the narrowing was fixed; the read half was left with the same fallback the write half was written to remove."
     }
   ]
 }

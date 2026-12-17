@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { and, asc, desc, eq } from 'drizzle-orm';
+import { and, asc, count, desc, eq } from 'drizzle-orm';
 import { conversations, messages } from '@lupin/db';
 import type {
   ConversationBody,
@@ -51,11 +51,12 @@ export async function listConversations(options: Options): Promise<ConversationV
     .where(eq(conversations.workspaceId, options.workspaceId))
     .orderBy(desc(conversations.updatedAt));
   const counts = new Map<string, number>();
-  for (const message of await options.db
-    .select({ conversationId: messages.conversationId })
+  for (const row of await options.db
+    .select({ conversationId: messages.conversationId, messages: count() })
     .from(messages)
-    .where(eq(messages.workspaceId, options.workspaceId))) {
-    counts.set(message.conversationId, (counts.get(message.conversationId) ?? 0) + 1);
+    .where(eq(messages.workspaceId, options.workspaceId))
+    .groupBy(messages.conversationId)) {
+    counts.set(row.conversationId, row.messages);
   }
   return rows.map((row) => viewOf(row, counts.get(row.id) ?? 0));
 }

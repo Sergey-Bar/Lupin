@@ -118,8 +118,15 @@ function mergePayload(event: LegacyReporterEventInput): Record<string, unknown> 
 }
 
 function firstString(payload: Record<string, unknown>, keys: string[]): string | undefined {
-  const value = keys.map((key) => payload[key]).find((candidate) => typeof candidate === 'string');
-  return typeof value === 'string' && value.length > 0 ? value : undefined;
+  // The first key that carries a non-empty string, not the first key that carries a
+  // string. The version this replaced found an empty `title` or `errorMessage` and
+  // returned `undefined` from the whole function, so a producer that sent `title: ''`
+  // beside `name: 'adds an item'` lost the name and fell back to the test id, and an
+  // empty `errorMessage` hid the `message` next to it. Both were invisible because no
+  // test sent the empty key.
+  return keys
+    .map((key) => payload[key])
+    .find((candidate): candidate is string => typeof candidate === 'string' && candidate !== '');
 }
 
 function firstNumber(payload: Record<string, unknown>, keys: string[]): number | undefined {
@@ -242,7 +249,6 @@ export function legacyReporterAdapter(
   const occurredAt = eventTimestamp(event, payload, context);
   const base = {
     version: QA_CONTRACT_VERSION,
-    eventId: '',
     sequence: context.sequence,
     occurredAt,
     runId: context.runId,

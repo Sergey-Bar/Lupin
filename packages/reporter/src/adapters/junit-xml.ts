@@ -25,8 +25,8 @@ interface TestCase {
 /**
  * JUnit test-case elements that carry outcome evidence.
  *
- * `flakyFailure` and `rerunFailure` are the JUnit way of saying "this test
- * failed on an earlier attempt and passed on a later one", so their presence is
+ * `flakyFailure`, `flakyError` and `rerunFailure` are the JUnit way of saying "this
+ * test failed on an earlier attempt and passed on a later one", so their presence is
  * the only honest source for `flakiness: 'observed'`.
  */
 const OUTCOME_CHILDREN = new Set([
@@ -34,6 +34,7 @@ const OUTCOME_CHILDREN = new Set([
   'error',
   'skipped',
   'flakyfailure',
+  'flakyerror',
   'rerunfailure',
   'rerunerror',
 ]);
@@ -69,8 +70,9 @@ function statusFrom(
     return 'failed';
   if (children.has('skipped')) return 'skipped';
   // Retry evidence outranks a declared status: a `<testcase status="passed">`
-  // that also carries a `rerunFailure` is a flaky pass, not a clean one.
-  if (children.has('flakyfailure') || children.has('rerunfailure')) return 'flaky';
+  // that also carries a `rerunFailure` or `flakyError` is a flaky pass, not a clean one.
+  if (children.has('flakyfailure') || children.has('flakyerror') || children.has('rerunfailure'))
+    return 'flaky';
   if (declaredStatus !== undefined) {
     // The declared attribute goes through the same ladder as every other producer's
     // vocabulary, so a JUnit `status="passed"` and a Playwright `"passed"` cannot mean two
@@ -131,11 +133,13 @@ function finish(
   testCase: TestCase,
 ): void {
   testCase.status = statusFrom(testCase.declaredStatus, children, ending.incomplete);
-  // `flakyFailure` / `rerunFailure` are the only JUnit evidence that a
-  // test needed more than one attempt, so flakiness stays `unknown`
-  // without them.
+  // `flakyFailure` / `flakyError` / `rerunFailure` are the only JUnit evidence that
+  // a test needed more than one attempt, so flakiness stays `unknown` without them.
   testCase.flakiness =
-    testCase.status === 'flaky' || children.has('flakyfailure') || children.has('rerunfailure')
+    testCase.status === 'flaky' ||
+    children.has('flakyfailure') ||
+    children.has('flakyerror') ||
+    children.has('rerunfailure')
       ? 'observed'
       : 'unknown';
   testCase.message = text.trim() || undefined;

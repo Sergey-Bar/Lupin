@@ -98,6 +98,8 @@ function vaultName(key: string): string {
 
 export function createSettingsService(options: SettingsServiceOptions): SettingsService {
   let cache: Map<string, StoredRow> | null = null;
+  /** The read every caller in the same tick waits on; see `stored`. */
+  let pending: Promise<Map<string, StoredRow>> | null = null;
   const opened = new Map<string, string>();
   const listeners = new Set<(key: string) => void>();
 
@@ -108,6 +110,17 @@ export function createSettingsService(options: SettingsServiceOptions): Settings
 
   async function stored(): Promise<Map<string, StoredRow>> {
     if (cache !== null) return cache;
+    // One read for every caller that arrives before it resolves. `list()` asks for every
+    // setting at once and each `read()` asks `stored()`; without a shared promise all of
+    // them saw `cache === null` in the same tick and issued their own full-table SELECT,
+    // so a cold settings page cost one query per setting.
+    pending ??= load().finally(() => {
+      pending = null;
+    });
+    return pending;
+  }
+
+  async function load(): Promise<Map<string, StoredRow>> {
     const next = new Map<string, StoredRow>();
     if (options.db !== undefined) {
       for (const row of await options.db.select().from(installationSettings)) {

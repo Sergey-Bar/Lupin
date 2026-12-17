@@ -1,4 +1,4 @@
-﻿<?xml version="1.0" encoding="utf-8"?>
+<?xml version="1.0" encoding="utf-8"?>
 <TestRun id="c33d3576-4dac-450b-b643-902b58fb4754" name="@3f6063aa5795 2026-12-12 13:20:18" xmlns="http://microsoft.com/schemas/VisualStudio/TeamTest/2010">
   <Times creation="2026-12-12T13:20:18.9633981+00:00" queuing="2026-12-12T13:20:18.9633982+00:00" start="2026-12-12T13:20:18.2890855+00:00" finish="2026-12-12T13:20:18.9671316+00:00" />
   <TestSettings name="default" id="36953f4a-42ac-4b62-972d-7615adda5e6c">

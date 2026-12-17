@@ -4,6 +4,7 @@ import {
   ConnectorInputError,
   ConnectorRejectionError,
   executeWithRetry,
+  isLinkLocalConnectorHost,
   isRetryableStatus,
   operationSpec,
   refusalOf,
@@ -121,6 +122,14 @@ function requireBaseUrl(input: unknown): string {
     throw new ConnectorInputError(
       'invalid_input',
       'input.baseUrl must use https: the bearer token would cross the network in clear text',
+    );
+  }
+  // A private or loopback tenant is a supported self-hosted deployment; the metadata
+  // endpoint is not a tenant, and it is where a mis-set base URL sends the bearer token.
+  if (isLinkLocalConnectorHost(parsed.hostname)) {
+    throw new ConnectorInputError(
+      'invalid_input',
+      'input.baseUrl must not point at a link-local or metadata address',
     );
   }
   return trimTrailingSlashes(raw);

@@ -44,4 +44,16 @@ export const AlertEventViewSchema = z.object({
   resolvedAt: z.string().nullable(),
 });
 export type AlertEventView = z.infer<typeof AlertEventViewSchema>;
-export const AlertEventsResponseSchema = z.object({ events: z.array(AlertEventViewSchema) });
+
+/**
+ * One page of transitions, newest first.
+ *
+ * `truncated` is part of the answer because a bounded list without it says the project has
+ * no older transition. The endpoint returns the newest page and this flag; a reader that
+ * ignores it is showing a partial history as the whole one.
+ */
+export const AlertEventsResponseSchema = z.object({
+  events: z.array(AlertEventViewSchema),
+  truncated: z.boolean().default(false),
+});
+export type AlertEventsResponse = z.infer<typeof AlertEventsResponseSchema>;

@@ -107,7 +107,7 @@ function terminalJobState(status: JobResultStatus): 'completed' | 'failed' | 'ca
 /**
  * Folds the worker's result vocabulary into a run phase.
  *
- * The worker's vocabulary is **not** a phase vocabulary â€” `JobResultStatus` names
+ * The worker's vocabulary is **not** a phase vocabulary — `JobResultStatus` names
  * job outcomes, and `'completed'` is not a `RunPhase`. So the fold belongs here,
  * where the vocabulary is known, while the derivation that follows belongs in
  * `@lupin/orchestration`.
@@ -115,7 +115,7 @@ function terminalJobState(status: JobResultStatus): 'completed' | 'failed' | 'ca
  * It is a closed, total map with no fallthrough, because a fallthrough is what
  * produced the defect: an unmatched status became `phase: status,
  * outcome: status`, and `'requeue'` is not a phase at all, so the pair violated
- * `runs_phase_outcome_check` â€” an unhandled 500 on the recovery path for a
+ * `runs_phase_outcome_check` — an unhandled 500 on the recovery path for a
  * well-formed request.
  */
 function phaseForResult(status: JobResultStatus): RunPhase {
@@ -145,7 +145,7 @@ function phaseForResult(status: JobResultStatus): RunPhase {
  * The run triple for a finished job, derived as one value.
  *
  * `deriveRunState` is the authority and writes `phase`, `outcome` and `status`
- * together, which is what makes `runs_phase_outcome_check` unreachable â€” the same
+ * together, which is what makes `runs_phase_outcome_check` unreachable — the same
  * thing `drizzle-execution-store.ts` does, and what this path did not.
  */
 function terminalRunState(status: JobResultStatus): DerivedRunState {
@@ -462,8 +462,8 @@ export class PostgresExecutionStore implements ExecutionStore {
       // whichever workspace the blob claimed.
       //
       // Refusing is the only safe response. Silently preferring the column would mean a
-      // row whose payload disagrees still runs â€” in a workspace its author did not name
-      // â€” and the disagreement would stay invisible forever. Throwing stops the whole
+      // row whose payload disagrees still runs — in a workspace its author did not name
+      // — and the disagreement would stay invisible forever. Throwing stops the whole
       // poll, which is blunt on purpose: a schedule that cannot be trusted must not be
       // enqueued, and a loud failure is recoverable where a cross-tenant run is not.
       if (declaredWorkspaceId !== row.workspace_id) {

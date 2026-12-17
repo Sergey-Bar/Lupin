@@ -275,11 +275,12 @@ interface VerdictProblem {
 }
 
 function pendingProblems(verdict: BranchVerdictShape): VerdictProblem[] {
-  if (verdict.pending && verdict.verdict !== 'unknown') {
-    return [{ path: ['pending'], message: 'a pending verdict is always unknown' }];
-  }
-  return verdict.verdict === 'passed' && verdict.pending
-    ? [{ path: ['pending'], message: 'a pass is not pending' }]
+  // One rule, not two. The branch this replaced tried to report "a pass is not pending"
+  // after the guard above had already returned whenever `pending` was true and the verdict
+  // was not `unknown` — so it was unreachable, and a mutation run on 2026-12-16 left every
+  // mutant in it Survived because no input could reach it.
+  return verdict.pending && verdict.verdict !== 'unknown'
+    ? [{ path: ['pending'], message: 'a pending verdict is always unknown' }]
     : [];
 }
 

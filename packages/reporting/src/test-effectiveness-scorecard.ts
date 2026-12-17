@@ -19,10 +19,14 @@ import {
  * - **Flake cost** — the retries flaky results spent, in hours, and the runs they blocked.
  * - **Failure causes** — how many distinct root causes the window's failures cluster into.
  *
- * The score is the geometric mean of the three proportions (mutation score, diff coverage,
- * and the share of tests that are not flaky), so a suite with no mutation kill cannot be
- * averaged up by perfect coverage; `cappedBy` names the lowest. Flake cost and failure causes
- * are diagnosis and are not scored twice. A policy minimum, when set, fails the card.
+ * The score is the geometric mean of the **measured** proportions among mutation score, diff
+ * coverage and the share of tests that are not flaky, so a suite with no mutation kill cannot
+ * be averaged up by perfect coverage; `cappedBy` names the lowest. A proportion the branch has
+ * no reading for is absent from the mean rather than a zero, and the card's `metrics` say
+ * which are absent: with one measured proportion the score is that proportion. That is a
+ * deliberate difference from `supply-chain`, where the two security readings are required for
+ * a pass because their absence is the posture being judged. Flake cost and failure causes are
+ * diagnosis and are not scored twice. A policy minimum, when set, fails the card.
  */
 
 export interface TestEffectivenessInput {

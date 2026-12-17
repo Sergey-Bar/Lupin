@@ -187,9 +187,11 @@ describe('GET /api/v1/projects/:id/supply-chain/scorecard', () => {
     // Three non-fixed vulnerability findings, one decided by VEX.
     expect(metrics['vex-coverage']).toMatchObject({ value: 1 / 3, sampleSize: 3 });
     expect(metrics['sbom-age']?.value).toBe(3);
-    // No licence policy: no judge, so no number.
+    // No licence policy: no judge, so no number — for the reading and for the card. The
+    // fixable critical still fails the card; the score is null because one of the two
+    // readings a supply-chain pass requires was never measured.
     expect(metrics['licence-violations']?.status).toBe('not_configured');
-    expect(card).toMatchObject({ status: 'fail', score: 0, cappedBy: 'fixable-critical' });
+    expect(card).toMatchObject({ status: 'fail', score: null, cappedBy: null });
   });
 
   it('counts open licence violations, and the denied ones, only under a licence policy', async () => {

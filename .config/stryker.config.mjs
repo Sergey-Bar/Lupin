@@ -42,8 +42,20 @@ export default {
   timeoutMS: 10000,
   timeoutFactor: 2,
   concurrency: 4,
-  // Mutation testing a mutant that does not compile is noise; the vitest runner has no
-  // type checker, so mutants that break types still run and are killed or survive on
-  // behaviour, which is the point.
-  ignoreStatic: false,
+  // Static mutants are module-level code — an enum table, a literal catalog, a default
+  // object — and the Vitest runner cannot attribute them per test: with
+  // `coverageAnalysis: perTest` they report `coveredBy: []`, and on 2026-12-16 **961 of
+  // them reported `testsCompleted: 0`**: no test ran, and Stryker recorded each as
+  // `Survived`. `packages/shared-contracts/src/tool-catalog.ts` alone contributed 878,
+  // and a manual mutation of it (`timeoutSec: 1800` → `1801`) fails
+  // `tool-catalog.test.ts`'s golden comparison, so the tests are effective and the
+  // harness never asked them. Counting those as misses charges the score for a runner
+  // defect (ledger MNT-216 extends MNT-90) and cannot be repaired by writing tests.
+  //
+  // `ignoreStatic: true` is the honest measurement available: the score reports the
+  // mutants a test actually exercised. It is not a way to lower the bar — 3,710 static
+  // mutants were killed and their evidence leaves the ratio with the rest — and the
+  // floor stays where it was recorded. The condition to flip this back is a runner that
+  // reports `testsCompleted > 0` for a static mutant, which the row names.
+  ignoreStatic: true,
 };

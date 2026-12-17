@@ -20,14 +20,19 @@
  * protecting. The test asserts that a real `—` and a real `…` are *not* flagged,
  * because a detector that flags them would be removed rather than narrowed.
  *
- * The signal is exactly one code point, U+FFFD. In a file that was written as UTF-8 it
- * is a decoding artefact and never an author's intent — nobody types it.
+ * The signal was originally one code point, U+FFFD. It is now three, because a second
+ * lossy path leaves a different mark: a UTF-8 file decoded as Windows-1252 and written
+ * back as UTF-8 contains no replacement characters at all — it contains U+00E2 U+20AC
+ * where an em-dash was, and that is just as wrong and just as invisible. A byte-order
+ * mark is the third: never an author's intent in a UTF-8 text file, and it makes the
+ * first byte of a file differ between a checkout and a tool that rewrites it.
  *
- * **This module does not contain a literal U+FFFD, and neither does its test.** That is
- * not incidental tidiness: the gate scans untracked files as well as tracked ones, so
- * it reads this file, and a literal here would make the gate fail on its own detector.
- * The constant below is the escape sequence, and the test builds its inputs the same
- * way. A gate that cannot be applied to itself is a gate with a permanent exemption.
+ * **This module does not contain a literal U+FFFD, a literal marker sequence or a
+ * literal BOM, and neither does its test.** That is not incidental tidiness: the gate
+ * scans untracked files as well as tracked ones, so it reads this file, and a literal
+ * here would make the gate fail on its own detector. The constants are escapes, and the
+ * test builds its inputs the same way. A gate that cannot be applied to itself is a gate
+ * with a permanent exemption.
  */
 
 /**
@@ -38,6 +43,39 @@
  * literal here would make the gate fail on its own detector.
  */
 export const REPLACEMENT_CHARACTER = '\uFFFD';
+
+/**
+ * The byte-order mark, written as an escape for the same reason as the code point above:
+ * the gate reads this file and a literal here would make it fail on its own detector.
+ */
+export const BYTE_ORDER_MARK = '\uFEFF';
+
+/**
+ * The three sequences a UTF-8 document leaves behind when it is decoded as Windows-1252
+ * and then written back as UTF-8 — the second lossy path this gate has to catch. A
+ * replacement character means the bytes could not be decoded at all; these mean they were
+ * decoded *confidently into the wrong characters*, which renders as plausible-looking
+ * Latin-1 text and survives every review that is not looking for it.
+ *
+ * A real em-dash is `E2 80 94`; decoded as Windows-1252 that is U+00E2 U+20AC and the
+ * fourth glyph varies with the character, so the shape is always U+00E2 as a lead.
+ * U+00C3 and U+00C2 are Latin-1 characters on their own: U+00C3 followed by U+2014 is a
+ * multiplication sign, U+00C3 followed by U+00A9 is a lowercase e-acute, and U+00C2
+ * followed by a space is a no-break space. The detector flags those prefixes rather than
+ * every complete pair, because the third character varies and a closed list of pairs would
+ * miss the next one.
+ *
+ * Each entry is written with escapes. A literal here would make this module fail the gate
+ * it defines, and the tree scan deliberately includes untracked files — which this file is
+ * until it is committed.
+ *
+ * @type {ReadonlyArray<{ sequence: string, example: string }>}
+ */
+export const MOJIBAKE_MARKERS = Object.freeze([
+  { sequence: '\u00e2\u20ac', example: 'an em-dash or an ellipsis' },
+  { sequence: '\u00c3', example: 'a Latin-1 character such as an accent or a multiplication sign' },
+  { sequence: '\u00c2', example: 'a no-break space or a typographic quote' },
+]);
 
 /** How much of a file to sniff when deciding whether it is text at all. */
 const SNIFF_BYTES = 8_192;
@@ -68,14 +106,59 @@ export function looksLikeText(buffer) {
 export function findReplacementChars(text) {
   /** @type {Array<{ line: number, column: number, context: string }>} */
   const found = [];
-  for (const [index, char] of [...text].entries()) {
-    if (char !== REPLACEMENT_CHARACTER) continue;
+  let index = text.indexOf(REPLACEMENT_CHARACTER);
+  while (index !== -1) {
     const before = text.slice(0, index);
     const line = before.split('\n').length;
     const column = index - (before.lastIndexOf('\n') + 1) + 1;
     found.push({ line, column, context: contextAround(text, index) });
+    index = text.indexOf(REPLACEMENT_CHARACTER, index + 1);
   }
   return found;
+}
+
+/**
+ * Every piece of damage in a string: a replacement character, a byte-order mark, or one
+ * of the Windows-1252 markers above, each with the line, column and a short quote.
+ *
+ * The three are one finding type on purpose. They have one cause — a file that was not
+ * read and written as UTF-8 — and one fix, so a reader should see one list rather than
+ * learn three vocabulary words for the same mistake.
+ *
+ * @param {string} text
+ * @returns {Array<{ line: number, column: number, context: string, reason: string }>}
+ */
+export function findEncodingDamage(text) {
+  /** @type {Array<{ index: number, reason: string }>} */
+  const hits = [];
+  let replacement = text.indexOf(REPLACEMENT_CHARACTER);
+  while (replacement !== -1) {
+    hits.push({ index: replacement, reason: 'a U+FFFD replacement character (undecodable bytes)' });
+    replacement = text.indexOf(REPLACEMENT_CHARACTER, replacement + 1);
+  }
+  let bom = text.indexOf(BYTE_ORDER_MARK);
+  while (bom !== -1) {
+    hits.push({ index: bom, reason: 'a byte-order mark' });
+    bom = text.indexOf(BYTE_ORDER_MARK, bom + 1);
+  }
+  for (const marker of MOJIBAKE_MARKERS) {
+    let at = text.indexOf(marker.sequence);
+    while (at !== -1) {
+      hits.push({ index: at, reason: `a Windows-1252 decoding of ${marker.example}` });
+      at = text.indexOf(marker.sequence, at + marker.sequence.length);
+    }
+  }
+  return hits
+    .sort((left, right) => left.index - right.index)
+    .map(({ index, reason }) => {
+      const before = text.slice(0, index);
+      return {
+        line: before.split('\n').length,
+        column: index - (before.lastIndexOf('\n') + 1) + 1,
+        context: contextAround(text, index),
+        reason,
+      };
+    });
 }
 
 /** How much of the offending line a finding quotes. */
@@ -119,19 +202,21 @@ function contextAround(text, index) {
  * @returns {string[]}
  */
 export function encodingProblems(file, text) {
-  const found = findReplacementChars(text);
+  const found = findEncodingDamage(text);
   if (found.length === 0) return [];
   const where = found
     .slice(0, 5)
-    .map((hit) => `line ${String(hit.line)} col ${String(hit.column)}: ${hit.context}`)
+    .map(
+      (hit) => `line ${String(hit.line)} col ${String(hit.column)}: ${hit.reason}; ${hit.context}`,
+    )
     .join('; ');
   const more = found.length > 5 ? ` (+${String(found.length - 5)} more)` : '';
   return [
-    `${file}: ${String(found.length)} replacement character(s) — U+FFFD is what a ` +
-      `decoder emits for a byte it cannot read, so this file was written with a lossy ` +
-      `encoding rather than UTF-8. Nothing in the gate chain catches it: prettier ` +
-      `reformats, eslint parses, and tests assert behaviour, none of which can see a ` +
-      `prose character. Restore the intended characters and write the file as UTF-8 ` +
-      `(${where}${more}).`,
+    `${file}: ${String(found.length)} character(s) left by a lossy encoding — U+FFFD means ` +
+      `undecodable bytes, and a Windows-1252 prefix (U+00E2 U+20AC, U+00C3, U+00C2) means ` +
+      `UTF-8 decoded and rewritten as the wrong characters. Nothing in the gate chain sees ` +
+      `prose: prettier reformats, eslint parses, tests assert behaviour. Restore the ` +
+      `intended characters, write UTF-8 with no byte-order mark, or build a fixture from an ` +
+      `escape rather than a literal (${where}${more}).`,
   ];
 }

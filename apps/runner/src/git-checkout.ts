@@ -1,6 +1,6 @@
 import { spawn } from 'node:child_process';
 import { mkdir, mkdtemp, rm } from 'node:fs/promises';
-import { join, resolve } from 'node:path';
+import { join, resolve, sep } from 'node:path';
 import { GitRepositoryUrlSchema } from '@lupin/shared-contracts';
 import { RunnerConfigurationError, RunnerInfrastructureError } from './execution.js';
 
@@ -208,8 +208,9 @@ export class GitCheckout {
 
   async remove(path: string): Promise<void> {
     const target = resolve(path);
-    // Only ever a directory this class created.
-    if (!target.startsWith(`${this.root}`) || target === this.root) return;
+    // Only ever a directory this class created — by path segment, not by string prefix.
+    // `.lupin-checkouts-other` shares the prefix and is a sibling, not a child.
+    if (target === this.root || !target.startsWith(`${this.root}${sep}`)) return;
     await rm(target, { recursive: true, force: true });
   }
 }

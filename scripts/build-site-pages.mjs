@@ -1,4 +1,4 @@
-﻿/**
+/**
  * Generates the status pages of the documentation site from the repository's own
  * machine-checked sources.
  *

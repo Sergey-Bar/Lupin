@@ -1,4 +1,4 @@
-﻿/**
+/**
  * The failing load fixture: the same request, against an endpoint the test server delays, under
  * a latency bound it cannot meet. k6 reports the threshold as crossed and exits 99, and that
  * - not a request failure - is what turns the run into a failure.

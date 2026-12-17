@@ -10,6 +10,7 @@ import { z } from 'zod/v4';
 import { ExecutionEventLineSchema, playwrightTestListLine } from '@lupin/shared-contracts';
 import { artifactKind } from './artifact-kind.js';
 import { AXE_ENVIRONMENT } from './axe-pass.js';
+import { passThroughEnvironment } from './environment.js';
 
 const require = createRequire(import.meta.url);
 /**
@@ -205,19 +206,6 @@ export function sanitizeError(value: unknown, redactions: readonly string[]): st
     if (secret) message = message.replaceAll(secret, '[REDACTED]');
   }
   return message;
-}
-
-export function sanitizeEnvironment(
-  environment: NodeJS.ProcessEnv,
-  redactions: readonly string[],
-): NodeJS.ProcessEnv {
-  const result: NodeJS.ProcessEnv = {};
-  for (const [key, value] of Object.entries(environment)) {
-    if (/token|secret|password|credential|api[_-]?key/iu.test(key)) continue;
-    if (value && redactions.some((secret) => secret && value.includes(secret))) continue;
-    result[key] = value;
-  }
-  return result;
 }
 
 function assertInside(root: string, candidate: string): void {
@@ -472,7 +460,10 @@ export class PlaywrightExecutionAdapter implements ExecutionProvider {
     return {
       cwd: this.projectRoot,
       env: {
-        ...sanitizeEnvironment(this.environment, redactions),
+        // The child is the repository's Playwright, which is untrusted code. An allowlist,
+        // not the name denylist this used: `DATABASE_DSN`, `GH_PAT` and `AWS_ACCESS_KEY_ID`
+        // match none of its words and reached that code.
+        ...passThroughEnvironment(this.environment, redactions),
         LUPIN_BASE_URL: target,
         LUPIN_OUTPUT_DIR: layout.outputDirectory,
         LUPIN_RUNNER_EVENTS_PATH: layout.eventPath,

@@ -93,26 +93,49 @@ async function catchUpMissed(
   return results;
 }
 
+/** One due schedule, or the `UnsupportedScheduleError` that says why it cannot be polled. */
+async function pollOne(
+  store: ExecutionStore,
+  schedule: DueSchedule,
+  now: Date,
+): Promise<ScheduledEnqueueResult[]> {
+  if (schedule.blackoutWindows !== undefined) {
+    throw new UnsupportedScheduleError('Blackout windows are not supported');
+  }
+  assertTimezone(schedule.timezone);
+  const cron = new Cron(schedule.cronExpr, { timezone: schedule.timezone });
+  const first = requireNext(cron, new Date(schedule.nextRunAt));
+  if (schedule.misfirePolicy === 'skip') {
+    await skipMissed(store, schedule, cron, now, first);
+    return [];
+  }
+  if (schedule.misfirePolicy === 'run_once') {
+    return runOnceMissed(store, schedule, cron, now);
+  }
+  return catchUpMissed(store, schedule, cron, now, first);
+}
+
 export async function pollSchedules(
   store: ExecutionStore,
   now: Date,
   limit: number,
+  /**
+   * Where one schedule's failure goes. Without it a failure throws, as it always has.
+   *
+   * With it, the poll reports the row and continues: a due list is ordered by `nextRunAt`,
+   * so a schedule that throws stays first and throws again every tick, and the whole
+   * install's scheduling stops while it is there. The worker passes its error reporter.
+   */
+  onFailure?: (schedule: DueSchedule, error: Error) => void,
 ): Promise<ScheduledEnqueueResult[]> {
   const schedules = await store.listDueSchedules(now, limit);
   const results: ScheduledEnqueueResult[] = [];
   for (const schedule of schedules) {
-    if (schedule.blackoutWindows !== undefined) {
-      throw new UnsupportedScheduleError('Blackout windows are not supported');
-    }
-    assertTimezone(schedule.timezone);
-    const cron = new Cron(schedule.cronExpr, { timezone: schedule.timezone });
-    const first = requireNext(cron, new Date(schedule.nextRunAt));
-    if (schedule.misfirePolicy === 'skip') {
-      await skipMissed(store, schedule, cron, now, first);
-    } else if (schedule.misfirePolicy === 'run_once') {
-      results.push(...(await runOnceMissed(store, schedule, cron, now)));
-    } else {
-      results.push(...(await catchUpMissed(store, schedule, cron, now, first)));
+    try {
+      results.push(...(await pollOne(store, schedule, now)));
+    } catch (error) {
+      if (onFailure === undefined) throw error;
+      onFailure(schedule, error instanceof Error ? error : new Error(String(error)));
     }
   }
   return results;

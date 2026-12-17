@@ -368,8 +368,34 @@ export function createReportDispatcher(options: ReportDispatcherOptions) {
 
   function statusOf(row: ReportDeliveryRow, result: ConnectorResult): DispatchOutcome['status'] {
     if (result.status === 'ok') return 'sent';
-    return result.error?.retryable === true && row.attempts < maxAttempts ? 'pending' : 'failed';
+    // Retry only a failure that sent nothing. The adapter's own `retryable` flag is not
+    // enough: a 5xx on a POST is `retryable: true` and may follow a message that arrived,
+    // so a status-line code has to be recognised as a refusal. `NOTHING_WAS_SENT` names
+    // the codes the adapters raise before sending; `_rejected_4xx` is the SDK's own
+    // refusal shape (`<prefix>_rejected_<status>`), which is only built for a 4xx — a
+    // 5xx is a plain `ConnectorHttpError` and keeps its `<prefix>_<status>` code.
+    const code = result.error?.code ?? '';
+    const nothingSent =
+      result.error?.retryable === true &&
+      (NOTHING_WAS_SENT.test(code) || /_rejected_4\d\d$/u.test(code));
+    return nothingSent && row.attempts < maxAttempts ? 'pending' : 'failed';
   }
+  /**
+   * Push the lease out while a delivery is in flight.
+   *
+   * `claim` sets the lease once. `deliver` then composes a report and sends it, which can
+   * take longer than the lease (a large portfolio, a slow platform), and a second
+   * dispatcher's claim takes any `sending` row whose lease has lapsed — so without this
+   * the same report could be sent twice. The update is scoped to the row the caller holds
+   * and to `sending`, so it cannot resurrect a row another dispatcher has finished.
+   */
+  async function renewLease(id: string): Promise<void> {
+    await options.db.execute(sql`
+      UPDATE report_deliveries
+      SET next_attempt_at = ${new Date(clock().getTime() + leaseMs).toISOString()}::timestamptz
+      WHERE id = ${id} AND status = 'sending'`);
+  }
+
   async function deliver(row: ReportDeliveryRow): Promise<DispatchOutcome> {
     const scoped = {
       db: options.db,
@@ -384,6 +410,13 @@ export function createReportDispatcher(options: ReportDispatcherOptions) {
       await finish(row, { ...outcome, rendered: null });
       return outcome;
     }
+    const heartbeat = setInterval(
+      () => {
+        void renewLease(row.id).catch(() => undefined);
+      },
+      Math.max(50, Math.floor(leaseMs / 2)),
+    );
+    heartbeat.unref?.();
     try {
       const { channel, secret } = await channelWithSecret(scoped, channelId);
       const { model, image, fullHtml } = await composeFor(scoped, subscription);
@@ -428,6 +461,8 @@ export function createReportDispatcher(options: ReportDispatcherOptions) {
       const outcome = { id: row.id, status: 'failed' as const, errorCode };
       await finish(row, { ...outcome, rendered: null });
       return outcome;
+    } finally {
+      clearInterval(heartbeat);
     }
   }
 

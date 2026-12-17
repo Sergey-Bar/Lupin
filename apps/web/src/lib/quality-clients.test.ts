@@ -175,7 +175,7 @@ describe('the quality clients', () => {
     expect((await getApiQuality(CASE_ID, 7, fetcher)).collections).toEqual([]);
     expect((await getAccessibility(CASE_ID, 'main', fetcher)).rows).toEqual([]);
     expect(await getAlertRules(CASE_ID, fetcher)).toEqual([]);
-    expect(await getAlertEvents(CASE_ID, fetcher)).toEqual([]);
+    expect(await getAlertEvents(CASE_ID, fetcher)).toEqual({ events: [], truncated: false });
     expect(
       (
         await createAlertRule(

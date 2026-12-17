@@ -1,9 +1,10 @@
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
 import {
+  MUTATION_APP_PACKAGES,
   MUTATION_PACKAGES,
   evaluateMutation,
   loweredMutationFloors,
@@ -11,6 +12,32 @@ import {
   parseMutationBaseline,
   recordScores,
 } from './mutation-ratchet.mjs';
+
+const REPO_ROOT = path.resolve(import.meta.dirname, '..', '..');
+
+test('the applications are measured by their own jobs and gate nothing until recorded', () => {
+  // The ratchet fails a package in MUTATION_PACKAGES with no report, so an application
+  // added there before its first run would make every nightly red. The two lists being
+  // disjoint is the mechanism that keeps `pnpm mutation:ratchet` measuring only what has
+  // a recorded floor (MNT-205), and it is a property of the code rather than a note.
+  for (const app of MUTATION_APP_PACKAGES) {
+    assert.ok(
+      !MUTATION_PACKAGES.includes(app),
+      `${app} must not be ratcheted before it is measured`,
+    );
+  }
+  assert.equal(new Set(MUTATION_APP_PACKAGES).size, MUTATION_APP_PACKAGES.length);
+
+  // A name the runner accepts has to be a real package with a Vitest config, or the job
+  // it names starts a Stryker run over a directory that cannot find its tests.
+  for (const app of MUTATION_APP_PACKAGES) {
+    const directory = path.join(REPO_ROOT, app);
+    assert.ok(existsSync(path.join(directory, 'vitest.config.ts')), `${app} has no vitest config`);
+    assert.ok(existsSync(path.join(directory, 'src')), `${app} has no src directory`);
+    const manifest = JSON.parse(readFileSync(path.join(directory, 'package.json'), 'utf8'));
+    assert.equal(typeof manifest.name, 'string', `${app} has no package name`);
+  }
+});
 
 /** @param {string[]} statuses */
 function reportWith(statuses) {

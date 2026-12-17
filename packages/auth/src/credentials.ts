@@ -161,7 +161,10 @@ export class InMemorySessionService {
     // sessions there are from how long validation took. The HMAC is the secret
     // operation; the lookup is against its output.
     if (record.revokedAt || record.expiresAt <= this.now()) return undefined;
-    return record;
+    // The same copy rule as `issue`, and it was missing here: this object is what every
+    // request's middleware holds, so returning the stored one let a reader extend
+    // `expiresAt` or set `revokedAt` on the service's own record.
+    return { ...record };
   }
 
   revoke(id: string): boolean {
