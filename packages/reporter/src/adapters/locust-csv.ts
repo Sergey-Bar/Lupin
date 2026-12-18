@@ -52,6 +52,62 @@ function slug(name: string): string {
   );
 }
 
+interface Columns {
+  name: number;
+  requests: number;
+  failures: number;
+  average: number;
+}
+
+/** The four columns this adapter reads, or the reason the header is not a stats header. */
+function columnsOf(header: string[]): Columns {
+  const index = (name: string): number => header.indexOf(name);
+  const columns: Columns = {
+    name: index('Name'),
+    requests: index('Request Count'),
+    failures: index('Failure Count'),
+    average: index('Average Response Time'),
+  };
+  if (Object.values(columns).includes(-1)) {
+    throw new Error('document is not a Locust stats CSV: its header is not the stats columns');
+  }
+  return columns;
+}
+
+/** One request row as an attempt, or null for the aggregate and blank rows. */
+function rowAttempt(
+  fields: string[],
+  columns: Columns,
+  context: ProducerContext,
+): CanonicalAttemptInput | null {
+  const name = fields[columns.name]?.trim() ?? '';
+  if (name === '' || name === 'Aggregated') return null;
+  const requests = Number(fields[columns.requests]);
+  const failures = Number(fields[columns.failures]);
+  const average = Number(fields[columns.average]);
+  const failedCount = Number.isFinite(failures) ? failures : 0;
+  const requestCount = Number.isFinite(requests) ? requests : 0;
+  const status = failedCount > 0 ? 'failed' : 'passed';
+  return {
+    index: 1,
+    testId: `locust.${name}`,
+    specPath: `locust/${slug(name)}`,
+    title: `${name}: ${String(requestCount)} request(s), ${String(failedCount)} failed`,
+    status,
+    rawStatus: status === 'passed' ? 'failures=0' : `failures=${String(failures)}`,
+    ...(Number.isFinite(average) ? { durationMs: Math.round(average) } : {}),
+    startedAt: context.startedAt,
+    flakiness: 'unknown',
+    ...(status === 'failed'
+      ? {
+          error: {
+            message: `${name} failed ${String(failedCount)} of ${String(requestCount)} requests`,
+          },
+        }
+      : {}),
+  };
+}
+
 export function parseLocustCsv(input: Uint8Array, context: ProducerContext): CanonicalRunResult {
   const lines = new TextDecoder()
     .decode(input)
@@ -60,47 +116,15 @@ export function parseLocustCsv(input: Uint8Array, context: ProducerContext): Can
   if (lines.length === 0) {
     throw new Error('document is not a Locust stats CSV: it is empty');
   }
-  const header = parseLine(lines[0] ?? '');
-  const index = (name: string): number => header.indexOf(name);
-  const nameAt = index('Name');
-  const requestsAt = index('Request Count');
-  const failuresAt = index('Failure Count');
-  const averageAt = index('Average Response Time');
-  if (nameAt === -1 || requestsAt === -1 || failuresAt === -1 || averageAt === -1) {
-    throw new Error('document is not a Locust stats CSV: its header is not the stats columns');
-  }
+  const columns = columnsOf(parseLine(lines[0] ?? ''));
 
   const attempts: CanonicalAttemptInput[] = [];
   const names: string[] = [];
   for (const line of lines.slice(1)) {
-    const fields = parseLine(line);
-    const name = fields[nameAt]?.trim() ?? '';
-    if (name === '' || name === 'Aggregated') continue;
-    const requests = Number(fields[requestsAt]);
-    const failures = Number(fields[failuresAt]);
-    const average = Number(fields[averageAt]);
-    const status = Number.isFinite(failures) && failures > 0 ? 'failed' : 'passed';
-    names.push(name);
-    attempts.push({
-      index: 1,
-      testId: `locust.${name}`,
-      specPath: `locust/${slug(name)}`,
-      title: `${name}: ${String(Number.isFinite(requests) ? requests : 0)} request(s), ${String(
-        Number.isFinite(failures) ? failures : 0,
-      )} failed`,
-      status,
-      rawStatus: status === 'passed' ? 'failures=0' : `failures=${String(failures)}`,
-      ...(Number.isFinite(average) ? { durationMs: Math.round(average) } : {}),
-      startedAt: context.startedAt,
-      flakiness: 'unknown',
-      ...(status === 'failed'
-        ? {
-            error: {
-              message: `${name} failed ${String(failures)} of ${String(requests)} requests`,
-            },
-          }
-        : {}),
-    });
+    const attempt = rowAttempt(parseLine(line), columns, context);
+    if (attempt === null) continue;
+    names.push(attempt.testId.slice('locust.'.length));
+    attempts.push(attempt);
   }
   if (attempts.length === 0) {
     throw new Error('Locust stats CSV contains no request row');
