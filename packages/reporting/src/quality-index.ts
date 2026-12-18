@@ -430,67 +430,64 @@ interface Evaluated {
   readingScores: ReadingScore[];
 }
 
-function evaluate(
-  readings: readonly QualityReadingInput[],
+/** One dimension's views and the scored readings it contributes. */
+function evaluateDimension(
+  dimensionId: (typeof QUALITY_DIMENSION_IDS)[number],
+  supplied: ReadonlyMap<string, QualityReadingInput>,
   weights: Readonly<Record<QualityDimensionId, number>>,
   window: string,
-): Evaluated {
-  const supplied = new Map<string, QualityReadingInput>();
-  for (const reading of readings) supplied.set(reading.key, reading);
-  const totalWeight = sumWeights(weights);
-  const dimensions: Omit<QualityDimensionView, 'delta'>[] = [];
+): { dimension: Omit<QualityDimensionView, 'delta'>; readingScores: ReadingScore[] } {
+  const specs = QUALITY_METRICS.filter((metric) => metric.dimension === dimensionId);
+  const dimensionWeight = specs.reduce((sum, spec) => sum + spec.weight, 0);
   const readingScores: ReadingScore[] = [];
-
-  for (const dimensionId of QUALITY_DIMENSION_IDS) {
-    const specs = QUALITY_METRICS.filter((metric) => metric.dimension === dimensionId);
-    const dimensionWeight = specs.reduce((sum, spec) => sum + spec.weight, 0);
-    const views: QualityReadingView[] = specs.map((spec) => {
-      const input = supplied.get(spec.key);
-      const value = input?.value ?? null;
-      const score = value === null ? null : scoreFor(spec, value);
-      if (score !== null) {
-        readingScores.push({
-          key: spec.key as QualityMetricKey,
-          dimension: dimensionId,
-          label: spec.label,
-          score,
-          weight: spec.weight,
-          dimensionWeight,
-        });
-      }
-      return {
-        key: spec.key,
+  const views: QualityReadingView[] = specs.map((spec) => {
+    const input = supplied.get(spec.key);
+    const value = input?.value ?? null;
+    const score = value === null ? null : scoreFor(spec, value);
+    if (score !== null) {
+      readingScores.push({
+        key: spec.key as QualityMetricKey,
+        dimension: dimensionId,
         label: spec.label,
-        value,
-        unit: spec.unit,
-        score: score === null ? null : round1(score),
+        score,
         weight: spec.weight,
-        direction: spec.direction,
-        source: input?.source ?? spec.source,
-        window: input?.window ?? window,
-      };
-    });
-    const available = views.filter(
-      (view): view is QualityReadingView & { score: number } => view.score !== null,
-    );
-    const availableWeight = specs.reduce(
-      (sum, spec) =>
-        sum + (supplied.has(spec.key) && supplied.get(spec.key)?.value != null ? spec.weight : 0),
-      0,
-    );
-    const measuredWeight = specs.reduce(
-      (sum, spec) =>
-        sum + (views.find((view) => view.key === spec.key)?.score !== null ? spec.weight : 0),
-      0,
-    );
-    const rawScore =
-      measuredWeight === 0
-        ? null
-        : available.reduce((sum, view) => sum + view.score * metricWeight(specs, view.key), 0) /
-          measuredWeight;
-    const partial = measuredWeight > 0 && measuredWeight < dimensionWeight;
-    const score = rawScore === null ? null : partial ? Math.min(rawScore, 99) : rawScore;
-    dimensions.push({
+        dimensionWeight,
+      });
+    }
+    return {
+      key: spec.key,
+      label: spec.label,
+      value,
+      unit: spec.unit,
+      score: score === null ? null : round1(score),
+      weight: spec.weight,
+      direction: spec.direction,
+      source: input?.source ?? spec.source,
+      window: input?.window ?? window,
+    };
+  });
+  const available = views.filter(
+    (view): view is QualityReadingView & { score: number } => view.score !== null,
+  );
+  const availableWeight = specs.reduce(
+    (sum, spec) =>
+      sum + (supplied.has(spec.key) && supplied.get(spec.key)?.value != null ? spec.weight : 0),
+    0,
+  );
+  const measuredWeight = specs.reduce(
+    (sum, spec) =>
+      sum + (views.find((view) => view.key === spec.key)?.score !== null ? spec.weight : 0),
+    0,
+  );
+  const rawScore =
+    measuredWeight === 0
+      ? null
+      : available.reduce((sum, view) => sum + view.score * metricWeight(specs, view.key), 0) /
+        measuredWeight;
+  const partial = measuredWeight > 0 && measuredWeight < dimensionWeight;
+  const score = rawScore === null ? null : partial ? Math.min(rawScore, 99) : rawScore;
+  return {
+    dimension: {
       dimension: dimensionId,
       label: DIMENSION_LABELS[dimensionId],
       weight: weights[dimensionId],
@@ -499,9 +496,16 @@ function evaluate(
         dimensionWeight === 0 ? 0 : round2(Math.min(1, availableWeight / dimensionWeight)),
       status: measuredWeight === 0 ? 'unknown' : partial ? 'partial' : 'measured',
       readings: views,
-    });
-  }
+    },
+    readingScores,
+  };
+}
 
+/** The composite and confidence over the measured dimensions. */
+function summarise(
+  dimensions: readonly Omit<QualityDimensionView, 'delta'>[],
+  totalWeight: number,
+): { composite: number | null; confidence: number } {
   const measured = dimensions.filter(
     (dimension) => dimension.score !== null && dimension.weight > 0,
   );
@@ -519,13 +523,28 @@ function evaluate(
       : dimensions.reduce((sum, dimension) => sum + dimension.weight * dimension.confidence, 0) /
         totalWeight;
   const capped = composite !== null && confidence < 1 ? Math.min(composite, 99) : composite;
-
   return {
-    dimensions,
     composite: capped === null ? null : round1(capped),
     confidence: round2(confidence),
-    readingScores,
   };
+}
+
+function evaluate(
+  readings: readonly QualityReadingInput[],
+  weights: Readonly<Record<QualityDimensionId, number>>,
+  window: string,
+): Evaluated {
+  const supplied = new Map<string, QualityReadingInput>();
+  for (const reading of readings) supplied.set(reading.key, reading);
+  const totalWeight = sumWeights(weights);
+  const dimensions: Omit<QualityDimensionView, 'delta'>[] = [];
+  const readingScores: ReadingScore[] = [];
+  for (const dimensionId of QUALITY_DIMENSION_IDS) {
+    const one = evaluateDimension(dimensionId, supplied, weights, window);
+    dimensions.push(one.dimension);
+    readingScores.push(...one.readingScores);
+  }
+  return { dimensions, ...summarise(dimensions, totalWeight), readingScores };
 }
 
 function resolveWeights(
