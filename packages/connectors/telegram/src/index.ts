@@ -6,6 +6,7 @@ import {
   dispatchEntry,
   executeWithRetry,
   requireString,
+  retryAtFrom,
   type ConnectorAdapter,
   type ConnectorRequest,
   type ConnectorResult,
@@ -105,11 +106,23 @@ function formFor(operation: TelegramOperation, input: unknown): FormData {
 }
 
 /** Telegram's own error code is the status worth acting on; the line may say 200. */
+/** Telegram's own error code is the status worth acting on; the line may say 200. */
 function refusalOf(record: Record<string, unknown>, response: Response): ConnectorRejectionError {
   const code = record['error_code'];
   const status =
     typeof code === 'number' && Number.isInteger(code) ? code : response.ok ? 400 : response.status;
-  return new ConnectorRejectionError(status, 'Telegram refused the request');
+  // The named delay is Telegram's `parameters.retry_after`; the header is a fallback. It is
+  // carried so the SDK waits as told rather than after its own 100 ms backoff.
+  const parameters = record['parameters'];
+  const seconds =
+    typeof parameters === 'object' && parameters !== null
+      ? (parameters as { retry_after?: unknown }).retry_after
+      : undefined;
+  const retryAt =
+    typeof seconds === 'number' && Number.isFinite(seconds) && seconds > 0
+      ? new Date(Date.now() + seconds * 1000)
+      : retryAtFrom(response.headers?.get?.('retry-after') ?? null, new Date());
+  return new ConnectorRejectionError(status, 'Telegram refused the request', retryAt);
 }
 
 export const telegramAdapter: ConnectorAdapter = {

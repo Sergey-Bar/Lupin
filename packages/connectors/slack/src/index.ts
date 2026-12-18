@@ -8,6 +8,7 @@ import {
   optionalObject,
   operationSpec,
   requireString,
+  retryAtFrom,
   type ConnectorAdapter,
   type ConnectorRequest,
   type ConnectorResult,
@@ -129,100 +130,13 @@ export const slackAdapter: ConnectorAdapter = {
       Object.assign(body, optionalObject(request.input, 'fields'));
 
       const value = await executeWithRetry(
-        async (signal) => {
-          const response = await fetch(`https://slack.com/api/${operation.method}`, {
-            method: 'POST',
-            headers: {
-              'content-type': 'application/json; charset=utf-8',
-              authorization: `Bearer ${secret}`,
-            },
-            body: JSON.stringify(body),
-            signal,
-          });
-          if (!response.ok) throw new ConnectorHttpError(response.status, 'Slack request failed');
-          const parsed: unknown = await response.json();
-          // A 200 is not an answer from Slack; it is a transport. This check has to
-          // come *before* the `ok` inspection below, because that inspection was
-          // guarded by `typeof parsed === 'object'` — so a 200 whose body was not an
-          // object skipped the check entirely and was reported as `status: 'ok'` with
-          // the body as the data. That is the same defect the `ok` check exists to
-          // prevent, one level up: a response we cannot read is not a delivery.
-          //
-          // The status is real and is reported as `slack_200`, which reads as "Slack
-          // answered 200 and the answer was unusable" — deliberately not a
-          // `slack_transport_failed`, because a response did arrive, and not
-          // retryable, because nothing says the request was refused.
-          if (typeof parsed !== 'object' || parsed === null) {
-            throw new ConnectorHttpError(response.status, 'Slack response body was not an object');
-          }
-          const record = parsed as Record<string, unknown>;
-          if (record['ok'] === false) {
-            const detail = slackRefusal(record);
-            // A refusal is a claim that nothing happened, which is what separates it
-            // from a 502 — so it is a `Rejection` and is retryable even though
-            // `postMessage` is not idempotent.
-            throw new ConnectorRejectionError(detail.status, `slack: ${detail.slackError}`);
-          }
-          return parsed;
-        },
+        (signal) => postOnce(operation.method, body, secret, signal),
         { retries: 2, signal: request.signal, idempotent, attemptTimeoutMs: timeoutMs },
       );
 
       return { status: 'ok', data: value.value, attempts: value.attempts };
     } catch (error) {
-      if (error instanceof ConnectorInputError) {
-        // Not retryable, and not a remote failure: the caller sent something this adapter
-        // cannot do, and repeating it verbatim will not change that.
-        return {
-          status: 'error',
-          error: {
-            code: `slack_${error.code}`,
-            retryable: false,
-            // The refusal's own message. See the same note in `jira`: these are
-            // authored here, and replacing them with a fixed phrase discards the
-            // actionable half — which operation names are real, which field was blank.
-            message: error.message,
-          },
-          attempts: 1,
-        };
-      }
-
-      // Three outcomes, and the code has to tell them apart or it is lying:
-      //
-      //  - Slack refused in the body (`ok: false`). It carries a code, it carries a status,
-      //    and it is a claim that **nothing happened**.
-      //  - Slack refused at the status line (401, 429, 5xx). Also carries a status, and it
-      //    is a claim about the request.
-      //  - Slack never answered. **No status at all**, so there is nothing to name and
-      //    nothing to learn from it.
-      //
-      // A rejected credential and a socket hang-up are not the same event, and a first cut
-      // that asked only "was this a Slack refusal?" collapsed both of the last two into
-      // `slack_transport_failed` — which is the conflation in a different costume, because
-      // a 401 is a server that answered. `attemptsOf` on a plain `Error` is 1, and
-      // `executeWithRetry` does not retry a non-`ConnectorHttpError` at all, so the attempt
-      // count is already right.
-      const slackError = slackErrorOf(error);
-      const status = error instanceof ConnectorHttpError ? error.status : undefined;
-      const refusal = slackError !== undefined;
-
-      return {
-        status: 'error',
-        error: {
-          code: slackFailureCode(refusal, status),
-
-          // From the evidence, not from a literal. The old error said `retryable: true` on
-          // every failure, so a rejected credential and a momentary outage were reported
-          // identically, and a caller that trusted the flag retried a 401 until its budget
-          // was gone. A transport failure is not retryable **by this policy**: nothing came
-          // back, so nothing says the request was refused, and repeating a non-idempotent
-          // post is how one caller becomes two messages. The caller's own budget, not ours,
-          // decides whether to try again.
-          retryable: refusal ? RETRYABLE_SLACK_ERRORS.has(slackError) : isRetryableStatus(status),
-          message: 'Slack operation failed',
-        },
-        attempts: attemptsOf(error),
-      };
+      return failureOf(error);
     }
   },
 };
@@ -248,7 +162,10 @@ function slackFailureCode(refusal: boolean, status: number | undefined): string 
  * So the mapping is Slack's own guidance about which error codes are transient, with the
  * `retry-after` header as a second signal for the ones that do not name themselves.
  */
-function slackRefusal(record: Record<string, unknown>): { slackError: string; status: number } {
+function slackRefusal(
+  record: Record<string, unknown>,
+  now: Date = new Date(),
+): { slackError: string; status: number; retryAt: Date | undefined } {
   const headers = (record['headers'] ?? {}) as Record<string, unknown>;
   const raw = headers['retry-after'] ?? headers['Retry-After'];
   const parsed = typeof raw === 'string' ? Number.parseInt(raw, 10) : Number.NaN;
@@ -256,7 +173,139 @@ function slackRefusal(record: Record<string, unknown>): { slackError: string; st
   return {
     slackError,
     status: Number.isFinite(parsed) || RETRYABLE_SLACK_ERRORS.has(slackError) ? 429 : 400,
+    // The delay Slack names is carried, not just classified. Without it the SDK retried
+    // after its 100 ms backoff instead of the named second.
+    retryAt: typeof raw === 'string' ? retryAtFrom(raw, now) : undefined,
   };
+}
+
+/** The three failure shapes: a caller error, a refusal, and no answer at all. */
+function failureOf(error: unknown): ConnectorResult {
+  if (error instanceof ConnectorInputError) {
+    // Not retryable, and not a remote failure: the caller sent something this adapter
+    // cannot do, and repeating it verbatim will not change that.
+    return {
+      status: 'error',
+      error: {
+        code: `slack_${error.code}`,
+        retryable: false,
+        // The refusal's own message. See the same note in `jira`: these are
+        // authored here, and replacing them with a fixed phrase discards the
+        // actionable half — which operation names are real, which field was blank.
+        message: error.message,
+      },
+      attempts: 1,
+    };
+  }
+
+  // Three outcomes, and the code has to tell them apart or it is lying:
+  //
+  //  - Slack refused in the body (`ok: false`). It carries a code, it carries a status,
+  //    and it is a claim that **nothing happened**.
+  //  - Slack refused at the status line (401, 429, 5xx). Also carries a status, and it
+  //    is a claim about the request.
+  //  - Slack never answered. **No status at all**, so there is nothing to name and
+  //    nothing to learn from it.
+  //
+  // A rejected credential and a socket hang-up are not the same event, and a first cut
+  // that asked only "was this a Slack refusal?" collapsed both of the last two into
+  // `slack_transport_failed` — which is the conflation in a different costume, because
+  // a 401 is a server that answered. `attemptsOf` on a plain `Error` is 1, and
+  // `executeWithRetry` does not retry a non-`ConnectorHttpError` at all, so the attempt
+  // count is already right.
+  const slackError = slackErrorOf(error);
+  const status = error instanceof ConnectorHttpError ? error.status : undefined;
+  const refusal = slackError !== undefined;
+  const retryAt =
+    error instanceof ConnectorRejectionError && error.retryAt !== undefined
+      ? error.retryAt.toISOString()
+      : undefined;
+
+  return {
+    status: 'error',
+    error: {
+      code: slackFailureCode(refusal, status),
+
+      // From the evidence, not from a literal. The old error said `retryable: true` on
+      // every failure, so a rejected credential and a momentary outage were reported
+      // identically, and a caller that trusted the flag retried a 401 until its budget
+      // was gone. A transport failure is not retryable **by this policy**: nothing came
+      // back, so nothing says the request was refused, and repeating a non-idempotent
+      // post is how one caller becomes two messages. The caller's own budget, not ours,
+      // decides whether to try again.
+      retryable: refusal
+        ? RETRYABLE_SLACK_ERRORS.has(slackError) || retryAt !== undefined
+        : isRetryableStatus(status),
+      message: 'Slack operation failed',
+      ...(retryAt === undefined ? {} : { retryAt }),
+    },
+    attempts: attemptsOf(error),
+  };
+}
+
+/** One Web API call: the 200 body is a transport, and only its `ok` is an answer. */
+async function postOnce(
+  path: string,
+  body: Record<string, unknown>,
+  secret: string,
+  signal: AbortSignal | undefined,
+): Promise<unknown> {
+  const response = await fetch(`https://slack.com/api/${path}`, {
+    method: 'POST',
+    headers: {
+      'content-type': 'application/json; charset=utf-8',
+      authorization: `Bearer ${secret}`,
+    },
+    body: JSON.stringify(body),
+    signal,
+  });
+  if (!response.ok) {
+    // A 429 is a refusal that names when to come back, and the header is the only place
+    // Slack puts it on the status-line path (the body check never sees it).
+    if (response.status === 429) throw tooManyRequests(response);
+    throw new ConnectorHttpError(response.status, 'Slack request failed');
+  }
+  const parsed: unknown = await response.json();
+  // A 200 is not an answer from Slack; it is a transport. This check has to come *before*
+  // the `ok` inspection below, because that inspection was guarded by
+  // `typeof parsed === 'object'` — so a 200 whose body was not an object skipped the check
+  // entirely and was reported as `status: 'ok'` with the body as the data. That is the same
+  // defect the `ok` check exists to prevent, one level up: a response we cannot read is not
+  // a delivery.
+  //
+  // The status is real and is reported as `slack_200`, which reads as "Slack answered 200
+  // and the answer was unusable" — deliberately not a `slack_transport_failed`, because a
+  // response did arrive, and not retryable, because nothing says the request was refused.
+  if (typeof parsed !== 'object' || parsed === null) {
+    throw new ConnectorHttpError(response.status, 'Slack response body was not an object');
+  }
+  const record = parsed as Record<string, unknown>;
+  if (record['ok'] === false) {
+    // A refusal is a claim that nothing happened, which is what separates it from a 502 —
+    // so it is a `Rejection` and is retryable even though `postMessage` is not idempotent.
+    // When Slack names a delay, the rejection carries it and the SDK stops retrying
+    // in-process; the caller schedules.
+    throw slackRefusalError(slackRefusal(record));
+  }
+  return parsed;
+}
+
+/** A real 429: a refusal, with the delay Slack puts on the header for the status-line path. */
+function tooManyRequests(response: Response): ConnectorRejectionError {
+  return new ConnectorRejectionError(
+    429,
+    'slack: rate_limited',
+    retryAtFrom(response.headers.get('retry-after'), new Date()),
+  );
+}
+
+/** A body refusal, carrying the delay it named when it named one. */
+function slackRefusalError(detail: {
+  slackError: string;
+  status: number;
+  retryAt: Date | undefined;
+}): ConnectorRejectionError {
+  return new ConnectorRejectionError(detail.status, `slack: ${detail.slackError}`, detail.retryAt);
 }
 
 /** The Slack error code, when the failure carries one. */

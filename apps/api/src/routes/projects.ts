@@ -1248,11 +1248,21 @@ export function createProjectsRoutes(options: ProjectsRouteOptions): Hono {
           'An alert-event read needs the projectId query parameter',
         );
       }
+      const query = z
+        .object({ limit: z.coerce.number().int().min(1).max(500).default(100) })
+        .safeParse(context.req.query());
+      if (!query.success) {
+        throw new DomainError(
+          ErrorCode.INVALID_REQUEST_BODY,
+          'The alert-event limit must be between 1 and 500',
+          { details: { issues: query.error.issues } },
+        );
+      }
       const project = await getProject(options, projectId);
       return context.json(
-        AlertEventsResponseSchema.parse({
-          events: await listAlertEvents(options, project.id),
-        }),
+        AlertEventsResponseSchema.parse(
+          await listAlertEvents(options, project.id, query.data.limit),
+        ),
       );
     });
 

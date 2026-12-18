@@ -55,6 +55,12 @@ export class ExecutionWorker {
       this.options.store,
       now,
       this.options.scheduleBatchSize ?? 100,
+      // One unsupported or broken schedule is reported and skipped, not allowed to stop
+      // every other schedule in the install (see `pollSchedules`).
+      (schedule, error) =>
+        this.report(
+          new Error(`schedule ${schedule.id} was not polled: ${error.message}`, { cause: error }),
+        ),
     );
     // Reports are queued here and sent by the API, which holds the vault this process does not.
     await pollReportSchedules(this.options.store, now, this.options.scheduleBatchSize ?? 100);

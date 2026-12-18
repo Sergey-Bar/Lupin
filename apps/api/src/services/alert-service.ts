@@ -140,18 +140,26 @@ export async function deleteAlertRule(options: Options, id: string): Promise<voi
     .where(and(eq(alertRules.workspaceId, options.workspaceId), eq(alertRules.id, id)));
 }
 
+/** The transition page the route returns when it is not asked for a size. */
+const ALERT_EVENT_PAGE = 100;
+
 export async function listAlertEvents(
   options: Options,
   projectId: string,
-): Promise<AlertEventView[]> {
+  limit = ALERT_EVENT_PAGE,
+): Promise<{ events: AlertEventView[]; truncated: boolean }> {
+  // One row past the page tells the reader whether it was cut, without a count query. The
+  // page is newest-first and bounded: every evaluation appends, so an unbounded read here
+  // grows with the project's age, not with anything the screen shows.
   const rows = await options.db
     .select()
     .from(alertEvents)
     .where(
       and(eq(alertEvents.workspaceId, options.workspaceId), eq(alertEvents.projectId, projectId)),
     )
-    .orderBy(desc(alertEvents.firedAt));
-  return rows.map(eventOf);
+    .orderBy(desc(alertEvents.firedAt))
+    .limit(limit + 1);
+  return { events: rows.slice(0, limit).map(eventOf), truncated: rows.length > limit };
 }
 
 /** Fire or resolve each enabled rule for the project, given the composite just computed. */

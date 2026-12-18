@@ -17,8 +17,28 @@ describe('permissionForRequest', () => {
     ['POST', '/api/v1/copilot/ask', 'ai:use'],
     ['PUT', '/api/v1/integrations/jira', 'connectors:manage'],
     ['GET', '/api/v1/integrations', 'settings:read'],
+    ['GET', '/api/v1/quality/index', 'runs:read'],
+    ['POST', '/api/v1/artifacts', 'runs:write'],
+    ['POST', '/api/v1/projects', 'settings:write'],
+    ['POST', '/api/v1/dashboards', 'settings:write'],
+    ['POST', '/api/v1/alert-rules', 'settings:write'],
+    ['GET', '/api/v1/dashboards', 'settings:read'],
+    ['GET', '/api/v1/alert-rules', 'settings:read'],
   ])('%s %s needs %s', (method, path, permission) => {
     expect(permissionForRequest(method, path)).toBe(permission);
+  });
+
+  it('does not hand a runs-scoped token the settings surface through the fallback', () => {
+    // Every area absent from the map used to fall through to `runs`, so a token issued
+    // `runs:write` could create projects, dashboards and alert rules — and `runs:read`
+    // could read the dashboards and alert-rule configuration.
+    expect(scopeAdmits(['runs:write'], 'POST', '/api/v1/projects')).toBe(false);
+    expect(scopeAdmits(['runs:write'], 'POST', '/api/v1/dashboards')).toBe(false);
+    expect(scopeAdmits(['runs:read'], 'GET', '/api/v1/dashboards')).toBe(false);
+    expect(scopeAdmits(['runs:read'], 'GET', '/api/v1/alert-rules')).toBe(false);
+    expect(scopeAdmits(['runs:read'], 'GET', '/api/v1/quality/index')).toBe(true);
+    expect(scopeAdmits(['settings:read'], 'GET', '/api/v1/dashboards')).toBe(true);
+    expect(scopeAdmits(['settings:write'], 'POST', '/api/v1/projects')).toBe(true);
   });
 
   it('admits everything for a token without scopes', () => {

@@ -2,7 +2,7 @@ import {
   AlertEventsResponseSchema,
   AlertRuleViewSchema,
   AlertRulesResponseSchema,
-  type AlertEventView,
+  type AlertEventsResponse,
   type AlertRuleView,
 } from '@lupin/shared-contracts';
 import { parse } from './qa-client.js';
@@ -21,15 +21,13 @@ export async function getAlertRules(
 export async function getAlertEvents(
   projectId: string,
   fetcher: typeof fetch = fetch,
-): Promise<AlertEventView[]> {
+): Promise<AlertEventsResponse> {
   const path = `/api/v1/alert-events?projectId=${encodeURIComponent(projectId)}`;
-  return (
-    await parse(
-      await fetcher(path, { credentials: 'same-origin' }),
-      AlertEventsResponseSchema,
-      path,
-    )
-  ).events;
+  return parse(
+    await fetcher(path, { credentials: 'same-origin' }),
+    AlertEventsResponseSchema,
+    path,
+  );
 }
 
 export async function createAlertRule(

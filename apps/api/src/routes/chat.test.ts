@@ -281,6 +281,29 @@ describe('saved copilot conversations', () => {
     ]);
   });
 
+  it('does not say done when only the assistant turn failed to save', async () => {
+    // The text is on the wire and stays there, but a client keyed on `done` would record
+    // a turn the database does not have. The error frame must be the last frame.
+    const app = withStore({
+      append: async (_id, role) => {
+        if (role === 'assistant') throw new Error('disk is full');
+      },
+    });
+    const response = await app.request('/api/v1/chat/completions', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({
+        model: 'kilo/sonic',
+        conversationId: 'conv-1',
+        messages: [{ role: 'user', content: 'hello' }],
+      }),
+    });
+    const body = await response.text();
+    expect(body).toContain('the checkout flow.');
+    expect(body).toContain('CHAT_PERSIST_FAILED');
+    expect(body).not.toContain('event: done');
+  });
+
   it('refuses a conversation that cannot be appended before any token is spent', async () => {
     const g = gateway();
     const app = withStore({

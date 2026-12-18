@@ -145,6 +145,25 @@ describe('the tenant comes from the caller, not from the source', () => {
     expect(calls).toHaveLength(0);
   });
 
+  it('refuses a base URL on a link-local or metadata host', async () => {
+    // The token is a bearer header and the base URL is caller-supplied, so a link-local
+    // address sent the token to the cloud metadata service.
+    const calls = stubFetchSequence([{ ok: true, status: 200, body: {} }]);
+    for (const baseUrl of [
+      'https://169.254.169.254',
+      'https://[fe80::1]',
+      'https://metadata.google.internal',
+    ]) {
+      const result = await jiraAdapter.execute(
+        { operation: 'authTest', input: { baseUrl } },
+        'token',
+      );
+      expect(result.status, baseUrl).toBe('error');
+      expect(result.error?.code, baseUrl).toBe('jira_invalid_input');
+    }
+    expect(calls).toHaveLength(0);
+  });
+
   it('refuses a non-https base URL', async () => {
     // The base URL is caller-supplied and becomes the prefix of every request, so an
     // `http:` one sends a bearer token in clear text. This is the same rule the object

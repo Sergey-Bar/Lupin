@@ -1,6 +1,6 @@
 import React from 'react';
 import { Input, Select, Skeleton } from '@lupin/ui';
-import type { AlertEventView, AlertRuleView } from '@lupin/shared-contracts';
+import type { AlertEventsResponse, AlertRuleView } from '@lupin/shared-contracts';
 import { useResource } from '../hooks/useResource.js';
 import { UserText } from './Bidi.js';
 import { PageShell } from './PageShell.js';
@@ -15,7 +15,7 @@ import { PageShell } from './PageShell.js';
  */
 export interface AlertsApi {
   rules(projectId: string): Promise<AlertRuleView[]>;
-  events(projectId: string): Promise<AlertEventView[]>;
+  events(projectId: string): Promise<AlertEventsResponse>;
   create(body: {
     projectId: string;
     name: string;
@@ -137,10 +137,16 @@ function RuleList({ rules }: { rules: readonly AlertRuleView[] }): React.ReactEl
   );
 }
 
-function EventList({ events }: { events: readonly AlertEventView[] }): React.ReactElement {
+function EventList({ page }: { page: AlertEventsResponse }): React.ReactElement {
+  const { events, truncated } = page;
   return (
     <section aria-label="Alert events" data-testid="alert-events" className="flex flex-col gap-2">
       <h2 className="text-sm font-semibold">Transitions ({events.length})</h2>
+      {truncated ? (
+        <p data-testid="alert-events-truncated" role="status" className="text-sm text-fg-muted">
+          Showing the most recent transitions. Older ones are not on this page.
+        </p>
+      ) : null}
       {events.length === 0 ? (
         <p className="text-sm text-fg-muted">
           No transition yet. A rule fires when the nightly index crosses it.
@@ -172,7 +178,10 @@ export function Alerts({
     [api, projectId, version],
   );
   const events = useResource(
-    () => (projectId === undefined ? Promise.resolve([]) : api.events(projectId)),
+    () =>
+      projectId === undefined
+        ? Promise.resolve({ events: [], truncated: false } satisfies AlertEventsResponse)
+        : api.events(projectId),
     [api, projectId, version],
   );
   if (rules.status === 'loading' || events.status === 'loading') {
@@ -213,7 +222,7 @@ export function Alerts({
         onAdded={() => setVersion((current) => current + 1)}
       />
       <RuleList rules={rules.value} />
-      <EventList events={events.value} />
+      <EventList page={events.value} />
     </PageShell>
   );
 }

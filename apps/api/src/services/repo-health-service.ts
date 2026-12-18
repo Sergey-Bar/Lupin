@@ -1024,9 +1024,12 @@ export async function healthHistory(
 /**
  * Every project in the workspace, read from its latest snapshot on its default branch.
  *
- * The portfolio reads snapshots rather than re-grading every project, so opening it costs
- * one query per project rather than a full grade each; every upload and every triage
- * decision writes a fresh snapshot, so the latest one is the current grade.
+ * The portfolio reads snapshots rather than re-grading every project; every upload and
+ * every triage decision writes a fresh snapshot, so the latest one is the current grade.
+ * Latest and trend are **two statements for the whole page**, not one per project:
+ * `DISTINCT ON (project, branch)` picks the newest row per group and the newest row at or
+ * before the trend cutoff. The version this replaced ran both queries inside the loop, so
+ * a workspace with N projects cost 1 + 2N round trips for one page an operator opens.
  */
 export async function portfolio(options: RepoHealthOptions): Promise<Portfolio> {
   const now = options.now?.() ?? new Date();
@@ -1040,34 +1043,38 @@ export async function portfolio(options: RepoHealthOptions): Promise<Portfolio> 
     .from(projects)
     .where(eq(projects.workspaceId, options.workspaceId))
     .orderBy(asc(projects.name));
+  const latestRows = await options.db
+    .selectDistinctOn([healthSnapshots.projectId, healthSnapshots.branch], {
+      projectId: healthSnapshots.projectId,
+      branch: healthSnapshots.branch,
+      grade: healthSnapshots.grade,
+      score: healthSnapshots.score,
+      takenAt: healthSnapshots.takenAt,
+    })
+    .from(healthSnapshots)
+    .where(eq(healthSnapshots.workspaceId, options.workspaceId))
+    .orderBy(healthSnapshots.projectId, healthSnapshots.branch, desc(healthSnapshots.takenAt));
+  const cutoff = new Date(now.getTime() - TREND_DAYS * DAY_MS);
+  const pastRows = await options.db
+    .selectDistinctOn([healthSnapshots.projectId, healthSnapshots.branch], {
+      projectId: healthSnapshots.projectId,
+      branch: healthSnapshots.branch,
+      score: healthSnapshots.score,
+    })
+    .from(healthSnapshots)
+    .where(
+      and(
+        eq(healthSnapshots.workspaceId, options.workspaceId),
+        sql`${healthSnapshots.takenAt} <= ${cutoff}`,
+      ),
+    )
+    .orderBy(healthSnapshots.projectId, healthSnapshots.branch, desc(healthSnapshots.takenAt));
+  const latestBy = new Map(latestRows.map((row) => [`${row.projectId}\u0000${row.branch}`, row]));
+  const pastBy = new Map(pastRows.map((row) => [`${row.projectId}\u0000${row.branch}`, row.score]));
   const entries: PortfolioEntry[] = [];
   for (const project of rows) {
     const branch = branchFor(project);
-    const scope = and(
-      eq(healthSnapshots.workspaceId, options.workspaceId),
-      eq(healthSnapshots.projectId, project.id),
-      eq(healthSnapshots.branch, branch),
-    );
-    const [latest, past] = await Promise.all([
-      options.db
-        .select()
-        .from(healthSnapshots)
-        .where(scope)
-        .orderBy(desc(healthSnapshots.takenAt))
-        .limit(1),
-      options.db
-        .select({ score: healthSnapshots.score })
-        .from(healthSnapshots)
-        .where(
-          and(
-            scope,
-            sql`${healthSnapshots.takenAt} <= ${new Date(now.getTime() - TREND_DAYS * DAY_MS)}`,
-          ),
-        )
-        .orderBy(desc(healthSnapshots.takenAt))
-        .limit(1),
-    ]);
-    const snapshot = latest[0];
+    const snapshot = latestBy.get(`${project.id}\u0000${branch}`);
     const stored = snapshot === undefined ? null : HealthGradeSchema.safeParse(snapshot.grade);
     const current = stored?.success === true ? stored.data : null;
     const measured = (current?.dimensions ?? []).filter((entry) => entry.score !== null);
@@ -1076,7 +1083,7 @@ export async function portfolio(options: RepoHealthOptions): Promise<Portfolio> 
         lowest === null || (entry.score ?? 0) < (lowest.score ?? 0) ? entry : lowest,
       null,
     );
-    const pastScore = past[0]?.score ?? null;
+    const pastScore = pastBy.get(`${project.id}\u0000${branch}`) ?? null;
     entries.push({
       projectId: project.id,
       name: project.name,

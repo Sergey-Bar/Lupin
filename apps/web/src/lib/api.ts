@@ -60,6 +60,15 @@ export class ApiError extends Error {
   constructor(
     message: string,
     readonly status: number,
+    /**
+     * The server's stable machine code — the `code` in `{ error: { code, message } }`.
+     *
+     * The message is prose for a person and the status is shared by many failures; the
+     * code is the only part a caller can branch on. It was discarded, so a screen that
+     * needed to tell `CONFLICT` from `INVALID_REQUEST` had to guess from 409.
+     * `null` when the server sent no code (a proxy's HTML page, an older build).
+     */
+    readonly code: string | null = null,
   ) {
     super(message);
     this.name = 'ApiError';
@@ -311,10 +320,11 @@ async function responseError(response: Response): Promise<ApiError> {
     error?: unknown;
     message?: unknown;
   } | null;
-  const nestedError =
+  const nested =
     typeof body?.error === 'object' && body.error !== null
-      ? (body.error as { message?: unknown }).message
+      ? (body.error as { message?: unknown; code?: unknown })
       : undefined;
+  const nestedError = nested?.message;
   const detail =
     typeof body?.error === 'string'
       ? body.error
@@ -323,7 +333,12 @@ async function responseError(response: Response): Promise<ApiError> {
         : typeof body?.message === 'string'
           ? body.message
           : response.statusText;
-  return new ApiError(detail || `Request failed with status ${response.status}`, response.status);
+  const code = typeof nested?.code === 'string' ? nested.code : null;
+  return new ApiError(
+    detail || `Request failed with status ${response.status}`,
+    response.status,
+    code,
+  );
 }
 
 /**

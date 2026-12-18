@@ -57,7 +57,7 @@ function corpus(docs, extra = {}) {
     docs: Object.entries(docs).map(([docPath, text]) => ({ path: docPath, text })),
     adrFiles: extra.adrFiles ?? ['007-local-product.md'],
     adrIndex:
-      extra.adrIndex ?? '| [ADR-007](./007-local-product.md) | x | proposed | 2026-10-19 | â€” |',
+      extra.adrIndex ?? '| [ADR-007](./007-local-product.md) | x | proposed | 2026-10-19 | — |',
     fixtures: extra.fixtures ?? { manifest: [], goldens: {}, files: [] },
     contractStatuses: extra.contractStatuses ?? [],
     exists: extra.exists ?? (() => true),

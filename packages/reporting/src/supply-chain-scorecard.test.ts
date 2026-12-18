@@ -50,6 +50,20 @@ describe('supplyChainScorecard', () => {
     expect(metrics['sbom-age']).toMatchObject({ value: 2, status: 'good', target: 30 });
   });
 
+  it('does not pass when the two security readings are absent', () => {
+    // SLSA and a fresh SBOM are process evidence, not security posture. A repository with no
+    // vulnerability scanner and no licence policy scored 100 and passed, because `cardStatus`
+    // only asked whether *something* was measured.
+    const card = parsed(
+      supplyChainScorecard(
+        { ...HEALTHY, licences: null, vulnerabilities: null },
+        { now: NOW, windowDays: 30 },
+      ),
+    );
+    expect(card.status).toBe('insufficient');
+    expect(card.score).toBeNull();
+  });
+
   it('fails on a fixable critical, scores the weakest link, and says why', () => {
     const card = parsed(
       supplyChainScorecard(
@@ -161,8 +175,11 @@ describe('supplyChainScorecard', () => {
     expect(metrics['vex-coverage']).toMatchObject({ value: 0, status: 'bad' });
     expect(metrics['sbom-age']).toMatchObject({ value: 0, target: 30 });
     expect(card).toMatchObject({ score: 0, cappedBy: 'open-vulnerabilities', windowDays: 1 });
+    // A card carrying only SLSA is evidence of process, not of security posture. It used
+    // to score 0 and pass; the two security readings are required for a pass now, so the
+    // card says it cannot judge rather than issuing a verdict from the one reading it has.
     expect(
       parsed(supplyChainScorecard({ ...NOTHING, slsaLevel: 0 }, { now: NOW, windowDays: 7 })),
-    ).toMatchObject({ score: 0, status: 'pass', cappedBy: 'slsa-level' });
+    ).toMatchObject({ score: null, status: 'insufficient', cappedBy: null });
   });
 });

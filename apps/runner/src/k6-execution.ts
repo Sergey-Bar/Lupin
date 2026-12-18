@@ -16,7 +16,6 @@ import {
   RunnerInfrastructureError,
   collectFiles,
   contentType,
-  sanitizeEnvironment,
   sanitizeError,
   terminateProcessTree,
   assertAllowedTarget,
@@ -27,7 +26,7 @@ import {
   type ExecutionStatus,
   type ProcessSpawner,
 } from './execution.js';
-import { WINDOWS_ENV_ALLOWLIST } from './windows-command.js';
+import { passThroughEnvironment } from './environment.js';
 
 /**
  * Runs one bounded k6 script and turns its summary into test events (ledger X-3 / BK-1).
@@ -71,7 +70,6 @@ export const K6_THRESHOLDS_CROSSED_EXIT = 99;
 
 const SUMMARY_FILE = 'k6-summary.json';
 const TREND_STATS = 'avg,min,med,max,p(90),p(95),p(99)';
-const BASE_ENV_ALLOWLIST: readonly string[] = ['PATH', 'HOME', 'CI'];
 
 export interface K6ExecutionOptions {
   /** `RUNNER_K6_SCRIPT_ROOT`: scripts are named relative to this directory. */
@@ -271,18 +269,8 @@ export class K6ExecutionAdapter implements ExecutionProvider {
 
   /** The allowlist of names, never the runner's whole environment, plus the target. */
   private childEnvironment(target: string, redactions: readonly string[]): NodeJS.ProcessEnv {
-    const allowed = new Set([
-      ...BASE_ENV_ALLOWLIST,
-      ...(process.platform === 'win32' ? WINDOWS_ENV_ALLOWLIST : []),
-    ]);
-    const base = sanitizeEnvironment(this.environment, redactions);
-    const env: NodeJS.ProcessEnv = {};
-    for (const key of allowed) {
-      const value = base[key];
-      if (value !== undefined) env[key] = value;
-    }
     return {
-      ...env,
+      ...passThroughEnvironment(this.environment, redactions),
       TARGET_URL: withoutTrailingSlash(target),
       K6_NO_USAGE_REPORT: 'true',
       K6_NO_COLOR: 'true',

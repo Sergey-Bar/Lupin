@@ -26,6 +26,26 @@ export const MUTATION_PACKAGES = Object.freeze([
   'packages/runner-sdk',
 ]);
 
+/**
+ * The applications the nightly lane measures, and deliberately not part of
+ * `MUTATION_PACKAGES` (ledger `MNT-205`).
+ *
+ * The ratchet fails when a package in `MUTATION_PACKAGES` has no report, so adding an
+ * application before its first score is recorded would turn `pnpm mutation:ratchet` red
+ * on every run and teach the next reader to ignore it. The worker is measured by its
+ * own job, which is `continue-on-error` and uploads the report; the day one job
+ * completes, its score is recorded with `pnpm mutation:ratchet --record` and the package
+ * joins this list in a deliberate commit. The list is what `scripts/mutation.mjs` accepts
+ * by name, so a run can measure one application without waiting for the other.
+ *
+ * `apps/api`'s unit suite took 249 s on the development host on 2026-11-26 (2,894
+ * tests) and Stryker finds 36,080 mutants in it, so the API has no nightly job of its
+ * own yet: its dry run fails on a runner-relative path and the split by directory needs a
+ * measured boundary. `pnpm mutation apps/api` accepts it by name for the change that
+ * fixes those two points.
+ */
+export const MUTATION_APP_PACKAGES = Object.freeze(['apps/api', 'apps/worker']);
+
 /** Roadmap section 17 point 5. */
 export const MUTATION_TARGET = 75;
 

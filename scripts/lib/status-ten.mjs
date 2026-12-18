@@ -529,15 +529,33 @@ function lengthOf(document, key) {
 }
 
 /**
+ * The complexity ceiling clause, kept out of `pointFive` so the point reads as a list.
+ *
+ * @param {unknown} complexity parsed docs/quality/complexity-baseline.json
+ * @returns {Clause}
+ */
+function complexityClause(complexity) {
+  const record = /** @type {{ ceiling?: unknown, worst?: unknown }} */ (complexity);
+  const ceiling = typeof record?.ceiling === 'number' ? record.ceiling : null;
+  const worst = typeof record?.worst === 'number' ? record.worst : null;
+  return ceiling !== null && ceiling <= 10
+    ? ok(
+        'complexity ceiling is at most 10',
+        `docs/quality/complexity-baseline.json records ${String(ceiling)}.`,
+      )
+    : broken(
+        'complexity ceiling is at most 10',
+        `the recorded ceiling is ${ceiling === null ? 'absent' : String(ceiling)}` +
+          `${worst === null ? '' : `, and the worst function measured is ${String(worst)}`}. §17 names 10.`,
+      );
+}
+
+/**
  * @param {Context} ctx
  * @returns {Clause[]}
  */
 function pointFive(ctx) {
-  const complexity = /** @type {{ ceiling?: unknown, worst?: unknown }} */ (
-    ctx.json('docs/quality/complexity-baseline.json')
-  );
-  const ceiling = typeof complexity?.ceiling === 'number' ? complexity.ceiling : null;
-  const worst = typeof complexity?.worst === 'number' ? complexity.worst : null;
+  const complexity = ctx.json('docs/quality/complexity-baseline.json');
   const mutation = mutationScores(ctx.json('docs/quality/mutation-baseline.json'));
   const propertyTests = ctx
     .files('packages')
@@ -551,16 +569,7 @@ function pointFive(ctx) {
   );
 
   return [
-    ceiling !== null && ceiling <= 10
-      ? ok(
-          'complexity ceiling is at most 10',
-          `docs/quality/complexity-baseline.json records ${String(ceiling)}.`,
-        )
-      : broken(
-          'complexity ceiling is at most 10',
-          `the recorded ceiling is ${ceiling === null ? 'absent' : String(ceiling)}` +
-            `${worst === null ? '' : `, and the worst function measured is ${String(worst)}`}. §17 names 10.`,
-        ),
+    complexityClause(complexity),
     unchecked('duplication is at most 3% on changed code', needsRun('pnpm duplication')),
     mutationClause(mutation),
     propertyTests.length > 0

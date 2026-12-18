@@ -2204,4 +2204,49 @@ describe('GET /api/v1/quality/index (QA OS W2)', () => {
       await client.close();
     }
   });
+
+  it('bounds the transition list and says when it was cut', async () => {
+    // Every alert evaluation appends a transition, and the reader returned all of them for
+    // a project. A project with two years of nightly evaluations paid for the whole history
+    // on one page load, with no marker that the list was not the whole list.
+    const { client, db } = await migrated();
+    try {
+      const routes = app(db, storeOf([]));
+      const id = await projectIdOf(routes);
+      const created = await post(routes, '/api/v1/alert-rules', {
+        projectId: id,
+        name: 'bounded',
+        comparator: 'above',
+        threshold: 0,
+      });
+      expect(created.status).toBe(201);
+      const rule = (await created.json()) as { id: string };
+      for (const day of ['2026-10-01', '2026-10-02', '2026-10-03']) {
+        await db.insert(schema.alertEvents).values({
+          workspaceId: 'ws-1',
+          projectId: id,
+          ruleId: rule.id,
+          value: 50,
+          firedAt: new Date(`${day}T00:00:00.000Z`),
+          resolvedAt: null,
+          dedupKey: `bounded-${day}`,
+        });
+      }
+      const bounded = (await (
+        await routes.request(`/api/v1/alert-events?projectId=${id}&limit=2`)
+      ).json()) as { events: unknown[]; truncated: boolean };
+      expect(bounded.events).toHaveLength(2);
+      expect(bounded.truncated).toBe(true);
+      const all = (await (await routes.request(`/api/v1/alert-events?projectId=${id}`)).json()) as {
+        events: unknown[];
+        truncated: boolean;
+      };
+      expect(all.events).toHaveLength(3);
+      expect(all.truncated).toBe(false);
+      const bad = await routes.request(`/api/v1/alert-events?projectId=${id}&limit=0`);
+      expect(bad.status).toBe(400);
+    } finally {
+      await client.close();
+    }
+  });
 });

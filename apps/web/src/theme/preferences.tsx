@@ -2,17 +2,21 @@ import React from 'react';
 import { personaById, type PersonaId } from '../lib/personas.js';
 
 /**
- * Three ways to make the dashboard quieter, kept beside the theme and persisted per browser.
+ * Density and motion, kept beside the theme and persisted per browser.
  *
- *  - **Focus** puts away everything but each page's one thing to do (recent runs, the "then"
- *    list, folded extras, the numbers, the setup line) and centres what is left. The sidebar's
- *    focus button, the command palette and Settings all toggle it.
  *  - **Density** compact scales the whole rem-based layout down by one step.
  *  - **Motion** reduced sets the one motion multiplier `motion.css` reads to its floor. It
  *    starts from the operating system's `prefers-reduced-motion`, and a person can override it.
  *
- * Each is a `data-*` attribute on `<html>` that `index.css` reads, so no component needs to
- * know about any of them and every token keeps its meaning.
+ * **Focus is gone.** This interface still carries `focus`, but only so a value stored by an
+ * older build is ignored: `readPreferences` always returns `false` and no control writes it.
+ * The comment here used to describe Focus as a live, persisted mode with a sidebar button and
+ * a command-palette toggle, none of which exists. `data-focus` is still written as `off`, and
+ * nothing reads it; it is kept because a test clears it and removing the attribute is a wider
+ * change than this correction.
+ *
+ * Density and motion are `data-*` attributes on `<html>` that `index.css` reads, so no
+ * component needs to know about them and every token keeps its meaning.
  */
 export interface Preferences {
   focus: boolean;

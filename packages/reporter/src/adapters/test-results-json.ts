@@ -108,7 +108,7 @@ function referenceOf(
   attachmentIndex: number,
 ): Evidence {
   return {
-    uri: `artifact://${runId}/${String(testOrdinal)}/${String(attemptIndex)}/${String(attachmentIndex)}/${encodeURIComponent(attachment.name)}`,
+    uri: `artifact://${encodeURIComponent(runId)}/${String(testOrdinal)}/${String(attemptIndex)}/${String(attachmentIndex)}/${encodeURIComponent(attachment.name)}`,
     mediaType: attachment.contentType ?? 'application/octet-stream',
     byteSize: 0,
     digest: createHash('sha256').update(attachment.path).digest('hex'),

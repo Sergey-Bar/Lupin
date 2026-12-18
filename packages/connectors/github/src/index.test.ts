@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { githubAdapter } from './index.js';
+import { createGitHubAdapter, githubAdapter } from './index.js';
 
 /**
  * `getRepository` needs the repository it is asking about. It used to be called with
@@ -532,5 +532,20 @@ describe('the pull-request gate operations', () => {
       'ghp_token',
     );
     expect(calls[0]?.url).toBe('https://api.github.com/repos/o/r/statuses/..%2F..%2Fx');
+  });
+});
+
+describe('the API base', () => {
+  it('refuses a link-local or metadata host, which is never a GitHub Enterprise', () => {
+    // The base URL is server configuration and the token rides on every request. An
+    // Enterprise on a private address is supported; the metadata endpoint is not.
+    for (const apiBase of [
+      'https://169.254.169.254/api/v3',
+      'https://[fe80::1]/api/v3',
+      'https://metadata.google.internal/api/v3',
+    ]) {
+      expect(() => createGitHubAdapter({ apiBase }), apiBase).toThrow(/link-local or metadata/u);
+    }
+    expect(() => createGitHubAdapter({ apiBase: 'https://ghe.example.com/api/v3' })).not.toThrow();
   });
 });

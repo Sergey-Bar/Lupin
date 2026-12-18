@@ -20,16 +20,19 @@ const RULE = {
 function api(overrides: Partial<AlertsApi> = {}): AlertsApi {
   return {
     rules: async () => [RULE],
-    events: async () => [
-      {
-        id: '00000000-0000-4000-8000-0000000000c1',
-        ruleId: RULE.id,
-        projectId: PROJECT,
-        value: 61,
-        firedAt: '2026-12-14T00:00:00.000Z',
-        resolvedAt: null,
-      },
-    ],
+    events: async () => ({
+      truncated: false,
+      events: [
+        {
+          id: '00000000-0000-4000-8000-0000000000c1',
+          ruleId: RULE.id,
+          projectId: PROJECT,
+          value: 61,
+          firedAt: '2026-12-14T00:00:00.000Z',
+          resolvedAt: null,
+        },
+      ],
+    }),
     create: vi.fn(async () => RULE),
     ...overrides,
   };
@@ -140,16 +143,19 @@ describe('the alerts screen edge states', () => {
       <Alerts
         api={api({
           rules: async () => [],
-          events: async () => [
-            {
-              id: '00000000-0000-4000-8000-0000000000c2',
-              ruleId: RULE.id,
-              projectId: PROJECT,
-              value: 80,
-              firedAt: '2026-12-13T00:00:00.000Z',
-              resolvedAt: '2026-12-14T00:00:00.000Z',
-            },
-          ],
+          events: async () => ({
+            truncated: false,
+            events: [
+              {
+                id: '00000000-0000-4000-8000-0000000000c2',
+                ruleId: RULE.id,
+                projectId: PROJECT,
+                value: 80,
+                firedAt: '2026-12-13T00:00:00.000Z',
+                resolvedAt: '2026-12-14T00:00:00.000Z',
+              },
+            ],
+          }),
         })}
         projectId={PROJECT}
       />,
@@ -165,13 +171,25 @@ describe('the alerts screen remaining states', () => {
       <Alerts
         api={api({
           rules: async () => [{ ...RULE, enabled: false }],
-          events: async () => [],
+          events: async () => ({ events: [], truncated: false }),
         })}
         projectId={PROJECT}
       />,
     );
     expect((await screen.findByTestId('alert-rules')).textContent).toContain('off');
     expect(screen.getByTestId('alert-events').textContent).toContain('No transition yet');
+  });
+
+  it('says the list is the most recent page when the server cut it', async () => {
+    render(
+      <Alerts
+        api={api({ events: async () => ({ events: [], truncated: true }) })}
+        projectId={PROJECT}
+      />,
+    );
+    expect((await screen.findByTestId('alerts-page')).textContent).toContain(
+      'most recent transitions',
+    );
   });
 
   it('reports an events read that failed', async () => {

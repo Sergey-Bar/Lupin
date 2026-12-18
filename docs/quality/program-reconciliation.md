@@ -152,3 +152,37 @@ of how the gates got here; for an item still open, the plan D task below is the 
 evidence paths still exist. `PERF-2`, `MNT-205`, `RUNTIME-1`, `DEP-5` and `DEP-4` remain open
 under plan D's decision 2 until their named measurement runs; none is claimed green. Every debt
 row keeps its owner and removal condition, so none becomes an unexplained defect.
+
+## Plan E — the five GA releases of 6.x (2026-12-16)
+
+`.kilo/plans/1797333974632-lupin-6-five-ga-releases.md` (plan E) supersedes the **numbering** of
+`.kilo/plans/1797071604854-five-major-versions-6-10-plan.md` for this release line: the five majors
+are re-cut as 6.0.0 through 6.4.0, and there is no 7.0 release inside the programme. Plan D's gate
+letters (H/Q/D/P/X/R) are unchanged, so a task below names the plan D gate it executes and the
+ledger row it moves. An item appears once; the C and D tables above remain the history, and for an
+item still open, the plan E slice is the authority.
+
+| Plan E slice                     | Executes    | Moves / records                                                                                                     | Evidence                                                                                          |
+| -------------------------------- | ----------- | ------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------- |
+| 6.0-a H3                         | H3          | `MNT-210` fresh mutation run; `MNT-205` nightly lane; `SCALE-1`, `SCALE-2`, `SCALE-3`, `IDP-1` recorded as external | `packages/shared-contracts/reports/mutation/mutation.json`; `docs/quality/mutation-baseline.json` |
+| 6.0-b H4                         | H4          | `RUNTIME-1`, `DEP-4`, `DEP-5` stay open with their commands; open dependency PRs                                    | PR list in plan E §5.2, no ledger row until a PR is rebased and reproduced                        |
+| 6.0-c H4                         | H4          | E2E split, `site-doctor` reuse, integration cap; `D-4`                                                              | before/after runtimes recorded in the PR                                                          |
+| 6.0-d H5                         | H5          | `Q-1` complexity, the encoding gate (this commit), janitor, stale docs and dead exports                             | `scripts/lib/encoding-integrity.mjs`; `docs/quality/complexity-baseline.json`                     |
+| 6.0-e H6                         | H6          | query/index/render budgets; `MNT-214`, `PERF-2` remain external                                                     | index migrations and a recorded reference run                                                     |
+| 6.0-f release                    | R3, R5, M9  | `6.0.0`, SBOM, checksums, signed images, offline bundle and egress test                                             | release notes; `pnpm verify:release`                                                              |
+| 6.1 Q1, Q2, X4, D1–D3            | Q, X, D     | visual review, share links, proof bundle, design v5 tokens                                                          | e2e and proof verify                                                                              |
+| 6.2 Q3, Q4, X5, X7, D4           | Q, X, D     | the remaining `mock` capability becomes `real`; model approval; cited answers                                       | capability register                                                                               |
+| 6.3 P1–P5, X2, X8, X9, Q5, D4/D5 | P, X, Q, D  | PWA approvals, trace viewer, collaboration, search, dashboards                                                      | mobile and accessibility e2e                                                                      |
+| 6.4 X1, X3, X6, Q6, R1/R2/R4/R5  | X, Q, R, H6 | impact, imports/exports, gate-as-code, first run, scale proof                                                       | import fixtures; reference-install transcript                                                     |
+
+**The numbering rule.** A row that plan D recorded as "C7.1" or "H3" keeps that ID in history; a
+new slice ID never renames it. Where plan E re-cuts a plan D item, the plan E row says which gate
+it executes. The old 7.0/8.0 themes (analysis depth, manual collaboration, imports) fold into
+6.2–6.4; the old 9.0/10.0 postures (multi-workspace volume, plugin marketplace) are deferred
+beyond 6.4 with an ADR named in plan E §10.
+
+**What this adds to the ledger.** Four rows now record checks that were only named in prose:
+`SCALE-1` (24-hour soak), `SCALE-2` (N-1 upgrade for 5.2 to 6.0), `SCALE-3` (backup and restore
+drill on a released image) and `IDP-1` (one real OIDC/SAML/SCIM flow). Each carries an owner, the
+reference command or procedure, and a removal condition naming a thing that could happen. Each is
+`open`, so none can be read as a pass. `PERF-2` now names its exact command as well.

@@ -171,7 +171,7 @@ interface ChildRunRow {
  * One campaign from its row and its children.
  *
  * The child verdict is the shared {@link campaignChildVerdict}, and a finished campaign's
- * `finishedAt` is the latest child finish â€” never its own creation time, which is when the
+ * `finishedAt` is the latest child finish — never its own creation time, which is when the
  * plan started and not when the answer existed.
  */
 function campaignFrom(row: CampaignRow, childRuns: readonly ChildRunRow[]): Campaign {

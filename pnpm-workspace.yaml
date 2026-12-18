@@ -159,7 +159,10 @@ overrides:
   # VitePress 1 on the 6.x line its `^5.4.14` range was already being stretched to. A
   # VitePress 1 build on vite 8 is not a combination anybody has tested; `pnpm build`
   # runs `@lupin/docs:build` against the 6.x copy, and the lockfile resolves two vites.
-  'vitepress>vite': ^6.4.4
+  # Reviewed 2026-12-17: raised from ^6.4.4 for GHSA-p4f5-76q4-ffq7 — a critical
+  # remote-code-execution advisory in the Vite dev server, fixed in 6.4.6. VitePress 1.6.4
+  # builds and previews on it (`pnpm --filter @lupin/docs build` runs in the security step).
+  'vitepress>vite': ^6.4.6
   # Added by `pnpm audit --fix` on 2026-10-20, one entry per advisory it reported. Drop each when
   # its parent takes the fix.
   #

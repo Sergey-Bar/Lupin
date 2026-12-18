@@ -16,7 +16,8 @@ import {
   type ProcessSpawner,
 } from './execution.js';
 import { artifactKind } from './artifact-kind.js';
-import { WINDOWS_ENV_ALLOWLIST, resolveSpawn } from './windows-command.js';
+import { resolveSpawn } from './windows-command.js';
+import { passThroughEnvironment } from './environment.js';
 
 /**
  * The one recorded spawn. Exported so a test can assert the *shape* of the spawn
@@ -98,18 +99,6 @@ export interface GenericSpawnOptions {
   fileExists?: (path: string) => boolean;
   terminateProcess?: (child: ChildProcessWithoutNullStreams) => Promise<void>;
 }
-
-/**
- * The default pass-through allowlist.
- *
- * An **allowlist, not a denylist.** `apps/runner/src/execution.ts` already has a
- * denylist — anything matching `/token|secret|password|credential|api[_-]?key/`
- * is dropped — and it is the weaker shape: it cannot know the name of the secret
- * the customer keeps in `DATABASE_DSN`, `GH_PAT` or `NPM_CONFIG_USERCONFIG`. The
- * two coexist here on purpose, because the allowlist is the one that holds and
- * the denylist is the one that catches a deliberately-named one.
- */
-export const DEFAULT_ENV_ALLOWLIST: readonly string[] = ['PATH', 'HOME', 'CI'] as const;
 
 /**
  * Runs a declared argv in a registered repository and collects what it declared.
@@ -278,13 +267,11 @@ export class GenericSpawnAdapter implements ExecutionProvider {
    * secret the install registered as redactable is refused outright.
    */
   private childEnvironment(spec: GenericCommand, redactions: readonly string[]): NodeJS.ProcessEnv {
-    const env: NodeJS.ProcessEnv = {};
-    const platformAllowlist =
-      (this.options.platform ?? process.platform) === 'win32' ? WINDOWS_ENV_ALLOWLIST : [];
-    for (const key of [...DEFAULT_ENV_ALLOWLIST, ...platformAllowlist]) {
-      const value = this.environment[key];
-      if (value !== undefined) env[key] = value;
-    }
+    const env = passThroughEnvironment(
+      this.environment,
+      redactions,
+      this.options.platform ?? process.platform,
+    );
     for (const [key, value] of Object.entries(spec.env ?? {})) {
       // An empty value is dropped rather than forwarded. A child that receives
       // `TOKEN=` behaves identically to one that receives no `TOKEN` at all in

@@ -174,6 +174,9 @@ describe('ApiClient', () => {
     await expect(defaultApiClient.getRuns()).rejects.toMatchObject({
       name: 'ApiError',
       status: 503,
+      // The server's stable code, not just the status. A caller that must tell
+      // CONFLICT from INVALID_REQUEST cannot do it from 409 alone.
+      code: 'DB_DOWN',
       message: 'Database unavailable',
     });
   });
@@ -839,7 +842,7 @@ describe('default session expiry responder', () => {
   it('reports an unbuildable request as ours, and sends nothing', async () => {
     // Ledger W-6. `createRun` used `CreateRunRequestSchema.parse`, which throws a
     // bare `ZodError` — and that *is* an `Error`, so every hook's
-    // `caught instanceof Error ? caught : â€¦` passed it through and the UI rendered
+    // `caught instanceof Error ? caught : …` passed it through and the UI rendered
     // `error.message`. For Zod that message is a JSON dump of every field that
     // disagreed, so a reader saw schema internals for a failure that is a bug in
     // this application.

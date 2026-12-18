@@ -37,7 +37,7 @@ import {
   type PortfolioPhases,
   type RepositoryPhases,
 } from '@lupin/shared-contracts';
-import { parse } from './qa-client.js';
+import { QaApiError, parse } from './qa-client.js';
 
 /**
  * The repository health data layer.
@@ -298,8 +298,19 @@ export function createHealthClient(baseUrl = '', fetchImpl: typeof fetch = fetch
       }
     },
     signOut: async () => {
-      await post('/api/v1/auth/token-logout', {}, z.object({}).passthrough());
-      await post('/api/v1/auth/logout', {}, z.object({}).passthrough()).catch(() => undefined);
+      // Ending a token session is best-effort: a cookie session has none, and the call
+      // answers 200 either way. The cookie logout is not, and its failure must reach the
+      // caller — the version that swallowed it reported the session ended while the
+      // cookie was still valid. A 404 is the one exception, because it means this build
+      // has no cookie-logout route (or the session is already gone), not that the call
+      // failed.
+      await post('/api/v1/auth/token-logout', {}, z.object({}).passthrough()).catch(
+        () => undefined,
+      );
+      await post('/api/v1/auth/logout', {}, z.object({}).passthrough()).catch((error: unknown) => {
+        if (error instanceof QaApiError && error.status === 404) return;
+        throw error;
+      });
     },
     listTokens: async () =>
       (await get('/api/v1/access-tokens', z.object({ tokens: z.array(AccessTokenSummarySchema) })))

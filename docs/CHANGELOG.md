@@ -96,9 +96,26 @@
   fails when a `text(..., { enum })` column has no `<table>_<column>_check` in the table's
   own `check(...)` list or in a committed migration, and `pnpm db:generate` runs it after
   the generator. The database assertion in `enum-constraints.test.ts` still runs in `pnpm test`.
+- The encoding gate refuses the three marks a Windows-1252 round trip leaves behind
+  (U+00E2 U+20AC, U+00C3, U+00C2) and a byte-order mark, beside the U+FFFD it already caught.
+  `scripts/lib/encoding-integrity.mjs` reports all three with the line, column and a quoted
+  window, and the tree scan repaired every occurrence it found — prose in the API, web and
+  worker, and a stray BOM in fourteen source and fixture files. The two fixtures that are
+  invalid UTF-8 on purpose keep their named exemption.
+- Two nightly jobs measure mutation for `apps/api` and `apps/worker` (ledger MNT-205).
+  `scripts/mutation.mjs` accepts an application by name, the default target stays the five
+  packages, and the jobs are `continue-on-error` with no ratchet step until a score is
+  recorded: an unmeasured package that joins `MUTATION_PACKAGES` would make every nightly red.
+- The findings ledger records four reference checks that were only prose: `SCALE-1`
+  (24-hour soak), `SCALE-2` (N-1 upgrade for 5.2 to 6.0), `SCALE-3` (backup and restore on a
+  released image) and `IDP-1` (one real identity-provider flow). Each names an owner, the
+  reference command or runbook procedure, and a removal condition; none is a pass.
 
 ### Changed
 
+- The `vitepress>vite` override is `^6.4.6`, closing GHSA-p4f5-76q4-ffq7, a critical
+  remote-code-execution advisory in the Vite dev server (`DEP-6`). `pnpm audit
+--audit-level=high` is clean and the VitePress build runs on the resolved 6.4.6.
 - Root `pnpm lint` is now `turbo run lint --concurrency=4` plus one bounded pass
   (`--max-old-space-size=2048`) over the non-package trees, and the three `tools/` packages
   have their own lint scripts. It exits 0 on a normal developer host instead of exhausting a
@@ -124,6 +141,89 @@
 - The Docs deploy builds again: a colon in `not-covered.md` broke its front matter, and a
   `{{ }}` in `upgrading.md` was read by Vue as an interpolation. `pnpm demo` no longer fails on
   a commit that is not hexadecimal.
+- Mutation for `packages/shared-contracts` is measured without static mutants (ledger
+  `MNT-216`, extending `MNT-90`). A fresh run reported 961 module-level mutants as `Survived`
+  with `testsCompleted: 0` — no test ran — while a hand-applied mutation fails the catalog's
+  golden comparison, so the score was charging the suite for a runner defect. The floor in
+  `docs/quality/mutation-baseline.json` is unchanged. New golden and boundary tests also close
+  the real gaps the same run exposed in `tool-catalog.ts`, `settings.ts`, `branch-verdict.ts`,
+  `legacy-reporter-adapter.ts`, `test-identity.ts` and `canonical-reporting.ts`.
+- `pnpm mutation apps/worker` was measured for the first time (ledger `MNT-205`): 1,375 valid
+  mutants, 1,027 killed, **77.24** with static mutants ignored, about 35 minutes on the
+  development host. It is the floor the worker's nightly runs must not regress. The API has
+  no nightly job yet: an attempt found 36,080 mutants and a dry run that fails on a
+  runner-relative journal path, both recorded in `MNT-205`.
+- `pnpm site:doctor` walks the tree once per process instead of five times: the file index,
+  the site's documents and the capability register are each built once and shared by checks 4
+  and 5. The link resolver also fixes a route target that was joined without its slash, so
+  `/pages/example` now resolves to `site/pages/example.md` rather than `sitepages/example.md`.
+- `pnpm janitor --apply` removed two merged branches, the merged and `: gone` sets, a 32-day
+  stash and three orphan worktree registrations; the root `e2e.log`, `render1-3.log` and
+  `pg-local.tmp.ps1` are deleted. `AGENTS.md` now states that `.omo`/`.sisyphus` were removed,
+  and that this tree deliberately carries no Kilo project config file and no `.kilo/command/`.
+- `docs/quality/program-reconciliation.md` carries the 6.0–6.4 slice IDs from
+  `.kilo/plans/1797333974632-lupin-6-five-ga-releases.md`, so each open item maps to one task
+  of the programme and plan D's gate letters stay the vocabulary.
+
+### Fixed
+
+- One unsupported schedule (a blackout window, an invalid timezone, or a catch-up over 100
+  occurrences) no longer aborts the poll: the worker reports that schedule and continues, so
+  the rest of the install's schedules still run (`SCHED-1`).
+- A supply-chain card with no vulnerability scan and no licence policy is `insufficient` with
+  no score rather than passing at 100 (`SUPPLY-1`): SLSA and SBOM freshness are process
+  evidence, and the two security readings are now required for a pass. The test-effectiveness
+  header now states what it computes: the mean of the measured proportions (`TESTEFF-1`).
+- `validate` returns a copy of the session record, so a reader cannot extend or un-revoke a
+  session (`AUTH-1`), and a token scoped to `runs` no longer writes unlisted areas such as
+  projects and dashboards — an unlisted write needs `settings:write` (`SCOPE-1`).
+- The Playwright runner hands the repository process an allowlisted environment instead of
+  every host variable a name denylist did not recognise (`EXEC-1`); `DATABASE_DSN`,
+  `GH_PAT` and `AWS_ACCESS_KEY_ID` no longer reach untrusted repository code. `GitCheckout`
+  refuses a sibling directory that shares the checkout prefix (`EXEC-2`).
+- Jira and GitHub base URLs refuse a link-local or metadata host, which is never a tenant
+  and would have sent the bearer token to the cloud metadata service (`CONN-1`), including the
+  IPv4-mapped IPv6 spelling (`CONN-3`); private and loopback hosts remain allowed for
+  self-hosted deployments. A token scoped to `runs` cannot read or write the dashboard and
+  alert-rule configuration (`SCOPE-2`). Slack and Telegram now carry the rate-limit delay a
+  refusal names, so the SDK waits as told instead of retrying immediately (`CONN-2`).
+- A chat turn whose assistant message failed to save is no longer reported as complete
+  (`CHAT-1`). The route forwards one terminal `done` frame, written only when the append
+  succeeded; the partial text and a `CHAT_PERSIST_FAILED` error frame still reach the client,
+  and the new test fails if `done` appears after the error.
+- The copilot conversation list counts messages with `count(*) … group by conversation_id`
+  instead of reading every message row in the workspace (`PERF-3`), and the project portfolio
+  reads its latest and trend snapshots in two `DISTINCT ON` statements instead of two per
+  project (`PERF-4`, seven statements for three projects before, three now). Both are pinned
+  by PGlite tests that count the statements Drizzle issues.
+- A cold settings page reads `installation_settings` once, not once per setting (`PERF-5`):
+  the cache is filled through one shared in-flight promise, and the test counts the selects
+  (21 before, 1 after).
+- A JUnit `<flakyError>` is recorded as `flaky` with `flakiness: observed` instead of as a
+  clean pass (`JUNIT-1`), and both reporters encode the run-id segment of an artifact URI so
+  an upload cannot restructure the reference with `/`, `?` or `#` (`REP-1`).
+- A scheduled report whose send answers 5xx is no longer retried, because that answer may
+  follow a message that arrived (`DELIVERY-1`); only codes in `NOTHING_WAS_SENT` retry. The
+  delivery lease is renewed while a send is in flight, so a send slower than the lease cannot
+  be claimed and sent twice (`DELIVERY-2`).
+- The web client's `ApiError` now carries the server's stable `code` (`WEB-1`), a failed
+  cookie logout rejects instead of claiming the session ended (`WEB-2`), and the preferences
+  doc no longer describes a Focus mode that was removed (`WEB-3`).
+- The project detector refuses a path or a committed link that resolves outside the checkout,
+  and refuses to walk more than 100,000 entries or 32 levels or to read a file over 8 MiB
+  (`PROJ-1`, `PROJ-2`). The agent-config scan already had these bounds; the shared view did
+  not.
+- The alert transition list is bounded (default 100, `limit` up to 500) and says when it is
+  the most recent page rather than the whole history (`PERF-6`); the Alerts screen shows that
+  notice, and `limit=0` is a 400.
+- A re-delivered `test:begin` no longer resets a finished test and double-counts it in the
+  run's counters (`REP-2`); the begin writes nothing when the stored test is not `running`,
+  and a real retry is still counted through its `test:end`.
+- `lupin upload` (and `deploy`, `agent-config`, `test-hygiene`) refuses a 200 whose body is
+  not JSON instead of reporting a successful upload with zero findings (`CLI-1`), and upload
+  refuses a `--file` that resolves outside the working directory through a link (`CLI-2`).
+  It opens the report once and checks and reads that descriptor, closing a CodeQL
+  file-system race (`CLI-3`).
 
 ## 5.2.0 - 2026-11-29 - the branch verdict
 

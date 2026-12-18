@@ -1,4 +1,4 @@
-﻿import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { render, screen, waitFor } from '@testing-library/react';
 import { configure } from '@testing-library/dom';
 import { MemoryRouter } from './router.js';

@@ -235,11 +235,18 @@ export function supplyChainScorecard(
     vexReading(input.vex),
     sbomReading(input.sbomAt, options.now, maxAge),
   ];
-  return assemble(readings, {
-    id: 'supply-chain',
-    title: 'Supply chain',
-    dimension: 'supply-chain',
-    evaluatedAt: options.now.toISOString(),
-    windowDays: windowOf(options.windowDays),
-  });
+  return assemble(
+    readings,
+    {
+      id: 'supply-chain',
+      title: 'Supply chain',
+      dimension: 'supply-chain',
+      evaluatedAt: options.now.toISOString(),
+      windowDays: windowOf(options.windowDays),
+    },
+    undefined,
+    // SLSA and SBOM freshness are process evidence. A card cannot pass on them alone: no
+    // vulnerability scan and no licence policy is a missing security posture, not a clean one.
+    ['licence-violations', 'open-vulnerabilities'],
+  );
 }

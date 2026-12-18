@@ -408,7 +408,7 @@ describe('the MCP server at /api/v1/mcp', () => {
     }
   });
 
-  it('summarises a measured grade, a failing gate and its reasons, and a scored card', async () => {
+  it('summarises a measured grade, a failing gate and its reasons, and a card that cannot be scored', async () => {
     const { connect, viewer, projectId, db } = await harness();
     const options = { db: db as never, workspaceId: 'ws-1', now: () => NOW };
     const ingest = (format: 'sarif' | 'jscpd' | 'cyclonedx-json', body: unknown, branch: string) =>
@@ -470,10 +470,13 @@ describe('the MCP server at /api/v1/mcp', () => {
 
     const supply = await call('get_supply_chain', { projectId, branch: 'feature' });
     const card = ScorecardSchema.parse(supply.value);
-    expect(card.score).not.toBeNull();
+    // No licence policy was saved for this branch, and the card requires one of the two
+    // security readings for a score. The failing critical still makes it `fail`.
+    expect(card.score).toBeNull();
+    expect(card.status).toBe('fail');
     expect(card.reasons.length).toBeGreaterThan(0);
     expect(supply.summary).toBe(
-      `${card.title}: ${card.status}, ${(card.score ?? 0).toFixed(0)} / 100${card.cappedBy === null ? '' : `, limited by ${card.cappedBy}`} — ${card.reasons[0] ?? ''}.`,
+      `${card.title}: fail, no score — ${String(card.reasons[0] ?? '')}.`,
     );
   });
 

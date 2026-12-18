@@ -13,23 +13,26 @@ its source, then run `pnpm site:generate`.
 | ---------------- | ---- |
 | `debt`           | 13   |
 | `false-positive` | 6    |
-| `fixed`          | 351  |
-| `open`           | 6    |
+| `fixed`          | 382  |
+| `open`           | 10   |
 
-## Open (6)
+## Open (10)
 
 | Band  | Open |
 | ----- | ---- |
-| Major | 1    |
-| Minor | 5    |
+| Minor | 10   |
 
 | ID          | Band  | Finding                                                                                                  |
 | ----------- | ----- | -------------------------------------------------------------------------------------------------------- |
-| `MNT-210`   | Major | The mutation ratchet is red for `packages/shared-contracts` (89.69 < 93.54)                              |
-| `RUNTIME-1` | Minor | Node 26 is available and deliberately gated on an LTS date that has not arrived                          |
+| `RUNTIME-1` | Minor | Node 26 is LTS and the production pins are still on Node 24                                              |
 | `DEP-4`     | Minor | TypeScript 7.0.2 is stable and has no Compiler API, so the checker and the linter cannot share a version |
 | `DEP-5`     | Minor | PostgreSQL 18 is the correct target and 19 is not available, and 16 is not an exposure while it waits    |
 | `MNT-205`   | Minor | The API and the worker have no mutation score                                                            |
 | `PERF-2`    | Minor | Home, the landing page, has no rendering ceiling                                                         |
+| `SCALE-1`   | Minor | The 24-hour soak has no recorded run against a released image                                            |
+| `SCALE-2`   | Minor | The N-1 upgrade has a rehearsal harness and no recorded run for 5.2 to 6.0                               |
+| `SCALE-3`   | Minor | A backup and restore drill has a nightly job and no recorded run for a released image                    |
+| `IDP-1`     | Minor | No identity provider flow has been recorded against a real OIDC, SAML or SCIM service                    |
+| `MNT-216`   | Minor | The Vitest mutation runner never executes static mutants, and reported 961 as Survived                   |
 
 <!-- /generated -->

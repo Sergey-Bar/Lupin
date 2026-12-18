@@ -61,13 +61,86 @@ function has(relative) {
   return existsSync(path.join(ROOT, relative));
 }
 
+/**
+ * The tree listing, once per process.
+ *
+ * `indexFiles` walks the repository, skipping agent worktrees, and this script used to
+ * call it from `sitePages`, from both drift checks and from the link resolver: five
+ * walks for one report. The test:integration suite runs site-doctor repeatedly, so the
+ * repeated walk was part of why that suite took 57 minutes. Nothing here mutates the
+ * listing.
+ *
+ * @type {string[] | null}
+ */
+let indexCache = null;
+
+/** @returns {string[]} */
+function index() {
+  indexCache ??= indexFiles(ROOT);
+  return indexCache;
+}
+
 /** Every markdown page the site publishes, generated or not. */
 function sitePages() {
-  return indexFiles(ROOT)
+  return index()
     .filter((file) => file.endsWith('.md'))
     .filter((file) => file.startsWith('site/'))
     .filter((file) => !file.startsWith('site/node_modules/'))
     .sort();
+}
+
+/**
+ * The site's pages, read once. Both drift checks build `documents` from the same files,
+ * and reading every page twice is the second repeated cost.
+ *
+ * @type {Array<{ path: string, text: string }> | null}
+ */
+let siteDocumentsCache = null;
+
+/** @returns {Array<{ path: string, text: string }>} */
+function siteDocuments() {
+  siteDocumentsCache ??= sitePages().map((file) => ({ path: file, text: read(file) }));
+  return siteDocumentsCache;
+}
+
+/**
+ * The capability register's rows, parsed once.
+ *
+ * @type {Array<{ id: string, capability: string, status: string }> | null}
+ */
+let registerRowsCache = null;
+
+/** @returns {Array<{ id: string, capability: string, status: string }>} */
+function registerRows() {
+  if (registerRowsCache !== null) return registerRowsCache;
+  const register = read('docs/migration/capability-register.md');
+  registerRowsCache = register
+    .split(/\r?\n/)
+    .filter((line) => /^\|\s*[a-z0-9][a-z0-9.-]*\s*\|/.test(line))
+    .map((line) => {
+      const cells = line
+        .split('|')
+        .slice(1, -1)
+        .map((cell) => cell.trim());
+      return { id: cells[0] ?? '', capability: cells[1] ?? '', status: cells[2] ?? '' };
+    });
+  return registerRowsCache;
+}
+
+/**
+ * The drift environment both site checks read, built once.
+ *
+ * The register rows do not change link detection, so one environment serves check 4 and
+ * check 5: the alternative was two walks and two register parses for one report.
+ *
+ * @type {import('./lib/docs-drift.mjs').DriftEnvironment | null}
+ */
+let environmentCache = null;
+
+/** @returns {import('./lib/docs-drift.mjs').DriftEnvironment} */
+function driftEnvironment() {
+  environmentCache ??= collectDriftEnvironment(ROOT, read, index, new Set(), registerRows());
+  return environmentCache;
 }
 
 /**
@@ -269,25 +342,34 @@ function checkStaleness() {
  */
 /** @returns {Check} */
 function checkLinks() {
-  const environment = collectDriftEnvironment(ROOT, read, () => indexFiles(ROOT), new Set(), []);
-  /** @param {string} relative */
+  const files = index();
+  const fileSet = new Set(files);
+  /** @type {Set<string>} */
+  const directoryPrefixes = new Set();
+  for (const file of files) {
+    let slash = file.lastIndexOf('/');
+    while (slash !== -1) {
+      const directory = file.slice(0, slash);
+      if (directoryPrefixes.has(directory)) break;
+      directoryPrefixes.add(directory);
+      slash = directory.lastIndexOf('/');
+    }
+  }
+  /**
+   * Resolve a link target against the tree, without a second walk per link.
+   *
+   * @param {string} relative
+   * @returns {boolean}
+   */
   const fileExists = (relative) => {
     const clean = relative.replaceAll('\\', '/').replace(/\/$/, '').replace(/^\//, '');
-    return (
-      indexFiles(ROOT).some((file) => file === clean || file.startsWith(`${clean}/`)) ||
-      // A site link points at a route, not at a file, so `/pages/capabilities` is
-      // satisfied by `site/pages/capabilities.md`.
-      indexFiles(ROOT).some((file) => file === `site${clean}.md`)
-    );
+    return fileSet.has(clean) || directoryPrefixes.has(clean) || fileSet.has(`site/${clean}.md`);
   };
-  const environmentForSite = {
-    ...environment,
-    documents: sitePages().map((file) => ({ path: file, text: read(file) })),
+  const findings = driftFindings({
+    ...driftEnvironment(),
+    documents: siteDocuments(),
     fileExists,
-  };
-  const findings = driftFindings(environmentForSite).filter((finding) =>
-    finding.includes('link to'),
-  );
+  }).filter((finding) => finding.includes('link to'));
   return {
     number: 4,
     name: 'no broken internal link',
@@ -304,35 +386,17 @@ function checkLinks() {
  */
 /** @returns {Check} */
 function checkCapabilityClaims() {
-  const register = read('docs/migration/capability-register.md');
-  const registerRows = register
-    .split(/\r?\n/)
-    .filter((line) => /^\|\s*[a-z0-9][a-z0-9.-]*\s*\|/.test(line))
-    .map((line) => {
-      const cells = line
-        .split('|')
-        .slice(1, -1)
-        .map((cell) => cell.trim());
-      return { id: cells[0] ?? '', capability: cells[1] ?? '', status: cells[2] ?? '' };
-    });
-  const environment = collectDriftEnvironment(
-    ROOT,
-    read,
-    () => indexFiles(ROOT),
-    new Set(),
-    registerRows,
-  );
-  const scoped = {
-    ...environment,
-    documents: sitePages().map((file) => ({ path: file, text: read(file) })),
-  };
-  const findings = driftFindings(scoped).filter((finding) => finding.includes('register marks'));
+  const rows = registerRows();
+  const findings = driftFindings({
+    ...driftEnvironment(),
+    documents: siteDocuments(),
+  }).filter((finding) => finding.includes('register marks'));
   return {
     number: 5,
     name: 'no page asserts a capability the register does not mark real',
     outcome: findings.length === 0 ? 'pass' : 'fail',
     problems: findings,
-    note: `${String(registerRows.length)} register row(s); ${String(registerRows.filter((row) => row.status !== 'real').length)} not \`real\`.`,
+    note: `${String(rows.length)} register row(s); ${String(rows.filter((row) => row.status !== 'real').length)} not \`real\`.`,
   };
 }
 

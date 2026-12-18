@@ -72,6 +72,26 @@ const evidenceFor = (name: string): Array<{ uri: string }> => {
   return result.attempts.flatMap((attempt) => attempt.evidence);
 };
 
+describe('the run id in the evidence URI is encoded too', () => {
+  it('cannot restructure the URI when the run id comes from an upload', () => {
+    // The comment in the adapter said the run id was "ours", and on the upload door it
+    // is not: `runId` is an optional multipart field, and the report's own field is only
+    // `min(1)`. A run id containing `/`, `?` or `#` therefore restructured the recorded
+    // evidence reference even though the attachment name was encoded.
+    const runId = '../../x?y#z';
+    const result = playwrightJsonAdapter.parse(reportWith('screenshot.png'), {
+      ...context,
+      runId,
+    });
+    const uri = result.attempts[0]?.evidence[0]?.uri ?? '';
+    expect(uri).not.toContain('?');
+    expect(uri).not.toContain('#');
+    const segments = uri.slice('artifact://'.length).split('/');
+    expect(segments).toHaveLength(5);
+    expect(decodeURIComponent(segments[0] ?? '')).toBe(runId);
+  });
+});
+
 describe('the Playwright attachment name is encoded into the evidence URI', () => {
   // The name is the only segment of the evidence URI an outside party chooses: it
   // arrives inside a report uploaded by a build, so a pull request controls it. The

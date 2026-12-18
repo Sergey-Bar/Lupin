@@ -111,6 +111,22 @@ describe('GitCheckout', () => {
     expect(existsSync(path)).toBe(false);
   });
 
+  it('does not remove a sibling whose name starts with the checkout directory', async () => {
+    // The guard was a string prefix, so `.lupin-checkouts-other` passed it and was
+    // `rm -rf`'d. The doc says "only ever a directory this class created".
+    const repoRoot = await root();
+    const sibling = `${join(repoRoot, CHECKOUT_DIRECTORY)}-other`;
+    await mkdir(sibling, { recursive: true });
+    await writeFile(join(sibling, 'keep'), 'x');
+    const checkout = new GitCheckout({
+      repoRoot,
+      runGit: fakeGit({ exitCode: 0, stderr: '' }, []),
+      environment: { PATH: '/bin' },
+    });
+    await checkout.remove(sibling);
+    expect(existsSync(join(sibling, 'keep'))).toBe(true);
+  });
+
   it.each([
     'file:///etc',
     '/srv/repos/other',

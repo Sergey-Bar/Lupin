@@ -28,7 +28,7 @@ describe('the alerts route api', () => {
     );
     const { result } = renderHook(() => useAlertsApi());
     expect(await result.current.rules('p-1')).toEqual([]);
-    expect(await result.current.events('p-1')).toEqual([]);
+    expect(await result.current.events('p-1')).toEqual({ events: [], truncated: false });
     expect(urls).toHaveLength(2);
     expect(urls.every((url) => url.includes('projectId=p-1'))).toBe(true);
   });

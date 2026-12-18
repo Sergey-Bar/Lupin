@@ -94,6 +94,27 @@ describe('schedule polling', () => {
     ).toEqual(['2026-01-01T04:00:00.000Z']);
   });
 
+  it('reports an unsupported schedule and keeps polling the rest of the batch', async () => {
+    // One schedule with a blackout window used to abort the whole poll. Because the due
+    // list is ordered by nextRunAt, that row stayed first and threw again every tick, so
+    // no other schedule in the install ever ran and the worker's readiness went false.
+    const now = new Date('2026-01-01T00:05:00.000Z');
+    const store = new InMemoryExecutionStore({ now: () => now });
+    store.addSchedule(
+      schedule({ id: 'blackout', blackoutWindows: [{ start: '23:00', end: '01:00' }] }),
+    );
+    store.addSchedule(schedule({ id: 'healthy', nextRunAt: '2026-01-01T00:00:00.000Z' }));
+    const failures: string[] = [];
+
+    const results = await pollSchedules(store, now, 100, (bad) => {
+      failures.push(bad.id);
+    });
+
+    expect(failures).toEqual(['blackout']);
+    expect(results).toHaveLength(1);
+    expect(store.listJobs()).toHaveLength(1);
+  });
+
   it('catch-up refuses to replay more than a hundred missed occurrences', async () => {
     const now = new Date('2026-01-02T00:00:00.000Z');
     const store = new InMemoryExecutionStore({ now: () => now });

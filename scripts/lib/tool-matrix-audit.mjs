@@ -77,7 +77,7 @@ export function targetLevels(cell) {
     .replaceAll(/\([^)]*\)/gu, ' ')
     .split(/[,/]/u)
     .map((part) => part.trim())
-    .filter((part) => part !== '' && part !== '—' && part !== 'â€”');
+    .filter((part) => part !== '' && part !== '—');
 }
 
 /**
