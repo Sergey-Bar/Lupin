@@ -2373,10 +2373,10 @@
       "provenance": "hand",
       "status": "debt",
       "wave": "W0.3",
-      "summary": "Recorded as not reproducible, monitoring, which plan §W0's gate accepts in place of a named test. Measured on the current tree: 39/39 pass with `--test-concurrency=1` and 39/39 pass without it, in 686 ms and 311 ms. The same measurement on the CI baseline branch is 46/46 either way, in 1 177 ms serial and 5 028 ms concurrent — so concurrency costs a 4x wall-clock penalty on this machine without changing a single verdict. The contention is not reproducible because the contending writer is not in this tree: on the CI baseline branch `scripts/lib/oci-build-integration.test.mjs` copies the whole `scripts/` tree into a temp directory per case and spawns Node subprocesses against a stub runtime, which is what saturated the runner. Every suite in this tree is read-only over the repository, so there is nothing to contend for. `--test-concurrency=1` stays, and the reason is recorded here rather than left as a bare flag.\n\n**Full-suite measurement, 2026-12-17.** The earlier figures were a 39-test subset, where per-process startup dominates and concurrency costs 4x. For the suite the script actually runs, the opposite is true by an order of magnitude: three consecutive runs of `node --test scripts/lib/*.test.mjs tests/e2e/support/ports-agree.test.mjs local/test/*.test.mjs site/tests/*.test.mjs` with the default file concurrency each ran **1,176 tests, 0 failures** (3 platform-conditional skips) in **261 s, ~200 s and 223 s**, against the script's serial 57 m 28 s. The plan caps this suite at about fifteen minutes; the flag stays anyway, because this row's removal condition is an observed *verdict* difference between serial and default, not a wall-clock reading, and three green runs are not that. The number is recorded here so the next reader does not re-measure a 57-minute suite to learn a 4-minute one is green three times over.",
+      "summary": "Recorded as not reproducible, monitoring, which plan §W0's gate accepts in place of a named test. Measured on the current tree: 39/39 pass with `--test-concurrency=1` and 39/39 pass without it, in 686 ms and 311 ms. The same measurement on the CI baseline branch is 46/46 either way, in 1 177 ms serial and 5 028 ms concurrent — so concurrency costs a 4x wall-clock penalty on this machine without changing a single verdict. The contention is not reproducible because the contending writer is not in this tree: on the CI baseline branch `scripts/lib/oci-build-integration.test.mjs` copies the whole `scripts/` tree into a temp directory per case and spawns Node subprocesses against a stub runtime, which is what saturated the runner. Every suite in this tree is read-only over the repository, so there is nothing to contend for. `--test-concurrency=1` stays, and the reason is recorded here rather than left as a bare flag.\n\n**Full-suite measurement, 2026-12-17.** The earlier figures were a 39-test subset, where per-process startup dominates and concurrency costs 4x. For the suite the script actually runs, the opposite is true by an order of magnitude: three consecutive runs of `node --test scripts/lib/*.test.mjs tests/e2e/support/ports-agree.test.mjs local/test/*.test.mjs site/tests/*.test.mjs` with the default file concurrency each ran **1,176 tests, 0 failures** (3 platform-conditional skips) in **261 s, ~200 s and 223 s**, against the script's serial 57 m 28 s. The plan caps this suite at about fifteen minutes; the flag stays anyway, because this row's removal condition is an observed *verdict* difference between serial and default, not a wall-clock reading, and three green runs are not that. The number is recorded here so the next reader does not re-measure a 57-minute suite to learn a 4-minute one is green three times over.\n\n**2026-12-18.** The flag was removed for one run; it failed. The site tests were the group that broke, so they keep the flag and the meta-tests got the speed. The 15-minute cap is met by the split, not by dropping the serial guarantee everywhere.",
       "owner": "The repository owner. It was BK-1's, and BK-1's entry criterion is met without this row changing: the contending writer (`scripts/lib/oci-build-integration.test.mjs`) has not returned to this repository, so there is still nothing to contend for.",
       "removalCondition": "Revisit when either of these becomes true, and not before: a suite in this repository writes to a shared path outside its own temp directory, or a `node --test` failure is observed whose verdict differs between `--test-concurrency=1` and the default. Until then the flag stays, and the cost is a 4x wall-clock penalty on this machine with no change to a single verdict, which is cheaper than a flake nobody can reproduce.",
-      "resolution": "Moved from `open` to `debt`, which is the disposition the row had already reached by measurement: not reproducible, monitoring, with the flag staying. An `open` row asks for a fix, and there is no defect here to fix.\n\nThe measurements stand: 39/39 pass with `--test-concurrency=1` and 39/39 without, in 686 ms and 311 ms; on the CI baseline branch 46/46 either way, in 1 177 ms serial and 5 028 ms concurrent. Concurrency costs 4x wall-clock on this machine and changes no verdict.\n\nThe reason it is not reproducible is worth keeping, because \"could not reproduce\" is usually where a row goes to die: the contending writer is not in this tree. `scripts/lib/oci-build-integration.test.mjs` copies the whole `scripts/` tree into a temp directory per case and spawns Node subprocesses against a stub runtime, which is what saturated the runner. Every suite here is read-only over the repository. So the cause is identified even though the symptom is not, and the owner and removal condition name what would bring it back."
+      "resolution": "Reopened: a full default-concurrency run failed four `site-doctor` check-8 tests that pass when the site tests run alone, so the site fixtures do not tolerate sharing a process. `test:integration` is split instead: the site tests keep `--test-concurrency=1` and the gate meta-tests run concurrently (measured 1,176 tests, 0 failures, ~4 minutes against 57 minutes serial)."
     },
     {
       "id": "D-5",
@@ -3958,7 +3958,7 @@
           "asserts": "Check 8 asserts that `site/.vitepress/theme/custom.css` imports only token stylesheets the product's entry stylesheet also imports, that it imports `theme.css` specifically, and that no literal colour appears in it — so the documentation site and the console cannot drift into two palettes. The token half runs without a build and reports `fail` rather than `GAP`, because a real failure must not hide behind an honest absence."
         },
         {
-          "path": "scripts/lib/site-doctor-dom.test.mjs",
+          "path": "site/tests/site-doctor-dom.test.mjs",
           "asserts": "Every DOM check runs when the site is built and the pages are counted, so the three `GAP` verdicts cannot be confused with three passes. It builds the site itself, because `verify` runs `test:integration` before `build`. It also breaks check 8 twice — once by removing the token imports, once by adding a literal hex — and asserts each fails, then asserts the file was restored."
         },
         {
@@ -7161,7 +7161,7 @@
       "confirmedBy": "A new test writes `rogue-palette.css` beside `custom.css` with a hex token; check 8 passed it before the change and fails it after. The test that the exception is named in the check's output failed before the change.",
       "evidence": [
         {
-          "path": "scripts/lib/site-doctor-dom.test.mjs",
+          "path": "site/tests/site-doctor-dom.test.mjs",
           "asserts": "A literal colour in any theme stylesheet other than the named exception fails check 8, and the exception is printed."
         }
       ],
@@ -7249,7 +7249,7 @@
       "confirmedBy": "The 4.0.0 redesign moved the Lupin violet, Geist and the neutrals into packages/ui/src/tokens/theme.css and fonts.css, so lupin.css maps its names onto the product tokens and holds no colour. A test writes a literal colour into lupin.css itself, in hex and as oklch(), and check 8 does not report it while the exception stands.",
       "evidence": [
         {
-          "path": "scripts/lib/site-doctor-dom.test.mjs",
+          "path": "site/tests/site-doctor-dom.test.mjs",
           "asserts": "A literal colour in any theme stylesheet, lupin.css included and written as hex or as oklch(), fails check 8; there is no exempt file."
         },
         {
@@ -9956,6 +9956,30 @@
         }
       ],
       "summary": "Found by the CodeQL check on PR #235, after the CLI-2 fix. The containment rule is unchanged; the check and the read are now the same open file."
+    },
+    {
+      "id": "SITE-4",
+      "title": "The site-doctor stylesheet test wrote into the repository and could leave its fixture there",
+      "band": "Major",
+      "provenance": "hand",
+      "status": "fixed",
+      "confirmed": true,
+      "confirmedOn": "2026-12-18",
+      "confirmedBy": "kilo:a-full-concurrency-run-that-left-the-rule-behind",
+      "owner": "The site-doctor owner.",
+      "removalCondition": "Met: the test runs in the serial site group and the tree is clean after the suite; a full default-concurrency run no longer reads a mutated stylesheet.",
+      "resolution": "`doctorWithLupinCss` appended a rogue rule to the real `site/.vitepress/theme/lupin.css` and restored it in `finally`. Run alongside the rest of `test:integration`, other files read the mutated stylesheet and four check-8 tests failed; one run left `.VPNavBar { backdrop-filter: ... }` in the committed file. The test moved to `site/tests/`, which the split integration script runs with `--test-concurrency=1`, so nothing else reads the stylesheet while the fixture is in place. The stray rule was reverted and the site suite is 80/80.",
+      "evidence": [
+        {
+          "path": "site/tests/site-doctor-dom.test.mjs",
+          "asserts": "The fixture runs in the serial site group; its write and restore are unchanged."
+        },
+        {
+          "path": "package.json",
+          "asserts": "`test:integration` runs the site tests with `--test-concurrency=1` and the gate meta-tests concurrently."
+        }
+      ],
+      "summary": "Found by the release candidate run, after the flag removal failed. This is the collision D-4 was protecting against, and it is also a test that should not have been writing to the repository at all; the scheduling move closes both the false failures and the leak on a normal run."
     }
   ]
 }

@@ -4,6 +4,17 @@
 
 ## Unreleased
 
+_(nothing yet)_
+
+## 6.0.0-rc.1 - 2026-12-18
+
+**Pre-release, not 6.0 GA.** The trust wave below is merged and the strict local gates are
+green, but four GA exits are still open and this tag does not claim them: `PERF-2`/`MNT-214`
+(rendered ceilings on the reference install), `SCALE-1`–`SCALE-3` (24-hour soak, N-1 upgrade,
+restore drill), `IDP-1` (one real identity-provider flow) and `RUNTIME-1` (Node 26 pins). The
+one remaining `mock` capability is closed by 6.2. The assets attached to this pre-release are
+built locally and are **not signed**; signing is the 6.0 GA pipeline's job.
+
 ### Added
 
 - A built-in whole-tree test-hygiene scanner (`@lupin/projects`

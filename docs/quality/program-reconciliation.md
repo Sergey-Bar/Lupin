@@ -186,3 +186,15 @@ beyond 6.4 with an ADR named in plan E §10.
 drill on a released image) and `IDP-1` (one real OIDC/SAML/SCIM flow). Each carries an owner, the
 reference command or procedure, and a removal condition naming a thing that could happen. Each is
 `open`, so none can be read as a pass. `PERF-2` now names its exact command as well.
+
+## Measured runtimes (2026-12-17, corrected 2026-12-18)
+
+The suite was measured three times at Node's default file concurrency — 1,176 tests and 0
+failures each, in 261 s, ~200 s and 223 s — against 57 m 28 s with `--test-concurrency=1`.
+A later full run at default concurrency **failed four `site-doctor` check-8 tests** that pass
+when the site tests run alone, so the flag's condition was met in the opposite direction: the
+site fixtures do not tolerate sharing a process with the rest of the suite.
+
+`test:integration` is now two invocations. The site tests keep `--test-concurrency=1`; the
+gate meta-tests run at the default and keep the measured speed. `D-4` stays a debt row for the
+site group and records the collision.

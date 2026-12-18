@@ -1,6 +1,6 @@
 {
   "name": "lupin",
-  "version": "5.2.0",
+  "version": "6.0.0-rc.1",
   "license": "MIT",
   "private": true,
   "type": "module",
@@ -23,7 +23,7 @@
     "test:performance": "node ./scripts/performance-gate.mjs",
     "tools:audit": "node ./scripts/tool-matrix-audit.mjs --strict",
     "recipes:record": "node ./scripts/recipe-record.mjs",
-    "test:integration": "node --test --test-concurrency=1 scripts/lib/*.test.mjs tests/e2e/support/ports-agree.test.mjs local/test/*.test.mjs site/tests/*.test.mjs",
+    "test:integration": "node --test --test-concurrency=1 site/tests/*.test.mjs && node --test scripts/lib/*.test.mjs tests/e2e/support/ports-agree.test.mjs local/test/*.test.mjs",
     "oci:build": "node ./scripts/oci-build.mjs",
     "oci:verify": "node ./scripts/oci-verify.mjs",
     "oci:smoke": "node ./scripts/oci-smoke.mjs",
