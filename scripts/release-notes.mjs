@@ -33,7 +33,15 @@ try {
     );
   }
   const changelog = readFileSync(path.join(REPO_ROOT, 'docs/CHANGELOG.md'), 'utf8');
-  const notes = releaseNotes(changelog, base);
+  // A pre-release has its own section; the final release's section is the fallback for a
+  // candidate whose notes were written once for the GA. Before this, a `-rc.N` tag with its
+  // own section still looked for the bare `## 6.0.0` and refused to publish.
+  let notes;
+  try {
+    notes = releaseNotes(changelog, version);
+  } catch {
+    notes = releaseNotes(changelog, base);
+  }
   const out = option('--out');
   if (out !== undefined) writeFileSync(path.resolve(REPO_ROOT, out), notes);
   else process.stdout.write(notes);

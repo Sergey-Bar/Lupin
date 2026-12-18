@@ -1,6 +1,6 @@
 {
   "name": "@lupin/migrate-cli",
-  "version": "5.2.0",
+  "version": "6.0.0-rc.1",
   "license": "MIT",
   "private": true,
   "type": "module",
