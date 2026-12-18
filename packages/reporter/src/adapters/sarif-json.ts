@@ -43,6 +43,88 @@ function toolName(run: Json): string {
   );
 }
 
+interface CollectedResults {
+  attempts: CanonicalAttemptInput[];
+  findings: Array<Record<string, string>>;
+  sawResults: boolean;
+  executionFailed: boolean;
+}
+
+/** The result's identity, from the fields SARIF allows it to be stated in. */
+function resultFields(result: Record<string, unknown>): {
+  ruleId: string;
+  body: string;
+  uri: string;
+  level: string | null;
+} {
+  const rule = record(result['rule']);
+  const ruleId = text(result['ruleId']) ?? text(rule?.['id']) ?? 'unknown-rule';
+  const message = record(result['message']);
+  const body = text(message?.['text']) ?? '';
+  const location = record(list(result['locations'])[0]);
+  const physical = record(location?.['physicalLocation']);
+  const artifact = record(physical?.['artifactLocation']);
+  const raw = text(artifact?.['uri']) ?? '';
+  return {
+    ruleId,
+    body,
+    uri: raw === '' ? '' : safeRelativePath(raw),
+    level: text(result['level']),
+  };
+}
+
+/** One result as an attempt, and the row the provenance keeps for it. */
+function attemptFor(
+  result: Record<string, unknown>,
+  tool: string,
+  context: ProducerContext,
+  order: Map<string, number>,
+): { attempt: CanonicalAttemptInput; finding: Record<string, string> } {
+  const { ruleId, body, uri, level } = resultFields(result);
+  const base = `${tool}.${ruleId}${uri === '' ? '' : `@${uri}`}`;
+  const index = (order.get(base) ?? 0) + 1;
+  order.set(base, index);
+  const status = statusForLevel(level);
+  return {
+    attempt: {
+      index,
+      testId: base,
+      specPath: uri === '' ? 'sarif/scan' : uri,
+      title: `${ruleId}${body === '' ? '' : `: ${body}`}`.slice(0, 500),
+      status,
+      rawStatus: level ?? 'none',
+      startedAt: context.startedAt,
+      flakiness: 'unknown',
+      ...(status === 'failed' ? { error: { message: body === '' ? ruleId : body } } : {}),
+    },
+    finding: { tool, ruleId, level: level ?? 'none', uri },
+  };
+}
+
+/** Every invocation and result of one run, folded into the collection. */
+function collectRun(
+  runValue: unknown,
+  context: ProducerContext,
+  order: Map<string, number>,
+  collected: CollectedResults,
+): void {
+  const run = record(runValue);
+  if (run === null) return;
+  for (const invocationValue of list(run['invocations'])) {
+    if (record(invocationValue)?.['executionSuccessful'] === false)
+      collected.executionFailed = true;
+  }
+  const tool = toolName(run);
+  for (const resultValue of list(run['results'])) {
+    const result = record(resultValue);
+    if (result === null) continue;
+    collected.sawResults = true;
+    const { attempt, finding } = attemptFor(result, tool, context, order);
+    collected.attempts.push(attempt);
+    collected.findings.push(finding);
+  }
+}
+
 export function parseSarifJson(input: Uint8Array, context: ProducerContext): CanonicalRunResult {
   let document: unknown;
   try {
@@ -60,55 +142,17 @@ export function parseSarifJson(input: Uint8Array, context: ProducerContext): Can
     throw new Error(`unsupported SARIF version ${version}`);
   }
 
-  const attempts: CanonicalAttemptInput[] = [];
+  const collected: CollectedResults = {
+    attempts: [],
+    findings: [],
+    sawResults: false,
+    executionFailed: false,
+  };
   const order = new Map<string, number>();
-  const findings: Array<Record<string, string>> = [];
-  let sawResults = false;
-  let executionFailed = false;
+  for (const runValue of runs) collectRun(runValue, context, order, collected);
 
-  for (const runValue of runs) {
-    const run = record(runValue);
-    if (run === null) continue;
-    for (const invocationValue of list(run['invocations'])) {
-      const invocation = record(invocationValue);
-      if (invocation?.['executionSuccessful'] === false) executionFailed = true;
-    }
-    const tool = toolName(run);
-    for (const resultValue of list(run['results'])) {
-      const result = record(resultValue);
-      if (result === null) continue;
-      sawResults = true;
-      const rule = record(result['rule']);
-      const ruleId = text(result['ruleId']) ?? text(rule?.['id']) ?? 'unknown-rule';
-      const level = text(result['level']);
-      const message = record(result['message']);
-      const body = text(message?.['text']) ?? '';
-      const location = record(list(result['locations'])[0]);
-      const physical = record(location?.['physicalLocation']);
-      const artifact = record(physical?.['artifactLocation']);
-      const rawUri = text(artifact?.['uri']) ?? '';
-      const uri = rawUri === '' ? '' : safeRelativePath(rawUri);
-      const base = `${tool}.${ruleId}${uri === '' ? '' : `@${uri}`}`;
-      const index = (order.get(base) ?? 0) + 1;
-      order.set(base, index);
-      const status = statusForLevel(level);
-      attempts.push({
-        index,
-        testId: base,
-        specPath: uri === '' ? 'sarif/scan' : uri,
-        title: `${ruleId}${body === '' ? '' : `: ${body}`}`.slice(0, 500),
-        status,
-        rawStatus: level ?? 'none',
-        startedAt: context.startedAt,
-        flakiness: 'unknown',
-        ...(status === 'failed' ? { error: { message: body === '' ? ruleId : body } } : {}),
-      });
-      findings.push({ tool, ruleId, level: level ?? 'none', uri });
-    }
-  }
-
-  if (!sawResults) {
-    if (executionFailed) {
+  if (!collected.sawResults) {
+    if (collected.executionFailed) {
       throw new Error('SARIF run reports the scanner did not execute successfully');
     }
     return canonicalRunResult(
@@ -136,12 +180,12 @@ export function parseSarifJson(input: Uint8Array, context: ProducerContext): Can
 
   return canonicalRunResult(
     {
-      outcomes: attempts.map((attempt) => attempt.status),
-      attempts,
+      outcomes: collected.attempts.map((attempt) => attempt.status),
+      attempts: collected.attempts,
       producer: 'sarif',
       verifier: 'packages/reporter sarif-json',
       // Every result, verbatim enough to re-derive the verdict.
-      provenance: { findings },
+      provenance: { findings: collected.findings },
     },
     context,
   );

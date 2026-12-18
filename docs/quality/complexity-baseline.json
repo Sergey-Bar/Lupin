@@ -13,18 +13,8 @@
     "gets worse (`scripts/lib/complexity-ratchet.mjs`). It used to compare only the number of files."
   ],
   "ceiling": 10,
-  "count": 138,
+  "count": 136,
   "offenders": [
-    {
-      "file": "packages/reporter/src/adapters/sarif-json.ts",
-      "line": 46,
-      "complexity": 39
-    },
-    {
-      "file": "packages/reporting/src/quality-index.ts",
-      "line": 433,
-      "complexity": 24
-    },
     {
       "file": "tools/lupin-cli/src/quality-command.ts",
       "line": 56,
@@ -192,7 +182,7 @@
     },
     {
       "file": "apps/web/src/lib/api.ts",
-      "line": 485,
+      "line": 500,
       "complexity": 12
     },
     {
@@ -287,7 +277,7 @@
     },
     {
       "file": "scripts/lib/encoding-integrity.test.mjs",
-      "line": 224,
+      "line": 225,
       "complexity": 12
     },
     {
@@ -307,7 +297,7 @@
     },
     {
       "file": "scripts/lib/mutation-ratchet.mjs",
-      "line": 101,
+      "line": 102,
       "complexity": 12
     },
     {
@@ -417,12 +407,12 @@
     },
     {
       "file": "apps/api/src/services/repo-health-service.ts",
-      "line": 1264,
+      "line": 1271,
       "complexity": 11
     },
     {
       "file": "apps/api/src/services/repo-health-service.ts",
-      "line": 1598,
+      "line": 1605,
       "complexity": 11
     },
     {
@@ -442,7 +432,7 @@
     },
     {
       "file": "apps/runner/src/execution.ts",
-      "line": 341,
+      "line": 329,
       "complexity": 11
     },
     {
@@ -692,7 +682,7 @@
     },
     {
       "file": "tools/lupin-cli/src/commands.ts",
-      "line": 176,
+      "line": 224,
       "complexity": 11
     },
     {
@@ -706,6 +696,6 @@
       "complexity": 11
     }
   ],
-  "measuredAt": "2026-12-16",
-  "worst": 39
+  "measuredAt": "2026-12-18",
+  "worst": 24
 }
