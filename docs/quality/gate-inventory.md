@@ -7,8 +7,8 @@ graduated check.
 
 ## The counts
 
-94 root scripts: **46 `pr-blocking`**, **11 `pr-reporting`**, **13 `nightly`**, **9 `release`**,
-**15 `never-in-ci`**. No script is unclassified, and the tier audit in
+102 root scripts: **48 `pr-blocking`**, **12 `pr-reporting`**, **13 `nightly`**, **10 `release`**,
+**19 `never-in-ci`**. No script is unclassified, and the tier audit in
 `scripts/lib/gate-tooling.test.mjs` fails if one appears without a tier.
 
 **One gate was merged into another on 2026-12-10:** `docs:dead-exports` ran

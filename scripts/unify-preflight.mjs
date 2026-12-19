@@ -44,6 +44,21 @@ const IGNORED_DIRECTORIES = new Set([
 ]);
 
 /**
+ * @param {import('node:fs').Dirent} entry
+ * @param {string} current
+ * @param {string[]} stack
+ * @param {(fullPath: string) => void} onFile
+ */
+function visitWalkEntry(entry, current, stack, onFile) {
+  const fullPath = path.join(current, entry.name);
+  if (!entry.isDirectory()) {
+    onFile(fullPath);
+    return;
+  }
+  if (!IGNORED_DIRECTORIES.has(entry.name)) stack.push(fullPath);
+}
+
+/**
  * @param {string} relativePath
  * @param {(fullPath: string) => void} onFile
  */
@@ -56,14 +71,7 @@ function walk(relativePath, onFile) {
     // `undefined` path here would produce a silent "scan nothing" pass.
     const current = /** @type {string} */ (stack.pop());
     for (const entry of readdirSync(current, { withFileTypes: true })) {
-      const fullPath = path.join(current, entry.name);
-      if (entry.isDirectory()) {
-        if (!IGNORED_DIRECTORIES.has(entry.name)) {
-          stack.push(fullPath);
-        }
-      } else {
-        onFile(fullPath);
-      }
+      visitWalkEntry(entry, current, stack, onFile);
     }
   }
 }
@@ -160,6 +168,27 @@ const authorityNames = new Set([
   'tsconfig.base.json',
 ]);
 /**
+ * @param {import('node:fs').Dirent} entry
+ * @param {string} current
+ * @param {number} depth
+ */
+function visitBoundaryEntry(entry, current, depth) {
+  const fullPath = path.join(current, entry.name);
+  const relative = path.relative(repoRoot, fullPath).replaceAll('\\', '/');
+  if (entry.name === '.git' && depth > 0) {
+    nestedRepositories.push(relative);
+    return;
+  }
+  if (entry.isDirectory()) {
+    if (!IGNORED_DIRECTORIES.has(entry.name)) scanBoundaries(relative, depth + 1);
+    return;
+  }
+  if (isDuplicateAuthority(entry.name, fullPath, depth)) {
+    duplicateAuthorities.push(relative);
+  }
+}
+
+/**
  * @param {string} relativePath
  * @param {number} [depth]
  */
@@ -167,19 +196,7 @@ function scanBoundaries(relativePath, depth = 0) {
   const current = abs(relativePath);
   if (!existsSync(current)) return;
   for (const entry of readdirSync(current, { withFileTypes: true })) {
-    const fullPath = path.join(current, entry.name);
-    const relative = path.relative(repoRoot, fullPath).replaceAll('\\', '/');
-    if (entry.name === '.git' && depth > 0) {
-      nestedRepositories.push(relative);
-      continue;
-    }
-    if (entry.isDirectory()) {
-      if (!IGNORED_DIRECTORIES.has(entry.name)) {
-        scanBoundaries(relative, depth + 1);
-      }
-    } else if (isDuplicateAuthority(entry.name, fullPath, depth)) {
-      duplicateAuthorities.push(relative);
-    }
+    visitBoundaryEntry(entry, current, depth);
   }
 }
 

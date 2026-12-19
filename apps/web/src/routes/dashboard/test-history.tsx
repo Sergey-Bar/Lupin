@@ -178,6 +178,95 @@ export function TestHistoryPage({
   return <TestHistoryContent key={testKey} testKey={testKey} api={api} />;
 }
 
+function TestHistoryNotices({
+  state,
+  message,
+  first,
+  count,
+}: {
+  state: 'loading' | 'ready' | 'error';
+  message: string;
+  first: TestHistory | undefined;
+  count: number;
+}): React.ReactElement {
+  return (
+    <>
+      {state === 'error' ? (
+        <EmptyState
+          headingLevel={2}
+          data-testid="test-history-error"
+          title="Could not read this test"
+          description={message}
+        />
+      ) : null}
+      {state === 'loading' && count === 0 ? <Quiet>Reading the history…</Quiet> : null}
+      {first !== undefined && count === 0 ? (
+        <Quiet data-testid="test-history-empty">{`No result in the last ${String(first.days)} days.`}</Quiet>
+      ) : null}
+    </>
+  );
+}
+
+function TestHistoryPanels({
+  entries,
+  durations,
+  signatures,
+  last,
+  state,
+  load,
+}: {
+  entries: readonly TestHistoryEntry[];
+  durations: readonly number[];
+  signatures: ReadonlyMap<string, { count: number; example: string }>;
+  last: TestHistory | undefined;
+  state: 'loading' | 'ready' | 'error';
+  load: (before?: string) => void;
+}): React.ReactElement {
+  return (
+    <>
+      <Panel title={`${String(entries.length)} runs`}>
+        {strip(entries)}
+        {durations.length > 1 ? (
+          <div className="mt-3" data-testid="test-durations">
+            <Sparkline points={durations} label="Duration, oldest first" />
+          </div>
+        ) : null}
+      </Panel>
+      <Panel title="Why it failed" data-testid="test-signatures">
+        <Causes signatures={signatures} />
+      </Panel>
+      {/*
+       * The runs are paged into what the viewport leaves rather than grown down the
+       * document: the page fits, and "Older runs" fetches the next server page rather
+       * than lengthening this one. `Paged` keeps the visible list bounded; the loader
+       * sits below its controls so it is reached without scrolling.
+       */}
+      <Panel title="Runs" className="flex min-h-0 flex-1 flex-col">
+        <Paged items={[...entries]} reservedPx={360} rowPx={44} headerPx={0} label="Runs">
+          {(page) => (
+            <ul className="divide-y divide-border">
+              {page.map((entry) => (
+                <RunRow key={entry.runId} entry={entry} />
+              ))}
+            </ul>
+          )}
+        </Paged>
+        {last?.nextBefore ? (
+          <Button
+            variant="outline"
+            className="mt-3 min-h-11 self-start"
+            data-testid="test-history-more"
+            disabled={state === 'loading'}
+            onClick={() => load(last.nextBefore ?? undefined)}
+          >
+            Older runs
+          </Button>
+        ) : null}
+      </Panel>
+    </>
+  );
+}
+
 function TestHistoryContent({
   testKey,
   api,
@@ -203,60 +292,16 @@ function TestHistoryContent({
         title={first?.title ?? 'Test history'}
         subtitle={<span className="tabular-nums text-xs">{testKey}</span>}
       />
-      {state === 'error' ? (
-        <EmptyState
-          headingLevel={2}
-          data-testid="test-history-error"
-          title="Could not read this test"
-          description={message}
-        />
-      ) : null}
-      {state === 'loading' && entries.length === 0 ? <Quiet>Reading the history…</Quiet> : null}
-      {first !== undefined && entries.length === 0 ? (
-        <Quiet data-testid="test-history-empty">{`No result in the last ${String(first.days)} days.`}</Quiet>
-      ) : null}
+      <TestHistoryNotices state={state} message={message} first={first} count={entries.length} />
       {entries.length > 0 ? (
-        <>
-          <Panel title={`${String(entries.length)} runs`}>
-            {strip(entries)}
-            {durations.length > 1 ? (
-              <div className="mt-3" data-testid="test-durations">
-                <Sparkline points={durations} label="Duration, oldest first" />
-              </div>
-            ) : null}
-          </Panel>
-          <Panel title="Why it failed" data-testid="test-signatures">
-            <Causes signatures={signatures} />
-          </Panel>
-          {/*
-           * The runs are paged into what the viewport leaves rather than grown down the
-           * document: the page fits, and "Older runs" fetches the next server page rather
-           * than lengthening this one. `Paged` keeps the visible list bounded; the loader
-           * sits below its controls so it is reached without scrolling.
-           */}
-          <Panel title="Runs" className="flex min-h-0 flex-1 flex-col">
-            <Paged items={entries} reservedPx={360} rowPx={44} headerPx={0} label="Runs">
-              {(page) => (
-                <ul className="divide-y divide-border">
-                  {page.map((entry) => (
-                    <RunRow key={entry.runId} entry={entry} />
-                  ))}
-                </ul>
-              )}
-            </Paged>
-            {last?.nextBefore ? (
-              <Button
-                variant="outline"
-                className="mt-3 min-h-11 self-start"
-                data-testid="test-history-more"
-                disabled={state === 'loading'}
-                onClick={() => load(last.nextBefore ?? undefined)}
-              >
-                Older runs
-              </Button>
-            ) : null}
-          </Panel>
-        </>
+        <TestHistoryPanels
+          entries={entries}
+          durations={durations}
+          signatures={signatures}
+          last={last}
+          state={state}
+          load={load}
+        />
       ) : null}
     </PageFrame>
   );

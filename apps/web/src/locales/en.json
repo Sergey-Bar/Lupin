@@ -1,0 +1,17 @@
+{
+  "locale": "en",
+  "dir": "ltr",
+  "name": "English",
+  "messages": {
+    "app.name": "Lupin",
+    "nav.home": "Home",
+    "nav.runs": "Runs",
+    "nav.tests": "Tests",
+    "nav.health": "Health",
+    "nav.settings": "Settings",
+    "common.save": "Save",
+    "common.cancel": "Cancel",
+    "common.search": "Search",
+    "common.loading": "Loading…"
+  }
+}

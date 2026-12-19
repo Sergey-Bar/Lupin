@@ -97,27 +97,39 @@ function invalid(message: string): ProofVerification {
   return { ok: false, code: 'INVALID_PROOF', message };
 }
 
-export function verifyProof(
-  input: unknown,
-  options: { now?: Date; revoked?: readonly string[] } = {},
-): ProofVerification {
-  if (typeof input !== 'object' || input === null || Array.isArray(input)) {
-    return invalid('A proof must be a JSON object');
-  }
-  const record = input as Record<string, unknown>;
+function objectRecord(input: unknown): Record<string, unknown> | null {
+  if (typeof input !== 'object' || input === null || Array.isArray(input)) return null;
+  return input as Record<string, unknown>;
+}
+
+function schemaFailure(record: Record<string, unknown>): ProofVerification | null {
   if (typeof record.schemaVersion !== 'string') return invalid('A proof needs a schemaVersion');
-  if (record.schemaVersion !== PROOF_SCHEMA_VERSION) {
-    return {
-      ok: false,
-      code: 'UNSUPPORTED_PROOF_VERSION',
-      message: `Unsupported proof schema version ${record.schemaVersion}; this verifier reads version 1`,
-    };
-  }
+  if (record.schemaVersion === PROOF_SCHEMA_VERSION) return null;
+  return {
+    ok: false,
+    code: 'UNSUPPORTED_PROOF_VERSION',
+    message: `Unsupported proof schema version ${record.schemaVersion}; this verifier reads version 1`,
+  };
+}
+
+function missingField(record: Record<string, unknown>): string | null {
   for (const field of ['kind', 'subjectId', 'generatedAt', 'issuer', 'digest']) {
     if (typeof record[field] !== 'string' || record[field].length === 0) {
-      return invalid(`A proof needs a non-empty ${field}`);
+      return `A proof needs a non-empty ${field}`;
     }
   }
+  return null;
+}
+
+interface ParsedProofFields {
+  fields: ProofFields;
+  digest: string;
+  expires: number | null;
+}
+
+function parseProofFields(record: Record<string, unknown>): ParsedProofFields | ProofVerification {
+  const missing = missingField(record);
+  if (missing !== null) return invalid(missing);
   const expiresAt = record.expiresAt ?? null;
   if (expiresAt !== null && typeof expiresAt !== 'string') {
     return invalid('A proof expiresAt must be an ISO timestamp or null');
@@ -130,34 +142,70 @@ export function verifyProof(
   }
   const digest = record.digest as string;
   if (!DIGEST.test(digest)) return invalid('A proof digest must be sha256:<64 hex>');
-  const fields: ProofFields = {
-    kind: record.kind as string,
-    subjectId: record.subjectId as string,
-    generatedAt: record.generatedAt as string,
-    expiresAt,
-    issuer: record.issuer as string,
-    payload: record.payload,
+  return {
+    fields: {
+      kind: record.kind as string,
+      subjectId: record.subjectId as string,
+      generatedAt: record.generatedAt as string,
+      expiresAt,
+      issuer: record.issuer as string,
+      payload: record.payload,
+    },
+    digest,
+    expires,
   };
+}
+
+function digestFailure(fields: ProofFields, digest: string): ProofVerification | null {
   let expected: string;
   try {
     expected = digestOfProof(fields);
   } catch (error) {
     return invalid(error instanceof Error ? error.message : String(error));
   }
-  if (expected !== digest) {
-    return {
-      ok: false,
-      code: 'PROOF_TAMPERED',
-      message: 'The proof digest does not match its fields; it was changed after it was issued',
-    };
-  }
-  if ((options.revoked ?? []).includes(digest)) {
-    return { ok: false, code: 'PROOF_REVOKED', message: 'The proof digest is revoked' };
-  }
-  const now = options.now ?? new Date();
-  if (expires !== null && now.getTime() >= expires) {
-    return { ok: false, code: 'PROOF_EXPIRED', message: 'The proof is past its expiresAt' };
-  }
+  if (expected === digest) return null;
+  return {
+    ok: false,
+    code: 'PROOF_TAMPERED',
+    message: 'The proof digest does not match its fields; it was changed after it was issued',
+  };
+}
+
+function revocationFailure(
+  digest: string,
+  revoked: readonly string[] | undefined,
+): ProofVerification | null {
+  if (!(revoked ?? []).includes(digest)) return null;
+  return { ok: false, code: 'PROOF_REVOKED', message: 'The proof digest is revoked' };
+}
+
+function expiryFailure(
+  expires: number | null,
+  nowOption: Date | undefined,
+): ProofVerification | null {
+  if (expires === null) return null;
+  const now = nowOption ?? new Date();
+  if (now.getTime() < expires) return null;
+  return { ok: false, code: 'PROOF_EXPIRED', message: 'The proof is past its expiresAt' };
+}
+
+export function verifyProof(
+  input: unknown,
+  options: { now?: Date; revoked?: readonly string[] } = {},
+): ProofVerification {
+  const record = objectRecord(input);
+  if (record === null) return invalid('A proof must be a JSON object');
+  const badSchema = schemaFailure(record);
+  if (badSchema !== null) return badSchema;
+  const parsed = parseProofFields(record);
+  if ('ok' in parsed) return parsed;
+  const { fields, digest, expires } = parsed;
+  const badDigest = digestFailure(fields, digest);
+  if (badDigest !== null) return badDigest;
+  const badRevocation = revocationFailure(digest, options.revoked);
+  if (badRevocation !== null) return badRevocation;
+  const badExpiry = expiryFailure(expires, options.now);
+  if (badExpiry !== null) return badExpiry;
   return {
     ok: true,
     proof: { schemaVersion: PROOF_SCHEMA_VERSION, ...fields, digest },

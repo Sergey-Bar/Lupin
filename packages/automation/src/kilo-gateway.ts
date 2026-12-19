@@ -61,27 +61,22 @@ function newAccumulator(): ToolCallAccumulator {
  * @param incoming the newest fragment
  * @returns the merged call, with the transport `index` removed
  */
+function isJsonRecord(value: unknown): value is JsonRecord {
+  return typeof value === 'object' && value !== null;
+}
+
+function mergeValue(before: unknown, after: unknown): unknown {
+  if (typeof before === 'string' && typeof after === 'string') return before + after;
+  if (isJsonRecord(before) && isJsonRecord(after)) return mergeFragments(before, after);
+  return after;
+}
+
 function mergeFragments(existing: JsonRecord, incoming: JsonRecord): JsonRecord {
   const merged: JsonRecord = {};
   for (const key of new Set([...Object.keys(existing), ...Object.keys(incoming)])) {
     if (key === 'index') continue;
-    const before = existing[key];
-    const after = incoming[key];
-    if (typeof before === 'string' && typeof after === 'string') {
-      merged[key] = before + after;
-      continue;
-    }
-    if (
-      typeof before === 'object' &&
-      before !== null &&
-      typeof after === 'object' &&
-      after !== null
-    ) {
-      // `function` is the nested object a split call actually lives in.
-      merged[key] = mergeFragments(before as JsonRecord, after as JsonRecord);
-      continue;
-    }
-    if (after !== undefined) merged[key] = after;
+    const value = mergeValue(existing[key], incoming[key]);
+    if (value !== undefined) merged[key] = value;
   }
   return merged;
 }

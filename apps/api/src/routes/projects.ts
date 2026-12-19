@@ -60,6 +60,8 @@ import {
   updateDashboard,
 } from '../services/dashboard-service.js';
 import { registerQualityDeskRoutes } from './quality-desk.js';
+import { createShareLinkRoutes } from './share-links.js';
+import { registerVisualReviewRoutes } from './visual-review.js';
 import {
   readQualityIndexHistory,
   recordQualityIndexSnapshot,
@@ -367,6 +369,37 @@ function historyReader(
   return async (since) => (await readSince(store, options.workspaceId, since.getTime())).runs;
 }
 
+function mcpRouteOptions(
+  options: ProjectsRouteOptions,
+  access: CallerResolver,
+  health: RepoHealthRouteOptions,
+  history: ((since: Date) => Promise<ExecutionRun[]>) | undefined,
+) {
+  return {
+    access,
+    health,
+    history,
+    write: options.mcpWrite === true,
+    // The same gathering the pulse route uses, so a tool and a route cannot disagree.
+    ...(options.reliability === undefined
+      ? {}
+      : {
+          pulse: async (projectId: string, days: number) => {
+            const reliability = options.reliability as NonNullable<typeof options.reliability>;
+            const project = await getProject(options, projectId);
+            const now = reliability.now?.() ?? new Date();
+            return projectPulse(options, reliability.store, project.id, days, now);
+          },
+          quality: async (projectId: string, days: number) => {
+            const reliability = options.reliability as NonNullable<typeof options.reliability>;
+            const project = await getProject(options, projectId);
+            const now = reliability.now?.() ?? new Date();
+            return projectQualityIndex(options, reliability.store, project.id, days, now);
+          },
+        }),
+  };
+}
+
 export function createProjectsRoutes(options: ProjectsRouteOptions): Hono {
   const app = new Hono();
   const scanner = options.scanner ?? createRepoScanner({ viewFor: options.viewFor });
@@ -505,32 +538,7 @@ export function createProjectsRoutes(options: ProjectsRouteOptions): Hono {
   };
   app.route('/', createRepoHealthRoutes(healthOptions));
   // The read-only MCP server: the same health options, so a tool and a route cannot disagree.
-  app.route(
-    '/',
-    createMcpRoutes({
-      access,
-      health: healthOptions,
-      history,
-      write: options.mcpWrite === true,
-      // The same gathering the pulse route uses, so a tool and a route cannot disagree.
-      ...(options.reliability === undefined
-        ? {}
-        : {
-            pulse: async (projectId: string, days: number) => {
-              const reliability = options.reliability as NonNullable<typeof options.reliability>;
-              const project = await getProject(options, projectId);
-              const now = reliability.now?.() ?? new Date();
-              return projectPulse(options, reliability.store, project.id, days, now);
-            },
-            quality: async (projectId: string, days: number) => {
-              const reliability = options.reliability as NonNullable<typeof options.reliability>;
-              const project = await getProject(options, projectId);
-              const now = reliability.now?.() ?? new Date();
-              return projectQualityIndex(options, reliability.store, project.id, days, now);
-            },
-          }),
-    }),
-  );
+  app.route('/', createMcpRoutes(mcpRouteOptions(options, access, healthOptions, history)));
   // Agent quality: evals, OTLP traces, runtime, the MCP inventory and the built-in eval runner.
   app.route(
     '/',
@@ -871,7 +879,8 @@ export function createProjectsRoutes(options: ProjectsRouteOptions): Hono {
     return context.json(body);
   });
 
-  if (options.reliability !== undefined) {
+  const registerReliability = (): void => {
+    if (options.reliability === undefined) return;
     const reliability = options.reliability;
     /**
      * Release readiness: go, caution or no-go, with every reason and its evidence.
@@ -1400,8 +1409,28 @@ export function createProjectsRoutes(options: ProjectsRouteOptions): Hono {
       viewer,
       operator,
       readJson,
+      actorOf: async (context) => (await callerOf(context, access)).actor,
     });
-  }
+    registerVisualReviewRoutes(app, {
+      options: { db: options.db, workspaceId: options.workspaceId },
+      viewer,
+      operator,
+      readJson,
+      actorOf: async (context) => (await callerOf(context, access)).actor,
+      assertProject: async (projectId) => {
+        await getProject(options, projectId);
+      },
+    });
+    createShareLinkRoutes(app, {
+      options: { db: options.db, workspaceId: options.workspaceId },
+      viewer,
+      operator,
+      readJson,
+      actorOf: async (context) => (await callerOf(context, access)).actor,
+      secret: options.vaultSecret,
+    });
+  };
+  registerReliability();
 
   app.post('/api/v1/runs/:runId/stop', operator, async (context) => {
     const parsed = RunStopBodySchema.safeParse(await readJson(context));

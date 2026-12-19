@@ -274,30 +274,34 @@ describe('every screen is composed, not just dressed', () => {
   });
 });
 
+/** Hand-written `<p>` sentences outside a card that are not capped at the measure. */
+function uncappedParagraphs(file: { name: string; body: string }): string[] {
+  const code = codeOf(file.body);
+  const offenders: string[] = [];
+  // Every `<p className="…">` opening tag whose text runs past the tag.
+  for (const match of code.matchAll(/<p className="([^"]*)"[^>]*>([\s\S]{12,}?)<\/p>/g)) {
+    const classes = match[1] ?? '';
+    const body = match[2] ?? '';
+    if (classes.includes('max-w-measure')) continue;
+    // A display figure, a status word and a list of names are not sentences, and the first
+    // version of this rule flagged all three because it counted two lowercase words
+    // anywhere in the body rather than reading the text a reader actually sees.
+    if (/font-bold|font-semibold|text-4xl|text-2xl|text-3xl/.test(classes)) continue;
+    // Expressions are read as one word each, so only the literal prose counts.
+    const literal = body.replace(/\{[^}]*\}/g, ' ').trim();
+    if (literal.split(/\s+/).length < 5) continue;
+    offenders.push(`${file.name}: <p className="${classes}">${body.slice(0, 70).trim()}`);
+  }
+  return offenders;
+}
+
 describe('the screens obey the typography rules the library asserts for itself', () => {
   it('caps the prose on every screen that has any, or composes it inside a Card', () => {
     // `--max-w-measure` reaches `CardDescription` for free, so a screen that puts its
     // explanations in a `Card` is already capped. The rule is therefore about the
     // *hand-written* `<p className="...">` elements a screen writes outside a card, which is
     // where the cap was missing on `quarantine` and `analytics`.
-    const offenders: string[] = [];
-    for (const file of SCREENS) {
-      const code = codeOf(file.body);
-      // Every `<p className="…">` opening tag whose text runs past the tag.
-      for (const match of code.matchAll(/<p className="([^"]*)"[^>]*>([\s\S]{12,}?)<\/p>/g)) {
-        const classes = match[1] ?? '';
-        const body = match[2] ?? '';
-        if (classes.includes('max-w-measure')) continue;
-        // A display figure, a status word and a list of names are not sentences, and the first
-        // version of this rule flagged all three because it counted two lowercase words
-        // anywhere in the body rather than reading the text a reader actually sees.
-        if (/font-bold|font-semibold|text-4xl|text-2xl|text-3xl/.test(classes)) continue;
-        // Expressions are read as one word each, so only the literal prose counts.
-        const literal = body.replace(/\{[^}]*\}/g, ' ').trim();
-        if (literal.split(/\s+/).length < 5) continue;
-        offenders.push(`${file.name}: <p className="${classes}">${body.slice(0, 70).trim()}`);
-      }
-    }
+    const offenders = SCREENS.flatMap(uncappedParagraphs);
     expect(
       offenders,
       'a sentence in a screen is prose, and prose is capped at --max-w-measure. These are ' +

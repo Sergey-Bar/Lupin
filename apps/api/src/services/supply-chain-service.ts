@@ -308,6 +308,65 @@ export async function searchPortfolioComponents(
  * Only an `open` finding, or one this producer triaged before, is decided; a finding the
  * producer stops analysing goes back to `open` (or `fixed`, when the report no longer has it).
  */
+interface PreTriageRow {
+  fingerprint: string;
+  state: string;
+  triagedBy: string | null;
+}
+
+function acceptsPreTriage(row: PreTriageRow | undefined, triagedBy: string): row is PreTriageRow {
+  return row !== undefined && (row.state === 'open' || row.triagedBy === triagedBy);
+}
+
+async function applyPreTriageDecisions(
+  options: HealthStoreOptions,
+  scope: SQL | undefined,
+  triagedBy: string,
+  input: { preTriaged: readonly PreTriagedFinding[]; now: Date },
+  byFingerprint: ReadonlyMap<string, PreTriageRow>,
+  decided: Set<string>,
+): Promise<number> {
+  let applied = 0;
+  for (const triage of input.preTriaged) {
+    const row = byFingerprint.get(triage.fingerprint);
+    if (!acceptsPreTriage(row, triagedBy)) continue;
+    decided.add(triage.fingerprint);
+    await options.db
+      .update(healthFindings)
+      .set({
+        state: triage.state,
+        triageReason: triage.reason,
+        triagedBy,
+        triageExpiresAt: triage.state === 'accepted' ? automatedAcceptanceExpiry(input.now) : null,
+      })
+      .where(and(scope, eq(healthFindings.fingerprint, triage.fingerprint)));
+    applied += 1;
+  }
+  return applied;
+}
+
+async function clearStalePreTriage(
+  options: HealthStoreOptions,
+  scope: SQL | undefined,
+  triagedBy: string,
+  rows: readonly PreTriageRow[],
+  decided: ReadonlySet<string>,
+  present: ReadonlySet<string>,
+): Promise<void> {
+  for (const row of rows) {
+    if (row.triagedBy !== triagedBy || decided.has(row.fingerprint)) continue;
+    await options.db
+      .update(healthFindings)
+      .set({
+        state: present.has(row.fingerprint) ? 'open' : 'fixed',
+        triageReason: null,
+        triagedBy: null,
+        triageExpiresAt: null,
+      })
+      .where(and(scope, eq(healthFindings.fingerprint, row.fingerprint)));
+  }
+}
+
 export async function applyPreTriage(
   options: HealthStoreOptions,
   input: {
@@ -336,34 +395,15 @@ export async function applyPreTriage(
     .where(scope);
   const byFingerprint = new Map(rows.map((row) => [row.fingerprint, row]));
   const decided = new Set<string>();
-  let applied = 0;
-  for (const triage of input.preTriaged) {
-    const row = byFingerprint.get(triage.fingerprint);
-    if (row === undefined || (row.state !== 'open' && row.triagedBy !== triagedBy)) continue;
-    decided.add(triage.fingerprint);
-    await options.db
-      .update(healthFindings)
-      .set({
-        state: triage.state,
-        triageReason: triage.reason,
-        triagedBy,
-        triageExpiresAt: triage.state === 'accepted' ? automatedAcceptanceExpiry(input.now) : null,
-      })
-      .where(and(scope, eq(healthFindings.fingerprint, triage.fingerprint)));
-    applied += 1;
-  }
-  for (const row of rows) {
-    if (row.triagedBy !== triagedBy || decided.has(row.fingerprint)) continue;
-    await options.db
-      .update(healthFindings)
-      .set({
-        state: input.present.has(row.fingerprint) ? 'open' : 'fixed',
-        triageReason: null,
-        triagedBy: null,
-        triageExpiresAt: null,
-      })
-      .where(and(scope, eq(healthFindings.fingerprint, row.fingerprint)));
-  }
+  const applied = await applyPreTriageDecisions(
+    options,
+    scope,
+    triagedBy,
+    input,
+    byFingerprint,
+    decided,
+  );
+  await clearStalePreTriage(options, scope, triagedBy, rows, decided, input.present);
   return applied;
 }
 
@@ -433,6 +473,87 @@ export async function storeVexDocument(
  * not reopen what VEX said is not affected: the re-scan keeps the triage (a decision is never
  * overwritten by a report) and this renews it.
  */
+interface VexFindingRow extends VexFinding {
+  branch: string;
+}
+
+type VexDecision = ReturnType<typeof applyVex>[number];
+type FindingTriageUpdate = Pick<
+  typeof healthFindings.$inferInsert,
+  'state' | 'triageReason' | 'triagedBy' | 'triageExpiresAt'
+>;
+
+function vexDocumentOf(row: typeof vexDocuments.$inferSelect): VexDocument {
+  const statements = StoredStatementsSchema.safeParse(row.statements);
+  return {
+    id: row.documentId,
+    author: row.author,
+    timestamp: row.issuedAt,
+    statements: statements.success ? statements.data : [],
+  };
+}
+
+function groupVexFindingsByBranch(rows: readonly VexFindingRow[]): Map<string, VexFinding[]> {
+  const byBranch = new Map<string, VexFinding[]>();
+  for (const row of rows) {
+    const list = byBranch.get(row.branch) ?? [];
+    list.push(row);
+    byBranch.set(row.branch, list);
+  }
+  return byBranch;
+}
+
+function vexDecisionSet(decision: VexDecision, now: Date): FindingTriageUpdate {
+  if (decision.state === 'open') {
+    return { state: 'open', triageReason: null, triagedBy: null, triageExpiresAt: null };
+  }
+  return {
+    state: decision.state,
+    triageReason: decision.reason.slice(0, 2000),
+    triagedBy: decision.triagedBy.slice(0, 1000),
+    triageExpiresAt: decision.state === 'accepted' ? automatedAcceptanceExpiry(now) : null,
+  };
+}
+
+async function writeVexDecision(
+  options: HealthStoreOptions,
+  project: SQL | undefined,
+  eligible: SQL | undefined,
+  branch: string,
+  decision: VexDecision,
+  now: Date,
+): Promise<void> {
+  await options.db
+    .update(healthFindings)
+    .set(vexDecisionSet(decision, now))
+    .where(
+      and(
+        project,
+        eq(healthFindings.branch, branch),
+        eq(healthFindings.fingerprint, decision.fingerprint),
+        // Re-checked in the write, so a person who triaged it meanwhile still wins.
+        eligible,
+      ),
+    );
+}
+
+async function applyBranchVex(
+  options: HealthStoreOptions,
+  project: SQL | undefined,
+  eligible: SQL | undefined,
+  branch: string,
+  findings: readonly VexFinding[],
+  documents: readonly VexDocument[],
+  now: Date,
+): Promise<number> {
+  let decided = 0;
+  for (const decision of applyVex(findings, documents)) {
+    await writeVexDecision(options, project, eligible, branch, decision, now);
+    decided += 1;
+  }
+  return decided;
+}
+
 export async function applyStoredVex(
   options: HealthStoreOptions,
   projectId: string,
@@ -446,15 +567,7 @@ export async function applyStoredVex(
     )
     .orderBy(asc(vexDocuments.receivedAt), asc(vexDocuments.id));
   if (stored.length === 0) return 0;
-  const documents: VexDocument[] = stored.map((row) => {
-    const statements = StoredStatementsSchema.safeParse(row.statements);
-    return {
-      id: row.documentId,
-      author: row.author,
-      timestamp: row.issuedAt,
-      statements: statements.success ? statements.data : [],
-    };
-  });
+  const documents: VexDocument[] = stored.map(vexDocumentOf);
   const project = and(
     eq(healthFindings.workspaceId, options.workspaceId),
     eq(healthFindings.projectId, projectId),
@@ -472,39 +585,10 @@ export async function applyStoredVex(
     })
     .from(healthFindings)
     .where(and(project, isNotNull(healthFindings.path), eligible));
-  const byBranch = new Map<string, VexFinding[]>();
-  for (const row of rows) {
-    const list = byBranch.get(row.branch) ?? [];
-    list.push(row);
-    byBranch.set(row.branch, list);
-  }
+  const byBranch = groupVexFindingsByBranch(rows);
   let decided = 0;
   for (const [branch, findings] of byBranch) {
-    for (const decision of applyVex(findings, documents)) {
-      const set =
-        decision.state === 'open'
-          ? { state: 'open', triageReason: null, triagedBy: null, triageExpiresAt: null }
-          : {
-              state: decision.state,
-              triageReason: decision.reason.slice(0, 2000),
-              triagedBy: decision.triagedBy.slice(0, 1000),
-              triageExpiresAt:
-                decision.state === 'accepted' ? automatedAcceptanceExpiry(now) : null,
-            };
-      await options.db
-        .update(healthFindings)
-        .set(set)
-        .where(
-          and(
-            project,
-            eq(healthFindings.branch, branch),
-            eq(healthFindings.fingerprint, decision.fingerprint),
-            // Re-checked in the write, so a person who triaged it meanwhile still wins.
-            eligible,
-          ),
-        );
-      decided += 1;
-    }
+    decided += await applyBranchVex(options, project, eligible, branch, findings, documents, now);
   }
   return decided;
 }

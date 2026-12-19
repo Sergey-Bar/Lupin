@@ -471,6 +471,24 @@ function declaredNames(groups) {
 }
 
 /**
+ * @param {{ name: string, specifier: string }} declared
+ * @param {string} importer
+ * @param {Record<string, string>} catalog
+ * @returns {{ name: string, importer: string, specifier: string, catalog: string } | null}
+ */
+function divergenceOf(declared, importer, catalog) {
+  const catalogued = catalog[declared.name];
+  const usesCatalog = declared.specifier === 'catalog:';
+  if (usesCatalog && catalogued === undefined) {
+    return { ...declared, importer, catalog: '' };
+  }
+  if (!usesCatalog && catalogued !== undefined) {
+    return { ...declared, importer, catalog: catalogued };
+  }
+  return null;
+}
+
+/**
  * Catalogued dependencies that a package declares with its own range instead of
  * `catalog:`, and the other way round.
  *
@@ -504,19 +522,8 @@ export function catalogDivergences(parsed, catalog) {
 
   for (const [importer, groups] of Object.entries(parsed.importers)) {
     for (const declared of declaredSpecifiers(groups)) {
-      const catalogued = catalog[declared.name];
-      // A `catalog:` specifier for a name with no catalog entry fails resolution
-      // outright. Naming it here turns a resolver error into a report that says which
-      // name and which importer, which is the difference between a minute and an
-      // afternoon.
-      const expectsCatalog = catalogued !== undefined;
-      if (declared.specifier === 'catalog:' && !expectsCatalog) {
-        divergences.push({ ...declared, importer, catalog: '' });
-        continue;
-      }
-      if (declared.specifier !== 'catalog:' && expectsCatalog) {
-        divergences.push({ ...declared, importer, catalog: catalogued });
-      }
+      const divergence = divergenceOf(declared, importer, catalog);
+      if (divergence !== null) divergences.push(divergence);
     }
   }
 
@@ -664,6 +671,33 @@ function reviewDate(documented) {
   return reviewed ? reviewed[1] : null;
 }
 
+/** @param {string} line @returns {string | null} */
+function overrideKeyAt(line) {
+  const key = /^ {2}(?:'[^']*'|[^:]+):/.exec(line);
+  if (!key || line.trim().startsWith('#')) return null;
+  return unquote(key[0].trim().slice(0, -1));
+}
+
+/**
+ * @param {string[]} lines
+ * @param {number} index
+ * @param {string} override
+ * @param {string} today
+ * @returns {OverrideReview | null}
+ */
+function expiredOverrideAt(lines, index, override, today) {
+  const documented = `${commentRunAbove(lines, index)}\n${commentRunBelow(lines, index)}`;
+  const reviewedOn = reviewDate(documented);
+  // No provenance is reported for the same reason a past date is: an override
+  // nobody re-checked is an override nobody is looking after.
+  return reviewedOn === null || reviewedOn < today ? { override, reviewedOn } : null;
+}
+
+/** @param {string} line @returns {boolean} */
+function endsOverridesBlock(line) {
+  return line.trim() !== '' && !/^\s/.test(line);
+}
+
 /**
  * Overrides whose review date has arrived, or that carry no review date at all.
  *
@@ -692,22 +726,17 @@ export function expiredOverrideReviews(text, today) {
   for (let index = start + 1; index < lines.length; index += 1) {
     const line = lines[index];
     // The block ends at the next top-level key, which in the real file is `catalog:`.
-    if (line.trim() !== '' && !/^\s/.test(line)) break;
+    if (endsOverridesBlock(line)) break;
 
     // An override key sits at indent 2 and carries its value on the same line, so it
     // does not end in a colon — the same shape as `'ajv@8.20.0>fast-uri': 3.1.7`. A
     // comment in the same position is not a key.
-    const key = /^ {2}(?:'[^']*'|[^:]+):/.exec(line);
-    if (!key || line.trim().startsWith('#')) continue;
+    const override = overrideKeyAt(line);
+    if (override === null) continue;
 
     sawKey = true;
-    const override = unquote(key[0].trim().slice(0, -1));
-    const documented = `${commentRunAbove(lines, index)}\n${commentRunBelow(lines, index)}`;
-    const reviewedOn = reviewDate(documented);
-
-    // No provenance is reported for the same reason a past date is: an override
-    // nobody re-checked is an override nobody is looking after.
-    if (reviewedOn === null || reviewedOn < today) expired.push({ override, reviewedOn });
+    const review = expiredOverrideAt(lines, index, override, today);
+    if (review !== null) expired.push(review);
   }
 
   if (!sawKey && text.includes('overrides:')) {

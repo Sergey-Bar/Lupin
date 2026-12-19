@@ -18,6 +18,8 @@ const DETAIL: CaseDetail = {
     status: 'active',
     owner: 'qa',
     tags: ['checkout'],
+    customFields: {},
+    workflowState: null,
     version: 2,
     deletedAt: null,
   },

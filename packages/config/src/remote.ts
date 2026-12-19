@@ -102,22 +102,26 @@ function subjectOf(who: string): Omit<RoleRule, 'role'> | undefined {
  *
  * @param variable named in every refusal
  */
+function parseRoleRule(variable: string, rule: string): RoleRule {
+  const refuse = (why: string): never => {
+    throw new Error(`${variable}: ${JSON.stringify(rule)} ${why}`);
+  };
+  const at = rule.indexOf(':');
+  const role = at === -1 ? rule : rule.slice(0, at);
+  if (!isAccessRole(role)) refuse('must start with viewer:, operator: or admin:');
+  const subject = subjectOf(at === -1 ? '' : rule.slice(at + 1).trim());
+  if (subject === undefined) {
+    refuse('must name an email, *@domain, group:<name> or service:<client id>');
+  }
+  return { role: role as AccessRole, ...(subject as Omit<RoleRule, 'role'>) };
+}
+
 export function parseRoleMap(variable: string, value: string | undefined): RoleRule[] {
   const rules: RoleRule[] = [];
   for (const raw of (value ?? '').split(',')) {
     const rule = raw.trim();
     if (rule === '') continue;
-    const refuse = (why: string): never => {
-      throw new Error(`${variable}: ${JSON.stringify(rule)} ${why}`);
-    };
-    const at = rule.indexOf(':');
-    const role = at === -1 ? rule : rule.slice(0, at);
-    if (!isAccessRole(role)) refuse('must start with viewer:, operator: or admin:');
-    const subject = subjectOf(at === -1 ? '' : rule.slice(at + 1).trim());
-    if (subject === undefined) {
-      refuse('must name an email, *@domain, group:<name> or service:<client id>');
-    }
-    rules.push({ role: role as AccessRole, ...(subject as Omit<RoleRule, 'role'>) });
+    rules.push(parseRoleRule(variable, rule));
   }
   return rules;
 }

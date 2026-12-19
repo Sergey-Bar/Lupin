@@ -80,83 +80,141 @@ export function QualityIndexPanel({
   const value = index.value;
   if (value === null) return null;
   const history = trend.status === 'ready' ? trend.value : null;
-  const points = (history?.points ?? [])
+  return <QualityIndexContent value={value} history={history} navigate={navigate} />;
+}
+
+function trendPoints(history: QualityIndexHistory | null): number[] {
+  return (history?.points ?? [])
     .map((point) => point.composite)
     .filter((composite): composite is number => composite !== null);
+}
+
+function trendDirection(points: readonly number[]): 'up' | 'down' | 'flat' | undefined {
   const first = points[0];
   const last = points.at(-1);
-  const direction =
-    points.length < 2 || first === undefined || last === undefined
-      ? undefined
-      : last > first
-        ? 'up'
-        : last < first
-          ? 'down'
-          : 'flat';
+  if (points.length < 2 || first === undefined || last === undefined) return undefined;
+  if (last > first) return 'up';
+  if (last < first) return 'down';
+  return 'flat';
+}
+
+function QualityIndexContent({
+  value,
+  history,
+  navigate,
+}: {
+  value: QualityIndex;
+  history: QualityIndexHistory | null;
+  navigate: ((to: string) => void) | undefined;
+}): React.ReactElement {
+  const points = trendPoints(history);
+  const direction = trendDirection(points);
   return (
     <section
       aria-label="Quality index"
       data-testid="quality-index"
       className="flex flex-col gap-4 rounded-lg border border-border bg-surface p-4"
     >
-      <header className="flex flex-wrap items-baseline justify-between gap-2">
-        <h2 className="text-base font-semibold">Quality index</h2>
-        <p className="text-sm text-fg-muted">
-          {shown(value.composite)} / 100
-          {value.delta === null ? null : ` (${signed(value.delta)} this window)`} |{' '}
-          {Math.round(value.confidence * 100)}% confidence
-        </p>
-      </header>
+      <QualityIndexHeader value={value} />
+      <QualityTrend value={value} points={points} direction={direction} />
+      <QualityDimensions value={value} navigate={navigate} />
+      <QualityDrivers value={value} />
+      <QualityNextAction value={value} />
+      <QualityUnavailable value={value} />
+    </section>
+  );
+}
 
-      {points.length === 0 ? null : (
-        <div data-testid="quality-trend" className="flex items-center gap-3">
-          <Sparkline
-            points={points}
-            label="Quality index over the last days"
-            value={`${shown(value.composite)} today`}
-            {...(direction === undefined ? {} : { trend: direction })}
-          />
-          <span className="text-sm text-fg-muted">
-            {points.length} day{points.length === 1 ? '' : 's'} of history
-          </span>
-        </div>
-      )}
+function QualityIndexHeader({ value }: { value: QualityIndex }): React.ReactElement {
+  return (
+    <header className="flex flex-wrap items-baseline justify-between gap-2">
+      <h2 className="text-base font-semibold">Quality index</h2>
+      <p className="text-sm text-fg-muted">
+        {shown(value.composite)} / 100
+        {value.delta === null ? null : ` (${signed(value.delta)} this window)`} |{' '}
+        {Math.round(value.confidence * 100)}% confidence
+      </p>
+    </header>
+  );
+}
 
-      <ul data-testid="quality-dimensions" className="grid grid-cols-2 gap-2 sm:grid-cols-3">
-        {value.dimensions.map((dimension) => (
-          <li key={dimension.dimension}>
-            <DimensionRow dimension={dimension} navigate={navigate} />
+function QualityTrend({
+  value,
+  points,
+  direction,
+}: {
+  value: QualityIndex;
+  points: readonly number[];
+  direction: 'up' | 'down' | 'flat' | undefined;
+}): React.ReactElement | null {
+  if (points.length === 0) return null;
+  return (
+    <div data-testid="quality-trend" className="flex items-center gap-3">
+      <Sparkline
+        points={points}
+        label="Quality index over the last days"
+        value={`${shown(value.composite)} today`}
+        {...(direction === undefined ? {} : { trend: direction })}
+      />
+      <span className="text-sm text-fg-muted">
+        {points.length} day{points.length === 1 ? '' : 's'} of history
+      </span>
+    </div>
+  );
+}
+
+function QualityDimensions({
+  value,
+  navigate,
+}: {
+  value: QualityIndex;
+  navigate: ((to: string) => void) | undefined;
+}): React.ReactElement {
+  return (
+    <ul data-testid="quality-dimensions" className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+      {value.dimensions.map((dimension) => (
+        <li key={dimension.dimension}>
+          <DimensionRow dimension={dimension} navigate={navigate} />
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+function QualityDrivers({ value }: { value: QualityIndex }): React.ReactElement | null {
+  if (value.drivers.length === 0) return null;
+  return (
+    <div data-testid="quality-drivers" className="flex flex-col gap-1">
+      <h3 className="text-sm font-semibold">What moved it</h3>
+      <ul className="flex flex-col gap-1 text-sm text-fg-muted">
+        {value.drivers.map((driver) => (
+          <li key={`${driver.dimension}:${driver.key}`}>
+            {signed(driver.contribution)} points | {driver.label}
           </li>
         ))}
       </ul>
+    </div>
+  );
+}
 
-      {value.drivers.length === 0 ? null : (
-        <div data-testid="quality-drivers" className="flex flex-col gap-1">
-          <h3 className="text-sm font-semibold">What moved it</h3>
-          <ul className="flex flex-col gap-1 text-sm text-fg-muted">
-            {value.drivers.map((driver) => (
-              <li key={`${driver.dimension}:${driver.key}`}>
-                {signed(driver.contribution)} points | {driver.label}
-              </li>
-            ))}
-          </ul>
-        </div>
-      )}
+function QualityNextAction({ value }: { value: QualityIndex }): React.ReactElement {
+  return (
+    <p data-testid="quality-next" className="text-sm">
+      {value.suggestedAction === null
+        ? 'No action has a measurable expected gain: every reading is at its target.'
+        : `${value.suggestedAction.action} (+${value.suggestedAction.contribution.toFixed(
+            1,
+          )} expected on the index).`}
+    </p>
+  );
+}
 
-      <p data-testid="quality-next" className="text-sm">
-        {value.suggestedAction === null
-          ? 'No action has a measurable expected gain: every reading is at its target.'
-          : `${value.suggestedAction.action} (+${value.suggestedAction.contribution.toFixed(
-              1,
-            )} expected on the index).`}
-      </p>
-
-      {value.unavailable.length === 0 ? null : (
-        <p data-testid="quality-unavailable" className="text-sm text-fg-muted">
-          Not measured on this install: {value.unavailable.join(', ')}.
-        </p>
-      )}
-    </section>
+function QualityUnavailable({ value }: { value: QualityIndex }): React.ReactElement | null {
+  if (value.unavailable.length === 0) return null;
+  return (
+    <p data-testid="quality-unavailable" className="text-sm text-fg-muted">
+      Not measured on this install: {value.unavailable.join(', ')}.
+    </p>
   );
 }
 

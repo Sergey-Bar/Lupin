@@ -39,6 +39,38 @@ import { createHash, randomUUID } from 'node:crypto';
 type JobRecord = NonNullable<
   Awaited<ReturnType<ExecutionRouteContext['options']['store']['getJob']>>
 >;
+type RunnerRecord = ReturnType<typeof authenticatedRunner>;
+
+async function artifactJobFor(
+  options: ExecutionRouteContext['options'],
+  runner: RunnerRecord,
+  jobId: string,
+  ws: string,
+  parsed: Parameters<typeof jobLeaseIsCurrent>[1],
+): Promise<JobRecord> {
+  const job = await options.store.getJob(jobId, ws);
+  if (!job) throw new DomainError('JOB_NOT_FOUND', 'Job not found');
+  if (job.leaseOwner !== runner.id || !job.leaseId)
+    throw new DomainError('JOB_LEASE_NOT_OWNED', 'Job lease is not owned by runner');
+  const lease = jobLeaseIsCurrent(job, parsed);
+  if (!lease.ok) throw new DomainError(lease.code, 'Job lease or fencing token is stale');
+  return job;
+}
+
+async function notifyArtifact(
+  options: ExecutionRouteContext['options'],
+  job: JobRecord,
+  ws: string,
+  name: string,
+  bytes: Uint8Array,
+  metadata: Record<string, unknown> | undefined,
+): Promise<void> {
+  if (options.onArtifact === undefined) return;
+  const run = await options.store.getRun(job.runId, ws);
+  if (run !== null && run !== undefined) {
+    await options.onArtifact({ run, name, bytes, metadata: metadata ?? {} });
+  }
+}
 
 /** The runner must own the lease, and present the current lease id and fencing token. */
 function assertEventLease(
@@ -145,12 +177,7 @@ export function registerJobRoutes(app: Hono, context: ExecutionRouteContext): vo
     const runner = authenticatedRunner(c);
     const parsed = await parseBody(c, ArtifactSchema);
     if (!parsed) throw new DomainError('INVALID_ARTIFACT', 'Artifact metadata is invalid');
-    const job = await options.store.getJob(c.req.param('jobId'), ws);
-    if (!job) throw new DomainError('JOB_NOT_FOUND', 'Job not found');
-    if (job.leaseOwner !== runner.id || !job.leaseId)
-      throw new DomainError('JOB_LEASE_NOT_OWNED', 'Job lease is not owned by runner');
-    const lease = jobLeaseIsCurrent(job, parsed);
-    if (!lease.ok) throw new DomainError(lease.code, 'Job lease or fencing token is stale');
+    const job = await artifactJobFor(options, runner, c.req.param('jobId'), ws, parsed);
     // The decode rules — shape, padding, and the ceiling applied to the *decoded*
     // length — are one unit in `http/artifact-bytes.ts`, because that is what they are.
     // Inline they were six branches in a handler that also authenticates a runner,
@@ -190,11 +217,7 @@ export function registerJobRoutes(app: Hono, context: ExecutionRouteContext): vo
         },
         eventSequences,
       );
-      if (options.onArtifact !== undefined) {
-        const run = await options.store.getRun(job.runId, ws);
-        if (run !== null && run !== undefined)
-          await options.onArtifact({ run, name, bytes, metadata: parsed.metadata ?? {} });
-      }
+      await notifyArtifact(options, job, ws, name, bytes, parsed.metadata);
       return c.json(descriptor, 201);
     } catch (failure) {
       // 400 said "your request was wrong". Nothing about the request is wrong

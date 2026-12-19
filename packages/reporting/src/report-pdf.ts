@@ -32,7 +32,7 @@ export function renderQualityReportPdf(report: QualityReport): Uint8Array {
   const objectCount = 3 + pageObjects.length * 2;
   const objects = new Map<number, string>();
   const pageIds: number[] = [];
-  for (let index = 0; index < pageObjects.length; index += 1) {
+  for (const [index, stream] of pageObjects.entries()) {
     const pageId = 4 + index * 2;
     const contentId = pageId + 1;
     pageIds.push(pageId);
@@ -48,7 +48,7 @@ export function renderQualityReportPdf(report: QualityReport): Uint8Array {
     );
     objects.set(
       contentId,
-      `<< /Length ${String(Buffer.byteLength(pageObjects[index] ?? '', 'latin1'))} >>\nstream\n${pageObjects[index] ?? ''}\nendstream`,
+      `<< /Length ${String(Buffer.byteLength(stream, 'latin1'))} >>\nstream\n${stream}\nendstream`,
     );
   }
   objects.set(1, '<< /Type /Catalog /Pages 2 0 R >>');
@@ -123,27 +123,35 @@ export function escapePdfText(text: string): string {
     .replaceAll(')', '\\)');
 }
 
+function pushLongWord(wrapped: string[], word: string, width: number): void {
+  for (let index = 0; index < word.length; index += width) {
+    wrapped.push(word.slice(index, index + width));
+  }
+}
+
+function wrapLongWord(wrapped: string[], current: string, word: string, width: number): string {
+  if (current !== '') wrapped.push(current);
+  pushLongWord(wrapped, word, width);
+  return '';
+}
+
+function appendWord(wrapped: string[], current: string, word: string, width: number): string {
+  if (current === '') return word;
+  if (current.length + 1 + word.length <= width) return `${current} ${word}`;
+  wrapped.push(current);
+  return word;
+}
+
 export function wrapLine(line: string, width: number): string[] {
   if (line.length <= width) return [line];
   const wrapped: string[] = [];
   let current = '';
   for (const word of line.split(/\s+/u)) {
     if (word.length > width) {
-      if (current !== '') {
-        wrapped.push(current);
-        current = '';
-      }
-      for (let index = 0; index < word.length; index += width) {
-        wrapped.push(word.slice(index, index + width));
-      }
+      current = wrapLongWord(wrapped, current, word, width);
       continue;
     }
-    if (current === '') current = word;
-    else if (current.length + 1 + word.length <= width) current = `${current} ${word}`;
-    else {
-      wrapped.push(current);
-      current = word;
-    }
+    current = appendWord(wrapped, current, word, width);
   }
   if (current !== '') wrapped.push(current);
   return wrapped;

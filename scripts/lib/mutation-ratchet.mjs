@@ -94,25 +94,51 @@ export function mutationScore(report) {
 }
 
 /**
- * Parses the baseline. Never throws; an unreadable baseline is `{ ok: false }`.
- *
  * @param {string | null} source
- * @returns {{ ok: true, baseline: MutationBaseline } | { ok: false, reason: string }}
+ * @returns {{ ok: true, value: unknown } | { ok: false, reason: string }}
  */
-export function parseMutationBaseline(source) {
+function parseBaselineSource(source) {
   if (source === null || source.trim() === '') {
     return { ok: false, reason: 'the baseline is missing or empty' };
   }
-  /** @type {unknown} */
-  let parsed;
   try {
-    parsed = JSON.parse(source);
+    return { ok: true, value: JSON.parse(source) };
   } catch (failure) {
     return {
       ok: false,
       reason: `the baseline is not valid JSON: ${failure instanceof Error ? failure.message : String(failure)}`,
     };
   }
+}
+
+/**
+ * @param {string} name
+ * @param {unknown} entry
+ * @returns {string | null}
+ */
+function packageFloorProblem(name, entry) {
+  const row = /** @type {Record<string, unknown>} */ (entry);
+  const score = row?.['score'];
+  // A floor of 0 is a gate that cannot fail; above 100 cannot be met.
+  if (typeof score !== 'number' || !(score > 0) || score > 100) {
+    return `${name}: score must be a number in (0, 100]`;
+  }
+  if (typeof row['measuredOn'] !== 'string' || row['measuredOn'] === '') {
+    return `${name}: measuredOn is missing`;
+  }
+  return null;
+}
+
+/**
+ * Parses the baseline. Never throws; an unreadable baseline is `{ ok: false }`.
+ *
+ * @param {string | null} source
+ * @returns {{ ok: true, baseline: MutationBaseline } | { ok: false, reason: string }}
+ */
+export function parseMutationBaseline(source) {
+  const parsedJson = parseBaselineSource(source);
+  if (!parsedJson.ok) return parsedJson;
+  const parsed = parsedJson.value;
   const record = /** @type {Record<string, unknown>} */ (parsed);
   if (typeof parsed !== 'object' || parsed === null || Array.isArray(parsed)) {
     return { ok: false, reason: 'the baseline is not a JSON object' };
@@ -125,15 +151,8 @@ export function parseMutationBaseline(source) {
     return { ok: false, reason: 'the baseline records no package, so it checks nothing' };
   }
   for (const [name, entry] of Object.entries(packages)) {
-    const row = /** @type {Record<string, unknown>} */ (entry);
-    const score = row?.['score'];
-    // A floor of 0 is a gate that cannot fail; above 100 cannot be met.
-    if (typeof score !== 'number' || !(score > 0) || score > 100) {
-      return { ok: false, reason: `${name}: score must be a number in (0, 100]` };
-    }
-    if (typeof row['measuredOn'] !== 'string' || row['measuredOn'] === '') {
-      return { ok: false, reason: `${name}: measuredOn is missing` };
-    }
+    const problem = packageFloorProblem(name, entry);
+    if (problem !== null) return { ok: false, reason: problem };
   }
   return { ok: true, baseline: /** @type {MutationBaseline} */ (parsed) };
 }

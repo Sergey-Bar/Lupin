@@ -88,6 +88,10 @@ jobs:
         run: pnpm lint
       - name: Typecheck
         run: pnpm typecheck
+      - name: Eval regression gate
+        run: pnpm eval:gate
+      - name: Isolation matrix check
+        run: pnpm isolation:matrix
       - name: Capability evidence
         # Every register row names a command that resolves, cites files that exist,
         # and cites only tests a runner collects - so deleting a test flips its row to

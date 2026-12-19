@@ -22,6 +22,8 @@ const DESK: QualityDeskData = {
       status: 'active',
       owner: 'qa',
       tags: ['checkout'],
+      customFields: {},
+      workflowState: null,
       version: 1,
       deletedAt: null,
     },

@@ -130,7 +130,7 @@ const FACTOR_ORDER: readonly ChangeRiskFactorId[] = [
 const plural = (count: number, one: string, many: string) =>
   `${String(count)} ${count === 1 ? one : many}`;
 
-function validate(input: ChangeRiskInput, policy: ChangeRiskPolicy): void {
+function integerFields(input: ChangeRiskInput): Array<[string, number]> {
   const counts: Array<[string, number]> = [
     ['additions', input.additions],
     ['deletions', input.deletions],
@@ -151,11 +151,19 @@ function validate(input: ChangeRiskInput, policy: ChangeRiskPolicy): void {
   }
   if (input.evalRegressions !== null) counts.push(['evalRegressions', input.evalRegressions]);
   if (input.tampering !== null) counts.push(['tampering.findings', input.tampering.findings]);
-  for (const [name, value] of counts) {
+  return counts;
+}
+
+function assertIntegerFields(input: ChangeRiskInput): void {
+  for (const [name, value] of integerFields(input)) {
     if (!Number.isInteger(value) || value < 0) {
       throw new RangeError(`${name} must be a non-negative integer: ${String(value)}`);
     }
   }
+}
+
+function validate(input: ChangeRiskInput, policy: ChangeRiskPolicy): void {
+  assertIntegerFields(input);
   const coverage = input.diffCoverage;
   if (coverage !== null && (!Number.isFinite(coverage) || coverage < 0 || coverage > 100)) {
     throw new RangeError(`diffCoverage must be a percentage: ${String(coverage)}`);

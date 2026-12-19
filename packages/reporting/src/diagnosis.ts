@@ -113,6 +113,38 @@ export interface DiagnosisMetrics {
   wrong: Array<{ id: string; expected: DiagnosisCause; got: DiagnosisCause; cited: string }>;
 }
 
+interface DiagnosisCounts {
+  tp: number;
+  fp: number;
+  fn: number;
+  correct: number;
+}
+
+function countCase(
+  counts: DiagnosisCounts,
+  item: DiagnosisCorpusCase,
+  prediction: Diagnosis,
+): DiagnosisMetrics['wrong'][number] | null {
+  if (prediction.cause === item.cause) {
+    counts.correct += 1;
+    if (item.cause !== 'unknown') counts.tp += 1;
+    return null;
+  }
+  if (prediction.cause !== 'unknown') counts.fp += 1;
+  if (item.cause !== 'unknown') counts.fn += 1;
+  return {
+    id: item.id,
+    expected: item.cause,
+    got: prediction.cause,
+    cited: prediction.cited,
+  };
+}
+
+function ratioOf(tp: number, denominator: number, totalCases: number): number {
+  if (denominator !== 0) return tp / denominator;
+  return totalCases === 0 ? 1 : 0;
+}
+
 /**
  * Micro precision and recall over one prediction per case.
  *
@@ -125,30 +157,19 @@ export function scoreDiagnosis(
   cases: readonly DiagnosisCorpusCase[],
   predict: (caseItem: DiagnosisCorpusCase) => Diagnosis,
 ): DiagnosisMetrics {
-  let tp = 0;
-  let fp = 0;
-  let fn = 0;
-  let correct = 0;
+  const counts: DiagnosisCounts = { tp: 0, fp: 0, fn: 0, correct: 0 };
   const wrong: DiagnosisMetrics['wrong'] = [];
   for (const item of cases) {
-    const prediction = predict(item);
-    if (prediction.cause === item.cause) {
-      correct += 1;
-      if (item.cause !== 'unknown') tp += 1;
-    } else {
-      if (prediction.cause !== 'unknown') fp += 1;
-      if (item.cause !== 'unknown') fn += 1;
-      wrong.push({
-        id: item.id,
-        expected: item.cause,
-        got: prediction.cause,
-        cited: prediction.cited,
-      });
-    }
+    const problem = countCase(counts, item, predict(item));
+    if (problem !== null) wrong.push(problem);
   }
-  const precision = tp + fp === 0 ? (cases.length === 0 ? 1 : 0) : tp / (tp + fp);
-  const recall = tp + fn === 0 ? (cases.length === 0 ? 1 : 0) : tp / (tp + fn);
-  return { precision, recall, correct, total: cases.length, wrong };
+  return {
+    precision: ratioOf(counts.tp, counts.tp + counts.fp, cases.length),
+    recall: ratioOf(counts.tp, counts.tp + counts.fn, cases.length),
+    correct: counts.correct,
+    total: cases.length,
+    wrong,
+  };
 }
 
 export function evaluateDiagnosisCorpus(corpus: DiagnosisCorpus): DiagnosisMetrics {

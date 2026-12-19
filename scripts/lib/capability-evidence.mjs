@@ -188,6 +188,28 @@ function plainToken(char, inBraces) {
   return char.replace(/[.+^$()|\\]/g, '\\$&');
 }
 
+/** @param {string} workspaceFile @returns {string[]} */
+function workspaceGlobs(workspaceFile) {
+  return [...readFileSync(workspaceFile, 'utf8').matchAll(/^\s*-\s*['"]?([^'"#\s]+)['"]?/gm)]
+    .map((match) => match[1] ?? '')
+    .filter((glob) => !glob.startsWith('!'));
+}
+
+/**
+ * @param {Map<string, WorkspacePackage>} packages
+ * @param {string} dir
+ */
+function addWorkspacePackage(packages, dir) {
+  const manifest = readJson(path.join(dir, 'package.json'));
+  if (manifest === undefined || typeof manifest['name'] !== 'string') return;
+  const scripts = manifest['scripts'];
+  packages.set(manifest['name'], {
+    name: manifest['name'],
+    dir,
+    scripts: isStringRecord(scripts) ? scripts : {},
+  });
+}
+
 /**
  * Workspace packages, from `pnpm-workspace.yaml` globs of the shape `dir` or `dir/*`.
  *
@@ -199,23 +221,11 @@ function readWorkspacePackages(root) {
   const packages = new Map();
   const workspaceFile = path.join(root, 'pnpm-workspace.yaml');
   if (!existsSync(workspaceFile)) return packages;
-  const globs = [...readFileSync(workspaceFile, 'utf8').matchAll(/^\s*-\s*['"]?([^'"#\s]+)['"]?/gm)]
-    .map((match) => match[1] ?? '')
-    .filter((glob) => !glob.startsWith('!'));
-  for (const glob of globs) {
+  for (const glob of workspaceGlobs(workspaceFile)) {
     const dirs = glob.endsWith('/*')
       ? subdirectories(path.join(root, glob.slice(0, -2)))
       : [path.join(root, glob)];
-    for (const dir of dirs) {
-      const manifest = readJson(path.join(dir, 'package.json'));
-      if (manifest === undefined || typeof manifest['name'] !== 'string') continue;
-      const scripts = manifest['scripts'];
-      packages.set(manifest['name'], {
-        name: manifest['name'],
-        dir,
-        scripts: isStringRecord(scripts) ? scripts : {},
-      });
-    }
+    for (const dir of dirs) addWorkspacePackage(packages, dir);
   }
   return packages;
 }

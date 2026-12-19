@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { buildQualityReport } from './quality-report.js';
-import { escapePdfText, renderQualityReportPdf, wrapLine } from './report-pdf.js';
+import { escapePdfText, paginate, renderQualityReportPdf, wrapLine } from './report-pdf.js';
 
 const report = buildQualityReport({
   scope: 'project',
@@ -51,5 +51,51 @@ describe('the Quality & Health report PDF', () => {
     expect(wrapLine('one two three', 30)).toEqual(['one two three']);
     expect(wrapLine('one two three four', 10)).toEqual(['one two', 'three four']);
     expect(wrapLine('abcdefghij', 4)).toEqual(['abcd', 'efgh', 'ij']);
+    expect(wrapLine('abcd efghij', 4)).toEqual(['abcd', 'efgh', 'ij']);
+    expect(paginate([], 2)).toEqual([]);
+  });
+
+  it('renders an empty report with the explicit no-figures sentence', () => {
+    const text = Buffer.from(
+      renderQualityReportPdf({ ...report, scope: 'install', metrics: [] }),
+    ).toString('latin1');
+    expect(text).toContain('Quality & Health report');
+    expect(text).toContain('No figures were measured for this report.');
+    expect(text).toContain('/Count 1');
+  });
+
+  it('renders unitless and observed metrics and falls back for a missing project id', () => {
+    const text = Buffer.from(
+      renderQualityReportPdf({
+        ...report,
+        projectId: null,
+        metrics: [
+          {
+            section: 'findings',
+            metric: 'observed_only',
+            value: null,
+            unit: '',
+            window: '7d',
+            source: 'endpoint',
+            observedAt: '2026-12-19T08:00:00.000Z',
+            measured: true,
+          },
+          {
+            section: 'findings',
+            metric: 'unitless',
+            value: 10,
+            unit: '',
+            window: '7d',
+            source: 'endpoint',
+            observedAt: null,
+            measured: true,
+          },
+        ],
+      }),
+    ).toString('latin1');
+    expect(text).toContain('Quality & Health report - project');
+    expect(text).toContain('not measured');
+    expect(text).toContain('observed 2026-12-19T08:00:00.000Z');
+    expect(text).toContain('- unitless: 10 | window 7d');
   });
 });

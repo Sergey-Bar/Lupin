@@ -67,21 +67,34 @@ function minutes(ms: string): string {
   return `${(Number(ms) / 60_000).toFixed(1)} min`;
 }
 
-function threshold(metric: string, params: Map<string, string>): string | null {
-  const observed = params.get('observed');
-  const required = params.get('required');
-  const max = params.get('max');
-  if (observed === undefined) return null;
-  if (metric === 'PASS_RATE' && required !== undefined)
-    return `Pass rate ${observed}%, needs ${required}%`;
-  if (metric === 'FLAKY_RATE' && max !== undefined) return `Flaky rate ${observed}%, limit ${max}%`;
-  if (metric === 'DURATION' && max !== undefined && params.get('unit') === 'ms')
+type ThresholdFormatter = (observed: string, params: Map<string, string>) => string | null;
+
+const THRESHOLD_FORMATTERS: Record<string, ThresholdFormatter> = {
+  PASS_RATE: (observed, params) => {
+    const required = params.get('required');
+    return required === undefined ? null : `Pass rate ${observed}%, needs ${required}%`;
+  },
+  FLAKY_RATE: (observed, params) => {
+    const max = params.get('max');
+    return max === undefined ? null : `Flaky rate ${observed}%, limit ${max}%`;
+  },
+  DURATION: (observed, params) => {
+    const max = params.get('max');
+    if (max === undefined || params.get('unit') !== 'ms') return null;
     return `Duration ${minutes(observed)}, limit ${minutes(max)}`;
-  if (metric === 'PER_RULE_PASS_RATE' && required !== undefined) {
+  },
+  PER_RULE_PASS_RATE: (observed, params) => {
+    const required = params.get('required');
+    if (required === undefined) return null;
     const domain = DOMAIN_SHORT[params.get('domain') ?? ''];
     return domain === undefined ? null : `${domain} pass rate ${observed}%, needs ${required}%`;
-  }
-  return null;
+  },
+};
+
+function threshold(metric: string, params: Map<string, string>): string | null {
+  const observed = params.get('observed');
+  if (observed === undefined) return null;
+  return THRESHOLD_FORMATTERS[metric]?.(observed, params) ?? null;
 }
 
 export function describeGateReason(raw: string): string {

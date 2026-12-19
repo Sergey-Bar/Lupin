@@ -220,8 +220,12 @@ function gateBody(
   };
 }
 
-/** `lupin gate --branch <b> --commit <sha> [--pr <n>] [--post] [--allow-no-tests]` — exits 1 when the gate fails. */
-export async function gate(argv: readonly string[], io: Io): Promise<ExitCode> {
+/**
+ * @param {readonly string[]} argv
+ * @param {Io} io
+ * @returns {{ branch: string, commit: string, pullRequest: number | undefined, switches: ReadonlySet<string>, forge: { kind: 'github', target: GitHubTarget } | { kind: 'gitlab', target: GitLabTarget } | null, destination: ReturnType<typeof target> }}
+ */
+function gateInputs(argv: readonly string[], io: Io) {
   const parsed = parseOptions(argv, {
     values: ['project', 'branch', 'commit', 'pr'],
     switches: ['post', 'allow-no-tests'],
@@ -236,6 +240,20 @@ export async function gate(argv: readonly string[], io: Io): Promise<ExitCode> {
   // Checked before the gate is asked, so a job missing its forge token says so at once.
   const forge = parsed.switches.has('post') ? forgeOf(io) : null;
   const destination = target(io, parsed);
+  return { branch, commit, pullRequest, switches: parsed.switches, forge, destination };
+}
+
+/** @param {Io} io @param {GateAnswer} answer @param {string} branch @param {string[]} reasons */
+function emitGate(io: Io, answer: GateAnswer, branch: string, reasons: string[]): void {
+  io.out(`Gate ${answer.verdict} on ${branch} — grade ${answer.grade?.letter ?? 'incomplete'}.`);
+  const risk = riskLine(answer);
+  if (risk !== null) io.out(risk);
+  for (const reason of reasons) io.out(`- ${reason}`);
+}
+
+/** `lupin gate --branch <b> --commit <sha> [--pr <n>] [--post] [--allow-no-tests]` — exits 1 when the gate fails. */
+export async function gate(argv: readonly string[], io: Io): Promise<ExitCode> {
+  const { branch, commit, pullRequest, switches, forge, destination } = gateInputs(argv, io);
   const answer = (await send(
     io.fetch,
     destination,
@@ -243,17 +261,14 @@ export async function gate(argv: readonly string[], io: Io): Promise<ExitCode> {
     {
       method: 'POST',
       contentType: 'application/json',
-      body: JSON.stringify(gateBody(branch, commit, pullRequest, parsed.switches)),
+      body: JSON.stringify(gateBody(branch, commit, pullRequest, switches)),
     },
   )) as GateAnswer | null;
   const reasons = Array.isArray(answer?.reasons) ? answer.reasons.map(String) : [];
   if (answer?.verdict !== 'passed' && answer?.verdict !== 'failed') {
     throw new CliError('The server answered without a gate verdict.', EXIT.refused);
   }
-  io.out(`Gate ${answer.verdict} on ${branch} — grade ${answer.grade?.letter ?? 'incomplete'}.`);
-  const risk = riskLine(answer);
-  if (risk !== null) io.out(risk);
-  for (const reason of reasons) io.out(`- ${reason}`);
+  emitGate(io, answer, branch, reasons);
   if (forge !== null) await post(io, forge, answer, pullRequest);
   return answer.verdict === 'passed' ? EXIT.ok : EXIT.gateFailed;
 }

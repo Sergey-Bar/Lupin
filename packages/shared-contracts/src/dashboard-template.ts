@@ -28,23 +28,23 @@ function tokenise(source: string): Line[] {
   return lines;
 }
 
+function quoteAfter(text: string, index: number, quote: string): string {
+  const character = text[index];
+  if (quote !== '') {
+    return character === quote && text[index - 1] !== '\\' ? '' : quote;
+  }
+  return character === '"' || character === "'" ? character : '';
+}
+
 function splitKey(text: string): { key: string; rest: string } | null {
   let quote = '';
   for (let index = 0; index < text.length; index += 1) {
-    const character = text[index];
-    if (quote !== '') {
-      if (character === quote && text[index - 1] !== '\\') quote = '';
-      continue;
-    }
-    if (character === '"' || character === "'") {
-      quote = character;
-      continue;
-    }
-    if (character === ':') {
-      const key = text.slice(0, index).trim();
-      if (key === '') return null;
-      return { key: unquote(key), rest: text.slice(index + 1).trim() };
-    }
+    const wasQuoted = quote !== '';
+    quote = quoteAfter(text, index, quote);
+    if (wasQuoted || quote !== '' || text[index] !== ':') continue;
+    const key = text.slice(0, index).trim();
+    if (key === '') return null;
+    return { key: unquote(key), rest: text.slice(index + 1).trim() };
   }
   return null;
 }
@@ -55,30 +55,36 @@ function unquote(key: string): string {
   return key;
 }
 
+function parseDoubleQuoted(text: string): unknown {
+  try {
+    return JSON.parse(text) as unknown;
+  } catch {
+    throw new Error(`Template YAML has an invalid quoted string: ${text}`);
+  }
+}
+
+function parseSingleQuoted(text: string): string {
+  if (!text.endsWith("'") || text.length < 2)
+    throw new Error(`Template YAML has an unclosed quote: ${text}`);
+  return text.slice(1, -1).replaceAll("''", "'");
+}
+
+function parseInlineJson(text: string): unknown {
+  try {
+    return JSON.parse(text) as unknown;
+  } catch {
+    throw new Error(`Template YAML has an invalid inline JSON value: ${text}`);
+  }
+}
+
 function parseScalar(text: string): unknown {
   if (text === '') return null;
-  if (text.startsWith('"')) {
-    try {
-      return JSON.parse(text) as unknown;
-    } catch {
-      throw new Error(`Template YAML has an invalid quoted string: ${text}`);
-    }
-  }
-  if (text.startsWith("'")) {
-    if (!text.endsWith("'") || text.length < 2)
-      throw new Error(`Template YAML has an unclosed quote: ${text}`);
-    return text.slice(1, -1).replaceAll("''", "'");
-  }
+  if (text.startsWith('"')) return parseDoubleQuoted(text);
+  if (text.startsWith("'")) return parseSingleQuoted(text);
   if (text === 'true') return true;
   if (text === 'false') return false;
   if (text === 'null' || text === '~') return null;
-  if (text.startsWith('[') || text.startsWith('{')) {
-    try {
-      return JSON.parse(text) as unknown;
-    } catch {
-      throw new Error(`Template YAML has an invalid inline JSON value: ${text}`);
-    }
-  }
+  if (text.startsWith('[') || text.startsWith('{')) return parseInlineJson(text);
   if (isNumeric(text)) return Number(text);
   return text;
 }
@@ -110,6 +116,37 @@ function mappingEnd(lines: readonly Line[], start: number, indent: number): numb
   return index;
 }
 
+type MappingPairStep = { stop: true } | { stop: false; pair: { key: string; rest: string } };
+
+function nextMappingPair(
+  line: Line,
+  indent: number,
+  result: Record<string, unknown>,
+): MappingPairStep {
+  if (line.indent < indent) return { stop: true };
+  if (line.indent > indent)
+    throw new Error(`Template YAML has an unexpected indent at: ${line.text}`);
+  if (line.text.startsWith('- ')) return { stop: true };
+  const pair = splitKey(line.text);
+  if (pair === null) throw new Error(`Template YAML expects key: value, got: ${line.text}`);
+  if (Object.hasOwn(result, pair.key)) throw new Error(`Template YAML repeats key: ${pair.key}`);
+  return { stop: false, pair };
+}
+
+function mappingValue(
+  lines: readonly Line[],
+  index: number,
+  indent: number,
+  pair: { key: string; rest: string },
+): { value: unknown; next: number } {
+  if (pair.rest !== '') {
+    return { value: parseScalar(pair.rest), next: index + 1 };
+  }
+  const next = lines[index + 1];
+  if (next !== undefined && next.indent > indent) return parseBlock(lines, index + 1);
+  return { value: null, next: index + 1 };
+}
+
 function parseMapping(
   lines: readonly Line[],
   start: number,
@@ -118,30 +155,78 @@ function parseMapping(
   const result: Record<string, unknown> = {};
   let index = start;
   while (index < lines.length) {
-    const line = lines[index] as Line;
-    if (line.indent < indent) break;
-    if (line.indent > indent)
-      throw new Error(`Template YAML has an unexpected indent at: ${line.text}`);
-    if (line.text.startsWith('- ')) break;
-    const pair = splitKey(line.text);
-    if (pair === null) throw new Error(`Template YAML expects key: value, got: ${line.text}`);
-    if (Object.hasOwn(result, pair.key)) throw new Error(`Template YAML repeats key: ${pair.key}`);
-    if (pair.rest !== '') {
-      result[pair.key] = parseScalar(pair.rest);
-      index += 1;
-      continue;
-    }
-    const next = lines[index + 1];
-    if (next !== undefined && next.indent > indent) {
-      const parsed = parseBlock(lines, index + 1);
-      result[pair.key] = parsed.value;
-      index = parsed.next;
-    } else {
-      result[pair.key] = null;
-      index += 1;
-    }
+    const step = nextMappingPair(lines[index] as Line, indent, result);
+    if (step.stop) break;
+    const parsed = mappingValue(lines, index, indent, step.pair);
+    result[step.pair.key] = parsed.value;
+    index = parsed.next;
   }
   return result;
+}
+
+function parseEmptySequenceItem(
+  lines: readonly Line[],
+  index: number,
+  indent: number,
+): { value: unknown; next: number } {
+  const next = lines[index + 1];
+  if (next === undefined || next.indent <= indent)
+    throw new Error('Template YAML has an empty sequence item');
+  return parseBlock(lines, index + 1);
+}
+
+function parseItemPair(
+  lines: readonly Line[],
+  index: number,
+  parentIndent: number,
+  pair: { key: string; rest: string },
+  item: Record<string, unknown>,
+): number {
+  if (pair.rest !== '') {
+    item[pair.key] = parseScalar(pair.rest);
+    return index + 1;
+  }
+  const next = lines[index + 1];
+  if (next !== undefined && next.indent > parentIndent) {
+    const nested = parseBlock(lines, index + 1);
+    item[pair.key] = nested.value;
+    return nested.next;
+  }
+  item[pair.key] = null;
+  return index + 1;
+}
+
+function continuationPair(
+  line: Line,
+  item: Record<string, unknown>,
+): { key: string; rest: string } {
+  const pair = splitKey(line.text);
+  if (pair === null) {
+    throw new Error(`Template YAML expects key: value, got: ${line.text}`);
+  }
+  if (Object.hasOwn(item, pair.key)) {
+    throw new Error(`Template YAML repeats key: ${pair.key}`);
+  }
+  return pair;
+}
+
+function parseSequenceItem(
+  lines: readonly Line[],
+  start: number,
+  indent: number,
+  rest: string,
+): { value: unknown; next: number } {
+  const pair = splitKey(rest);
+  if (pair === null) return { value: parseScalar(rest), next: start + 1 };
+  const item: Record<string, unknown> = {};
+  let index = parseItemPair(lines, start, indent, pair, item);
+  while (index < lines.length && (lines[index] as Line).indent > indent) {
+    const continuation = lines[index] as Line;
+    if (continuation.text.startsWith('- ')) break;
+    const pairForLine = continuationPair(continuation, item);
+    index = parseItemPair(lines, index, continuation.indent, pairForLine, item);
+  }
+  return { value: item, next: index };
 }
 
 function parseSequence(
@@ -155,58 +240,12 @@ function parseSequence(
     const line = lines[index] as Line;
     if (line.indent !== indent || !line.text.startsWith('- ')) break;
     const rest = line.text.slice(2).trim();
-    if (rest === '') {
-      const next = lines[index + 1];
-      if (next === undefined || next.indent <= indent)
-        throw new Error('Template YAML has an empty sequence item');
-      const parsed = parseBlock(lines, index + 1);
-      result.push(parsed.value);
-      index = parsed.next;
-      continue;
-    }
-    const pair = splitKey(rest);
-    if (pair === null) {
-      result.push(parseScalar(rest));
-      index += 1;
-      continue;
-    }
-    const item: Record<string, unknown> = {};
-    if (pair.rest !== '') item[pair.key] = parseScalar(pair.rest);
-    else {
-      const next = lines[index + 1];
-      if (next !== undefined && next.indent > indent) {
-        const nested = parseBlock(lines, index + 1);
-        item[pair.key] = nested.value;
-        index = nested.next - 1;
-      } else item[pair.key] = null;
-    }
-    index += 1;
-    while (index < lines.length && (lines[index] as Line).indent > indent) {
-      const continuation = lines[index] as Line;
-      if (continuation.text.startsWith('- ')) break;
-      const continuationPair = splitKey(continuation.text);
-      if (continuationPair === null) {
-        throw new Error(`Template YAML expects key: value, got: ${continuation.text}`);
-      }
-      if (Object.hasOwn(item, continuationPair.key)) {
-        throw new Error(`Template YAML repeats key: ${continuationPair.key}`);
-      }
-      if (continuationPair.rest !== '') {
-        item[continuationPair.key] = parseScalar(continuationPair.rest);
-        index += 1;
-      } else {
-        const nestedNext = lines[index + 1];
-        if (nestedNext !== undefined && nestedNext.indent > continuation.indent) {
-          const nested = parseBlock(lines, index + 1);
-          item[continuationPair.key] = nested.value;
-          index = nested.next;
-        } else {
-          item[continuationPair.key] = null;
-          index += 1;
-        }
-      }
-    }
-    result.push(item);
+    const parsed =
+      rest === ''
+        ? parseEmptySequenceItem(lines, index, indent)
+        : parseSequenceItem(lines, index, indent, rest);
+    result.push(parsed.value);
+    index = parsed.next;
   }
   return { value: result, next: index };
 }

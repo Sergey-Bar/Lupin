@@ -1,0 +1,17 @@
+{
+  "locale": "fr",
+  "dir": "ltr",
+  "name": "Français",
+  "messages": {
+    "app.name": "Lupin",
+    "nav.home": "Accueil",
+    "nav.runs": "Exécutions",
+    "nav.tests": "Tests",
+    "nav.health": "Santé",
+    "nav.settings": "Paramètres",
+    "common.save": "Enregistrer",
+    "common.cancel": "Annuler",
+    "common.search": "Rechercher",
+    "common.loading": "Chargement…"
+  }
+}

@@ -371,23 +371,39 @@ function dedent(parts, indent) {
   return parts.map((part) => (part.trim() === '' ? '' : part.slice(base))).join('\n');
 }
 
+/** @param {string} char @returns {boolean} */
+function isQuote(char) {
+  return char === '"' || char === "'";
+}
+
+/** @param {string} line @param {number} index @returns {boolean} */
+function opensComment(line, index) {
+  const char = line[index] ?? '';
+  return char === '#' && (index === 0 || /\s/.test(line[index - 1] ?? ''));
+}
+
 /** @param {string} line */
 function stripComment(line) {
   let quote = null;
   for (let index = 0; index < line.length; index += 1) {
-    const char = line[index];
+    const char = line[index] ?? '';
     if (quote !== null) {
-      if (char === quote) quote = null;
+      quote = char === quote ? null : quote;
       continue;
     }
-    if (char === '"' || char === "'") {
+    if (isQuote(char)) {
       quote = char;
       continue;
     }
-    if (char === '#' && (index === 0 || /\s/.test(line[index - 1] ?? '')))
-      return line.slice(0, index).trim();
+    if (opensComment(line, index)) return line.slice(0, index).trim();
   }
   return line;
+}
+
+/** @param {string} text @param {number} index @returns {boolean} */
+function isKeySeparator(text, index) {
+  const char = text[index] ?? '';
+  return char === ':' && text[index + 1] !== '/';
 }
 
 /**
@@ -401,16 +417,16 @@ function stripComment(line) {
 function findKeySeparator(text) {
   let quote = null;
   for (let index = 0; index < text.length; index += 1) {
-    const char = text[index];
+    const char = text[index] ?? '';
     if (quote !== null) {
-      if (char === quote) quote = null;
+      quote = char === quote ? null : quote;
       continue;
     }
-    if (char === '"' || char === "'") {
+    if (isQuote(char)) {
       quote = char;
       continue;
     }
-    if (char === ':' && text[index + 1] !== '/') return index;
+    if (isKeySeparator(text, index)) return index;
   }
   return -1;
 }
@@ -580,6 +596,30 @@ export function listWorkflows() {
 export const TIERS = new Set(['pr-blocking', 'pr-reporting', 'nightly', 'release', 'never-in-ci']);
 
 /**
+ * @param {string} name
+ * @param {string} tier
+ * @param {Set<string>} rootScripts
+ * @returns {string[]}
+ */
+function tierEntryProblems(name, tier, rootScripts) {
+  /** @type {string[]} */
+  const findings = [];
+  if (!TIERS.has(tier)) findings.push(`${name}: unknown tier "${tier}"`);
+  if (!rootScripts.has(name)) {
+    findings.push(`${name}: gate-tooling.json tiers "${name}", which is not a root script`);
+  }
+  return findings;
+}
+
+/** @returns {string[]} */
+function verifySteps() {
+  return readRootScriptCommand('verify')
+    .split('&&')
+    .map((step) => step.trim())
+    .filter(Boolean);
+}
+
+/**
  * Every way the tier register disagrees with the root scripts, as findings.
  *
  * Exported rather than inlined in the test because two callers need it and one
@@ -605,19 +645,13 @@ export function tierRegisterProblems(manifest, rootScripts) {
   }
   for (const [name, tier] of Object.entries(tiers)) {
     if (typeof tier !== 'string') continue; // the `$comment` key
-    if (!TIERS.has(tier)) findings.push(`${name}: unknown tier "${tier}"`);
-    if (!rootScripts.has(name)) {
-      findings.push(`${name}: gate-tooling.json tiers "${name}", which is not a root script`);
-    }
+    findings.push(...tierEntryProblems(name, tier, rootScripts));
   }
 
   // `verify` must not have outgrown its budget. D6: 13 steps today, at most 20.
   // This is the count that has to be edited deliberately rather than discovered
   // when the PR queue turns red.
-  const steps = readRootScriptCommand('verify')
-    .split('&&')
-    .map((step) => step.trim())
-    .filter(Boolean);
+  const steps = verifySteps();
   if (steps.length > 20) {
     findings.push(
       `verify has ${String(steps.length)} steps, over the plan's budget of 20. Move the new ` +
@@ -629,6 +663,31 @@ export function tierRegisterProblems(manifest, rootScripts) {
   }
 
   return findings;
+}
+
+/**
+ * @param {string[]} argv
+ * @param {number} from
+ * @returns {number}
+ */
+function skipFilterValues(argv, from) {
+  let index = from;
+  while (index < argv.length) {
+    const value = argv[index] ?? '';
+    if (value.startsWith('-')) break;
+    // …unless it is a pnpm subcommand, in which case the filter's value list has
+    // ended and the line names no root script at all.
+    //
+    // The loop used to run to the next *flag* only, so
+    // `pnpm --filter @lupin/unified-web exec vite --host 127.0.0.1` swallowed
+    // `exec` and `vite` as selectors, walked past `--host`, and reported the
+    // audit as running a root script called `127.0.0.1`. `run` and `run-script`
+    // are excluded because `pnpm --filter <pkg> run <script>` is a *package*
+    // script, which this audit has always reported as no root reference.
+    if (PNPM_SUBCOMMANDS.has(value)) return -1;
+    index += 1;
+  }
+  return index;
 }
 
 /**
@@ -645,23 +704,13 @@ export function tierRegisterProblems(manifest, rootScripts) {
  */
 function scriptArgvIndex(argv, from) {
   let index = from;
-  while (index < argv.length && (argv[index] ?? '').startsWith('-')) {
-    if (PNPM_FILTER_FLAGS.has(argv[index] ?? '')) {
+  while (index < argv.length) {
+    const value = argv[index] ?? '';
+    if (!value.startsWith('-')) break;
+    if (PNPM_FILTER_FLAGS.has(value)) {
       // Everything up to the next flag is a package selector, not a script.
-      index += 1;
-      while (index < argv.length && !(argv[index] ?? '').startsWith('-')) {
-        // …unless it is a pnpm subcommand, in which case the filter's value list has
-        // ended and the line names no root script at all.
-        //
-        // The loop used to run to the next *flag* only, so
-        // `pnpm --filter @lupin/unified-web exec vite --host 127.0.0.1` swallowed
-        // `exec` and `vite` as selectors, walked past `--host`, and reported the
-        // audit as running a root script called `127.0.0.1`. `run` and `run-script`
-        // are excluded because `pnpm --filter <pkg> run <script>` is a *package*
-        // script, which this audit has always reported as no root reference.
-        if (PNPM_SUBCOMMANDS.has(argv[index] ?? '')) return -1;
-        index += 1;
-      }
+      index = skipFilterValues(argv, index + 1);
+      if (index === -1) return -1;
       continue;
     }
     index += 1;

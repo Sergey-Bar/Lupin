@@ -70,6 +70,43 @@ function rowFor(
   };
 }
 
+function workspaceProjects(runs: readonly ExecutionRun[]): string[] {
+  return ['', ...new Set(runs.flatMap((run) => (run.projectId === null ? [] : [run.projectId])))];
+}
+
+function scopedDayRuns(project: string, ofDay: readonly ExecutionRun[]): readonly ExecutionRun[] {
+  return project === '' ? ofDay : ofDay.filter((run) => belongsTo(run, project));
+}
+
+async function upsertRollupRow(db: Db, values: ReturnType<typeof rowFor>): Promise<void> {
+  await db
+    .insert(trends)
+    .values(values)
+    .onConflictDoUpdate({
+      target: [trends.workspaceId, trends.date, trends.project, trends.branch],
+      set: values,
+    });
+}
+
+async function writeDayRollups(
+  db: Db,
+  workspaceId: string,
+  date: string,
+  ofDay: readonly ExecutionRun[],
+  projects: readonly string[],
+  now: Date,
+): Promise<number> {
+  let written = 0;
+  for (const project of projects) {
+    const scoped = scopedDayRuns(project, ofDay);
+    // A project with no run that day has no row; the reader fills the gap with zeros.
+    if (project !== '' && scoped.length === 0) continue;
+    await upsertRollupRow(db, rowFor(workspaceId, date, project, scoped, now));
+    written += 1;
+  }
+  return written;
+}
+
 /** Recomputes the recent days of one workspace. Returns how many rows it wrote. */
 export async function refreshWorkspaceRollups(
   db: Db,
@@ -81,28 +118,12 @@ export async function refreshWorkspaceRollups(
   const today = startOfDay(now).getTime();
   const since = today - (days - 1) * DAY_MS;
   const { runs } = await readSince(store, workspaceId, since);
-  const projects = [
-    '',
-    ...new Set(runs.flatMap((run) => (run.projectId === null ? [] : [run.projectId]))),
-  ];
+  const projects = workspaceProjects(runs);
   let written = 0;
   for (let index = 0; index < days; index += 1) {
     const date = dayKey(since + index * DAY_MS);
     const ofDay = runs.filter((run) => dayKey(Date.parse(run.createdAt)) === date);
-    for (const project of projects) {
-      const scoped = project === '' ? ofDay : ofDay.filter((run) => belongsTo(run, project));
-      // A project with no run that day has no row; the reader fills the gap with zeros.
-      if (project !== '' && scoped.length === 0) continue;
-      const values = rowFor(workspaceId, date, project, scoped, now);
-      await db
-        .insert(trends)
-        .values(values)
-        .onConflictDoUpdate({
-          target: [trends.workspaceId, trends.date, trends.project, trends.branch],
-          set: values,
-        });
-      written += 1;
-    }
+    written += await writeDayRollups(db, workspaceId, date, ofDay, projects, now);
   }
   return written;
 }

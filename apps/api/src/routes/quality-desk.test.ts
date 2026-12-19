@@ -1,5 +1,6 @@
 import { Hono } from 'hono';
 import type { MiddlewareHandler } from 'hono';
+import { and, eq } from 'drizzle-orm';
 import { describe, expect, it } from 'vitest';
 
 import { withErrorBoundary } from '../test-support/error-boundary-app.js';
@@ -30,6 +31,7 @@ function app(db: unknown, workspaceId = 'ws-1'): Hono {
     viewer: pass,
     operator: pass,
     readJson: readJson as never,
+    actorOf: async () => 'user:operator',
   });
   return withErrorBoundary(routes);
 }
@@ -265,6 +267,7 @@ describe('the Quality Desk acceptance flow', () => {
         { field: 'type', before: null, after: 'functional' },
         { field: 'status', before: null, after: 'draft' },
         { field: 'tags', before: null, after: [] },
+        { field: 'customFields', before: null, after: {} },
       ]);
       const second = byVersion.get(2) ?? [];
       expect(second).toEqual([
@@ -275,6 +278,131 @@ describe('the Quality Desk acceptance flow', () => {
       expect(third).toHaveLength(1);
       expect(third[0]).toMatchObject({ field: 'deletedAt', before: null });
       expect(typeof third[0]?.after).toBe('string');
+    } finally {
+      await close();
+    }
+  });
+
+  it('stores custom fields and custom workflow states, and refuses a foreign state', async () => {
+    const { db, close } = await migratedDatabase();
+    try {
+      const routes = app(db);
+      const state = await json<{ id: string; name: string }>(
+        await post(routes, '/api/v1/case-workflow-states', {
+          name: 'in-review',
+          label: 'In review',
+          position: 2,
+        }),
+      );
+      expect(state.name).toBe('in-review');
+
+      const created = await json<{
+        id: string;
+        customFields: Record<string, unknown>;
+        workflowState: string | null;
+      }>(
+        await post(routes, '/api/v1/cases', {
+          title: 'Case with custom metadata',
+          customFields: { component: 'checkout', risk: 'high' },
+          workflowState: 'in-review',
+        }),
+      );
+      expect(created.customFields).toEqual({ component: 'checkout', risk: 'high' });
+      expect(created.workflowState).toBe('in-review');
+
+      const updated = await json<{ workflowState: string; customFields: Record<string, unknown> }>(
+        await routes.request(`/api/v1/cases/${created.id}`, {
+          method: 'PATCH',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({
+            workflowState: null,
+            customFields: { component: 'checkout', risk: 'low' },
+          }),
+        }),
+      );
+      expect(updated.workflowState).toBeNull();
+      expect(updated.customFields.risk).toBe('low');
+
+      const otherWorkspace = app(db, 'ws-2');
+      const refused = await post(otherWorkspace, '/api/v1/cases', {
+        title: 'Uses a state from the first workspace',
+        workflowState: 'in-review',
+      });
+      expect(refused.status).toBe(400);
+      const otherStates = await json<{ states: Array<{ id: string }> }>(
+        await otherWorkspace.request('/api/v1/case-workflow-states'),
+      );
+      expect(otherStates.states).toEqual([]);
+      expect((await otherWorkspace.request(`/api/v1/cases/${created.id}`)).status).toBe(404);
+    } finally {
+      await close();
+    }
+  });
+
+  it('stores comments and approvals, audits every action, and isolates the case', async () => {
+    const { db, close } = await migratedDatabase();
+    try {
+      const routes = app(db);
+      const created = await json<{ id: string }>(
+        await post(routes, '/api/v1/cases', { title: 'Collaborative case' }),
+      );
+
+      const comment = await post(routes, `/api/v1/cases/${created.id}/comments`, {
+        body: 'Please check the edge case first.',
+      });
+      expect(comment.status).toBe(201);
+      const comments = await json<{
+        comments: Array<{ id: string; author: string; body: string }>;
+      }>(await routes.request(`/api/v1/cases/${created.id}/comments`));
+      expect(comments.comments).toHaveLength(1);
+      expect(comments.comments[0]).toMatchObject({
+        author: 'user:operator',
+        body: 'Please check the edge case first.',
+      });
+
+      const requested = await json<{ id: string; status: string }>(
+        await post(routes, `/api/v1/cases/${created.id}/approvals`, { note: 'Ready for review' }),
+      );
+      expect(requested.status).toBe('pending');
+      const decided = await routes.request(
+        `/api/v1/cases/${created.id}/approvals/${requested.id}/decision`,
+        {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({ status: 'approved', note: 'Looks good' }),
+        },
+      );
+      expect(decided.status).toBe(200);
+      expect(await json<{ status: string; decidedBy: string }>(decided)).toMatchObject({
+        status: 'approved',
+        decidedBy: 'user:operator',
+      });
+      expect(
+        (
+          await post(routes, `/api/v1/cases/${created.id}/approvals/${requested.id}/decision`, {
+            status: 'rejected',
+          })
+        ).status,
+      ).toBe(409);
+
+      const audits = await db
+        .select()
+        .from(schema.auditEvents)
+        .where(
+          and(
+            eq(schema.auditEvents.workspaceId, 'ws-1'),
+            eq(schema.auditEvents.resourceId, created.id),
+          ),
+        );
+      expect(audits.map((row) => row.action).sort()).toEqual([
+        'case.approval.decision',
+        'case.approval.request',
+        'case.comment.create',
+      ]);
+
+      const foreign = app(db, 'ws-2');
+      expect((await foreign.request(`/api/v1/cases/${created.id}/comments`)).status).toBe(404);
+      expect((await foreign.request(`/api/v1/cases/${created.id}/approvals`)).status).toBe(404);
     } finally {
       await close();
     }

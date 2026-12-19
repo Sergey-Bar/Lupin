@@ -1,5 +1,6 @@
 import { sql } from 'drizzle-orm';
 import {
+  boolean,
   check,
   date,
   index,
@@ -14,6 +15,7 @@ import {
 
 import { workspaces } from './dashboard.js';
 import {
+  CASE_APPROVAL_STATUSES,
   EXPLORATORY_STATUSES,
   MANUAL_RESULT_STATUSES,
   MANUAL_RUN_STATUSES,
@@ -88,6 +90,8 @@ export const testCases = pgTable(
     status: text('status', { enum: TEST_CASE_STATUSES }).notNull().default('draft'),
     owner: text('owner'),
     tags: jsonb('tags').$type<string[]>().notNull().default([]),
+    customFields: jsonb('custom_fields').$type<Record<string, unknown>>().notNull().default({}),
+    workflowState: text('workflow_state'),
     version: integer('version').notNull().default(1),
     createdBy: text('created_by'),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
@@ -137,6 +141,94 @@ export const testCaseHistory = pgTable(
       table.changedAt,
     ),
     check('test_case_history_version_check', sql`${table.version} >= 1`),
+  ],
+);
+
+/**
+ * A tenant-defined workflow state for manual cases. `status` is the lifecycle vocabulary
+ * (`draft`/`active`/`deprecated`/`archived`); this table carries the process states a team
+ * names for itself, and `test_cases.workflow_state` points at one by name.
+ */
+export const testCaseWorkflowStates = pgTable(
+  'test_case_workflow_states',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    workspaceId: text('workspace_id')
+      .notNull()
+      .references(() => workspaces.id, { onDelete: 'restrict' }),
+    name: text('name').notNull(),
+    label: text('label').notNull(),
+    position: integer('position').notNull().default(0),
+    terminal: boolean('terminal').notNull().default(false),
+    createdBy: text('created_by'),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    uniqueIndex('test_case_workflow_states_workspace_name_unique').on(
+      table.workspaceId,
+      table.name,
+    ),
+    index('test_case_workflow_states_workspace_position_idx').on(table.workspaceId, table.position),
+    check('test_case_workflow_states_position_check', sql`${table.position} >= 0`),
+  ],
+);
+
+/** A comment on a manual case. Comments are workspace-scoped and cascade with their case. */
+export const caseComments = pgTable(
+  'case_comments',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    workspaceId: text('workspace_id')
+      .notNull()
+      .references(() => workspaces.id, { onDelete: 'restrict' }),
+    caseId: uuid('case_id')
+      .notNull()
+      .references(() => testCases.id, { onDelete: 'cascade' }),
+    author: text('author').notNull(),
+    body: text('body').notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    index('case_comments_workspace_case_created_idx').on(
+      table.workspaceId,
+      table.caseId,
+      table.createdAt,
+    ),
+    check('case_comments_body_check', sql`char_length(${table.body}) between 1 and 8000`),
+  ],
+);
+
+/** A review decision requested on a manual case. Every transition is audited by the API. */
+export const caseApprovals = pgTable(
+  'case_approvals',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    workspaceId: text('workspace_id')
+      .notNull()
+      .references(() => workspaces.id, { onDelete: 'restrict' }),
+    caseId: uuid('case_id')
+      .notNull()
+      .references(() => testCases.id, { onDelete: 'cascade' }),
+    status: text('status', { enum: CASE_APPROVAL_STATUSES }).notNull().default('pending'),
+    requestedBy: text('requested_by').notNull(),
+    decidedBy: text('decided_by'),
+    note: text('note'),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+    decidedAt: timestamp('decided_at', { withTimezone: true }),
+  },
+  (table) => [
+    index('case_approvals_workspace_case_created_idx').on(
+      table.workspaceId,
+      table.caseId,
+      table.createdAt,
+    ),
+    index('case_approvals_workspace_status_idx').on(table.workspaceId, table.status),
+    check(
+      'case_approvals_status_check',
+      sql`${table.status} in ('pending', 'approved', 'rejected')`,
+    ),
   ],
 );
 

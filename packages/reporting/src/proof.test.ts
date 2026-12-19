@@ -67,10 +67,52 @@ describe('proof bundles', () => {
       code: 'UNSUPPORTED_PROOF_VERSION',
     });
     expect(verifyProof(null)).toMatchObject({ ok: false, code: 'INVALID_PROOF' });
+    expect(verifyProof([])).toMatchObject({ ok: false, code: 'INVALID_PROOF' });
     expect(verifyProof({ ...buildProof(fields), digest: 'md5:x' })).toMatchObject({
       ok: false,
       code: 'INVALID_PROOF',
     });
+    expect(() => buildProof({ ...fields, schemaVersion: '2' as never })).toThrow(/Unsupported/u);
+  });
+
+  it('reports each malformed field with a stable invalid-proof reason', () => {
+    const proof = buildProof(fields);
+    expect(verifyProof({ ...proof, schemaVersion: 1 })).toMatchObject({
+      ok: false,
+      code: 'INVALID_PROOF',
+    });
+    expect(verifyProof({ ...proof, kind: 5 })).toMatchObject({ ok: false, code: 'INVALID_PROOF' });
+    expect(verifyProof({ ...proof, subjectId: '' })).toMatchObject({
+      ok: false,
+      code: 'INVALID_PROOF',
+    });
+    expect(verifyProof({ ...proof, expiresAt: 5 })).toMatchObject({
+      ok: false,
+      code: 'INVALID_PROOF',
+    });
+    expect(verifyProof({ ...proof, generatedAt: 'not-a-date' })).toMatchObject({
+      ok: false,
+      code: 'INVALID_PROOF',
+    });
+    expect(verifyProof({ ...proof, expiresAt: 'not-a-date' })).toMatchObject({
+      ok: false,
+      code: 'INVALID_PROOF',
+    });
+    const circular: Record<string, unknown> = {};
+    circular.self = circular;
+    expect(
+      verifyProof({
+        ...proof,
+        payload: circular,
+        digest: `sha256:${'0'.repeat(64)}`,
+      }),
+    ).toMatchObject({ ok: false, code: 'INVALID_PROOF' });
+  });
+
+  it('uses the current clock when no now is supplied', () => {
+    const farFuture = buildProof({ ...fields, expiresAt: '2999-01-01T00:00:00.000Z' });
+    expect(verifyProof(farFuture)).toMatchObject({ ok: true });
+    expect(verifyProof(farFuture, { revoked: [] })).toMatchObject({ ok: true });
   });
 
   it('keeps the canonical digest stable across the producer and the CLI contract', () => {

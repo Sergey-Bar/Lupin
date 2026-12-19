@@ -260,6 +260,15 @@ const GLOB_CHARACTERS: ReadonlyMap<string, string> = new Map([
   ['?', '[^/]'],
 ]);
 
+function doubledStarAt(body: string, index: number): { source: string; advance: number } | null {
+  if (body[index] !== '*' || body[index + 1] !== '*') return null;
+  const crossesSlash = body[index + 2] === '/';
+  return {
+    source: crossesSlash ? '(?:.*/)?' : '.*',
+    advance: crossesSlash ? 2 : 1,
+  };
+}
+
 /**
  * The regular-expression source of a pattern body: `*` and `?` stay within one segment,
  * `**` crosses segments, and every other character is literal.
@@ -267,14 +276,13 @@ const GLOB_CHARACTERS: ReadonlyMap<string, string> = new Map([
 function globSource(body: string): string {
   let source = '';
   for (let index = 0; index < body.length; index += 1) {
-    const character = body[index] as string;
-    if (character === '*' && body[index + 1] === '*') {
-      const crossesSlash = body[index + 2] === '/';
-      source += crossesSlash ? '(?:.*/)?' : '.*';
-      index += crossesSlash ? 2 : 1;
-    } else {
-      source += GLOB_CHARACTERS.get(character) ?? escapeRegExp(character);
+    const doubled = doubledStarAt(body, index);
+    if (doubled !== null) {
+      source += doubled.source;
+      index += doubled.advance;
+      continue;
     }
+    source += GLOB_CHARACTERS.get(body[index] as string) ?? escapeRegExp(body[index] as string);
   }
   return source;
 }

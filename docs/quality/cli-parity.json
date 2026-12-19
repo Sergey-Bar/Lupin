@@ -3,9 +3,9 @@
   "what": "Every API route with the CLI command that calls it and the CI test that exercises it. A row with neither is a gap.",
   "sources": ["docs/quality/authz-matrix.json", "tools/lupin-cli/src/cli.ts"],
   "summary": {
-    "routes": 303,
+    "routes": 319,
     "withCli": 20,
-    "withCi": 303,
+    "withCi": 319,
     "gaps": 0
   },
   "commands": [
@@ -408,6 +408,14 @@
     },
     {
       "method": "GET",
+      "path": "/api/v1/case-workflow-states",
+      "access": "viewer",
+      "cli": [],
+      "ci": "apps/api/src/routes/quality-desk.test.ts",
+      "parity": "ci"
+    },
+    {
+      "method": "GET",
       "path": "/api/v1/cases",
       "access": "viewer",
       "cli": [],
@@ -417,6 +425,22 @@
     {
       "method": "GET",
       "path": "/api/v1/cases/:id",
+      "access": "viewer",
+      "cli": [],
+      "ci": "apps/api/src/routes/quality-desk.test.ts",
+      "parity": "ci"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/cases/:id/approvals",
+      "access": "viewer",
+      "cli": [],
+      "ci": "apps/api/src/routes/quality-desk.test.ts",
+      "parity": "ci"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/cases/:id/comments",
       "access": "viewer",
       "cli": [],
       "ci": "apps/api/src/routes/quality-desk.test.ts",
@@ -1240,6 +1264,14 @@
     },
     {
       "method": "GET",
+      "path": "/api/v1/projects/:id/visual-reviews",
+      "access": "viewer",
+      "cli": [],
+      "ci": "apps/api/src/routes/evidence.test.ts",
+      "parity": "ci"
+    },
+    {
+      "method": "GET",
       "path": "/api/v1/quality-policies",
       "access": "viewer",
       "cli": [],
@@ -1496,6 +1528,22 @@
     },
     {
       "method": "GET",
+      "path": "/api/v1/share-links",
+      "access": "viewer",
+      "cli": [],
+      "ci": "apps/api/src/routes/evidence.test.ts",
+      "parity": "ci"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/share/:token",
+      "access": "open",
+      "cli": [],
+      "ci": "apps/api/src/routes/evidence.test.ts",
+      "parity": "ci"
+    },
+    {
+      "method": "GET",
       "path": "/api/v1/suites",
       "access": "viewer",
       "cli": [],
@@ -1564,6 +1612,22 @@
       "access": "viewer",
       "cli": [],
       "ci": "apps/api/src/services/triage-label-service.test.ts",
+      "parity": "ci"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/visual-reviews/:id",
+      "access": "viewer",
+      "cli": [],
+      "ci": "apps/api/src/routes/evidence.test.ts",
+      "parity": "ci"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/visual-reviews/:id/decisions",
+      "access": "viewer",
+      "cli": [],
+      "ci": "apps/api/src/routes/evidence.test.ts",
       "parity": "ci"
     },
     {
@@ -1800,6 +1864,14 @@
     },
     {
       "method": "POST",
+      "path": "/api/v1/case-workflow-states",
+      "access": "operator",
+      "cli": [],
+      "ci": "apps/api/src/routes/quality-desk.test.ts",
+      "parity": "ci"
+    },
+    {
+      "method": "POST",
       "path": "/api/v1/cases",
       "access": "operator",
       "cli": [],
@@ -1808,7 +1880,31 @@
     },
     {
       "method": "POST",
+      "path": "/api/v1/cases/:id/approvals",
+      "access": "operator",
+      "cli": [],
+      "ci": "apps/api/src/routes/quality-desk.test.ts",
+      "parity": "ci"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/cases/:id/approvals/:approvalId/decision",
+      "access": "operator",
+      "cli": [],
+      "ci": "apps/api/src/routes/quality-desk.test.ts",
+      "parity": "ci"
+    },
+    {
+      "method": "POST",
       "path": "/api/v1/cases/:id/automation-links",
+      "access": "operator",
+      "cli": [],
+      "ci": "apps/api/src/routes/quality-desk.test.ts",
+      "parity": "ci"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/cases/:id/comments",
       "access": "operator",
       "cli": [],
       "ci": "apps/api/src/routes/quality-desk.test.ts",
@@ -2224,6 +2320,14 @@
     },
     {
       "method": "POST",
+      "path": "/api/v1/projects/:id/visual-reviews",
+      "access": "operator",
+      "cli": [],
+      "ci": "apps/api/src/routes/evidence.test.ts",
+      "parity": "ci"
+    },
+    {
+      "method": "POST",
       "path": "/api/v1/quality-policies",
       "access": "admin",
       "cli": [],
@@ -2400,10 +2504,34 @@
     },
     {
       "method": "POST",
+      "path": "/api/v1/share-links",
+      "access": "operator",
+      "cli": [],
+      "ci": "apps/api/src/routes/evidence.test.ts",
+      "parity": "ci"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/share-links/:id/revoke",
+      "access": "operator",
+      "cli": [],
+      "ci": "apps/api/src/routes/evidence.test.ts",
+      "parity": "ci"
+    },
+    {
+      "method": "POST",
       "path": "/api/v1/suites",
       "access": "operator",
       "cli": [],
       "ci": "apps/api/src/routes/quality-desk.test.ts",
+      "parity": "ci"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/visual-reviews/:id/decision",
+      "access": "operator",
+      "cli": [],
+      "ci": "apps/api/src/routes/evidence.test.ts",
       "parity": "ci"
     },
     {

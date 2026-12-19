@@ -132,25 +132,36 @@ export const IdentityDraftStatusSchema = z.object({
 });
 export type IdentityDraftStatus = z.infer<typeof IdentityDraftStatusSchema>;
 
+function errorPayload(body: unknown): unknown {
+  if (typeof body !== 'object' || body === null || !('error' in body)) return null;
+  return (body as { error: unknown }).error;
+}
+
+function errorParts(
+  error: unknown,
+): { message: string | null; code: string | null; fix: string | null } | null {
+  if (typeof error !== 'object' || error === null) return null;
+  const { code, message, details } = error as {
+    code?: unknown;
+    message?: unknown;
+    details?: { fix?: unknown };
+  };
+  return {
+    message: typeof message === 'string' && message !== '' ? message : null,
+    code: typeof code === 'string' ? code : null,
+    fix: typeof details?.fix === 'string' ? details.fix : null,
+  };
+}
+
 function errorOf(body: unknown, status: number): SettingsApiError {
-  const error =
-    typeof body === 'object' && body !== null && 'error' in body
-      ? (body as { error: unknown }).error
-      : null;
-  if (typeof error === 'object' && error !== null) {
-    const { code, message, details } = error as {
-      code?: unknown;
-      message?: unknown;
-      details?: { fix?: unknown };
-    };
-    return new SettingsApiError(
-      status,
-      typeof message === 'string' && message !== '' ? message : `HTTP ${String(status)}`,
-      typeof code === 'string' ? code : null,
-      typeof details?.fix === 'string' ? details.fix : null,
-    );
-  }
-  return new SettingsApiError(status, `HTTP ${String(status)}`, null, null);
+  const parts = errorParts(errorPayload(body));
+  if (parts === null) return new SettingsApiError(status, `HTTP ${String(status)}`, null, null);
+  return new SettingsApiError(
+    status,
+    parts.message ?? `HTTP ${String(status)}`,
+    parts.code,
+    parts.fix,
+  );
 }
 
 export function createSettingsClient(

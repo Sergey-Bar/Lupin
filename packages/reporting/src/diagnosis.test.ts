@@ -53,4 +53,26 @@ describe('failure diagnosis', () => {
     const result = evaluateDiagnosisCorpus(pessimistic);
     expect(result.recall).toBeLessThan(pessimistic.targets.recall);
   });
+
+  it('scores unknown predictions and empty corpora without dividing by zero', () => {
+    const unknownPrediction = scoreDiagnosis(
+      [
+        { id: 'known', message: 'x', cause: 'auth' },
+        { id: 'u', message: 'y', cause: 'unknown' },
+      ],
+      (item) =>
+        item.id === 'known' ? { cause: 'unknown', cited: '' } : { cause: 'auth', cited: '401' },
+    );
+    expect(unknownPrediction).toMatchObject({ correct: 0, total: 2 });
+    expect(unknownPrediction.wrong).toHaveLength(2);
+
+    const allUnknown = scoreDiagnosis([{ id: 'u', message: 'z', cause: 'unknown' }], () => ({
+      cause: 'unknown',
+      cited: '',
+    }));
+    expect(allUnknown).toMatchObject({ correct: 1, precision: 0, recall: 0 });
+
+    const empty = scoreDiagnosis([], () => ({ cause: 'unknown', cited: '' }));
+    expect(empty).toMatchObject({ correct: 0, total: 0, precision: 1, recall: 1 });
+  });
 });

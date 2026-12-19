@@ -86,39 +86,59 @@ function invalid(message: string): ProofVerification {
   return { ok: false, code: 'INVALID_PROOF', message };
 }
 
-export function verifyProof(
+type CheckFailure = { ok: false; result: ProofVerification };
+
+function validSchemaRecord(
   input: unknown,
-  options: { now?: Date; revoked?: readonly string[] } = {},
-): ProofVerification {
+): CheckFailure | { ok: true; record: Record<string, unknown> } {
   if (typeof input !== 'object' || input === null || Array.isArray(input)) {
-    return invalid('A proof must be a JSON object');
+    return { ok: false, result: invalid('A proof must be a JSON object') };
   }
   const record = input as Record<string, unknown>;
-  if (typeof record.schemaVersion !== 'string') return invalid('A proof needs a schemaVersion');
+  if (typeof record.schemaVersion !== 'string') {
+    return { ok: false, result: invalid('A proof needs a schemaVersion') };
+  }
   if (record.schemaVersion !== PROOF_SCHEMA_VERSION) {
     return {
       ok: false,
-      code: 'UNSUPPORTED_PROOF_VERSION',
-      message: `Unsupported proof schema version ${record.schemaVersion}; this verifier reads version 1`,
+      result: {
+        ok: false,
+        code: 'UNSUPPORTED_PROOF_VERSION',
+        message: `Unsupported proof schema version ${record.schemaVersion}; this verifier reads version 1`,
+      },
     };
   }
+  return { ok: true, record };
+}
+
+function proofStringFailure(record: Record<string, unknown>): CheckFailure | null {
   for (const field of ['kind', 'subjectId', 'generatedAt', 'issuer', 'digest']) {
     if (typeof record[field] !== 'string' || record[field].length === 0) {
-      return invalid(`A proof needs a non-empty ${field}`);
+      return { ok: false, result: invalid(`A proof needs a non-empty ${field}`) };
     }
   }
+  return null;
+}
+
+function proofBody(
+  record: Record<string, unknown>,
+): CheckFailure | { ok: true; fields: ProofFields; expires: number | null; digest: string } {
   const expiresAt = record.expiresAt ?? null;
   if (expiresAt !== null && typeof expiresAt !== 'string') {
-    return invalid('A proof expiresAt must be an ISO timestamp or null');
+    return { ok: false, result: invalid('A proof expiresAt must be an ISO timestamp or null') };
   }
   const generated = Date.parse(record.generatedAt as string);
-  if (!Number.isFinite(generated)) return invalid('A proof generatedAt is not a timestamp');
+  if (!Number.isFinite(generated)) {
+    return { ok: false, result: invalid('A proof generatedAt is not a timestamp') };
+  }
   const expires = expiresAt === null ? null : Date.parse(expiresAt);
   if (expires !== null && !Number.isFinite(expires)) {
-    return invalid('A proof expiresAt is not a timestamp');
+    return { ok: false, result: invalid('A proof expiresAt is not a timestamp') };
   }
   const digest = record.digest as string;
-  if (!DIGEST.test(digest)) return invalid('A proof digest must be sha256:<64 hex>');
+  if (!DIGEST.test(digest)) {
+    return { ok: false, result: invalid('A proof digest must be sha256:<64 hex>') };
+  }
   const fields: ProofFields = {
     kind: record.kind as string,
     subjectId: record.subjectId as string,
@@ -127,27 +147,44 @@ export function verifyProof(
     issuer: record.issuer as string,
     payload: record.payload,
   };
+  return { ok: true, fields, expires, digest };
+}
+
+export function verifyProof(
+  input: unknown,
+  options: { now?: Date; revoked?: readonly string[] } = {},
+): ProofVerification {
+  const schema = validSchemaRecord(input);
+  if (!schema.ok) return schema.result;
+  const record = schema.record;
+  const stringFailure = proofStringFailure(record);
+  if (stringFailure !== null) return stringFailure.result;
+  const body = proofBody(record);
+  if (!body.ok) return body.result;
   let expected: string;
   try {
-    expected = digestOfProof(fields);
+    expected = digestOfProof(body.fields);
   } catch (error) {
     return invalid(error instanceof Error ? error.message : String(error));
   }
-  if (expected !== digest) {
+  if (expected !== body.digest) {
     return {
       ok: false,
       code: 'PROOF_TAMPERED',
       message: 'The proof digest does not match its fields; it was changed after it was issued',
     };
   }
-  if ((options.revoked ?? []).includes(digest)) {
+  if ((options.revoked ?? []).includes(body.digest)) {
     return { ok: false, code: 'PROOF_REVOKED', message: 'The proof digest is revoked' };
   }
   const now = options.now ?? new Date();
-  if (expires !== null && now.getTime() >= expires) {
+  if (body.expires !== null && now.getTime() >= body.expires) {
     return { ok: false, code: 'PROOF_EXPIRED', message: 'The proof is past its expiresAt' };
   }
-  return { ok: true, proof: { schemaVersion: PROOF_SCHEMA_VERSION, ...fields, digest } };
+  return {
+    ok: true,
+    proof: { schemaVersion: PROOF_SCHEMA_VERSION, ...body.fields, digest: body.digest },
+  };
 }
 
 function parseTimestamp(value: string | undefined): Date | undefined {
@@ -177,7 +214,12 @@ function parseRevoked(raw: unknown): string[] {
   );
 }
 
-export async function proof(argv: readonly string[], io: Io): Promise<number> {
+/**
+ * @param {readonly string[]} argv
+ * @param {Io} io
+ * @returns {{ file: string, revokedPath: string | undefined, now: Date }}
+ */
+function proofArguments(argv: readonly string[], io: Io) {
   const [sub, ...rest] = argv;
   if (sub !== 'verify') {
     throw usage(
@@ -185,33 +227,49 @@ export async function proof(argv: readonly string[], io: Io): Promise<number> {
     );
   }
   const parsed = parseOptions(rest, { values: ['file', 'revoked', 'now'] });
-  const file = required(parsed, 'file');
-  const revokedPath = optional(parsed, 'revoked');
-  const now = parseTimestamp(optional(parsed, 'now')) ?? io.now();
+  return {
+    file: required(parsed, 'file'),
+    revokedPath: optional(parsed, 'revoked'),
+    now: parseTimestamp(optional(parsed, 'now')) ?? io.now(),
+  };
+}
 
-  let rawProof: unknown;
+/** @param {Io} io @param {string} file @returns {Promise<unknown>} */
+async function readProofFile(io: Io, file: string): Promise<unknown> {
   try {
-    rawProof = JSON.parse(await readFile(path.resolve(io.cwd, file), 'utf8'));
+    return JSON.parse(await readFile(path.resolve(io.cwd, file), 'utf8'));
   } catch (error) {
     throw new CliError(
       `Could not read proof ${file}: ${error instanceof Error ? error.message : String(error)}`,
       EXIT.refused,
     );
   }
-  let revoked: string[] = [];
-  if (revokedPath !== undefined) {
-    try {
-      revoked = parseRevoked(
-        JSON.parse(await readFile(path.resolve(io.cwd, revokedPath), 'utf8')) as unknown,
-      );
-    } catch (error) {
-      if (error instanceof CliError) throw error;
-      throw new CliError(
-        `Could not read revocation list ${revokedPath}: ${error instanceof Error ? error.message : String(error)}`,
-        EXIT.refused,
-      );
-    }
+}
+
+/**
+ * @param {Io} io
+ * @param {string | undefined} revokedPath
+ * @returns {Promise<string[]>}
+ */
+async function readRevocationList(io: Io, revokedPath: string | undefined): Promise<string[]> {
+  if (revokedPath === undefined) return [];
+  try {
+    return parseRevoked(
+      JSON.parse(await readFile(path.resolve(io.cwd, revokedPath), 'utf8')) as unknown,
+    );
+  } catch (error) {
+    if (error instanceof CliError) throw error;
+    throw new CliError(
+      `Could not read revocation list ${revokedPath}: ${error instanceof Error ? error.message : String(error)}`,
+      EXIT.refused,
+    );
   }
+}
+
+export async function proof(argv: readonly string[], io: Io): Promise<number> {
+  const { file, revokedPath, now } = proofArguments(argv, io);
+  const rawProof = await readProofFile(io, file);
+  const revoked = await readRevocationList(io, revokedPath);
   const result = verifyProof(rawProof, { now, revoked });
   if (!result.ok) {
     io.out(`${result.code}: ${result.message}`);

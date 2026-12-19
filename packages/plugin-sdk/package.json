@@ -1,0 +1,15 @@
+{
+  "name": "@lupin/plugin-sdk",
+  "version": "7.0.0",
+  "description": "Signed plugin and recipe catalog SDK with a sandboxed runtime",
+  "license": "MIT",
+  "type": "module",
+  "private": true,
+  "exports": {
+    ".": "./src/index.mjs"
+  },
+  "types": "./src/index.d.ts",
+  "scripts": {
+    "test": "node --test ./src/*.test.mjs"
+  }
+}

@@ -78,7 +78,7 @@ function envelopeOf(row: VaultEntry): VaultEnvelope {
   };
 }
 
-function sealedColumns(envelope: VaultEnvelope, keyVersion: number, now: Date) {
+export function sealedColumns(envelope: VaultEnvelope, keyVersion: number, now: Date) {
   return {
     ciphertext: envelope.ciphertext,
     iv: envelope.iv,

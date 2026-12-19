@@ -50,6 +50,333 @@ export function tickIndices(length: number, count: number): number[] {
   return [...new Set(Array.from({ length: count }, (_, index) => Math.round(index * step)))];
 }
 
+function GridSpans() {
+  return (
+    <>
+      {GRID.map((value) => (
+        <span
+          key={value}
+          className="absolute end-0 -translate-y-1/2"
+          style={{ top: `${String(100 - value)}%` }}
+        >
+          {value}%
+        </span>
+      ))}
+    </>
+  );
+}
+
+function GridLines() {
+  return (
+    <g className="text-chart-grid">
+      {GRID.map((value) => {
+        const y = HEIGHT - (value / 100) * HEIGHT;
+        return (
+          <line
+            key={value}
+            x1={0}
+            x2={WIDTH}
+            y1={y}
+            y2={y}
+            stroke="currentColor"
+            strokeWidth={1}
+            strokeDasharray={value === 0 ? undefined : '2 3'}
+            vectorEffect="non-scaling-stroke"
+          />
+        );
+      })}
+    </g>
+  );
+}
+
+function FloorLine({ floor }: { floor: number }) {
+  return (
+    <line
+      data-testid="trend-floor"
+      className="text-warning"
+      x1={0}
+      x2={WIDTH}
+      y1={HEIGHT - (floor / 100) * HEIGHT}
+      y2={HEIGHT - (floor / 100) * HEIGHT}
+      stroke="currentColor"
+      strokeWidth={1.25}
+      strokeDasharray="6 4"
+      vectorEffect="non-scaling-stroke"
+    />
+  );
+}
+
+function ActiveGuide({ active, step }: { active: number; step: number }) {
+  return (
+    <rect
+      data-testid="trend-guide"
+      className="text-fg"
+      x={active * step}
+      y={0}
+      width={step}
+      height={HEIGHT}
+      fill="currentColor"
+      fillOpacity={0.06}
+    />
+  );
+}
+
+function TrendBar({
+  bucket,
+  index,
+  maxRuns,
+  step,
+}: {
+  bucket: TrendBucket;
+  index: number;
+  maxRuns: number;
+  step: number;
+}) {
+  let floor = HEIGHT;
+  return (
+    <g data-testid="trend-bar">
+      {SEGMENTS.map((segment) => {
+        const count = bucket[segment.key];
+        const height = (count / maxRuns) * HEIGHT * 0.88;
+        floor -= height;
+        return count === 0 ? null : (
+          <rect
+            key={segment.key}
+            data-testid={`trend-${segment.key}`}
+            className={segment.tone}
+            x={index * step + step * 0.2}
+            y={floor}
+            width={step * 0.6}
+            height={height}
+            fill="currentColor"
+            fillOpacity={segment.opacity}
+          />
+        );
+      })}
+    </g>
+  );
+}
+
+function TrendBars({
+  buckets,
+  maxRuns,
+  step,
+}: {
+  buckets: readonly TrendBucket[];
+  maxRuns: number;
+  step: number;
+}) {
+  return (
+    <>
+      {buckets.map((bucket, index) => (
+        <TrendBar key={bucket.date} bucket={bucket} index={index} maxRuns={maxRuns} step={step} />
+      ))}
+    </>
+  );
+}
+
+function TrendAreas({ segments, areaId }: { segments: readonly string[]; areaId: string }) {
+  return (
+    <>
+      <defs>
+        <linearGradient id={areaId} x1="0" y1="0" x2="0" y2="1" className="text-chart-line">
+          <stop offset="0%" stopColor="currentColor" stopOpacity={0.28} />
+          <stop offset="100%" stopColor="currentColor" stopOpacity={0} />
+        </linearGradient>
+      </defs>
+      {segments.map((points) => (
+        <polygon
+          key={`area-${points}`}
+          data-testid="trend-area"
+          points={areaPoints(points)}
+          fill={`url(#${areaId})`}
+          pointerEvents="none"
+        />
+      ))}
+    </>
+  );
+}
+
+function TrendLines({
+  buckets,
+  segments,
+  step,
+  active,
+}: {
+  buckets: readonly TrendBucket[];
+  segments: readonly string[];
+  step: number;
+  active: number | null;
+}) {
+  return (
+    <g className="text-chart-line">
+      {segments.map((points) => (
+        <polyline
+          key={points}
+          data-testid="trend-line"
+          points={points}
+          fill="none"
+          stroke="currentColor"
+          strokeWidth={1.75}
+          strokeLinejoin="round"
+          strokeLinecap="round"
+          vectorEffect="non-scaling-stroke"
+        />
+      ))}
+      {buckets.map((bucket, index) =>
+        bucket.passRate === null ? null : (
+          <line
+            key={bucket.date}
+            data-testid="trend-point"
+            x1={index * step + step / 2}
+            x2={index * step + step / 2}
+            y1={HEIGHT - (bucket.passRate / 100) * HEIGHT}
+            y2={HEIGHT - (bucket.passRate / 100) * HEIGHT}
+            stroke="currentColor"
+            strokeWidth={active === index ? 10 : 7}
+            strokeLinecap="round"
+            vectorEffect="non-scaling-stroke"
+          />
+        ),
+      )}
+    </g>
+  );
+}
+
+function TrendTicks({
+  buckets,
+  ticks,
+  center,
+}: {
+  buckets: readonly TrendBucket[];
+  ticks: readonly number[];
+  center: (index: number) => number;
+}) {
+  return (
+    <>
+      {ticks.map((index, position) => {
+        const bucket = buckets[index];
+        if (bucket === undefined) return null;
+        const at = center(index);
+        return (
+          <span
+            key={bucket.date}
+            data-testid="trend-tick"
+            className={cn(
+              'absolute whitespace-nowrap',
+              ticks.length > 4 && position % 2 === 1 && 'hidden sm:inline',
+            )}
+            style={{
+              left: `${String(at)}%`,
+              transform: `translateX(${index === 0 ? '0' : index === buckets.length - 1 ? '-100%' : '-50%'})`,
+            }}
+          >
+            {shortDate(bucket.date)}
+          </span>
+        );
+      })}
+    </>
+  );
+}
+
+function TrendLegend() {
+  return (
+    <figcaption className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-fg-muted">
+      <span className="inline-flex items-center gap-1.5">
+        <span aria-hidden="true" className="inline-block h-0.5 w-4 rounded-full bg-chart-line" />
+        Pass rate
+      </span>
+      {SEGMENTS.map((segment) => (
+        <span key={segment.key} className="inline-flex items-center gap-1.5">
+          <svg aria-hidden="true" viewBox="0 0 10 10" className={`h-2.5 w-2.5 ${segment.tone}`}>
+            <rect width={10} height={10} rx={2} fill="currentColor" fillOpacity={segment.opacity} />
+          </svg>
+          {segment.label} runs
+        </span>
+      ))}
+    </figcaption>
+  );
+}
+
+function TrendTable({ buckets }: { buckets: readonly TrendBucket[] }) {
+  return (
+    <div className="sr-only">
+      <table>
+        <caption>Daily runs and pass rate</caption>
+        <thead>
+          <tr>
+            <th scope="col">Day</th>
+            <th scope="col">Runs</th>
+            <th scope="col">Passed</th>
+            <th scope="col">Failed</th>
+            <th scope="col">Flaky</th>
+            <th scope="col">Pass rate</th>
+          </tr>
+        </thead>
+        <tbody>
+          {buckets.map((bucket) => (
+            <tr key={bucket.date}>
+              <th scope="row">{bucket.date}</th>
+              <td>{bucket.runs}</td>
+              <td>{bucket.passed}</td>
+              <td>{bucket.failed}</td>
+              <td>{bucket.flaky}</td>
+              <td>{orDash(bucket.passRate, formatPercent)}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
+function TrendTooltip({
+  active,
+  hovered,
+  center,
+}: {
+  active: number;
+  hovered: TrendBucket;
+  center: (index: number) => number;
+}) {
+  return (
+    <div
+      aria-hidden="true"
+      data-testid="trend-tooltip"
+      className="pointer-events-none absolute top-1 z-popover min-w-40 rounded-xl border border-border bg-surface-raised px-3 py-2 text-xs shadow-elevation-2"
+      style={{
+        left: `${String(center(active))}%`,
+        transform: `translateX(${center(active) > 70 ? '-100%' : center(active) < 30 ? '0' : '-50%'})`,
+      }}
+    >
+      <div className="font-medium text-fg">{shortDate(hovered.date)}</div>
+      <dl className="m-0 mt-1 grid grid-cols-[auto_auto] gap-x-3 gap-y-0.5 tabular-nums">
+        <dt className="text-fg-muted">Runs</dt>
+        <dd className="m-0 text-end">{hovered.runs}</dd>
+        <dt className="text-chart-pass">Passed</dt>
+        <dd className="m-0 text-end">{hovered.passed}</dd>
+        <dt className="text-chart-fail">Failed</dt>
+        <dd className="m-0 text-end">{hovered.failed}</dd>
+        <dt className="text-chart-flaky">Flaky</dt>
+        <dd className="m-0 text-end">{hovered.flaky}</dd>
+        <dt className="text-fg-muted">Pass rate</dt>
+        <dd className="m-0 text-end">{orDash(hovered.passRate, formatPercent)}</dd>
+        <dt className="text-fg-muted">Avg time</dt>
+        <dd className="m-0 text-end">{orDash(hovered.avgDurationMs, formatDuration)}</dd>
+      </dl>
+    </div>
+  );
+}
+
+function chartSummary(buckets: readonly TrendBucket[]): string {
+  const rated = buckets.filter((bucket) => bucket.passRate !== null);
+  const first = rated[0]?.passRate ?? null;
+  const last = rated.at(-1)?.passRate ?? null;
+  const totalRuns = buckets.reduce((sum, bucket) => sum + bucket.runs, 0);
+  if (totalRuns === 0) return `No runs in the last ${String(buckets.length)} days.`;
+  return `${String(totalRuns)} runs over ${String(buckets.length)} days. Pass rate from ${orDash(first, formatPercent)} to ${orDash(last, formatPercent)}.`;
+}
+
 export function TrendChart({
   buckets,
   floor,
@@ -67,14 +394,7 @@ export function TrendChart({
   const maxRuns = Math.max(1, ...buckets.map((bucket) => bucket.runs));
   const step = WIDTH / Math.max(1, buckets.length);
   const segments = lineSegments(buckets, step);
-  const rated = buckets.filter((bucket) => bucket.passRate !== null);
-  const first = rated[0]?.passRate ?? null;
-  const last = rated.at(-1)?.passRate ?? null;
-  const totalRuns = buckets.reduce((sum, bucket) => sum + bucket.runs, 0);
-  const summary =
-    totalRuns === 0
-      ? `No runs in the last ${String(buckets.length)} days.`
-      : `${String(totalRuns)} runs over ${String(buckets.length)} days. Pass rate from ${orDash(first, formatPercent)} to ${orDash(last, formatPercent)}.`;
+  const summary = chartSummary(buckets);
   const ticks = tickIndices(buckets.length, 7);
   const center = (index: number) => ((index + 0.5) / Math.max(1, buckets.length)) * 100;
   const hovered = active === null ? undefined : buckets[active];
@@ -94,15 +414,7 @@ export function TrendChart({
           aria-hidden="true"
           className="relative w-8 shrink-0 text-end text-xs tabular-nums text-fg-muted"
         >
-          {GRID.map((value) => (
-            <span
-              key={value}
-              className="absolute end-0 -translate-y-1/2"
-              style={{ top: `${String(100 - value)}%` }}
-            >
-              {value}%
-            </span>
-          ))}
+          <GridSpans />
         </div>
         <div className="relative min-h-0 min-w-0 flex-1">
           <svg
@@ -112,126 +424,12 @@ export function TrendChart({
             preserveAspectRatio="none"
             className="absolute inset-0 h-full w-full"
           >
-            <g className="text-chart-grid">
-              {GRID.map((value) => {
-                const y = HEIGHT - (value / 100) * HEIGHT;
-                return (
-                  <line
-                    key={value}
-                    x1={0}
-                    x2={WIDTH}
-                    y1={y}
-                    y2={y}
-                    stroke="currentColor"
-                    strokeWidth={1}
-                    strokeDasharray={value === 0 ? undefined : '2 3'}
-                    vectorEffect="non-scaling-stroke"
-                  />
-                );
-              })}
-            </g>
-            {floor === undefined ? null : (
-              <line
-                data-testid="trend-floor"
-                className="text-warning"
-                x1={0}
-                x2={WIDTH}
-                y1={HEIGHT - (floor / 100) * HEIGHT}
-                y2={HEIGHT - (floor / 100) * HEIGHT}
-                stroke="currentColor"
-                strokeWidth={1.25}
-                strokeDasharray="6 4"
-                vectorEffect="non-scaling-stroke"
-              />
-            )}
-            {active === null ? null : (
-              <rect
-                data-testid="trend-guide"
-                className="text-fg"
-                x={active * step}
-                y={0}
-                width={step}
-                height={HEIGHT}
-                fill="currentColor"
-                fillOpacity={0.06}
-              />
-            )}
-            {buckets.map((bucket, index) => {
-              let floor = HEIGHT;
-              return (
-                <g key={bucket.date} data-testid="trend-bar">
-                  {SEGMENTS.map((segment) => {
-                    const count = bucket[segment.key];
-                    const height = (count / maxRuns) * HEIGHT * 0.88;
-                    floor -= height;
-                    return count === 0 ? null : (
-                      <rect
-                        key={segment.key}
-                        data-testid={`trend-${segment.key}`}
-                        className={segment.tone}
-                        x={index * step + step * 0.2}
-                        y={floor}
-                        width={step * 0.6}
-                        height={height}
-                        fill="currentColor"
-                        fillOpacity={segment.opacity}
-                      />
-                    );
-                  })}
-                </g>
-              );
-            })}
-            <defs>
-              <linearGradient id={areaId} x1="0" y1="0" x2="0" y2="1" className="text-chart-line">
-                <stop offset="0%" stopColor="currentColor" stopOpacity={0.28} />
-                <stop offset="100%" stopColor="currentColor" stopOpacity={0} />
-              </linearGradient>
-            </defs>
-            {/* The area under the line: the shape of the window at a glance, behind the line. */}
-            {segments.map((points) => (
-              <polygon
-                key={`area-${points}`}
-                data-testid="trend-area"
-                points={areaPoints(points)}
-                fill={`url(#${areaId})`}
-                pointerEvents="none"
-              />
-            ))}
-            <g className="text-chart-line">
-              {segments.map((points) => (
-                <polyline
-                  key={points}
-                  data-testid="trend-line"
-                  points={points}
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth={1.75}
-                  strokeLinejoin="round"
-                  strokeLinecap="round"
-                  vectorEffect="non-scaling-stroke"
-                />
-              ))}
-              {/*
-                A zero-length stroke with a round cap is a circle that survives the
-                stretched `viewBox`, where a `<circle>` would be drawn as an ellipse.
-              */}
-              {buckets.map((bucket, index) =>
-                bucket.passRate === null ? null : (
-                  <line
-                    key={bucket.date}
-                    data-testid="trend-point"
-                    x1={index * step + step / 2}
-                    x2={index * step + step / 2}
-                    y1={HEIGHT - (bucket.passRate / 100) * HEIGHT}
-                    y2={HEIGHT - (bucket.passRate / 100) * HEIGHT}
-                    stroke="currentColor"
-                    strokeWidth={active === index ? 10 : 7}
-                    strokeLinecap="round"
-                    vectorEffect="non-scaling-stroke"
-                  />
-                ),
-              )}
-            </g>
+            <GridLines />
+            {floor === undefined ? null : <FloorLine floor={floor} />}
+            {active === null ? null : <ActiveGuide active={active} step={step} />}
+            <TrendBars buckets={buckets} maxRuns={maxRuns} step={step} />
+            <TrendAreas segments={segments} areaId={areaId} />
+            <TrendLines buckets={buckets} segments={segments} step={step} active={active} />
           </svg>
           {floor === undefined ? null : (
             <span
@@ -255,31 +453,7 @@ export function TrendChart({
             onPointerLeave={() => setActive(null)}
           />
           {hovered === undefined || active === null ? null : (
-            <div
-              aria-hidden="true"
-              data-testid="trend-tooltip"
-              className="pointer-events-none absolute top-1 z-popover min-w-40 rounded-xl border border-border bg-surface-raised px-3 py-2 text-xs shadow-elevation-2"
-              style={{
-                left: `${String(center(active))}%`,
-                transform: `translateX(${center(active) > 70 ? '-100%' : center(active) < 30 ? '0' : '-50%'})`,
-              }}
-            >
-              <div className="font-medium text-fg">{shortDate(hovered.date)}</div>
-              <dl className="m-0 mt-1 grid grid-cols-[auto_auto] gap-x-3 gap-y-0.5 tabular-nums">
-                <dt className="text-fg-muted">Runs</dt>
-                <dd className="m-0 text-end">{hovered.runs}</dd>
-                <dt className="text-chart-pass">Passed</dt>
-                <dd className="m-0 text-end">{hovered.passed}</dd>
-                <dt className="text-chart-fail">Failed</dt>
-                <dd className="m-0 text-end">{hovered.failed}</dd>
-                <dt className="text-chart-flaky">Flaky</dt>
-                <dd className="m-0 text-end">{hovered.flaky}</dd>
-                <dt className="text-fg-muted">Pass rate</dt>
-                <dd className="m-0 text-end">{orDash(hovered.passRate, formatPercent)}</dd>
-                <dt className="text-fg-muted">Avg time</dt>
-                <dd className="m-0 text-end">{orDash(hovered.avgDurationMs, formatDuration)}</dd>
-              </dl>
-            </div>
+            <TrendTooltip active={active} hovered={hovered} center={center} />
           )}
         </div>
         <div
@@ -295,80 +469,14 @@ export function TrendChart({
         </div>
       </div>
       <div aria-hidden="true" className="relative ms-10 me-8 mt-2 h-4 text-xs text-fg-muted">
-        {ticks.map((index, position) => {
-          const bucket = buckets[index];
-          if (bucket === undefined) return null;
-          const at = center(index);
-          return (
-            <span
-              key={bucket.date}
-              data-testid="trend-tick"
-              // A phone keeps every other tick, so seven dates never print over each other.
-              className={cn(
-                'absolute whitespace-nowrap',
-                ticks.length > 4 && position % 2 === 1 && 'hidden sm:inline',
-              )}
-              style={{
-                left: `${String(at)}%`,
-                transform: `translateX(${index === 0 ? '0' : index === buckets.length - 1 ? '-100%' : '-50%'})`,
-              }}
-            >
-              {shortDate(bucket.date)}
-            </span>
-          );
-        })}
+        <TrendTicks buckets={buckets} ticks={ticks} center={center} />
       </div>
-      <figcaption className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-fg-muted">
-        <span className="inline-flex items-center gap-1.5">
-          <span aria-hidden="true" className="inline-block h-0.5 w-4 rounded-full bg-chart-line" />
-          Pass rate
-        </span>
-        {SEGMENTS.map((segment) => (
-          <span key={segment.key} className="inline-flex items-center gap-1.5">
-            <svg aria-hidden="true" viewBox="0 0 10 10" className={`h-2.5 w-2.5 ${segment.tone}`}>
-              <rect
-                width={10}
-                height={10}
-                rx={2}
-                fill="currentColor"
-                fillOpacity={segment.opacity}
-              />
-            </svg>
-            {segment.label} runs
-          </span>
-        ))}
-      </figcaption>
+      <TrendLegend />
       {/*
         `sr-only` on the wrapper, not the table: a table ignores `height: 1px` and grows to its
         rows, so an absolutely positioned 30-row table makes the whole page scroll.
       */}
-      <div className="sr-only">
-        <table>
-          <caption>Daily runs and pass rate</caption>
-          <thead>
-            <tr>
-              <th scope="col">Day</th>
-              <th scope="col">Runs</th>
-              <th scope="col">Passed</th>
-              <th scope="col">Failed</th>
-              <th scope="col">Flaky</th>
-              <th scope="col">Pass rate</th>
-            </tr>
-          </thead>
-          <tbody>
-            {buckets.map((bucket) => (
-              <tr key={bucket.date}>
-                <th scope="row">{bucket.date}</th>
-                <td>{bucket.runs}</td>
-                <td>{bucket.passed}</td>
-                <td>{bucket.failed}</td>
-                <td>{bucket.flaky}</td>
-                <td>{orDash(bucket.passRate, formatPercent)}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+      <TrendTable buckets={buckets} />
     </figure>
   );
 }

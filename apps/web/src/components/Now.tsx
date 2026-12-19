@@ -257,6 +257,12 @@ export function AttentionSection({
   );
 }
 
+type AutoState =
+  | { state: 'idle' }
+  | { state: 'busy' }
+  | { state: 'done'; runId: string }
+  | { state: 'failed'; message: string };
+
 /**
  * The one thing to do now: large, with its single action as the primary button, so the page
  * makes the decision and the reader only has to act on it.
@@ -275,12 +281,7 @@ function FirstThing({
   navigate: (to: string) => void;
   retryRun?: (runId: string, scope: 'all' | 'failed') => Promise<{ id: string }>;
 }): React.ReactElement {
-  const [auto, setAuto] = React.useState<
-    | { state: 'idle' }
-    | { state: 'busy' }
-    | { state: 'done'; runId: string }
-    | { state: 'failed'; message: string }
-  >({ state: 'idle' });
+  const [auto, setAuto] = React.useState<AutoState>({ state: 'idle' });
   const canAuto = item.auto?.kind === 'retry-run' && retryRun !== undefined;
   const act = async () => {
     if (item.auto === undefined || retryRun === undefined) return;
@@ -312,46 +313,80 @@ function FirstThing({
           {sentence}
         </p>
       </div>
-      <div className="flex shrink-0 flex-col items-stretch gap-2 sm:items-end">
-        <div className="flex flex-wrap gap-2">
-          {canAuto && auto.state !== 'done' ? (
-            <Button
-              data-primary="true"
-              aria-keyshortcuts="a"
-              title={`${retryLabel(item.auto?.failed ?? 0)} (A)`}
-              className="min-h-11"
-              disabled={auto.state === 'busy'}
-              onClick={() => void act()}
-            >
-              <RotateCcw size={16} aria-hidden="true" />
-              {auto.state === 'busy' ? 'Retrying' : retryLabel(item.auto?.failed ?? 0)}
-            </Button>
-          ) : null}
-          {auto.state === 'done' ? (
-            <Button className="min-h-11" onClick={() => navigate(`/dashboard/runs/${auto.runId}`)}>
-              Watch it
-            </Button>
-          ) : null}
-          <Button
-            variant={canAuto ? 'outline' : 'default'}
-            {...(canAuto ? {} : { 'data-primary': 'true', 'aria-keyshortcuts': 'a' })}
-            className="min-h-11"
-            onClick={() => navigate(item.action.to)}
-          >
-            {item.action.label}
-          </Button>
-        </div>
-        {auto.state === 'done' ? (
-          <p role="status" className="text-sm text-success">
-            Retry queued. Lupin will put the result here.
-          </p>
-        ) : null}
-        {auto.state === 'failed' ? (
-          <p role="alert" className="max-w-xs text-sm text-danger">
-            {auto.message}
-          </p>
-        ) : null}
-      </div>
+      <FirstThingActions
+        item={item}
+        canAuto={canAuto}
+        auto={auto}
+        navigate={navigate}
+        onRetry={() => void act()}
+      />
     </article>
   );
+}
+
+function FirstThingActions({
+  item,
+  canAuto,
+  auto,
+  navigate,
+  onRetry,
+}: {
+  item: AttentionItem;
+  canAuto: boolean;
+  auto: AutoState;
+  navigate: (to: string) => void;
+  onRetry: () => void;
+}): React.ReactElement {
+  const label = retryLabel(item.auto?.failed ?? 0);
+  return (
+    <div className="flex shrink-0 flex-col items-stretch gap-2 sm:items-end">
+      <div className="flex flex-wrap gap-2">
+        {canAuto && auto.state !== 'done' ? (
+          <Button
+            data-primary="true"
+            aria-keyshortcuts="a"
+            title={`${label} (A)`}
+            className="min-h-11"
+            disabled={auto.state === 'busy'}
+            onClick={onRetry}
+          >
+            <RotateCcw size={16} aria-hidden="true" />
+            {auto.state === 'busy' ? 'Retrying' : label}
+          </Button>
+        ) : null}
+        {auto.state === 'done' ? (
+          <Button className="min-h-11" onClick={() => navigate(`/dashboard/runs/${auto.runId}`)}>
+            Watch it
+          </Button>
+        ) : null}
+        <Button
+          variant={canAuto ? 'outline' : 'default'}
+          {...(canAuto ? {} : { 'data-primary': 'true', 'aria-keyshortcuts': 'a' })}
+          className="min-h-11"
+          onClick={() => navigate(item.action.to)}
+        >
+          {item.action.label}
+        </Button>
+      </div>
+      <FirstThingMessages auto={auto} />
+    </div>
+  );
+}
+
+function FirstThingMessages({ auto }: { auto: AutoState }): React.ReactElement | null {
+  if (auto.state === 'done') {
+    return (
+      <p role="status" className="text-sm text-success">
+        Retry queued. Lupin will put the result here.
+      </p>
+    );
+  }
+  if (auto.state === 'failed') {
+    return (
+      <p role="alert" className="max-w-xs text-sm text-danger">
+        {auto.message}
+      </p>
+    );
+  }
+  return null;
 }

@@ -767,6 +767,66 @@ function Mini({
     </div>
   );
 }
+function DenseFallbackVerdict({
+  readiness,
+  summary,
+}: {
+  readiness: Resource<ReleaseReadinessCard>;
+  summary: ReturnType<typeof overviewSummary> | null;
+}): React.ReactElement | null {
+  if (readiness.status === 'ready' && summary !== null) return null;
+  return (
+    <VerdictHero summary={null} failure={readiness.status === 'error' ? readiness.message : null} />
+  );
+}
+
+function DenseFindings({
+  summary,
+  snapshot,
+}: {
+  summary: ReturnType<typeof overviewSummary> | null;
+  snapshot: Resource<Snapshot>;
+}): React.ReactElement | null {
+  if (summary === null || snapshot.status === 'loading') return null;
+  // With the snapshot read, the page is an area page whose list above is what is wrong.
+  return <FindingsColumns summary={summary} goodOnly={snapshot.status === 'ready'} />;
+}
+
+function DenseGrid({
+  snapshot,
+  projectId,
+  trend,
+}: {
+  snapshot: Resource<Snapshot>;
+  projectId: string;
+  trend: Resource<AnalyticsTrend>;
+}): React.ReactElement | null {
+  if (snapshot.status !== 'ready') return null;
+  return (
+    <DashboardGrid
+      snapshot={snapshot.value}
+      projectId={projectId}
+      trend={trend.status === 'ready' ? trend.value : null}
+      trendFailure={trend.status === 'error' ? trend.message : null}
+    />
+  );
+}
+
+function DenseCockpit({
+  cockpit,
+  projectId,
+}: {
+  cockpit?: CockpitClient['getCockpit'] | undefined;
+  projectId: string;
+}): React.ReactElement | null {
+  if (cockpit === undefined) return null;
+  return (
+    <Panel title="How the product is doing">
+      <CockpitNumbers cockpit={cockpit} projectId={projectId} />
+    </Panel>
+  );
+}
+
 /** The full Health detail, under Details: the verdict, findings, grid and product numbers. */
 function DashboardDense({
   summary,
@@ -787,29 +847,10 @@ function DashboardDense({
     <>
       {/* The status band above already says the verdict; here it only stands in while the
           readiness is unread, so the page never says "No-go" twice. */}
-      {readiness.status === 'ready' && summary !== null ? null : (
-        <VerdictHero
-          summary={null}
-          failure={readiness.status === 'error' ? readiness.message : null}
-        />
-      )}
-      {summary === null || snapshot.status === 'loading' ? null : (
-        // With the snapshot read, the page is an area page whose list above is what is wrong.
-        <FindingsColumns summary={summary} goodOnly={snapshot.status === 'ready'} />
-      )}
-      {snapshot.status === 'ready' ? (
-        <DashboardGrid
-          snapshot={snapshot.value}
-          projectId={projectId}
-          trend={trend.status === 'ready' ? trend.value : null}
-          trendFailure={trend.status === 'error' ? trend.message : null}
-        />
-      ) : null}
-      {cockpit === undefined ? null : (
-        <Panel title="How the product is doing">
-          <CockpitNumbers cockpit={cockpit} projectId={projectId} />
-        </Panel>
-      )}
+      <DenseFallbackVerdict readiness={readiness} summary={summary} />
+      <DenseFindings summary={summary} snapshot={snapshot} />
+      <DenseGrid snapshot={snapshot} projectId={projectId} trend={trend} />
+      <DenseCockpit cockpit={cockpit} projectId={projectId} />
     </>
   );
 }

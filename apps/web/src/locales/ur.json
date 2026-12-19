@@ -1,0 +1,17 @@
+{
+  "locale": "ur",
+  "dir": "rtl",
+  "name": "اردو",
+  "messages": {
+    "app.name": "لوپن",
+    "nav.home": "ہوم",
+    "nav.runs": "رنز",
+    "nav.tests": "ٹیسٹ",
+    "nav.health": "صحت",
+    "nav.settings": "ترتیبات",
+    "common.save": "محفوظ کریں",
+    "common.cancel": "منسوخ کریں",
+    "common.search": "تلاش",
+    "common.loading": "لوڈ ہو رہا ہے…"
+  }
+}

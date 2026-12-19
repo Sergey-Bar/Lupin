@@ -371,6 +371,41 @@ function vulnerabilityFindings(
   });
 }
 
+function collectVulnerability(
+  vulnerability: Json,
+  tool: string,
+  byRef: ReadonlyMap<string, SbomComponent>,
+  findings: Map<string, CanonicalFinding>,
+  preTriaged: Map<string, PreTriagedFinding>,
+): boolean {
+  let truncated = false;
+  for (const { finding, triage } of vulnerabilityFindings(vulnerability, tool, byRef)) {
+    if (findings.size >= MAX_SARIF_RESULTS) {
+      truncated = true;
+      break;
+    }
+    findings.set(finding.fingerprint, finding);
+    if (triage !== null) preTriaged.set(triage.fingerprint, triage);
+  }
+  return truncated;
+}
+
+function collectVulnerabilities(
+  document: Json,
+  tool: string,
+  byRef: ReadonlyMap<string, SbomComponent>,
+  findings: Map<string, CanonicalFinding>,
+  preTriaged: Map<string, PreTriagedFinding>,
+): boolean {
+  let truncated = false;
+  for (const raw of list(document['vulnerabilities'])) {
+    const vulnerability = record(raw);
+    if (vulnerability === null) continue;
+    if (collectVulnerability(vulnerability, tool, byRef, findings, preTriaged)) truncated = true;
+  }
+  return truncated;
+}
+
 /**
  * A CycloneDX 1.4–1.6 JSON BOM as an inventory, plus any vulnerabilities it carries.
  *
@@ -395,19 +430,14 @@ export function parseCycloneDx(input: Uint8Array): SbomDocument {
   const tool = cycloneDxTool(record(document['metadata']));
   const findings = new Map<string, CanonicalFinding>();
   const preTriaged = new Map<string, PreTriagedFinding>();
-  let truncated = inventory.truncated;
-  for (const raw of list(document['vulnerabilities'])) {
-    const vulnerability = record(raw);
-    if (vulnerability === null) continue;
-    for (const { finding, triage } of vulnerabilityFindings(vulnerability, tool, byRef)) {
-      if (findings.size >= MAX_SARIF_RESULTS) {
-        truncated = true;
-        break;
-      }
-      findings.set(finding.fingerprint, finding);
-      if (triage !== null) preTriaged.set(triage.fingerprint, triage);
-    }
-  }
+  const vulnerabilitiesTruncated = collectVulnerabilities(
+    document,
+    tool,
+    byRef,
+    findings,
+    preTriaged,
+  );
+  const truncated = vulnerabilitiesTruncated || inventory.truncated;
 
   return {
     format: 'cyclonedx',

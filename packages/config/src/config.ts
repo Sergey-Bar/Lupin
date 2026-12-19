@@ -468,6 +468,19 @@ export type AppConfig = {
   projectRoot?: string;
 };
 
+function assertRequiredConfig(
+  parsed: z.infer<typeof EnvironmentSchema>,
+  requireProductionSecrets: boolean,
+  cookieSecret: string | undefined,
+): void {
+  if (!cookieSecret && requireProductionSecrets) throw new Error('COOKIE_SECRET is required');
+  if (!parsed.DATABASE_URL && requireProductionSecrets) throw new Error('DATABASE_URL is required');
+  if (!parsed.VAULT_SECRET && requireProductionSecrets) throw new Error('VAULT_SECRET is required');
+  if (parsed.KILO_GATEWAY_URL && !parsed.KILO_API_KEY) {
+    throw new Error('KILO_API_KEY is required with KILO_GATEWAY_URL');
+  }
+}
+
 export function parseConfig(
   input: Record<string, string | undefined>,
   options: { requireProductionSecrets?: boolean } = {},
@@ -477,12 +490,7 @@ export function parseConfig(
   const requireProductionSecrets =
     options.requireProductionSecrets ?? parsed.NODE_ENV === 'production';
   const cookieSecret = parsed.COOKIE_SECRET ?? parsed.SESSION_SECRET;
-  if (!cookieSecret && requireProductionSecrets) throw new Error('COOKIE_SECRET is required');
-  if (!parsed.DATABASE_URL && requireProductionSecrets) throw new Error('DATABASE_URL is required');
-  if (!parsed.VAULT_SECRET && requireProductionSecrets) throw new Error('VAULT_SECRET is required');
-  if (parsed.KILO_GATEWAY_URL && !parsed.KILO_API_KEY) {
-    throw new Error('KILO_API_KEY is required with KILO_GATEWAY_URL');
-  }
+  assertRequiredConfig(parsed, requireProductionSecrets, cookieSecret);
   return {
     nodeEnv: parsed.NODE_ENV,
     host: parsed.HOST,

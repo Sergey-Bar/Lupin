@@ -209,6 +209,31 @@ describe('smart tag defaults and edge observations', () => {
     const tagged = noRules([bare('x', 1, 'failed', null)]);
     expect(tagged[0]?.tags.some((tag) => tag.tag === 'slow')).toBe(false);
   });
+
+  it('does not flag an anomaly when the baseline median is zero or the run is not slower', () => {
+    const zeroBaseline = evaluateSmartTags({
+      current: [bare('x', 4, 'passed', 9000)],
+      baseline: [bare('x', 1, 'passed', 0), bare('x', 2, 'passed', 0)],
+      rules: {
+        ...DEFAULT_SMART_TAG_RULES,
+        'performance-anomaly': { enabled: true, thresholds: { minRuns: 0 } },
+      },
+    });
+    expect(
+      zeroBaseline.some((test) => test.tags.some((tag) => tag.tag === 'performance-anomaly')),
+    ).toBe(false);
+    const notSlower = evaluateSmartTags({
+      current: [bare('x', 4, 'passed', 1000)],
+      baseline: [bare('x', 1, 'passed', 1000), bare('x', 2, 'passed', 1000)],
+      rules: {
+        ...DEFAULT_SMART_TAG_RULES,
+        'performance-anomaly': { enabled: true, thresholds: { minRuns: 2, multiple: 2 } },
+      },
+    });
+    expect(
+      notSlower.some((test) => test.tags.some((tag) => tag.tag === 'performance-anomaly')),
+    ).toBe(false);
+  });
 });
 
 describe('smart tag phrasing and defaults', () => {

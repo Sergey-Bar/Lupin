@@ -9,12 +9,20 @@ import type {
   ChannelSummary,
   CreateChannelBody,
   QuietHours,
-  SubscriptionSummary,
 } from '@lupin/shared-contracts';
 import { useResource } from '../hooks/useResource.js';
 import type { NotificationsClient, SubscriptionDraft } from '../lib/notifications-client.js';
 import { PageFrame, PageBody, PageHeader, Panel, Quiet } from './kit.js';
 import { useToast } from './Toasts.js';
+import {
+  failure,
+  PRESETS,
+  useScheduleForm,
+  type ProjectChoices,
+} from './notifications-schedule.js';
+
+export { timeOfCron } from './notifications-schedule.js';
+export type { ProjectChoices } from './notifications-schedule.js';
 
 /**
  * Scheduled reports, set up in under a minute.
@@ -92,11 +100,6 @@ export const KIND_GUIDES: Record<ChannelKind, KindGuide> = {
 };
 
 const KINDS = Object.keys(KIND_GUIDES) as ChannelKind[];
-
-function failure(error: unknown, fallback: string): string {
-  const detail = (error as { detail?: unknown }).detail;
-  return typeof detail === 'string' ? detail : fallback;
-}
 
 function AddChannel({
   client,
@@ -269,23 +272,6 @@ function Channels({
   );
 }
 
-const PRESETS = [
-  { id: 'daily', label: 'Daily 09:00', cadence: 'daily' as const, weekday: 1 },
-  { id: 'weekly', label: 'Weekly, Monday 09:00', cadence: 'weekly' as const, weekday: 1 },
-  { id: 'custom', label: 'Custom', cadence: 'custom' as const, weekday: 1 },
-];
-
-function browserTimezone(): string {
-  return Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC';
-}
-
-/** What the schedule form says, for a new report and for one being edited. */
-const SCHEDULE_COPY = {
-  create: { done: 'Report scheduled', failed: 'Could not schedule it' },
-  update: { done: 'Report updated', failed: 'Could not update it' },
-} as const;
-
-/** The form's buttons: schedule a new report, or save and cancel an edit. */
 function ScheduleActions({
   editing,
   onCancel,
@@ -305,26 +291,6 @@ function ScheduleActions({
       ) : null}
     </div>
   );
-}
-
-/** Updates the report being edited, or creates one; an API with no update creates. */
-function saveSubscription(
-  client: NotificationsClient,
-  editing: string | null,
-  draft: SubscriptionDraft,
-): Promise<SubscriptionSummary> {
-  return editing !== null && client.updateSubscription !== undefined
-    ? client.updateSubscription(editing, draft)
-    : client.createSubscription(draft);
-}
-
-/** `HH:MM` from a cron's minute and hour fields, for editing a daily or weekly schedule. */
-export function timeOfCron(cron: string): string {
-  const [minute = '0', hour = '9'] = cron.trim().split(/\s+/u);
-  const pad = (value: string) => (/^\d{1,2}$/u.test(value) ? value.padStart(2, '0') : null);
-  const h = pad(hour);
-  const m = pad(minute);
-  return h === null || m === null ? '09:00' : `${h}:${m}`;
 }
 
 /** The project a report is about. Offered only when there is something to choose between. */
@@ -420,77 +386,36 @@ function Schedules({
   onChanged: () => void;
   version: number;
 }): React.ReactElement {
-  const toast = useToast();
-  const subscriptions = useResource(() => client.listSubscriptions(), [client, version]);
-  const [preset, setPreset] = React.useState<(typeof PRESETS)[number]['id']>('daily');
-  const [channelId, setChannelId] = React.useState('');
-  const [projectId, setProjectId] = React.useState('');
-  const projectList = useResource(() => (projects ? projects() : Promise.resolve([])), [projects]);
-  const choices = projectList.status === 'ready' ? projectList.value : [];
-  const [time, setTime] = React.useState('09:00');
-  const [cronExpr, setCronExpr] = React.useState('0 9 * * 1-5');
-  const [timezone, setTimezone] = React.useState(browserTimezone);
-  const [audience, setAudience] = React.useState<SubscriptionDraft['audience']>('general');
-  const [format, setFormat] = React.useState<SubscriptionDraft['format']>('chat');
-  const [quietHours, setQuietHours] = React.useState<QuietHours | null>(null);
-  /** The subscription the form is editing, or `null` for a new one (plan Wave 1 task 4). */
-  const [editing, setEditing] = React.useState<string | null>(null);
-  const id = React.useId();
-  const chosen = PRESETS.find((entry) => entry.id === preset) ?? PRESETS[0];
-  const target = channelId === '' ? (channels[0]?.id ?? '') : channelId;
-  const edit = (subscription: SubscriptionSummary) => {
-    setEditing(subscription.id);
-    setPreset(subscription.cadence);
-    setChannelId(subscription.channelId);
-    setProjectId(subscription.projectId ?? '');
-    setTime(timeOfCron(subscription.cronExpr));
-    setCronExpr(subscription.cronExpr);
-    setTimezone(subscription.timezone);
-    setAudience(subscription.audience);
-    setFormat(subscription.format);
-    setQuietHours(subscription.quietHours);
-  };
-  const submit = (event: React.FormEvent) => {
-    event.preventDefault();
-    const draft: SubscriptionDraft = {
-      channelId: target,
-      cadence: chosen?.cadence ?? 'daily',
-      time,
-      weekday: chosen?.weekday ?? 1,
-      timezone,
-      audience,
-      format,
-      ...(chosen?.cadence === 'custom' ? { cronExpr } : {}),
-      ...(projectId === '' ? {} : { projectId }),
-      ...(quietHours === null || quietHours.start === quietHours.end ? {} : { quietHours }),
-    };
-    const copy = editing === null ? SCHEDULE_COPY.create : SCHEDULE_COPY.update;
-    saveSubscription(client, editing, draft)
-      .then((saved) => {
-        toast({ tone: 'success', title: copy.done, description: saved.describe });
-        setEditing(null);
-        onChanged();
-      })
-      .catch((error: unknown) =>
-        toast({
-          tone: 'danger',
-          title: copy.failed,
-          description: failure(error, 'The request failed'),
-        }),
-      );
-  };
-  const remove = (subscriptionId: string) => {
-    client
-      .deleteSubscription(subscriptionId)
-      .then(onChanged)
-      .catch((error: unknown) =>
-        toast({
-          tone: 'danger',
-          title: 'Could not remove it',
-          description: failure(error, 'The request failed'),
-        }),
-      );
-  };
+  const form = useScheduleForm({ client, projects, channels, onChanged, version });
+  const {
+    subscriptions,
+    preset,
+    setPreset,
+    projectId,
+    setProjectId,
+    choices,
+    time,
+    setTime,
+    cronExpr,
+    setCronExpr,
+    timezone,
+    setTimezone,
+    audience,
+    setAudience,
+    format,
+    setFormat,
+    quietHours,
+    setQuietHours,
+    editing,
+    setEditing,
+    id,
+    chosen,
+    target,
+    setChannelId,
+    edit,
+    remove,
+    submit,
+  } = form;
   const projectSuffix = (key: string | null) =>
     key === null
       ? ''
@@ -628,8 +553,6 @@ function Schedules({
     </div>
   );
 }
-
-export type ProjectChoices = () => Promise<ReadonlyArray<{ id: string; name: string }>>;
 
 export function NotificationsPage({
   client,

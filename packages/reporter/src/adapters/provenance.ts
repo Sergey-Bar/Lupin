@@ -492,6 +492,27 @@ function builderStatus(
   return false;
 }
 
+function slsaLevelOf(
+  isSlsa: boolean,
+  subjectMatches: boolean | null,
+  signature: ProvenanceVerification['signature'],
+  builderAllowed: boolean | null,
+  reasons: string[],
+): ProvenanceVerification['slsaLevel'] {
+  if (!isSlsa || subjectMatches === false) return 0;
+  if (signature === 'verified' && subjectMatches === null) {
+    reasons.push(
+      'no expected artifact digest was given, so the provenance is not bound to the artifact and is held at SLSA level 1',
+    );
+  }
+  // A signed statement about some other build proves nothing about this artifact: L2 and
+  // L3 need the subject to be the artifact, not merely not shown to be a different one.
+  if (signature === 'verified' && subjectMatches === true) {
+    return builderAllowed === true ? 3 : 2;
+  }
+  return 1;
+}
+
 /**
  * What the provenance proves under the caller's trust policy. Every shortfall is a sentence
  * in `reasons`, so a level below 3 always says why.
@@ -508,21 +529,7 @@ export function verifyProvenance(
   const { chain, leaf } = chainStatus(parsed, policy, reasons);
   const signature = signatureStatus(parsed, policy, leaf, reasons);
   const builderAllowed = builderStatus(statement.builderId, policy.allowedBuilders, reasons);
-
-  let slsaLevel: ProvenanceVerification['slsaLevel'] = 0;
-  if (isSlsa && subjectMatches !== false) {
-    slsaLevel = 1;
-    if (signature === 'verified' && subjectMatches === null) {
-      reasons.push(
-        'no expected artifact digest was given, so the provenance is not bound to the artifact and is held at SLSA level 1',
-      );
-    }
-    // A signed statement about some other build proves nothing about this artifact: L2 and
-    // L3 need the subject to be the artifact, not merely not shown to be a different one.
-    if (signature === 'verified' && subjectMatches === true) {
-      slsaLevel = builderAllowed === true ? 3 : 2;
-    }
-  }
+  const slsaLevel = slsaLevelOf(isSlsa, subjectMatches, signature, builderAllowed, reasons);
   reasons.push('the transparency log (Rekor) is not checked');
   return {
     subjectMatches,

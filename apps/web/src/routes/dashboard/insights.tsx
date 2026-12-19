@@ -454,6 +454,36 @@ function SlowPanel({ tests }: { tests: readonly SlowTest[] }): React.ReactElemen
   );
 }
 
+function readinessTone(readiness: ReleaseReadinessCard | null) {
+  return readiness === null ? undefined : VERDICT_TONE[readiness.verdict];
+}
+
+function readinessFooter(readiness: ReleaseReadinessCard | null): string {
+  return readiness === null ? 'unread' : headline(readiness);
+}
+
+function flakyFooter(leaderboard: QaInsights['flakyLeaderboard']): string {
+  const worst = leaderboard[0];
+  return worst === undefined ? 'nothing flipped in this window' : `worst: ${worst.title}`;
+}
+
+function mttrValue(overall: QaInsights['mttr']['overall']): string {
+  return overall.medianMs === null ? 'Not enough data' : formatDuration(overall.medianMs);
+}
+
+function mttrFooter(overall: QaInsights['mttr']['overall']): string {
+  if (overall.openSince !== null) return `red since ${shortDate(overall.openSince.slice(0, 10))}`;
+  return `${String(overall.recoveries)} recover${overall.recoveries === 1 ? 'y' : 'ies'}`;
+}
+
+function slowestValue(slowest: QaInsights['slowestTests'][number] | undefined): string {
+  return slowest === undefined ? '—' : formatDuration(slowest.p95Ms);
+}
+
+function slowestFooter(slowest: QaInsights['slowestTests'][number] | undefined): string {
+  return slowest === undefined ? 'no durations reported' : slowest.title;
+}
+
 function InsightKpis({
   insights,
   readiness,
@@ -473,36 +503,28 @@ function InsightKpis({
         data-testid="insight-readiness"
         label="Release readiness"
         value={readiness === null ? '—' : VERDICT_WORD[readiness.verdict]}
-        tone={readiness === null ? undefined : VERDICT_TONE[readiness.verdict]}
-        footer={readiness === null ? 'unread' : headline(readiness)}
+        tone={readinessTone(readiness)}
+        footer={readinessFooter(readiness)}
       />
       <Kpi
         data-testid="insight-flaky"
         label="Flaky tests"
         value={String(insights.flakyLeaderboard.length)}
         tone={insights.flakyLeaderboard.length > 0 ? 'text-warning' : undefined}
-        footer={
-          insights.flakyLeaderboard[0] === undefined
-            ? 'nothing flipped in this window'
-            : `worst: ${insights.flakyLeaderboard[0].title}`
-        }
+        footer={flakyFooter(insights.flakyLeaderboard)}
       />
       <Kpi
         data-testid="insight-mttr"
         label="Median time to recover"
-        value={overall.medianMs === null ? 'Not enough data' : formatDuration(overall.medianMs)}
-        footer={
-          overall.openSince === null
-            ? `${String(overall.recoveries)} recover${overall.recoveries === 1 ? 'y' : 'ies'}`
-            : `red since ${shortDate(overall.openSince.slice(0, 10))}`
-        }
+        value={mttrValue(overall)}
+        footer={mttrFooter(overall)}
         tone={overall.openSince === null ? undefined : 'text-danger'}
       />
       <Kpi
         data-testid="insight-slowest"
         label="Slowest test, p95"
-        value={slowest === undefined ? '—' : formatDuration(slowest.p95Ms)}
-        footer={slowest === undefined ? 'no durations reported' : slowest.title}
+        value={slowestValue(slowest)}
+        footer={slowestFooter(slowest)}
       />
     </section>
   );

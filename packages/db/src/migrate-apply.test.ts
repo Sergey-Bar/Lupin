@@ -40,50 +40,76 @@ interface JournalRow {
 
 type QueryInput = string | { text: string; values?: unknown[] };
 
+interface JournalState {
+  journal: JournalRow[];
+  statements: string[];
+  events: string[];
+  failures: { lock?: Error; unlock?: Error };
+}
+
+function emptyResult() {
+  return { rows: [], rowCount: 0, fields: [] };
+}
+
+function advisoryResult(state: JournalState, kind: 'lock' | 'unlock', values: unknown[]) {
+  state.events.push(`${kind}:${String(values[0])}`);
+  const failure = kind === 'lock' ? state.failures.lock : state.failures.unlock;
+  if (failure) throw failure;
+  return emptyResult();
+}
+
+function recordInsert(state: JournalState, values: unknown[]) {
+  state.journal.push({
+    id: state.journal.length + 1,
+    hash: String(values[0]),
+    created_at: Number(values[1]),
+  });
+  return { rows: [], rowCount: 1, fields: [] };
+}
+
+function readJournal(state: JournalState, text: string) {
+  const ordered = [...state.journal].sort((left, right) => left.created_at - right.created_at);
+  const rows = /desc limit 1/i.test(text) ? ordered.slice(-1) : ordered;
+  return { rows, rowCount: rows.length, fields: [] };
+}
+
 /** A pool whose only state is the migration journal, and a log of what it was sent. */
 function journalPool(initial: readonly Omit<JournalRow, 'id'>[] = []) {
-  const journal: JournalRow[] = initial.map((row, index) => ({ id: index + 1, ...row }));
-  const statements: string[] = [];
-  const events: string[] = [];
-  const failures: { lock?: Error; unlock?: Error } = {};
+  const state: JournalState = {
+    journal: initial.map((row, index) => ({ id: index + 1, ...row })),
+    statements: [],
+    events: [],
+    failures: {},
+  };
 
   async function query(input: QueryInput, params?: unknown[]) {
     const text = typeof input === 'string' ? input : input.text;
     const values = (typeof input === 'string' ? params : (input.values ?? params)) ?? [];
-    statements.push(text);
-    if (text.includes('pg_advisory_lock')) {
-      events.push(`lock:${String(values[0])}`);
-      if (failures.lock) throw failures.lock;
-      return { rows: [], rowCount: 0, fields: [] };
-    }
-    if (text.includes('pg_advisory_unlock')) {
-      events.push(`unlock:${String(values[0])}`);
-      if (failures.unlock) throw failures.unlock;
-      return { rows: [], rowCount: 0, fields: [] };
-    }
+    state.statements.push(text);
+    if (text.includes('pg_advisory_lock')) return advisoryResult(state, 'lock', values);
+    if (text.includes('pg_advisory_unlock')) return advisoryResult(state, 'unlock', values);
     if (/insert into "drizzle"\."__drizzle_migrations"/i.test(text)) {
-      journal.push({
-        id: journal.length + 1,
-        hash: String(values[0]),
-        created_at: Number(values[1]),
-      });
-      return { rows: [], rowCount: 1, fields: [] };
+      return recordInsert(state, values);
     }
     if (/from "?drizzle"?\."?__drizzle_migrations"?/i.test(text)) {
-      const ordered = [...journal].sort((left, right) => left.created_at - right.created_at);
-      const rows = /desc limit 1/i.test(text) ? ordered.slice(-1) : ordered;
-      return { rows, rowCount: rows.length, fields: [] };
+      return readJournal(state, text);
     }
-    return { rows: [], rowCount: 0, fields: [] };
+    return emptyResult();
   }
 
-  const client = { query, release: () => events.push('release') };
+  const client = { query, release: () => state.events.push('release') };
   const pool = {
     connect: async () => client,
     query,
-    end: async () => events.push('end'),
+    end: async () => state.events.push('end'),
   } as unknown as pg.Pool;
-  return { pool, journal, statements, events, failures };
+  return {
+    pool,
+    journal: state.journal,
+    statements: state.statements,
+    events: state.events,
+    failures: state.failures,
+  };
 }
 
 let folder: string;

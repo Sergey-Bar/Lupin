@@ -15,6 +15,7 @@
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { format, resolveConfig } from 'prettier';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const MATRIX = 'docs/quality/cli-parity.json';
@@ -108,16 +109,40 @@ export function cliCommands(source) {
 
 /**
  * @param {string} rootDir
- * @param {{ routes: AuthzRoute[] }} authzMatrix
- * @param {readonly string[]} commands
- * @returns {CliParity}
+ * @param {AuthzRoute} route
+ * @param {Map<string, string[]>} byRoute
+ * @returns {ParityRoute}
  */
-export function buildCliParity(rootDir, authzMatrix, commands) {
-  const commandSet = new Set(commands);
+function parityRoute(rootDir, route, byRoute) {
+  const key = `${route.method} ${route.path}`;
+  const cli = [...(byRoute.get(key) ?? [])].sort();
+  const ci =
+    typeof route.evidenceTest === 'string' && route.evidenceTest !== ''
+      ? route.evidenceTest
+      : (/** @type {Record<string, string>} */ (EVIDENCE_FALLBACK)[key] ?? null);
+  const ciExists = ci !== null && existsSync(path.join(rootDir, ci));
+  return {
+    method: route.method,
+    path: route.path,
+    access: route.access,
+    cli,
+    ci,
+    parity: cli.length > 0 ? (ciExists ? 'cli+ci' : 'cli') : ciExists ? 'ci' : 'gap',
+  };
+}
+
+/**
+ * @param {Set<string>} commandSet
+ */
+function assertKnownCommands(commandSet) {
   for (const entry of CLI_ROUTES) {
     if (!commandSet.has(entry.command))
       throw new Error(`cli-parity names unknown command ${entry.command}`);
   }
+}
+
+/** @returns {Map<string, string[]>} */
+function routesByCommand() {
   const byRoute = new Map();
   for (const entry of CLI_ROUTES) {
     for (const route of entry.routes) {
@@ -126,27 +151,21 @@ export function buildCliParity(rootDir, authzMatrix, commands) {
       if (!list.includes(entry.command)) list.push(entry.command);
     }
   }
+  return byRoute;
+}
+
+/**
+ * @param {string} rootDir
+ * @param {{ routes: AuthzRoute[] }} authzMatrix
+ * @param {readonly string[]} commands
+ * @returns {CliParity}
+ */
+export function buildCliParity(rootDir, authzMatrix, commands) {
+  const commandSet = new Set(commands);
+  assertKnownCommands(commandSet);
+  const byRoute = routesByCommand();
   const routes = authzMatrix.routes
-    .map(
-      /** @param {AuthzRoute} route @returns {ParityRoute} */
-      (route) => {
-        const key = `${route.method} ${route.path}`;
-        const cli = [...(byRoute.get(key) ?? [])].sort();
-        const ci =
-          typeof route.evidenceTest === 'string' && route.evidenceTest !== ''
-            ? route.evidenceTest
-            : (/** @type {Record<string, string>} */ (EVIDENCE_FALLBACK)[key] ?? null);
-        const ciExists = ci !== null && existsSync(path.join(rootDir, ci));
-        return {
-          method: route.method,
-          path: route.path,
-          access: route.access,
-          cli,
-          ci,
-          parity: cli.length > 0 ? (ciExists ? 'cli+ci' : 'cli') : ciExists ? 'ci' : 'gap',
-        };
-      },
-    )
+    .map((route) => parityRoute(rootDir, route, byRoute))
     .sort((left, right) =>
       `${left.method} ${left.path}`.localeCompare(`${right.method} ${right.path}`),
     );
@@ -175,12 +194,15 @@ export function buildCliParity(rootDir, authzMatrix, commands) {
   };
 }
 
-function main() {
+async function main() {
   const write = process.argv.includes('--write');
   const authz = JSON.parse(readFileSync(path.join(root, AUTHZ), 'utf8'));
   const commands = cliCommands(readFileSync(path.join(root, CLI_SOURCE), 'utf8'));
   const matrix = buildCliParity(root, authz, commands);
-  const rendered = `${JSON.stringify(matrix, null, 2)}\n`;
+  const rendered = await format(JSON.stringify(matrix, null, 2), {
+    ...(await resolveConfig(path.join(root, 'docs/quality/cli-parity.json'))),
+    parser: 'json',
+  });
   if (write) {
     writeFileSync(path.join(root, MATRIX), rendered);
     console.log(
@@ -209,5 +231,5 @@ if (
   process.argv[1] !== undefined &&
   path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)
 ) {
-  main();
+  void main();
 }

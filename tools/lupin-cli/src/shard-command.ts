@@ -164,6 +164,60 @@ async function cutOffOf(
     : new Date(cutOff).toISOString();
 }
 
+/**
+ * @param {Io} io
+ * @param {readonly string[]} files
+ * @param {(line: string) => void} warn
+ * @param {string} reason
+ * @returns {number}
+ */
+function printEverything(
+  io: Io,
+  files: readonly string[],
+  warn: (line: string) => void,
+  reason: string,
+): number {
+  warn(`${reason}; running all ${String(files.length)} file(s) on this shard.`);
+  for (const file of files) io.out(file);
+  return EXIT.ok;
+}
+
+/**
+ * @param {Io} io
+ * @param {ShardOptions} options
+ * @param {string | undefined} asOf
+ * @returns {Promise<{ ok: true, answer: unknown } | { ok: false, reason: string }>}
+ */
+async function fetchShardPlan(
+  io: Io,
+  options: Pick<ShardOptions, 'destination' | 'total' | 'files'>,
+  asOf: string | undefined,
+): Promise<{ ok: true; answer: unknown } | { ok: false; reason: string }> {
+  try {
+    const answer = await send(
+      io.fetch,
+      options.destination,
+      projectUrl(options.destination, '/shards/plan'),
+      {
+        method: 'POST',
+        contentType: 'application/json',
+        body: JSON.stringify({
+          total: options.total,
+          files: options.files,
+          ...(asOf === undefined ? {} : { asOf }),
+        }),
+      },
+    );
+    return { ok: true, answer };
+  } catch (error) {
+    if (error instanceof CliError && error.exitCode === EXIT.unauthorised) throw error;
+    return {
+      ok: false,
+      reason: error instanceof Error ? error.message : 'The plan could not be fetched',
+    };
+  }
+}
+
 export async function shard(
   argv: readonly string[],
   io: Io & { err?: (line: string) => void },
@@ -171,26 +225,12 @@ export async function shard(
   const { total, index, files, asOfFlag, destination } = await readOptions(argv, io);
   const warn = (line: string) => (io.err ?? io.out)(line);
   const asOf = await cutOffOf(asOfFlag, io, warn);
+  const everything = (/** @type {string} */ reason: string) =>
+    printEverything(io, files, warn, reason);
 
-  /** Every file, on this shard, and the reason. */
-  const everything = (reason: string): number => {
-    warn(`${reason}; running all ${String(files.length)} file(s) on this shard.`);
-    for (const file of files) io.out(file);
-    return EXIT.ok;
-  };
-
-  let answer: unknown;
-  try {
-    answer = await send(io.fetch, destination, projectUrl(destination, '/shards/plan'), {
-      method: 'POST',
-      contentType: 'application/json',
-      body: JSON.stringify({ total, files, ...(asOf === undefined ? {} : { asOf }) }),
-    });
-  } catch (error) {
-    if (error instanceof CliError && error.exitCode === EXIT.unauthorised) throw error;
-    return everything(error instanceof Error ? error.message : 'The plan could not be fetched');
-  }
-  const plan = planOf(answer);
+  const fetched = await fetchShardPlan(io, { total, files, destination }, asOf);
+  if (!fetched.ok) return everything(fetched.reason);
+  const plan = planOf(fetched.answer);
   if (plan === null) return everything('The server answered without a shard plan');
   const planned = new Set(plan.shards.flatMap((entry) => entry.files));
   if (files.some((file) => !planned.has(file))) {

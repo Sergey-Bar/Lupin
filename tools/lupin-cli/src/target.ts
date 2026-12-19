@@ -49,17 +49,17 @@ interface Endpoint {
   cloudflareAccess?: { clientId: string; clientSecret: string };
 }
 
-function resolveEndpoint(env: Readonly<Record<string, string | undefined>>): Endpoint {
-  const raw = env['LUPIN_URL']?.trim() ?? '';
-  const token = env['LUPIN_TOKEN']?.trim() ?? '';
-  if (raw === '') throw usage('Set LUPIN_URL to the Lupin origin, e.g. https://lupin.example.com');
-  if (!token.startsWith('lup_')) throw usage('Set LUPIN_TOKEN to an lup_ access token.');
-  let origin: URL;
+/** @param {string} raw @returns {URL} */
+function parseOrigin(raw: string): URL {
   try {
-    origin = new URL(raw);
+    return new URL(raw);
   } catch {
     throw usage(`LUPIN_URL is not a URL: ${raw}`);
   }
+}
+
+/** @param {URL} origin */
+function assertOriginPolicy(origin: URL): void {
   if (origin.username !== '' || origin.password !== '') {
     throw usage('LUPIN_URL must not carry credentials; the token goes in LUPIN_TOKEN.');
   }
@@ -69,6 +69,15 @@ function resolveEndpoint(env: Readonly<Record<string, string | undefined>>): End
       `Refusing ${origin.protocol}//${origin.host}: use https://, or http:// only to a loopback host, because the token would cross the network in the clear.`,
     );
   }
+}
+
+/**
+ * @param {Readonly<Record<string, string | undefined>>} env
+ * @returns {{ clientId: string, clientSecret: string } | undefined}
+ */
+function cloudflareAccessOf(
+  env: Readonly<Record<string, string | undefined>>,
+): { clientId: string; clientSecret: string } | undefined {
   const clientId = env['LUPIN_CF_ACCESS_CLIENT_ID']?.trim() ?? '';
   const clientSecret = env['LUPIN_CF_ACCESS_CLIENT_SECRET']?.trim() ?? '';
   if ((clientId === '') !== (clientSecret === '')) {
@@ -78,9 +87,18 @@ function resolveEndpoint(env: Readonly<Record<string, string | undefined>>): End
       } too, or neither.`,
     );
   }
-  return clientId === ''
-    ? { origin, token }
-    : { origin, token, cloudflareAccess: { clientId, clientSecret } };
+  return clientId === '' ? undefined : { clientId, clientSecret };
+}
+
+function resolveEndpoint(env: Readonly<Record<string, string | undefined>>): Endpoint {
+  const raw = env['LUPIN_URL']?.trim() ?? '';
+  const token = env['LUPIN_TOKEN']?.trim() ?? '';
+  if (raw === '') throw usage('Set LUPIN_URL to the Lupin origin, e.g. https://lupin.example.com');
+  if (!token.startsWith('lup_')) throw usage('Set LUPIN_TOKEN to an lup_ access token.');
+  const origin = parseOrigin(raw);
+  assertOriginPolicy(origin);
+  const cloudflareAccess = cloudflareAccessOf(env);
+  return cloudflareAccess === undefined ? { origin, token } : { origin, token, cloudflareAccess };
 }
 
 export function resolveTarget(

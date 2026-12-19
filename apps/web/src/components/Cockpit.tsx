@@ -1,6 +1,5 @@
 import React from 'react';
-import { ExternalLink, Skeleton, Sparkline, StatusDot, Button, cn } from '@lupin/ui';
-import { NowHero } from './HomeHero.js';
+import { ExternalLink, Skeleton, Sparkline, Button, cn } from '@lupin/ui';
 import type { QaInsights, ReleaseReadinessCard } from '../lib/qa.js';
 import type {
   BriefingResponse,
@@ -10,9 +9,7 @@ import type {
   CockpitWindow,
 } from '@lupin/shared-contracts';
 import { useCockpit } from '../hooks/useCockpit.js';
-import { lazyPage } from './lazy-page.js';
 import { useCommandActions } from '../hooks/useCommandActions.js';
-import { useResource } from '../hooks/useResource.js';
 import type { CockpitClient } from '../lib/cockpit-client.js';
 import {
   driverText,
@@ -25,17 +22,16 @@ import {
   verdictOfStatus,
 } from '../lib/cockpit-view.js';
 import { metricPath, reportPath } from '../route-manifest.js';
-import { AttentionSection, type NowSources } from './Now.js';
+import type { NowSources } from './Now.js';
+import { HomeHero, HomeRelease, HomeTriage, type HomeView } from './CockpitHomeSections.js';
 import { Delta, PageFrame, PageBody, PageHeader, Panel, Segmented } from './kit.js';
 import { ExportMenu } from './ExportMenu.js';
 import { StatusLine } from './StatusLine.js';
 import { MetricProvenance } from './MetricProvenance.js';
 import { PersonaPicker } from './PersonaPicker.js';
 import { isNothingYet } from '../lib/nothing-yet.js';
-import { ReadFailed } from './ReadFailed.js';
 import { RiskSection } from './CockpitRisks.js';
 import { HomeSignoff, type SignoffSource } from './ReleaseSignoff.js';
-import { DailyBars } from './DailyBars.js';
 import { HomePulse, type PulseSource } from './PulseLine.js';
 import {
   HomeQualityIndex,
@@ -78,7 +74,6 @@ export interface CockpitSources {
 
 /** Which Home a reader opens on: Triage for the engineer, Release for the lead. Kept per browser. */
 export const HOME_VIEW_KEY = 'lupin-home-view';
-type HomeView = 'triage' | 'release';
 const HOME_VIEWS: ReadonlyArray<{ value: HomeView; label: string }> = [
   { value: 'triage', label: 'Triage' },
   { value: 'release', label: 'Release' },
@@ -92,10 +87,6 @@ function readHomeView(): HomeView {
 }
 
 const PaceChart = React.lazy(() => import('./CockpitPaceChart.js'));
-// Home's briefing and failure causes load with Home, not with the app: Health (/dashboard)
-// imports this module for its numbers, and the first bundle is what the rendering budget times.
-const BriefingCard = lazyPage(() => import('./Briefing.js'), 'BriefingCard');
-const FailureClustersPanel = lazyPage(() => import('./InsightsCauses.js'), 'FailureClustersPanel');
 
 const WINDOWS: ReadonlyArray<{ value: CockpitWindow; label: string }> = [
   { value: '7d', label: 'Last 7 days' },
@@ -157,14 +148,12 @@ export function CockpitPage({
           Settings and the product's numbers on Health, so nothing here competes with them. */}
       <PageBody className="gap-6">
         {/* Release: the decision for a lead. Triage: what needs you, then failures by cause. */}
-        {sources.readiness === undefined ? null : (
-          <NowHero
-            key={`hero-${projectId ?? ''}`}
-            load={sources.readiness}
-            projectId={projectId}
-            navigate={navigate}
-          />
-        )}
+        <HomeHero
+          key={`hero-${projectId ?? ''}`}
+          load={sources.readiness}
+          projectId={projectId}
+          navigate={navigate}
+        />
         <HomePulse source={sources.pulse} projectId={projectId} />
         <HomeQualityIndex
           source={sources.quality}
@@ -173,139 +162,25 @@ export function CockpitPage({
           navigate={navigate}
         />
         <HomeSignoff source={sources.signoff} projectId={projectId} />
-        {view === 'release' ? null : (
-          <AttentionSection
-            sources={sources.attention}
-            navigate={navigate}
-            underVerdict={sources.readiness !== undefined}
-            {...(now === undefined ? {} : { now })}
-          />
-        )}
-        {view === 'triage' && sources.clusters !== undefined ? (
-          <TriageCauses
-            key={`causes-${projectId ?? ''}`}
-            load={sources.clusters}
-            projectId={projectId}
-          />
-        ) : null}
-        {view === 'release' && sources.readiness !== undefined ? (
-          <ReleaseReasons
-            key={`reasons-${projectId ?? ''}`}
-            load={sources.readiness}
-            projectId={projectId}
-          />
-        ) : null}
-        {view === 'release' && sources.briefing !== undefined ? (
-          <HomeBriefing
-            key={`briefing-${projectId ?? ''}`}
-            load={sources.briefing}
-            projectId={projectId}
-          />
-        ) : null}
-        {view === 'release' && sources.trend !== undefined ? (
-          <ReleaseTrend
-            key={`trend-${projectId ?? ''}`}
-            load={sources.trend}
-            projectId={projectId}
-          />
-        ) : null}
+        <HomeTriage
+          view={view}
+          attention={sources.attention}
+          clusters={sources.clusters}
+          projectId={projectId}
+          navigate={navigate}
+          now={now}
+          underVerdict={sources.readiness !== undefined}
+        />
+        <HomeRelease
+          view={view}
+          readiness={sources.readiness}
+          briefing={sources.briefing}
+          trend={sources.trend}
+          projectId={projectId}
+        />
       </PageBody>
     </PageFrame>
   );
-}
-
-/**
- * Release: what happened over the last week, so a lead coming back reads it before deciding.
- * Read on its own, so a slow briefing never holds the verdict back.
- */
-function HomeBriefing({
-  load,
-  projectId,
-}: {
-  load: NonNullable<CockpitSources['briefing']>;
-  projectId: string | undefined;
-}): React.ReactElement {
-  const read = useResource(() => load(projectId), [load, projectId]);
-  return <BriefingCard read={read} projectId={projectId} />;
-}
-
-/**
- * Release: is the risk rising or falling? Failed results per day over the window, with the
- * recent half against the half before it, so a lead sees the direction and not only today.
- */
-function ReleaseTrend({
-  load,
-  projectId,
-}: {
-  load: NonNullable<CockpitSources['trend']>;
-  projectId: string | undefined;
-}): React.ReactElement {
-  const days = useResource(() => load(projectId), [load, projectId]);
-  if (days.status === 'loading') return <Skeleton className="h-32 w-full" />;
-  if (days.status === 'error') return <ReadFailed failure={days} />;
-  return (
-    <Panel title="Failed results per day, every project" data-testid="release-trend">
-      <DailyBars
-        days={days.value.map((day) => ({ date: day.date, value: day.failed }))}
-        label="Failed results per day"
-        tone="text-chart-fail"
-      />
-    </Panel>
-  );
-}
-
-/**
- * Release: every reason behind the decision, worst first, so a lead reads the whole case for
- * go or no-go on one screen. Passing gates are left out; the band already says what holds.
- */
-function ReleaseReasons({
-  load,
-  projectId,
-}: {
-  load: NonNullable<CockpitSources['readiness']>;
-  projectId: string | undefined;
-}): React.ReactElement {
-  const card = useResource(() => load(projectId), [load, projectId]);
-  if (card.status === 'loading') return <Skeleton className="h-32 w-full" />;
-  if (card.status === 'error') return <ReadFailed failure={card} />;
-  const RANK: Record<string, number> = { 'no-go': 0, caution: 1, unknown: 2 };
-  const reasons = card.value.reasons
-    .filter((reason) => reason.level !== 'go')
-    .sort((a, b) => (RANK[a.level] ?? 3) - (RANK[b.level] ?? 3));
-  return (
-    <Panel title="Why this decision">
-      {reasons.length === 0 ? (
-        <p className="text-sm text-fg-muted">Every release gate passes.</p>
-      ) : (
-        <ul aria-label="Why this decision" className="flex flex-col gap-2">
-          {reasons.map((reason) => (
-            <li key={reason.code} className="flex items-center gap-3 text-sm text-fg">
-              <StatusDot
-                status={
-                  reason.level === 'no-go' ? 'bad' : reason.level === 'caution' ? 'warn' : 'unknown'
-                }
-              />
-              {reason.message}
-            </li>
-          ))}
-        </ul>
-      )}
-    </Panel>
-  );
-}
-
-/** Failures grouped by root cause, Sentry-style: one row per cause, biggest first. */
-function TriageCauses({
-  load,
-  projectId,
-}: {
-  load: NonNullable<CockpitSources['clusters']>;
-  projectId: string | undefined;
-}): React.ReactElement {
-  const clusters = useResource(() => load(projectId), [load, projectId]);
-  if (clusters.status === 'loading') return <Skeleton className="h-40 w-full" />;
-  if (clusters.status === 'error') return <ReadFailed failure={clusters} />;
-  return <FailureClustersPanel clusters={clusters.value} className="" />;
 }
 
 /**

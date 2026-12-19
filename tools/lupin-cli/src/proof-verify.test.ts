@@ -4,7 +4,7 @@ import path from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import { run } from './cli.js';
 import { EXIT } from './errors.js';
-import { buildProof, digestOfProof, verifyProof } from './proof-verify.js';
+import { buildProof, canonicalJson, digestOfProof, verifyProof } from './proof-verify.js';
 
 const FIELDS = {
   kind: 'quality-report',
@@ -92,5 +92,87 @@ describe('lupin proof verify', () => {
     expect(await run(['proof', 'verify', '--file', 'missing.json'], io(dir).io)).toBe(EXIT.refused);
     expect(await run(['proof', 'verify'], io(dir).io)).toBe(EXIT.usage);
     expect(await run(['proof', 'seal', '--file', 'x'], io(dir).io)).toBe(EXIT.usage);
+  });
+
+  it('canonicalises scalars and arrays and rejects values JSON cannot carry', () => {
+    expect(canonicalJson({ b: [true, null, 2], a: 'x', skip: undefined })).toBe(
+      '{"a":"x","b":[true,null,2]}',
+    );
+    expect(() => canonicalJson(Number.POSITIVE_INFINITY)).toThrow(/non-finite/u);
+    expect(() => canonicalJson(undefined)).toThrow(/cannot carry/u);
+  });
+
+  it('rejects each malformed proof shape with INVALID_PROOF', () => {
+    const proof = buildProof(FIELDS);
+    const bad = [
+      null,
+      [],
+      { ...proof, schemaVersion: 1 },
+      { ...proof, schemaVersion: '2' },
+      { ...proof, kind: 5 },
+      { ...proof, subjectId: '' },
+      { ...proof, expiresAt: 5 },
+      { ...proof, generatedAt: 'not-a-date' },
+      { ...proof, expiresAt: 'not-a-date' },
+      { ...proof, digest: 'md5:x' },
+    ];
+    for (const value of bad) expect(verifyProof(value).ok).toBe(false);
+    const circular: Record<string, unknown> = {};
+    circular.self = circular;
+    expect(
+      verifyProof({ ...proof, payload: circular, digest: `sha256:${'0'.repeat(64)}` }),
+    ).toMatchObject({ ok: false, code: 'INVALID_PROOF' });
+  });
+
+  it('covers --now, empty and object revocation lists, and bad list shapes', async () => {
+    const dir = await tempDir();
+    const proof = buildProof({ ...FIELDS, expiresAt: '2026-12-20T00:00:00.000Z' });
+    await writeFile(path.join(dir, 'proof.json'), JSON.stringify(proof));
+    await writeFile(path.join(dir, 'object.json'), JSON.stringify({ revoked: [proof.digest] }));
+    await writeFile(path.join(dir, 'empty.json'), JSON.stringify([]));
+    await writeFile(path.join(dir, 'numbers.json'), JSON.stringify([1]));
+    await writeFile(path.join(dir, 'wrong.json'), JSON.stringify({ revoked: 'x' }));
+    await writeFile(path.join(dir, 'broken.json'), '{');
+
+    const at = io(dir, new Date('2026-12-19T09:00:00.000Z'));
+    expect(
+      await run(
+        ['proof', 'verify', '--file', 'proof.json', '--now', '2026-12-19T09:00:00.000Z'],
+        at.io,
+      ),
+    ).toBe(EXIT.ok);
+    expect(
+      await run(['proof', 'verify', '--file', 'proof.json', '--revoked', 'empty.json'], io(dir).io),
+    ).toBe(EXIT.ok);
+    expect(
+      await run(
+        ['proof', 'verify', '--file', 'proof.json', '--revoked', 'object.json'],
+        io(dir).io,
+      ),
+    ).toBe(EXIT.gateFailed);
+    expect(await run(['proof', 'verify', '--file', 'proof.json', '--now', 'bad'], io(dir).io)).toBe(
+      EXIT.usage,
+    );
+    expect(
+      await run(
+        ['proof', 'verify', '--file', 'proof.json', '--revoked', 'numbers.json'],
+        io(dir).io,
+      ),
+    ).toBe(EXIT.refused);
+    expect(
+      await run(['proof', 'verify', '--file', 'proof.json', '--revoked', 'wrong.json'], io(dir).io),
+    ).toBe(EXIT.refused);
+    expect(
+      await run(
+        ['proof', 'verify', '--file', 'proof.json', '--revoked', 'broken.json'],
+        io(dir).io,
+      ),
+    ).toBe(EXIT.refused);
+    expect(
+      await run(
+        ['proof', 'verify', '--file', 'proof.json', '--revoked', 'missing.json'],
+        io(dir).io,
+      ),
+    ).toBe(EXIT.refused);
   });
 });

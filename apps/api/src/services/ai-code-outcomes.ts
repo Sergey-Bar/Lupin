@@ -149,6 +149,22 @@ function newFindings(entry: { high: number; critical: number } | undefined): num
   return entry === undefined ? null : entry.high + entry.critical;
 }
 
+function revertTargets(
+  candidate: OutcomePullRequest,
+  byNumber: ReadonlyMap<number, OutcomePullRequest>,
+  byTitle: ReadonlyMap<string, readonly OutcomePullRequest[]>,
+): OutcomePullRequest[] {
+  const branch = REVERT_BRANCH.exec(candidate.headBranch ?? '');
+  const titled = /^Revert "(.*)"$/su.exec(candidate.title);
+  const targets: OutcomePullRequest[] = [];
+  if (branch !== null) {
+    const target = byNumber.get(Number(branch[1]));
+    if (target !== undefined) targets.push(target);
+  }
+  if (titled !== null) targets.push(...(byTitle.get(titled[1] as string) ?? []));
+  return targets.filter((target) => isRevertOf(candidate, target));
+}
+
 /** The numbers of the landed pull requests some later landed pull request reverts. */
 function revertedNumbers(landed: readonly OutcomePullRequest[]): Set<number> {
   const byNumber = new Map(landed.map((pr) => [pr.number, pr]));
@@ -156,15 +172,7 @@ function revertedNumbers(landed: readonly OutcomePullRequest[]): Set<number> {
   for (const pr of landed) byTitle.set(pr.title, [...(byTitle.get(pr.title) ?? []), pr]);
   const numbers = new Set<number>();
   for (const candidate of landed) {
-    const branch = REVERT_BRANCH.exec(candidate.headBranch ?? '');
-    const titled = /^Revert "(.*)"$/su.exec(candidate.title);
-    const targets = [
-      ...(branch === null ? [] : [byNumber.get(Number(branch[1]))]),
-      ...(titled === null ? [] : (byTitle.get(titled[1] as string) ?? [])),
-    ];
-    for (const target of targets) {
-      if (target !== undefined && isRevertOf(candidate, target)) numbers.add(target.number);
-    }
+    for (const target of revertTargets(candidate, byNumber, byTitle)) numbers.add(target.number);
   }
   return numbers;
 }

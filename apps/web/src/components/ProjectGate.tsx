@@ -39,77 +39,113 @@ export function ProjectGate({
   const registry = useResource<RegisteredProject[]>(() => qa.listProjects(), [qa, attempt]);
   const [chosen, choose] = React.useState<string | null>(() => readChoice());
   useScopeChoice(choose);
-  if (registry.status === 'loading') {
-    return (
-      <PageFrame data-testid="project-gate-loading">
-        <PageHeader title={title} />
-        <Quiet>Reading the registry…</Quiet>
-      </PageFrame>
-    );
-  }
+  if (registry.status === 'loading') return <ProjectGateLoading title={title} />;
   if (registry.status === 'error') {
-    // A bare "not found" means the registry has nothing yet (the same rule the cockpit uses),
-    // so the reader gets the way in rather than a sentence they cannot act on.
-    if (isNothingYet(registry.message)) return <Onboarding title={title} />;
     return (
-      <PageFrame>
-        <PageHeader title={title} />
-        <EmptyState
-          headingLevel={2}
-          data-testid="project-gate-error"
-          title="Can't load your projects"
-          description={registry.message}
-          action={
-            <div className="grid justify-items-center gap-3">
-              <Button onClick={() => setAttempt((count) => count + 1)}>Try again</Button>
-              {registry.detail === undefined ? null : (
-                <details className="text-xs text-fg-muted">
-                  <summary className="cursor-pointer rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-border-focus">
-                    Technical details
-                  </summary>
-                  <p className="mt-1 tabular-nums">{registry.detail}</p>
-                </details>
-              )}
-            </div>
-          }
-        />
-      </PageFrame>
+      <ProjectGateError
+        title={title}
+        message={registry.message}
+        detail={registry.detail}
+        onRetry={() => setAttempt((count) => count + 1)}
+      />
     );
   }
   const projects = registry.value;
   const subject = findProject(projects, projectId, chosen);
   if (subject === undefined) {
     if (projects.length === 0 && projectId === undefined) return <Onboarding title={title} />;
-    return (
-      <PageFrame>
-        <PageHeader title={title} />
-        <EmptyState
-          headingLevel={2}
-          title="Project not found"
-          description="This project is unavailable. Choose an existing project."
-          action={<ButtonLink href="/dashboard">Choose a project</ButtonLink>}
-        />
-      </PageFrame>
-    );
+    return <ProjectNotFound title={title} />;
   }
-  const switcher =
-    projectId === undefined && projects.length > 1 ? (
-      <label className="flex items-center gap-2 text-sm text-fg-muted">
-        <span className="sr-only">Project</span>
-        <Select
-          data-testid="project-switcher"
-          aria-label="Project"
-          containerClassName="w-auto max-w-56"
-          value={subject.id}
-          onChange={(event) => {
-            writeChoice(event.target.value);
-            choose(event.target.value);
-          }}
-          options={projects.map((project) => ({ value: project.id, label: project.name }))}
-        />
-      </label>
-    ) : null;
+  const switcher = projectSwitcher(projectId, projects, subject, choose);
   return <React.Fragment key={subject.id}>{children(subject, switcher)}</React.Fragment>;
+}
+
+function ProjectGateLoading({ title }: { title: string }): React.ReactElement {
+  return (
+    <PageFrame data-testid="project-gate-loading">
+      <PageHeader title={title} />
+      <Quiet>Reading the registry…</Quiet>
+    </PageFrame>
+  );
+}
+
+function ProjectGateError({
+  title,
+  message,
+  detail,
+  onRetry,
+}: {
+  title: string;
+  message: string;
+  detail?: string | undefined;
+  onRetry: () => void;
+}): React.ReactElement {
+  // A bare "not found" means the registry has nothing yet (the same rule the cockpit uses),
+  // so the reader gets the way in rather than a sentence they cannot act on.
+  if (isNothingYet(message)) return <Onboarding title={title} />;
+  return (
+    <PageFrame>
+      <PageHeader title={title} />
+      <EmptyState
+        headingLevel={2}
+        data-testid="project-gate-error"
+        title="Can't load your projects"
+        description={message}
+        action={
+          <div className="grid justify-items-center gap-3">
+            <Button onClick={onRetry}>Try again</Button>
+            {detail === undefined ? null : (
+              <details className="text-xs text-fg-muted">
+                <summary className="cursor-pointer rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-border-focus">
+                  Technical details
+                </summary>
+                <p className="mt-1 tabular-nums">{detail}</p>
+              </details>
+            )}
+          </div>
+        }
+      />
+    </PageFrame>
+  );
+}
+
+function ProjectNotFound({ title }: { title: string }): React.ReactElement {
+  return (
+    <PageFrame>
+      <PageHeader title={title} />
+      <EmptyState
+        headingLevel={2}
+        title="Project not found"
+        description="This project is unavailable. Choose an existing project."
+        action={<ButtonLink href="/dashboard">Choose a project</ButtonLink>}
+      />
+    </PageFrame>
+  );
+}
+
+function projectSwitcher(
+  projectId: string | undefined,
+  projects: RegisteredProject[],
+  subject: RegisteredProject,
+  choose: (projectId: string | null) => void,
+): React.ReactNode {
+  if (projectId !== undefined || projects.length <= 1) return null;
+  return (
+    <label className="flex items-center gap-2 text-sm text-fg-muted">
+      <span className="sr-only">Project</span>
+      <Select
+        data-testid="project-switcher"
+        aria-label="Project"
+        containerClassName="w-auto max-w-56"
+        value={subject.id}
+        onChange={(event) => {
+          writeChoice(event.target.value);
+          choose(event.target.value);
+        }}
+        options={projects.map((project) => ({ value: project.id, label: project.name }))}
+      />
+    </label>
+  );
 }
 
 function findProject(

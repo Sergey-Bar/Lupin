@@ -117,11 +117,7 @@ async function latestRisks(
   return risks;
 }
 
-export async function listPullRequests(
-  options: InboxOptions,
-  query: GithubInboxQuery,
-): Promise<Page<GithubPullItem>> {
-  const now = (options.now ?? (() => new Date()))();
+function pullConditions(options: InboxOptions, query: GithubInboxQuery, now: Date): SQL[] {
   const conditions: SQL[] = [eq(pullRequests.workspaceId, options.workspaceId)];
   if (query.projectId !== undefined) conditions.push(eq(pullRequests.projectId, query.projectId));
   if (query.state !== 'all') conditions.push(eq(pullRequests.state, query.state));
@@ -135,6 +131,15 @@ export async function listPullRequests(
       lt(pullRequests.lastActivityAt, new Date(now.getTime() - query.staleDays * DAY_MS)),
     );
   }
+  return conditions;
+}
+
+export async function listPullRequests(
+  options: InboxOptions,
+  query: GithubInboxQuery,
+): Promise<Page<GithubPullItem>> {
+  const now = (options.now ?? (() => new Date()))();
+  const conditions = pullConditions(options, query, now);
   const after = query.cursor === undefined ? null : decodeCursor(query.cursor);
   if (after !== null) {
     conditions.push(

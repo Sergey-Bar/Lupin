@@ -1,0 +1,17 @@
+{
+  "locale": "fa",
+  "dir": "rtl",
+  "name": "فارسی",
+  "messages": {
+    "app.name": "لوپین",
+    "nav.home": "خانه",
+    "nav.runs": "اجراها",
+    "nav.tests": "آزمون‌ها",
+    "nav.health": "سلامت",
+    "nav.settings": "تنظیمات",
+    "common.save": "ذخیره",
+    "common.cancel": "لغو",
+    "common.search": "جستجو",
+    "common.loading": "در حال بارگذاری…"
+  }
+}

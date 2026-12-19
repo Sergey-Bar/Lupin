@@ -9,9 +9,9 @@
   ],
   "summary": {
     "admin": 45,
-    "viewer": 148,
-    "operator": 61,
-    "open": 16,
+    "viewer": 155,
+    "operator": 69,
+    "open": 17,
     "runner-credential": 7,
     "reporter-secret": 15,
     "runner-registration-secret": 1,
@@ -209,6 +209,20 @@
     },
     {
       "method": "GET",
+      "path": "/api/v1/case-workflow-states",
+      "access": "viewer",
+      "evidenceTest": "apps/api/src/routes/quality-desk.test.ts",
+      "composition": "database"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/case-workflow-states",
+      "access": "operator",
+      "evidenceTest": "apps/api/src/routes/quality-desk.test.ts",
+      "composition": "database"
+    },
+    {
+      "method": "GET",
       "path": "/api/v1/cases",
       "access": "viewer",
       "evidenceTest": "apps/api/src/routes/quality-desk.test.ts",
@@ -243,8 +257,43 @@
       "composition": "database"
     },
     {
+      "method": "GET",
+      "path": "/api/v1/cases/:id/approvals",
+      "access": "viewer",
+      "evidenceTest": "apps/api/src/routes/quality-desk.test.ts",
+      "composition": "database"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/cases/:id/approvals",
+      "access": "operator",
+      "evidenceTest": "apps/api/src/routes/quality-desk.test.ts",
+      "composition": "database"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/cases/:id/approvals/:approvalId/decision",
+      "access": "operator",
+      "evidenceTest": "apps/api/src/routes/quality-desk.test.ts",
+      "composition": "database"
+    },
+    {
       "method": "POST",
       "path": "/api/v1/cases/:id/automation-links",
+      "access": "operator",
+      "evidenceTest": "apps/api/src/routes/quality-desk.test.ts",
+      "composition": "database"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/cases/:id/comments",
+      "access": "viewer",
+      "evidenceTest": "apps/api/src/routes/quality-desk.test.ts",
+      "composition": "database"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/cases/:id/comments",
       "access": "operator",
       "evidenceTest": "apps/api/src/routes/quality-desk.test.ts",
       "composition": "database"
@@ -1497,6 +1546,20 @@
     },
     {
       "method": "GET",
+      "path": "/api/v1/projects/:id/visual-reviews",
+      "access": "viewer",
+      "evidenceTest": "apps/api/src/routes/evidence.test.ts",
+      "composition": "database"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/projects/:id/visual-reviews",
+      "access": "operator",
+      "evidenceTest": "apps/api/src/routes/evidence.test.ts",
+      "composition": "database"
+    },
+    {
+      "method": "GET",
       "path": "/api/v1/quality-policies",
       "access": "viewer",
       "evidenceTest": "apps/api/src/routes/execution.test.ts",
@@ -1931,6 +1994,34 @@
     },
     {
       "method": "GET",
+      "path": "/api/v1/share-links",
+      "access": "viewer",
+      "evidenceTest": "apps/api/src/routes/evidence.test.ts",
+      "composition": "database"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/share-links",
+      "access": "operator",
+      "evidenceTest": "apps/api/src/routes/evidence.test.ts",
+      "composition": "database"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/share-links/:id/revoke",
+      "access": "operator",
+      "evidenceTest": "apps/api/src/routes/evidence.test.ts",
+      "composition": "database"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/share/:token",
+      "access": "open",
+      "evidenceTest": "apps/api/src/routes/evidence.test.ts",
+      "composition": "database"
+    },
+    {
+      "method": "GET",
       "path": "/api/v1/suites",
       "access": "viewer",
       "evidenceTest": "apps/api/src/routes/quality-desk.test.ts",
@@ -2018,6 +2109,27 @@
       "path": "/api/v1/triage-labels",
       "access": "operator",
       "evidenceTest": "apps/api/src/services/triage-label-service.test.ts",
+      "composition": "database"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/visual-reviews/:id",
+      "access": "viewer",
+      "evidenceTest": "apps/api/src/routes/evidence.test.ts",
+      "composition": "database"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/visual-reviews/:id/decision",
+      "access": "operator",
+      "evidenceTest": "apps/api/src/routes/evidence.test.ts",
+      "composition": "database"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/visual-reviews/:id/decisions",
+      "access": "viewer",
+      "evidenceTest": "apps/api/src/routes/evidence.test.ts",
       "composition": "database"
     },
     {

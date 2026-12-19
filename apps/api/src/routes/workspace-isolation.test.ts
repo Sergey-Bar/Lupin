@@ -300,6 +300,12 @@ const WORKSPACE_SCOPED_FAMILIES: ReadonlyArray<{
     family: 'quality desk',
     files: ['routes/quality-desk.ts'],
   },
+  // Visual reviews and share links are workspace-level; `evidence.test.ts` proves another
+  // workspace cannot read a review or a link, and that a token opens only its own link.
+  {
+    family: 'evidence collaboration',
+    files: ['routes/visual-review.ts', 'routes/share-links.ts'],
+  },
   // Change risk: what `lupin diff-guard` sent per commit, and each pull request's assessed risk
   // per head. `diff-guard-service.test.ts` and `change-risk-service.test.ts` prove another
   // workspace can neither write nor read either for a project, and that a commit or pull request
@@ -529,6 +535,20 @@ describe('the composed API refuses unauthenticated access everywhere it should',
 // against an in-process app — which is the only place a claim about who may read a
 // run is worth something.
 
+function workspaceScopeCheck(
+  file: string,
+  declared: ReadonlySet<string>,
+): { relative: string; isClaimed: boolean } | null {
+  const relative = path.relative(root, file).replaceAll('\\', '/');
+  if (!relative.startsWith('apps/api/src/')) return null;
+  if (file.includes(`${path.sep}test-support${path.sep}`)) return null;
+  if (relative.includes('/routes/execution/')) return null;
+  const source = readFileSync(file, 'utf8');
+  if (!/workspaceId|WORKSPACE_ID/.test(source)) return null;
+  if (relative.includes('.test.')) return null;
+  return { relative, isClaimed: claimsFamily(declared, relative) };
+}
+
 describe('every workspace-scoped family constrains on the workspace', () => {
   it('has a family entry for each module that names a workspace', () => {
     const declared = new Set(
@@ -543,17 +563,11 @@ describe('every workspace-scoped family constrains on the workspace', () => {
     // is covered by its entry point.
     const apiRoot = path.join(root, 'apps/api/src');
     for (const file of walkSources(apiRoot)) {
-      const relative = path.relative(root, file).replaceAll('\\', '/');
-      if (!relative.startsWith('apps/api/src/')) continue;
-      if (file.includes(`${path.sep}test-support${path.sep}`)) continue;
-      if (relative.includes('/routes/execution/')) continue;
-      const source = readFileSync(file, 'utf8');
-      if (!/workspaceId|WORKSPACE_ID/.test(source)) continue;
-      if (relative.includes('.test.')) continue;
-      const isClaimed = claimsFamily(declared, relative);
+      const checked = workspaceScopeCheck(file, declared);
+      if (checked === null) continue;
       expect(
-        isClaimed,
-        `${relative} reads a workspace id but is not claimed by a WORKSPACE_SCOPED_FAMILIES ` +
+        checked.isClaimed,
+        `${checked.relative} reads a workspace id but is not claimed by a WORKSPACE_SCOPED_FAMILIES ` +
           'entry. Add one, with the route that proves it does not read across.',
       ).toBe(true);
     }

@@ -194,36 +194,58 @@ const WORD: Record<PulseDirection, string> = {
   unknown: 'Unknown',
 };
 
+function weightOf(spec: VitalSpec, delta: number | null): number {
+  if (delta === null) return 0;
+  // A gate that changed verdict is categorical news and outranks any numeric move.
+  if (spec.unit === 'status' && Math.abs(delta) >= spec.noise) return Number.POSITIVE_INFINITY;
+  return Math.abs(delta) / spec.noise;
+}
+
+function scoredVital(spec: VitalSpec, order: number, input: PulseInput): Scored {
+  const reading = spec.read(input);
+  const current = finite(reading.current) ? round1(reading.current) : null;
+  const previous = finite(reading.previous) ? round1(reading.previous) : null;
+  const delta = current === null || previous === null ? null : round1(current - previous);
+  const direction = directionOf(spec, delta);
+  return {
+    spec,
+    order,
+    move: delta === null ? null : { vital: spec.id, text: phrase(spec, delta) },
+    weight: weightOf(spec, delta),
+    vital: {
+      id: spec.id,
+      label: spec.label,
+      unit: spec.unit,
+      current,
+      previous,
+      delta,
+      direction,
+      ai: spec.ai,
+    },
+  };
+}
+
+function overallDirection(
+  worse: readonly Scored[],
+  better: readonly Scored[],
+  compared: number,
+): PulseDirection {
+  if (worse.length > 0) return 'worse';
+  if (better.length > 0) return 'better';
+  if (compared > 0) return 'steady';
+  return 'unknown';
+}
+
+function reasonOf(direction: PulseDirection, cause: Scored['move'], compared: number): string {
+  if (cause !== null) return cause.text;
+  if (direction === 'steady') {
+    return `Nothing moved past its noise across ${String(compared)} signs`;
+  }
+  return 'Not enough evidence in both windows to compare';
+}
+
 export function qualityPulse(input: PulseInput): QualityPulse {
-  const scored: Scored[] = VITALS.map((spec, order) => {
-    const reading = spec.read(input);
-    const current = finite(reading.current) ? round1(reading.current) : null;
-    const previous = finite(reading.previous) ? round1(reading.previous) : null;
-    const delta = current === null || previous === null ? null : round1(current - previous);
-    const direction = directionOf(spec, delta);
-    return {
-      spec,
-      order,
-      move: delta === null ? null : { vital: spec.id, text: phrase(spec, delta) },
-      // A gate that changed verdict is categorical news and outranks any numeric move.
-      weight:
-        delta === null
-          ? 0
-          : spec.unit === 'status' && Math.abs(delta) >= spec.noise
-            ? Number.POSITIVE_INFINITY
-            : Math.abs(delta) / spec.noise,
-      vital: {
-        id: spec.id,
-        label: spec.label,
-        unit: spec.unit,
-        current,
-        previous,
-        delta,
-        direction,
-        ai: spec.ai,
-      },
-    };
-  });
+  const scored: Scored[] = VITALS.map((spec, order) => scoredVital(spec, order, input));
   const moved = (direction: PulseDirection) =>
     scored
       .filter((entry) => entry.vital.direction === direction)
@@ -232,20 +254,10 @@ export function qualityPulse(input: PulseInput): QualityPulse {
   const better = moved('better');
   const compared = scored.filter((entry) => entry.vital.direction !== 'unknown').length;
 
-  let direction: PulseDirection;
-  if (worse.length > 0) direction = 'worse';
-  else if (better.length > 0) direction = 'better';
-  else if (compared > 0) direction = 'steady';
-  else direction = 'unknown';
-
+  const direction = overallDirection(worse, better, compared);
   const lead = direction === 'worse' ? worse[0] : direction === 'better' ? better[0] : undefined;
   const cause = lead?.move ?? null;
-  const reason =
-    cause !== null
-      ? cause.text
-      : direction === 'steady'
-        ? `Nothing moved past its noise across ${String(compared)} signs`
-        : 'Not enough evidence in both windows to compare';
+  const reason = reasonOf(direction, cause, compared);
   const others = direction === 'worse' ? better : [];
   return {
     projectId: input.projectId,

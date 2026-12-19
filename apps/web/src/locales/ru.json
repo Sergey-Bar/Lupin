@@ -1,0 +1,17 @@
+{
+  "locale": "ru",
+  "dir": "ltr",
+  "name": "Русский",
+  "messages": {
+    "app.name": "Lupin",
+    "nav.home": "Главная",
+    "nav.runs": "Запуски",
+    "nav.tests": "Тесты",
+    "nav.health": "Состояние",
+    "nav.settings": "Настройки",
+    "common.save": "Сохранить",
+    "common.cancel": "Отмена",
+    "common.search": "Поиск",
+    "common.loading": "Загрузка…"
+  }
+}

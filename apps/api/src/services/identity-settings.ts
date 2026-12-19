@@ -137,43 +137,56 @@ export interface LockoutInput {
   verified: VerifiedIdentity | null;
 }
 
+type LockoutProblem = {
+  code: 'NOT_VERIFIED' | 'WOULD_LOCK_OUT';
+  message: string;
+  fix: string;
+};
+
+function oidcLockoutProblem(input: LockoutInput): LockoutProblem | null {
+  if (!input.oidcChanged) return null;
+  if (input.verified === null) {
+    return {
+      code: 'NOT_VERIFIED',
+      message: 'Sign-in changes are applied only after a test sign-in with them succeeds.',
+      fix: SETTINGS_ERROR_FIXES.NOT_VERIFIED,
+    };
+  }
+  if (input.verified.role !== 'admin') {
+    const group = input.verified.groups[0];
+    const who = group === undefined ? `you (${input.verified.email})` : `your group \`${group}\``;
+    return {
+      code: 'WOULD_LOCK_OUT',
+      message: `You would lose admin access: ${who} maps to ${input.verified.role ?? 'no role'}.`,
+      fix: SETTINGS_ERROR_FIXES.WOULD_LOCK_OUT,
+    };
+  }
+  return null;
+}
+
+function ssoLockoutProblem(input: LockoutInput): LockoutProblem | null {
+  if (!input.ssoEnforced || input.breakGlass || input.verified?.role === 'admin') return null;
+  return {
+    code: 'NOT_VERIFIED',
+    message: 'Requiring single sign-on stops the installation key signing in.',
+    fix: 'Test sign-in as an admin first, so there is still a way in.',
+  };
+}
+
+function cloudflareLockoutProblem(input: LockoutInput): LockoutProblem | null {
+  if (!input.cloudflareChanged || input.callerSource !== 'cloudflare') return null;
+  return {
+    code: 'NOT_VERIFIED',
+    message: 'Cloudflare Access rules cannot be tested from inside Cloudflare Access.',
+    fix: 'Sign in with the installation key to change them, so a mistake cannot lock you out.',
+  };
+}
+
 /** Why a draft must not be applied, or `null` when it is safe. */
 export function lockoutProblem(
   input: LockoutInput,
 ): { code: 'NOT_VERIFIED' | 'WOULD_LOCK_OUT'; message: string; fix: string } | null {
-  if (input.oidcChanged) {
-    if (input.verified === null) {
-      return {
-        code: 'NOT_VERIFIED',
-        message: 'Sign-in changes are applied only after a test sign-in with them succeeds.',
-        fix: SETTINGS_ERROR_FIXES.NOT_VERIFIED,
-      };
-    }
-    if (input.verified.role !== 'admin') {
-      const group = input.verified.groups[0];
-      const who = group === undefined ? `you (${input.verified.email})` : `your group \`${group}\``;
-      return {
-        code: 'WOULD_LOCK_OUT',
-        message: `You would lose admin access: ${who} maps to ${input.verified.role ?? 'no role'}.`,
-        fix: SETTINGS_ERROR_FIXES.WOULD_LOCK_OUT,
-      };
-    }
-  }
-  if (input.ssoEnforced && !input.breakGlass && input.verified?.role !== 'admin') {
-    return {
-      code: 'NOT_VERIFIED',
-      message: 'Requiring single sign-on stops the installation key signing in.',
-      fix: 'Test sign-in as an admin first, so there is still a way in.',
-    };
-  }
-  if (input.cloudflareChanged && input.callerSource === 'cloudflare') {
-    return {
-      code: 'NOT_VERIFIED',
-      message: 'Cloudflare Access rules cannot be tested from inside Cloudflare Access.',
-      fix: 'Sign in with the installation key to change them, so a mistake cannot lock you out.',
-    };
-  }
-  return null;
+  return oidcLockoutProblem(input) ?? ssoLockoutProblem(input) ?? cloudflareLockoutProblem(input);
 }
 
 export interface IdentityDraft {

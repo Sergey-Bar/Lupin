@@ -1,0 +1,17 @@
+{
+  "locale": "sv",
+  "dir": "ltr",
+  "name": "Svenska",
+  "messages": {
+    "app.name": "Lupin",
+    "nav.home": "Hem",
+    "nav.runs": "Körningar",
+    "nav.tests": "Tester",
+    "nav.health": "Hälsa",
+    "nav.settings": "Inställningar",
+    "common.save": "Spara",
+    "common.cancel": "Avbryt",
+    "common.search": "Sök",
+    "common.loading": "Läser in…"
+  }
+}

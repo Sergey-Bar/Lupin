@@ -1,0 +1,17 @@
+{
+  "locale": "he",
+  "dir": "rtl",
+  "name": "עברית",
+  "messages": {
+    "app.name": "לופין",
+    "nav.home": "בית",
+    "nav.runs": "ריצות",
+    "nav.tests": "בדיקות",
+    "nav.health": "בריאות",
+    "nav.settings": "הגדרות",
+    "common.save": "שמור",
+    "common.cancel": "ביטול",
+    "common.search": "חיפוש",
+    "common.loading": "טוען…"
+  }
+}

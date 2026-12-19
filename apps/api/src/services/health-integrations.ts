@@ -118,6 +118,18 @@ const EVIDENCE_LABEL: Readonly<Record<string, string>> = {
  * was not measured, and how far the change reaches. Every factor is one of the model's own
  * sentences, so the comment says nothing the assessment did not.
  */
+function riskFactorLines(factors: PullRequestRisk['risk']['factors']): string[] {
+  if (factors.length === 0) return [];
+  const lines = ['| Points | Why |', '| ---: | --- |'];
+  for (const factor of factors.slice(0, COMMENT_RISK_FACTORS)) {
+    lines.push(`| ${String(factor.points)} | ${inline(factor.detail)} |`);
+  }
+  if (factors.length > COMMENT_RISK_FACTORS) {
+    lines.push('', `…and ${String(factors.length - COMMENT_RISK_FACTORS)} more on the dashboard.`);
+  }
+  return lines;
+}
+
 export function riskSection(assessed: PullRequestRisk): string[] {
   const { risk, blastRadius } = assessed;
   const factors = risk.factors.filter((factor) => factor.kind === 'risk');
@@ -125,18 +137,7 @@ export function riskSection(assessed: PullRequestRisk): string[] {
     `**Change risk: ${RISK_LABEL[risk.level]}** · ${String(risk.score)} points (\`${risk.version}\`)`,
     '',
   ];
-  if (factors.length > 0) {
-    lines.push('| Points | Why |', '| ---: | --- |');
-    for (const factor of factors.slice(0, COMMENT_RISK_FACTORS)) {
-      lines.push(`| ${String(factor.points)} | ${inline(factor.detail)} |`);
-    }
-    if (factors.length > COMMENT_RISK_FACTORS) {
-      lines.push(
-        '',
-        `…and ${String(factors.length - COMMENT_RISK_FACTORS)} more on the dashboard.`,
-      );
-    }
-  }
+  lines.push(...riskFactorLines(factors));
   if (risk.missing.length > 0) {
     const missing = risk.missing.map((kind) => EVIDENCE_LABEL[kind] ?? kind).join(', ');
     lines.push('', `Not measured, so this cannot be low risk: ${missing}.`);
@@ -216,25 +217,28 @@ function caseList(ids: readonly string[]): string {
  * a failed suite failed the gate is the gate's reasons above, which name it only under
  * `gateOnEvals`.
  */
+function evalSuiteLines(evals: EvalGateReading, suite: EvalGateSuite): string[] {
+  const lines = [`- \`${inline(suite.suite)}\`: ${EVAL_VERDICTS[suite.verdict]}`];
+  if (suite.fellBack) {
+    const ran =
+      suite.commitSha === null ? 'no commit' : `\`${inline(suite.commitSha.slice(0, 12))}\``;
+    lines.push(
+      `  - No run on \`${inline(String(evals.commit).slice(0, 12))}\`; fell back to the branch's latest run (${ran})`,
+    );
+  }
+  if (suite.regressions.length > 0) {
+    lines.push(`  - Significant regressions: ${caseList(suite.regressions)}`);
+  }
+  if (suite.flaky.length > 0) lines.push(`  - Flaky: ${caseList(suite.flaky)}`);
+  return lines;
+}
+
 export function evalsSection(evals: EvalGateReading): string[] {
   const lines = ['**Evals**', ''];
   if (!evals.gateOnEvals) {
     lines.push('_Reported only: the policy does not gate on evals (`agents.gateOnEvals`)._', '');
   }
-  for (const suite of evals.suites) {
-    lines.push(`- \`${inline(suite.suite)}\`: ${EVAL_VERDICTS[suite.verdict]}`);
-    if (suite.fellBack) {
-      const ran =
-        suite.commitSha === null ? 'no commit' : `\`${inline(suite.commitSha.slice(0, 12))}\``;
-      lines.push(
-        `  - No run on \`${inline(String(evals.commit).slice(0, 12))}\`; fell back to the branch's latest run (${ran})`,
-      );
-    }
-    if (suite.regressions.length > 0) {
-      lines.push(`  - Significant regressions: ${caseList(suite.regressions)}`);
-    }
-    if (suite.flaky.length > 0) lines.push(`  - Flaky: ${caseList(suite.flaky)}`);
-  }
+  for (const suite of evals.suites) lines.push(...evalSuiteLines(evals, suite));
   return lines;
 }
 
@@ -305,6 +309,10 @@ export function doraLine(card: Scorecard): string {
 
 const COMMENT_RANGES = 10;
 
+function rangeLabel(start: number, end: number): string {
+  return start === end ? String(start) : `${String(start)}-${String(end)}`;
+}
+
 /** Consecutive line numbers as `a-b` ranges: `[3, 4, 5, 9]` is `3-5` and `9`. */
 export function lineRanges(lines: readonly number[]): string[] {
   const sorted = [...new Set(lines)].sort((left, right) => left - right);
@@ -316,13 +324,11 @@ export function lineRanges(lines: readonly number[]): string[] {
       end = line;
       continue;
     }
-    if (start !== undefined)
-      ranges.push(start === end ? String(start) : `${String(start)}-${String(end)}`);
+    if (start !== undefined) ranges.push(rangeLabel(start, end));
     start = line;
     end = line;
   }
-  if (start !== undefined)
-    ranges.push(start === end ? String(start) : `${String(start)}-${String(end)}`);
+  if (start !== undefined) ranges.push(rangeLabel(start, end));
   return ranges;
 }
 

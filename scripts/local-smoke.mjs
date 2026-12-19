@@ -21,37 +21,42 @@ const DEFAULTS = {
   json: false,
 };
 
+/** @param {string} raw @returns {number} */
+function parseTimeout(raw) {
+  const parsed = Number.parseInt(raw, 10);
+  if (!Number.isFinite(parsed) || parsed <= 0) {
+    throw new Error(`Invalid --timeout-ms value: ${raw}`);
+  }
+  return parsed;
+}
+
+/**
+ * @param {{ apiUrl: string, webUrl: string, timeoutMs: number, json: boolean }} options
+ * @param {string} arg
+ */
+function applyArg(options, arg) {
+  if (arg === '--json') {
+    options.json = true;
+    return;
+  }
+  if (arg.startsWith('--api-url=')) {
+    options.apiUrl = arg.slice('--api-url='.length);
+    return;
+  }
+  if (arg.startsWith('--web-url=')) {
+    options.webUrl = arg.slice('--web-url='.length);
+    return;
+  }
+  if (arg.startsWith('--timeout-ms=')) {
+    options.timeoutMs = parseTimeout(arg.slice('--timeout-ms='.length));
+  }
+}
+
 /** @param {string[]} argv */
 /** @param {string[]} argv */
 function parseArgs(argv) {
   const options = { ...DEFAULTS };
-
-  for (const arg of argv) {
-    if (arg === '--json') {
-      options.json = true;
-      continue;
-    }
-
-    if (arg.startsWith('--api-url=')) {
-      options.apiUrl = arg.slice('--api-url='.length);
-      continue;
-    }
-
-    if (arg.startsWith('--web-url=')) {
-      options.webUrl = arg.slice('--web-url='.length);
-      continue;
-    }
-
-    if (arg.startsWith('--timeout-ms=')) {
-      const raw = arg.slice('--timeout-ms='.length);
-      const parsed = Number.parseInt(raw, 10);
-      if (!Number.isFinite(parsed) || parsed <= 0) {
-        throw new Error(`Invalid --timeout-ms value: ${raw}`);
-      }
-      options.timeoutMs = parsed;
-    }
-  }
-
+  for (const arg of argv) applyArg(options, arg);
   return options;
 }
 

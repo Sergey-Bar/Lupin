@@ -1,7 +1,9 @@
 import { and, desc, eq, isNull } from 'drizzle-orm';
 import type { Context, Hono, MiddlewareHandler } from 'hono';
 import {
+  caseApprovals,
   caseAutomationLinks,
+  caseComments,
   exploratorySessions,
   manualResults,
   manualRuns,
@@ -9,12 +11,16 @@ import {
   requirements,
   testCaseHistory,
   testCases,
+  testCaseWorkflowStates,
   testPlanCases,
   testPlans,
   testSuites,
 } from '@lupin/db';
 import {
   AutomationLinkBodySchema,
+  CaseApprovalDecisionBodySchema,
+  CaseApprovalRequestBodySchema,
+  CaseCommentBodySchema,
   ExploratoryBodySchema,
   ManualResultBodySchema,
   ManualRunBodySchema,
@@ -25,10 +31,12 @@ import {
   RequirementLinkBodySchema,
   TestCaseBodySchema,
   TestCasePatchSchema,
+  WorkflowStateBodySchema,
 } from '@lupin/shared-contracts';
 import { z } from 'zod/v4';
 
 import { DomainError, ErrorCode } from '../errors/domain-error.js';
+import { audit } from '../services/access-service.js';
 import type { ProjectRegistryServiceOptions } from '../services/project-registry-service.js';
 
 /**
@@ -49,6 +57,8 @@ export interface QualityDeskRouteOptions {
   viewer: MiddlewareHandler;
   operator: MiddlewareHandler;
   readJson: (context: Context) => Promise<unknown>;
+  /** Who performed a write. Absent: the role name, for tests and old compositions. */
+  actorOf?: (context: Context) => Promise<string>;
 }
 
 type Database = Pick<ProjectRegistryServiceOptions, 'db'>['db'];
@@ -99,6 +109,44 @@ async function planOf(db: Database, workspaceId: string, id: string) {
   return row;
 }
 
+/** A custom workflow state a case may move to; a name from another workspace is refused. */
+async function assertWorkflowState(
+  db: Database,
+  workspaceId: string,
+  name: string | null | undefined,
+): Promise<void> {
+  if (name === null || name === undefined) return;
+  const [row] = await db
+    .select({ id: testCaseWorkflowStates.id })
+    .from(testCaseWorkflowStates)
+    .where(
+      and(
+        eq(testCaseWorkflowStates.workspaceId, workspaceId),
+        eq(testCaseWorkflowStates.name, name),
+      ),
+    )
+    .limit(1);
+  if (row === undefined) {
+    throw new DomainError(ErrorCode.INVALID_REQUEST_BODY, 'No such workflow state');
+  }
+}
+
+async function approvalOf(db: Database, workspaceId: string, caseId: string, id: string) {
+  const [row] = await db
+    .select()
+    .from(caseApprovals)
+    .where(
+      and(
+        eq(caseApprovals.workspaceId, workspaceId),
+        eq(caseApprovals.caseId, caseId),
+        eq(caseApprovals.id, id),
+      ),
+    )
+    .limit(1);
+  if (row === undefined) notFound('No such case approval');
+  return row;
+}
+
 async function recordHistory(
   db: Database,
   workspaceId: string,
@@ -124,6 +172,8 @@ const CASE_DIFF_FIELDS = [
   'status',
   'owner',
   'tags',
+  'customFields',
+  'workflowState',
   'deletedAt',
 ] as const;
 
@@ -158,6 +208,7 @@ export function diffCaseSnapshots(
 
 export function registerQualityDeskRoutes(app: Hono, route: QualityDeskRouteOptions): void {
   const { db, workspaceId } = route.options;
+  const actorOf = route.actorOf ?? (async () => 'operator');
 
   // Suites
   app.get('/api/v1/suites', route.viewer, async (context) => {
@@ -207,12 +258,13 @@ export function registerQualityDeskRoutes(app: Hono, route: QualityDeskRouteOpti
     if (body.suiteId !== null && body.suiteId !== undefined) {
       await suiteOf(db, workspaceId, body.suiteId);
     }
+    await assertWorkflowState(db, workspaceId, body.workflowState);
     const [row] = await db
       .insert(testCases)
       .values({ workspaceId, ...body })
       .returning();
     if (row === undefined) throw new Error('the case insert returned no row');
-    await recordHistory(db, workspaceId, row, null);
+    await recordHistory(db, workspaceId, row, await actorOf(context));
     return context.json(row, 201);
   });
 
@@ -252,13 +304,14 @@ export function registerQualityDeskRoutes(app: Hono, route: QualityDeskRouteOpti
     if (patch.suiteId !== undefined && patch.suiteId !== null) {
       await suiteOf(db, workspaceId, patch.suiteId);
     }
+    await assertWorkflowState(db, workspaceId, patch.workflowState);
     const [row] = await db
       .update(testCases)
       .set({ ...patch, version: existing.version + 1, updatedAt: new Date() })
       .where(and(eq(testCases.workspaceId, workspaceId), eq(testCases.id, existing.id)))
       .returning();
     if (row === undefined) throw new Error('the case update returned no row');
-    await recordHistory(db, workspaceId, row, null);
+    await recordHistory(db, workspaceId, row, await actorOf(context));
     return context.json(row);
   });
 
@@ -270,7 +323,7 @@ export function registerQualityDeskRoutes(app: Hono, route: QualityDeskRouteOpti
       .set({ deletedAt: now, updatedAt: now, version: existing.version + 1 })
       .where(and(eq(testCases.workspaceId, workspaceId), eq(testCases.id, existing.id)))
       .returning();
-    if (row !== undefined) await recordHistory(db, workspaceId, row, null);
+    if (row !== undefined) await recordHistory(db, workspaceId, row, await actorOf(context));
     return context.body(null, 204);
   });
 
@@ -287,6 +340,161 @@ export function registerQualityDeskRoutes(app: Hono, route: QualityDeskRouteOpti
       .onConflictDoNothing()
       .returning();
     return context.json(link ?? { caseId: row.id, testStableId: body.testStableId }, 201);
+  });
+
+  // Custom workflow states and collaboration on cases (T1/T5).
+  app.get('/api/v1/case-workflow-states', route.viewer, async (context) => {
+    const states = await db
+      .select()
+      .from(testCaseWorkflowStates)
+      .where(eq(testCaseWorkflowStates.workspaceId, workspaceId))
+      .orderBy(testCaseWorkflowStates.position, testCaseWorkflowStates.name);
+    return context.json({ states });
+  });
+
+  app.post('/api/v1/case-workflow-states', route.operator, async (context) => {
+    const body = bodyOf(
+      WorkflowStateBodySchema,
+      await route.readJson(context),
+      'A workflow state needs a name and a label',
+    );
+    const [existing] = await db
+      .select({ id: testCaseWorkflowStates.id })
+      .from(testCaseWorkflowStates)
+      .where(
+        and(
+          eq(testCaseWorkflowStates.workspaceId, workspaceId),
+          eq(testCaseWorkflowStates.name, body.name),
+        ),
+      )
+      .limit(1);
+    if (existing !== undefined) {
+      throw new DomainError(ErrorCode.CONFLICT, 'A workflow state with that name already exists');
+    }
+    const actor = await actorOf(context);
+    const [row] = await db
+      .insert(testCaseWorkflowStates)
+      .values({ workspaceId, ...body, createdBy: actor })
+      .returning();
+    if (row === undefined) throw new Error('the workflow state insert returned no row');
+    await audit(route.options, {
+      actor,
+      action: 'case.workflow-state.create',
+      resourceType: 'test_case_workflow_state',
+      resourceId: row.id,
+      details: { name: row.name, terminal: row.terminal },
+    });
+    return context.json(row, 201);
+  });
+
+  app.get('/api/v1/cases/:id/comments', route.viewer, async (context) => {
+    const caseRow = await caseOf(db, workspaceId, context.req.param('id'));
+    const comments = await db
+      .select()
+      .from(caseComments)
+      .where(and(eq(caseComments.workspaceId, workspaceId), eq(caseComments.caseId, caseRow.id)))
+      .orderBy(caseComments.createdAt);
+    return context.json({ comments });
+  });
+
+  app.post('/api/v1/cases/:id/comments', route.operator, async (context) => {
+    const caseRow = await caseOf(db, workspaceId, context.req.param('id'));
+    const body = bodyOf(
+      CaseCommentBodySchema,
+      await route.readJson(context),
+      'A comment needs a body',
+    );
+    const author = await actorOf(context);
+    const [row] = await db
+      .insert(caseComments)
+      .values({ workspaceId, caseId: caseRow.id, author, body: body.body })
+      .returning();
+    if (row === undefined) throw new Error('the comment insert returned no row');
+    await audit(route.options, {
+      actor: author,
+      action: 'case.comment.create',
+      resourceType: 'test_case',
+      resourceId: caseRow.id,
+      details: { commentId: row.id },
+    });
+    return context.json(row, 201);
+  });
+
+  app.get('/api/v1/cases/:id/approvals', route.viewer, async (context) => {
+    const caseRow = await caseOf(db, workspaceId, context.req.param('id'));
+    const approvals = await db
+      .select()
+      .from(caseApprovals)
+      .where(and(eq(caseApprovals.workspaceId, workspaceId), eq(caseApprovals.caseId, caseRow.id)))
+      .orderBy(desc(caseApprovals.createdAt));
+    return context.json({ approvals });
+  });
+
+  app.post('/api/v1/cases/:id/approvals', route.operator, async (context) => {
+    const caseRow = await caseOf(db, workspaceId, context.req.param('id'));
+    const body = bodyOf(
+      CaseApprovalRequestBodySchema,
+      await route.readJson(context),
+      'An approval request may carry a note',
+    );
+    const requestedBy = await actorOf(context);
+    const [row] = await db
+      .insert(caseApprovals)
+      .values({
+        workspaceId,
+        caseId: caseRow.id,
+        requestedBy,
+        note: body.note ?? null,
+      })
+      .returning();
+    if (row === undefined) throw new Error('the approval insert returned no row');
+    await audit(route.options, {
+      actor: requestedBy,
+      action: 'case.approval.request',
+      resourceType: 'test_case',
+      resourceId: caseRow.id,
+      details: { approvalId: row.id },
+    });
+    return context.json(row, 201);
+  });
+
+  app.post('/api/v1/cases/:id/approvals/:approvalId/decision', route.operator, async (context) => {
+    const caseRow = await caseOf(db, workspaceId, context.req.param('id'));
+    const approval = await approvalOf(db, workspaceId, caseRow.id, context.req.param('approvalId'));
+    if (approval.status !== 'pending') {
+      throw new DomainError(ErrorCode.CONFLICT, 'This approval has already been decided');
+    }
+    const body = bodyOf(
+      CaseApprovalDecisionBodySchema,
+      await route.readJson(context),
+      'An approval decision is approved or rejected',
+    );
+    const actor = await actorOf(context);
+    const [row] = await db
+      .update(caseApprovals)
+      .set({
+        status: body.status,
+        decidedBy: actor,
+        note: body.note ?? approval.note,
+        decidedAt: new Date(),
+      })
+      .where(
+        and(
+          eq(caseApprovals.workspaceId, workspaceId),
+          eq(caseApprovals.id, approval.id),
+          eq(caseApprovals.status, 'pending'),
+        ),
+      )
+      .returning();
+    if (row === undefined) throw new DomainError(ErrorCode.CONFLICT, 'This approval was decided');
+    await audit(route.options, {
+      actor,
+      action: 'case.approval.decision',
+      resourceType: 'test_case',
+      resourceId: caseRow.id,
+      details: { approvalId: row.id, status: body.status },
+    });
+    return context.json(row);
   });
 
   // Requirements

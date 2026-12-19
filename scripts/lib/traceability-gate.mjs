@@ -8,6 +8,68 @@
  */
 
 /**
+ * @param {unknown} entry
+ * @returns {boolean}
+ */
+function isLiveCase(entry) {
+  return (
+    typeof entry === 'object' &&
+    entry !== null &&
+    /** @type {Record<string, unknown>} */ (entry).deleted !== true
+  );
+}
+
+/**
+ * @param {unknown} entry
+ * @returns {boolean}
+ */
+function caseHasEvidence(entry) {
+  const recordCase = /** @type {Record<string, unknown>} */ (entry);
+  const passed = recordCase.latestResult === 'passed';
+  const automated =
+    Array.isArray(recordCase.automatedTests) && recordCase.automatedTests.length > 0;
+  return passed || automated;
+}
+
+/**
+ * @param {unknown} item
+ * @returns {{ proven: true, entry: { id: string, title: string } } | { proven: false, entry: { id: string, title: string, reason: string } }}
+ */
+function requirementOutcome(item) {
+  if (typeof item !== 'object' || item === null) {
+    throw new Error('Each requirement must be an object');
+  }
+  const requirement = /** @type {Record<string, unknown>} */ (item);
+  const id = typeof requirement.id === 'string' ? requirement.id : '';
+  const title = typeof requirement.title === 'string' ? requirement.title : '';
+  const cases = Array.isArray(requirement.cases) ? requirement.cases.filter(isLiveCase) : [];
+  if (cases.length === 0) {
+    return { proven: false, entry: { id, title, reason: 'no live case is linked' } };
+  }
+  if (cases.some(caseHasEvidence)) return { proven: true, entry: { id, title } };
+  return {
+    proven: false,
+    entry: { id, title, reason: 'no passing result or automated test is linked' },
+  };
+}
+
+/**
+ * @param {unknown} gapsRaw
+ * @returns {{ requirementsWithoutCases: string[], casesWithoutRequirement: string[], casesWithoutResult: string[] }}
+ */
+function gapsOf(gapsRaw) {
+  if (typeof gapsRaw !== 'object' || gapsRaw === null) {
+    return { requirementsWithoutCases: [], casesWithoutRequirement: [], casesWithoutResult: [] };
+  }
+  const gaps = /** @type {Record<string, unknown>} */ (gapsRaw);
+  return {
+    requirementsWithoutCases: stringsOf(gaps.requirementsWithoutCases),
+    casesWithoutRequirement: stringsOf(gaps.casesWithoutRequirement),
+    casesWithoutResult: stringsOf(gaps.casesWithoutResult),
+  };
+}
+
+/**
  * @param {unknown} input
  * @returns {{
  *   totalRequirements: number,
@@ -25,57 +87,20 @@ export function assessTraceability(input) {
   if (!Array.isArray(record.requirements)) {
     throw new Error('Traceability input must carry a requirements array');
   }
+  /** @type {Array<{ id: string, title: string }>} */
   const proven = [];
+  /** @type {Array<{ id: string, title: string, reason: string }>} */
   const unproven = [];
   for (const item of record.requirements) {
-    if (typeof item !== 'object' || item === null) {
-      throw new Error('Each requirement must be an object');
-    }
-    const requirement = /** @type {Record<string, unknown>} */ (item);
-    const id = typeof requirement.id === 'string' ? requirement.id : '';
-    const title = typeof requirement.title === 'string' ? requirement.title : '';
-    const cases = Array.isArray(requirement.cases)
-      ? requirement.cases.filter(
-          (entry) =>
-            typeof entry === 'object' &&
-            entry !== null &&
-            /** @type {Record<string, unknown>} */ (entry).deleted !== true,
-        )
-      : [];
-    if (cases.length === 0) {
-      unproven.push({ id, title, reason: 'no live case is linked' });
-      continue;
-    }
-    const hasEvidence = cases.some((entry) => {
-      const recordCase = /** @type {Record<string, unknown>} */ (entry);
-      const passed = recordCase.latestResult === 'passed';
-      const automated =
-        Array.isArray(recordCase.automatedTests) && recordCase.automatedTests.length > 0;
-      return passed || automated;
-    });
-    if (hasEvidence) proven.push({ id, title });
-    else unproven.push({ id, title, reason: 'no passing result or automated test is linked' });
+    const outcome = requirementOutcome(item);
+    if (outcome.proven) proven.push(outcome.entry);
+    else unproven.push(outcome.entry);
   }
-  const gapsRaw = record.gaps;
-  const gaps =
-    typeof gapsRaw === 'object' && gapsRaw !== null
-      ? {
-          requirementsWithoutCases: stringsOf(
-            /** @type {Record<string, unknown>} */ (gapsRaw).requirementsWithoutCases,
-          ),
-          casesWithoutRequirement: stringsOf(
-            /** @type {Record<string, unknown>} */ (gapsRaw).casesWithoutRequirement,
-          ),
-          casesWithoutResult: stringsOf(
-            /** @type {Record<string, unknown>} */ (gapsRaw).casesWithoutResult,
-          ),
-        }
-      : { requirementsWithoutCases: [], casesWithoutRequirement: [], casesWithoutResult: [] };
   return {
     totalRequirements: record.requirements.length,
     proven,
     unproven,
-    gaps,
+    gaps: gapsOf(record.gaps),
     ok: unproven.length === 0,
   };
 }

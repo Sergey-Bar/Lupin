@@ -1,4 +1,5 @@
 import { readdir, readFile, stat } from 'node:fs/promises';
+import type { Dirent } from 'node:fs';
 import path from 'node:path';
 
 /**
@@ -78,17 +79,27 @@ export interface CollectedFiles {
   skipped: string[];
 }
 
+async function visitWalkEntry(
+  root: string,
+  relative: string,
+  depth: number,
+  found: string[],
+  entry: Dirent,
+): Promise<void> {
+  const child = relative === '' ? entry.name : `${relative}/${entry.name}`;
+  if (entry.isDirectory()) {
+    if (!SKIPPED.has(entry.name)) await walk(root, child, depth + 1, found);
+  } else if (entry.isFile() && isAgentConfigPath(child)) {
+    found.push(child);
+  }
+}
+
 async function walk(root: string, relative: string, depth: number, found: string[]): Promise<void> {
   if (depth > MAX_DEPTH) return;
   const entries = await readdir(path.join(root, relative), { withFileTypes: true });
   entries.sort((a, b) => a.name.localeCompare(b.name));
   for (const entry of entries) {
-    const child = relative === '' ? entry.name : `${relative}/${entry.name}`;
-    if (entry.isDirectory()) {
-      if (!SKIPPED.has(entry.name)) await walk(root, child, depth + 1, found);
-    } else if (entry.isFile() && isAgentConfigPath(child)) {
-      found.push(child);
-    }
+    await visitWalkEntry(root, relative, depth, found, entry);
   }
 }
 
