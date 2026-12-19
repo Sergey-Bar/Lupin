@@ -13,7 +13,7 @@
     "gets worse (`scripts/lib/complexity-ratchet.mjs`). It used to compare only the number of files."
   ],
   "ceiling": 10,
-  "count": 130,
+  "count": 127,
   "offenders": [
     {
       "file": "tools/lupin-cli/src/quality-command.ts",
@@ -26,23 +26,8 @@
       "complexity": 19
     },
     {
-      "file": "apps/api/src/copilot/narrate.ts",
-      "line": 30,
-      "complexity": 12
-    },
-    {
       "file": "apps/api/src/execution/drizzle-execution-store.ts",
       "line": 652,
-      "complexity": 12
-    },
-    {
-      "file": "apps/api/src/execution/quarantine-excusal.ts",
-      "line": 77,
-      "complexity": 12
-    },
-    {
-      "file": "apps/api/src/http/roles.ts",
-      "line": 104,
       "complexity": 12
     },
     {

@@ -101,28 +101,58 @@ export function browserCredentialsCount(resolver: CallerResolver): boolean {
   return resolver.ssoEnforced !== true || resolver.breakGlass === true;
 }
 
+/** The token the request presents: a bearer header, or the browser's token cookie. */
+function presentedToken(context: Context, browser: boolean): string | undefined {
+  return (
+    bearerToken(context.req.header('authorization')) ??
+    (browser ? getCookie(context, BROWSER_SIGN_IN) : undefined)
+  );
+}
+
+/** A person's session, or the installation session under browser credentials. */
+async function sessionCaller(
+  context: Context,
+  resolver: CallerResolver,
+  browser: boolean,
+): Promise<Caller | null> {
+  if (resolver.authenticateSession !== undefined) {
+    const caller = await resolver.authenticateSession(context);
+    if (caller !== null) return caller;
+  }
+  if (browser && (await resolver.hasSession(context))) {
+    return { actor: 'session', role: 'admin', uploaderFor: null };
+  }
+  return null;
+}
+
+/** Token, then session, then a verified remote identity, then the open-mode operator. */
+async function resolveCaller(
+  context: Context,
+  resolver: CallerResolver,
+  browser: boolean,
+  presented: string | undefined,
+): Promise<Caller> {
+  if (presented !== undefined) {
+    const caller = await resolver.authenticateToken(presented);
+    if (caller !== null) return caller;
+  }
+  const session = await sessionCaller(context, resolver, browser);
+  if (session !== null) return session;
+  if (resolver.authenticateRemote !== undefined) {
+    const caller = await resolver.authenticateRemote(context);
+    if (caller !== null) return caller;
+  }
+  return resolver.mode === 'open'
+    ? { actor: 'anonymous', role: 'admin', uploaderFor: null }
+    : NOBODY;
+}
+
 export async function callerOf(context: Context, resolver: CallerResolver): Promise<Caller> {
   const cached = context.get(CALLER as never) as Caller | undefined;
   if (cached !== undefined) return cached;
   const browser = browserCredentialsCount(resolver);
-  const presented =
-    bearerToken(context.req.header('authorization')) ??
-    (browser ? getCookie(context, BROWSER_SIGN_IN) : undefined);
-  let caller: Caller | null = null;
-  if (presented !== undefined) caller = await resolver.authenticateToken(presented);
-  if (caller === null && resolver.authenticateSession !== undefined) {
-    caller = await resolver.authenticateSession(context);
-  }
-  if (caller === null && browser && (await resolver.hasSession(context))) {
-    caller = { actor: 'session', role: 'admin', uploaderFor: null };
-  }
-  if (caller === null && resolver.authenticateRemote !== undefined) {
-    caller = await resolver.authenticateRemote(context);
-  }
-  if (caller === null) {
-    caller =
-      resolver.mode === 'open' ? { actor: 'anonymous', role: 'admin', uploaderFor: null } : NOBODY;
-  }
+  const presented = presentedToken(context, browser);
+  const caller = await resolveCaller(context, resolver, browser, presented);
   context.set(CALLER as never, caller as never);
   return caller;
 }
