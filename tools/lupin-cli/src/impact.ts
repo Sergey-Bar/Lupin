@@ -132,3 +132,80 @@ export function selectTests(
     changedFiles: changed.length,
   };
 }
+
+export interface ImpactCorpusScenario {
+  id: string;
+  changed: readonly string[];
+  tracked: readonly string[];
+  failed: readonly string[];
+}
+
+export interface ImpactCorpus {
+  version: number;
+  targets: { precision: number; recall: number };
+  scenarios: readonly ImpactCorpusScenario[];
+}
+
+export interface ImpactEvaluation {
+  precision: number;
+  recall: number;
+  truePositives: number;
+  predicted: number;
+  actual: number;
+  missed: Array<{ scenario: string; test: string }>;
+  unexpected: Array<{ scenario: string; test: string }>;
+  /** One sentence per missed failure, the queue a review loop works through. */
+  review: string[];
+}
+
+/**
+ * Measures `selectTests` against recorded scenarios.
+ *
+ * A scenario names the change (`changed`), the tests that exist (`tracked`) and the tests that
+ * actually failed (`failed`). If the selector says to run everything, every tracked test is
+ * predicted. A failed test not predicted is a missed failure and is listed for the review loop;
+ * a predicted test that did not fail is counted in precision but is not a defect on its own,
+ * because running an extra named test is the price of selecting by name.
+ */
+export function evaluateImpactCorpus(
+  corpus: ImpactCorpus,
+  select: typeof selectTests = selectTests,
+): ImpactEvaluation {
+  let tp = 0;
+  let predictedTotal = 0;
+  let actualTotal = 0;
+  const missed: ImpactEvaluation['missed'] = [];
+  const unexpected: ImpactEvaluation['unexpected'] = [];
+  for (const scenario of corpus.scenarios) {
+    const report = select(scenario.changed, scenario.tracked);
+    const predicted =
+      report.runAll === null
+        ? new Set(report.tests.map((item) => normal(item.path)))
+        : new Set(scenario.tracked.map(normal));
+    const failed = new Set(scenario.failed.map(normal));
+    for (const test of failed) {
+      if (predicted.has(test)) tp += 1;
+      else missed.push({ scenario: scenario.id, test });
+    }
+    for (const test of predicted) {
+      if (!failed.has(test)) unexpected.push({ scenario: scenario.id, test });
+    }
+    predictedTotal += predicted.size;
+    actualTotal += failed.size;
+  }
+  const precision = predictedTotal === 0 ? (actualTotal === 0 ? 1 : 0) : tp / predictedTotal;
+  const recall = actualTotal === 0 ? 1 : tp / actualTotal;
+  return {
+    precision,
+    recall,
+    truePositives: tp,
+    predicted: predictedTotal,
+    actual: actualTotal,
+    missed,
+    unexpected,
+    review: missed.map(
+      (entry) =>
+        `Missed ${entry.test} after a change in scenario ${entry.scenario}; add a review or a name link.`,
+    ),
+  };
+}

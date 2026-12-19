@@ -1,0 +1,20 @@
+# Release readiness: one place to see whether shipping is safe.
+name: Release readiness
+slug: release-readiness
+widgets:
+  - id: tests
+    type: stat
+    title: Tests
+    metric: tests
+  - id: pass-rate
+    type: trend
+    title: Run pass rate
+    metric: run-pass-rate
+  - id: flaky
+    type: stat
+    title: Flaky tests
+    metric: flaky-tests
+  - id: note
+    type: markdown
+    title: How to read this
+    markdown: 'A release is ready when Tests, Run pass rate and Flaky tests are all green in this window.'

@@ -1,0 +1,23 @@
+{
+  "tests": [
+    {
+      "key": "LUP-101",
+      "summary": "Valid card completes an order",
+      "testType": { "name": "Checkout" },
+      "priority": { "name": "High" },
+      "labels": ["smoke", "REQ-1"],
+      "steps": [
+        { "action": "Open checkout", "result": "Form is shown" },
+        { "action": "Pay with a valid card", "result": "Order is confirmed" }
+      ]
+    },
+    {
+      "key": "LUP-102",
+      "summary": "Expired card is refused",
+      "testType": { "name": "Checkout" },
+      "priority": { "name": "Medium" },
+      "labels": ["REQ-2"],
+      "steps": [{ "action": "Pay with an expired card", "result": "An error is shown" }]
+    }
+  ]
+}

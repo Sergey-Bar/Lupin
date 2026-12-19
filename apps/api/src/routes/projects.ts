@@ -1,5 +1,6 @@
 import { Hono, type Context } from 'hono';
 import {
+  AccessibilityReportSchema,
   AccessibilitySummarySchema,
   AlertEventsResponseSchema,
   AlertRuleBodySchema,
@@ -81,7 +82,11 @@ import {
   type ResolvedCommand,
 } from '../services/repo-scan-service.js';
 import { commandLabel, diffScores } from '@lupin/projects';
-import { evaluateReadiness } from '@lupin/reporting';
+import {
+  buildAccessibilityReport,
+  evaluateReadiness,
+  renderAccessibilityReportHtml,
+} from '@lupin/reporting';
 import type { ProjectHistory } from '@lupin/shared-contracts';
 import { DEFAULT_QUALITY_POLICY } from '../execution/quality-gate.js';
 import { belongsTo } from '../execution/insights.js';
@@ -191,6 +196,8 @@ export interface ProjectsRouteOptions extends ProjectRegistryServiceOptions {
   notifications?: { link: string | null; dispatchNow?: () => Promise<unknown> };
   /** Seals a git token on registration. Absent: tokens are refused. */
   vaultSecret?: string | undefined;
+  /** `LUPIN_MCP_WRITE`: when true, operator/admin MCP callers get the opt-in write tools. */
+  mcpWrite?: boolean | undefined;
   /**
    * Starts a run. Injected so the routes have no database and no queue in them.
    *
@@ -504,6 +511,7 @@ export function createProjectsRoutes(options: ProjectsRouteOptions): Hono {
       access,
       health: healthOptions,
       history,
+      write: options.mcpWrite === true,
       // The same gathering the pulse route uses, so a tool and a route cannot disagree.
       ...(options.reliability === undefined
         ? {}
@@ -1136,6 +1144,40 @@ export function createProjectsRoutes(options: ProjectsRouteOptions): Hono {
           await projectAccessibility(options, project.id, branch, now),
         ),
       );
+    });
+
+    const accessibilityReportOf = async (projectId: string, branch: string) => {
+      const project = await getProject(options, projectId);
+      const now = reliability.now?.() ?? new Date();
+      const summary = await projectAccessibility(options, project.id, branch, now);
+      return AccessibilityReportSchema.parse(
+        buildAccessibilityReport({
+          projectId: project.id,
+          generatedAt: now.toISOString(),
+          summary,
+        }),
+      );
+    };
+
+    app.get('/api/v1/projects/:id/accessibility-report.json', viewer, async (context) => {
+      const branch = context.req.query('branch')?.trim() ?? 'main';
+      return context.json(await accessibilityReportOf(context.req.param('id'), branch));
+    });
+
+    app.get('/api/v1/projects/:id/accessibility-report.html', viewer, async (context) => {
+      const branch = context.req.query('branch')?.trim() ?? 'main';
+      const report = await accessibilityReportOf(context.req.param('id'), branch);
+      return new Response(renderAccessibilityReportHtml(report), {
+        status: 200,
+        headers: {
+          'content-type': 'text/html; charset=utf-8',
+          'content-security-policy':
+            "default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'",
+          'x-content-type-options': 'nosniff',
+          'referrer-policy': 'no-referrer',
+          'cache-control': 'no-store',
+        },
+      });
     });
 
     /** Saved dashboards (W6): list, create, read, update and delete in the workspace. */

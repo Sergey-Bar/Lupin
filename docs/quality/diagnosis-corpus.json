@@ -1,0 +1,100 @@
+{
+  "version": 1,
+  "what": "Seeded failure corpus for diagnosis precision and recall. Labelled by hand; `packages/reporting/src/diagnosis.test.ts` runs the deterministic classifier over it and fails below the targets.",
+  "targets": {
+    "precision": 0.8,
+    "recall": 0.8
+  },
+  "cases": [
+    {
+      "id": "db-relation",
+      "message": "error: relation \"runs\" does not exist",
+      "cause": "database"
+    },
+    {
+      "id": "db-deadlock",
+      "message": "deadlock detected while updating runs",
+      "cause": "database"
+    },
+    {
+      "id": "db-duplicate",
+      "message": "duplicate key value violates unique constraint \"projects_slug_unique\"",
+      "cause": "database"
+    },
+    {
+      "id": "db-aborted",
+      "message": "current transaction is aborted, commands ignored until end of transaction block",
+      "cause": "database"
+    },
+    {
+      "id": "selector-role",
+      "message": "locator.getByRole('button', { name: 'Save' }) resolved to 0 elements",
+      "cause": "selector"
+    },
+    {
+      "id": "selector-wait",
+      "message": "waiting for selector \"[data-testid=submit]\" failed: timeout",
+      "cause": "selector"
+    },
+    {
+      "id": "selector-not-visible",
+      "message": "element is not visible after 30 seconds",
+      "cause": "selector"
+    },
+    {
+      "id": "selector-matches",
+      "message": "no element matches selector button.primary",
+      "cause": "selector"
+    },
+    {
+      "id": "timeout-exceeded",
+      "message": "Test timed out after 5000 ms",
+      "cause": "timeout"
+    },
+    {
+      "id": "timeout-deadline",
+      "message": "request deadline exceeded before the server answered",
+      "cause": "timeout"
+    },
+    {
+      "id": "timeout-seconds",
+      "message": "operation exceeded 15 seconds",
+      "cause": "timeout"
+    },
+    {
+      "id": "auth-401",
+      "message": "request failed with status 401",
+      "cause": "auth"
+    },
+    {
+      "id": "auth-forbidden",
+      "message": "Forbidden: this token cannot read the workspace",
+      "cause": "auth"
+    },
+    {
+      "id": "auth-expired",
+      "message": "token expired, sign in again",
+      "cause": "auth"
+    },
+    {
+      "id": "dep-module",
+      "message": "Cannot find module '@lupin/missing'",
+      "cause": "dependency"
+    },
+    {
+      "id": "dep-registry",
+      "message": "getaddrinfo ENOTFOUND registry.example.test",
+      "cause": "dependency"
+    },
+    {
+      "id": "unknown-css",
+      "message": "unexpected colour #123456 in the snapshot",
+      "cause": "unknown"
+    },
+    {
+      "id": "unknown-text",
+      "message": "assertion failed: expected 3 to equal 4",
+      "cause": "unknown"
+    }
+  ]
+}

@@ -8,16 +8,27 @@ import { z } from 'zod/v4';
  * re-run of the nightly job cannot duplicate a crossing.
  */
 export const ALERT_COMPARATORS = ['above', 'below'] as const;
-export const AlertRuleBodySchema = z.object({
+const AlertRuleFields = {
   projectId: z.string().uuid(),
   name: z.string().min(1).max(200),
   comparator: z.enum(ALERT_COMPARATORS),
   threshold: z.number(),
-  window: z.string().min(1).max(20).default('7d'),
-  enabled: z.boolean().default(true),
+  window: z.string().min(1).max(20),
+  enabled: z.boolean(),
+};
+
+export const AlertRuleBodySchema = z.object({
+  projectId: AlertRuleFields.projectId,
+  name: AlertRuleFields.name,
+  comparator: AlertRuleFields.comparator,
+  threshold: AlertRuleFields.threshold,
+  window: AlertRuleFields.window.default('7d'),
+  enabled: AlertRuleFields.enabled.default(true),
 });
 export type AlertRuleBody = z.infer<typeof AlertRuleBodySchema>;
-export const AlertRulePatchSchema = AlertRuleBodySchema.partial();
+
+/** A patch names only what changes; it must not reset `window` or `enabled` to their defaults. */
+export const AlertRulePatchSchema = z.object(AlertRuleFields).partial();
 export type AlertRulePatch = z.infer<typeof AlertRulePatchSchema>;
 
 export const AlertRuleViewSchema = z.object({

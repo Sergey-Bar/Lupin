@@ -1,0 +1,41 @@
+{
+  "version": 1,
+  "what": "Recorded scenarios for predictive impact selection. `tools/lupin-cli/src/impact-precision.test.ts` runs `selectTests` over them and fails below the targets; every missed failure is listed for the review loop.",
+  "targets": {
+    "precision": 0.9,
+    "recall": 0.75
+  },
+  "scenarios": [
+    {
+      "id": "named-source",
+      "changed": ["src/cart.ts"],
+      "tracked": ["src/cart.test.ts", "src/order.test.ts"],
+      "failed": ["src/cart.test.ts"]
+    },
+    {
+      "id": "changed-test",
+      "changed": ["tests/auth.spec.ts"],
+      "tracked": ["tests/auth.spec.ts", "tests/cart.spec.ts"],
+      "failed": ["tests/auth.spec.ts"]
+    },
+    {
+      "id": "nearest-wins",
+      "changed": ["src/api/users.ts"],
+      "tracked": ["src/api/users.test.ts", "legacy/users.test.ts"],
+      "failed": ["src/api/users.test.ts"]
+    },
+    {
+      "id": "python-convention",
+      "changed": ["pkg/parser.py"],
+      "tracked": ["pkg/test_parser.py", "pkg/test_other.py"],
+      "failed": ["pkg/test_parser.py"]
+    },
+    {
+      "id": "unnamed-test-missed",
+      "what": "The failing test is named after the behaviour, not the file; the selector cannot see it and the review queue records the miss.",
+      "changed": ["src/utils/format.ts"],
+      "tracked": ["tests/formatting.spec.ts", "src/cart.test.ts"],
+      "failed": ["tests/formatting.spec.ts"]
+    }
+  ]
+}

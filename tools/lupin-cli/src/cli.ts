@@ -10,6 +10,7 @@ import { test } from './test-command.js';
 import { doctor, tools } from './tools-command.js';
 import { quality } from './quality-command.js';
 import { verdict } from './verdict-command.js';
+import { proof } from './proof-verify.js';
 
 export const HELP = `lupin — send CI evidence to a Lupin install.
 
@@ -33,6 +34,7 @@ Usage:
   lupin doctor [--json]
   lupin quality [--window 7d|30d] [--project <id>] [--json]
   lupin report --out <path> [--window 7d|release] [--branch <b>]
+  lupin proof verify --file <proof.json> [--revoked <list.json>] [--now <iso>]
 
 \`test\` runs the command, sends its report, and exits with the command's own code, or 0 when
 every failure is an approved quarantined test. The command runs without a shell; on Windows,
@@ -49,6 +51,10 @@ turn and exits 1 on a failed test, 3 on infrastructure. It sends no configuratio
 
 \`report\` saves the cockpit as one HTML file that fetches nothing, to attach to a message or
 publish as a CI artifact. It writes the file only if the server answered with a page.
+
+\`proof verify\` checks an exported proof bundle offline: its canonical digest, its expiry and
+an optional revocation list. It needs no Lupin connection and no token; it exits 1 when the
+proof is tampered, expired or revoked.
 
 \`quality\` prints the Quality Index: the composite, all six dimensions with the ones this
 install could not measure marked \`unknown\`, the drivers that moved them, and the one action
@@ -100,6 +106,7 @@ const COMMANDS: Readonly<Record<string, Command>> = {
   run: runProject,
   tools,
   quality,
+  proof,
   doctor,
 };
 

@@ -1,0 +1,20 @@
+# Flaky triage: the noise that hides real failures.
+name: Flaky triage
+slug: flaky-triage
+widgets:
+  - id: flaky
+    type: stat
+    title: Flaky tests
+    metric: flaky-tests
+  - id: coverage
+    type: bar
+    title: Coverage
+    metric: coverage
+  - id: security
+    type: heatmap
+    title: Security posture
+    metric: security
+  - id: guide
+    type: markdown
+    title: Quarantine before deleting
+    markdown: 'A quarantined test is still a test. Fix the cause or record why it is accepted.'

@@ -133,6 +133,8 @@ jobs:
           done
           echo "the API never reported readiness in 120s" >&2
           exit 1
+      - name: Verify every workspace's audit chain
+        run: pnpm audit:verify
       - name: Start the web client
         shell: bash
         run: |
@@ -149,6 +151,15 @@ jobs:
           exit 1
       - name: Local smoke
         run: pnpm smoke:local --json | tee var/smoke-local.json
+      - name: Traceability completeness
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p var
+          curl --fail --silent --show-error \
+            -H "Authorization: Bearer ${LUPIN_API_KEY:-e2e-installation-key-32-characters-long}" \
+            http://127.0.0.1:3000/api/v1/traceability > var/traceability.json
+          pnpm traceability:check --file var/traceability.json
       - name: Local-target guard
         run: pnpm smoke:rehearsal
       - name: Stop the stack
@@ -163,6 +174,7 @@ jobs:
           path: |
             var/smoke-local.json
             var/smoke-api.ready
+            var/traceability.json
             var/migration-rehearsal/
           if-no-files-found: ignore
           retention-days: 30

@@ -102,6 +102,9 @@ export function CaseDetailView({
             <li key={entry.version}>
               Version {entry.version} | {entry.changedAt.slice(0, 10)}
               {entry.changedBy === null ? '' : ` | ${entry.changedBy}`}
+              {entry.diff.length === 0
+                ? ''
+                : ` | changed ${entry.diff.map((change) => change.field).join(', ')}`}
             </li>
           ))}
         </ul>

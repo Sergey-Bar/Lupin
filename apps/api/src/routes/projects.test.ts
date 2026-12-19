@@ -29,6 +29,7 @@ import {
   SmartTagRulesSchema,
   TestPerformanceResponseSchema,
   ApiQualitySchema,
+  AccessibilityReportSchema,
   AccessibilitySummarySchema,
 } from '@lupin/shared-contracts';
 
@@ -1952,6 +1953,27 @@ describe('GET /api/v1/quality/index (QA OS W2)', () => {
         open: 0,
         accepted: 1,
       });
+      const reportResponse = await routes.request(
+        `/api/v1/projects/${id}/accessibility-report.json?branch=main`,
+      );
+      expect(reportResponse.status).toBe(200);
+      const report = AccessibilityReportSchema.parse(await reportResponse.json());
+      expect(report.verdict).toBe('nonconformant');
+      expect(report.rows.find((row) => row.ruleId === 'image-alt')?.criterion).toBe('1.1.1');
+      const htmlResponse = await routes.request(
+        `/api/v1/projects/${id}/accessibility-report.html?branch=main`,
+      );
+      expect(htmlResponse.status).toBe(200);
+      expect(htmlResponse.headers.get('content-type')).toMatch(/text\/html/u);
+      expect(htmlResponse.headers.get('content-security-policy')).toMatch(/default-src 'none'/u);
+      expect(await htmlResponse.text()).toContain('WCAG 2.2 AA evidence report');
+      expect(
+        (
+          await app(db, storeOf([]), 'ws-2').request(
+            `/api/v1/projects/${id}/accessibility-report.json`,
+          )
+        ).status,
+      ).toBe(404);
       expect((await routes.request('/api/v1/tests/accessibility')).status).toBe(400);
       expect(
         (await app(db, storeOf([]), 'ws-2').request(`/api/v1/tests/accessibility?projectId=${id}`))
@@ -2003,6 +2025,10 @@ describe('GET /api/v1/quality/index (QA OS W2)', () => {
       });
       expect(patched.status).toBe(200);
       expect(((await patched.json()) as { name: string }).name).toBe('Release 6.0');
+      const afterPatch = (await (
+        await routes.request(`/api/v1/dashboards/${dashboard.id}`)
+      ).json()) as { config: { widgets: unknown[] } };
+      expect(afterPatch.config.widgets).toHaveLength(2);
 
       const duplicate = await post(routes, '/api/v1/dashboards', {
         name: 'Other',

@@ -1,0 +1,24 @@
+{
+  "projectKey": "LUP",
+  "testCases": [
+    {
+      "key": "LUP-T101",
+      "name": "Valid card completes an order",
+      "folder": "Checkout",
+      "priority": "High",
+      "labels": ["smoke", "REQ-1"],
+      "steps": [
+        { "action": "Open checkout", "expected": "Form is shown" },
+        { "action": "Pay with a valid card", "expected": "Order is confirmed" }
+      ]
+    },
+    {
+      "key": "LUP-T102",
+      "name": "Expired card is refused",
+      "folder": "Checkout",
+      "priority": "Medium",
+      "labels": ["REQ-2"],
+      "steps": [{ "action": "Pay with an expired card", "expected": "An error is shown" }]
+    }
+  ]
+}

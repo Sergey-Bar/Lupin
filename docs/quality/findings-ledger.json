@@ -6275,11 +6275,28 @@
       "title": "Boot-time vault rotation re-seals the installation workspace only",
       "band": "Minor",
       "provenance": "hand",
-      "status": "debt",
+      "status": "fixed",
       "wave": "W7-2026-10",
-      "summary": "`rotateVaultSecrets` re-seals the entries of `runtimeConfig.workspaceId` only; on a database several installations share under one `VAULT_SECRET`, the others' entries stay under the previous secret, and during a rolling restart an instance on the old secret cannot open re-sealed entries. Reported as possible in semantic-review/2026-10-26-100553-pr-local.md.",
-      "owner": "The vault owner (`apps/api/src/services/vault-secrets.ts`).",
-      "removalCondition": "When a shared-database, shared-secret deployment is declared supported, at which point rotation must cover every workspace; until then the limitation and the rolling-restart procedure are stated in site/guide/issues-and-test-proposals.md."
+      "summary": "**The headline was true when it was written and stale by the time it was read.** `rotateVaultSecrets` is still scoped to one workspace by design, but boot rotation no longer calls it once for the configured workspace: since several workspaces per install landed (commit f8c95b73) the boot path selected every row of `workspaces` and rotated each one. The defect the row named — other workspaces staying under the previous secret on a shared database — was therefore already closed in the code while the ledger row and the guide still described it as a limitation. Extracted the loop as `rotateAllVaultSecrets` in `vault-secrets.ts` so the boot path has a named, tested unit rather than an inline loop, and the test names both workspaces and the audit rows. **What this row does not close:** a rolling restart in which an old instance is still serving while a new one re-seals entries remains a procedure, not an automatic dual-secret read; the guide states the procedure and that a single-node install has no such window.",
+      "resolution": "Fixed: `rotateAllVaultSecrets` reads every workspace and rotates each under the new secret; `index.ts` calls it at boot with `actor: system:boot`; `vault-secrets.test.ts` proves both ws-1 and ws-2 move to generation 2 and each is audited. The guide no longer claims the rotation covers the installation workspace only.",
+      "evidence": [
+        {
+          "path": "apps/api/src/services/vault-secrets.ts",
+          "asserts": "`rotateAllVaultSecrets` selects every workspace id, calls `rotateVaultSecrets` for each one, and returns an outcome per workspace including the workspace id."
+        },
+        {
+          "path": "apps/api/src/services/vault-secrets.test.ts",
+          "asserts": "`rotates every workspace in the database in one boot pass` rotates ws-1 and ws-2 to keyVersion 2, opens each under the new secret, and records a `vault.rotate` audit row for both under `system:boot`; `refuses a bad pair before touching any workspace` covers the guard."
+        },
+        {
+          "path": "apps/api/src/index.ts",
+          "asserts": "Boot calls `rotateAllVaultSecrets` with `actor: 'system:boot'` and logs each per-workspace outcome, instead of reading `workspaces` in an inline loop."
+        },
+        {
+          "path": "site/guide/issues-and-test-proposals.md",
+          "asserts": "The rotation section says every entry of every workspace is re-sealed and documents the rolling-restart procedure instead of claiming the installation workspace only."
+        }
+      ]
     },
     {
       "id": "W7-24",

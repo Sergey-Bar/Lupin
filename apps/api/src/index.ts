@@ -95,17 +95,12 @@ import type { ExecutionStore } from './execution/types.js';
 // Post-MVP: Remove InMemoryRunRepository fallback entirely (issue #TBD).
 import { InMemoryRunRepository } from './repositories/in-memory-run-repository.js';
 import { DrizzleRunRepository } from './repositories/drizzle-run-repository.js';
-import {
-  createDbResources,
-  DrizzleInstallationKeyStore,
-  DrizzleSessionStore,
-  workspaces,
-} from '@lupin/db';
+import { createDbResources, DrizzleInstallationKeyStore, DrizzleSessionStore } from '@lupin/db';
 import { ingestScanArtifact } from './services/repo-health-service.js';
 import { snapshotQualityIndexes } from './services/quality-index-snapshot-job.js';
 import { poolCapabilities } from './services/runner-pool.js';
 import { readGitToken } from './services/git-credential-service.js';
-import { rotateVaultSecrets } from './services/vault-secrets.js';
+import { rotateAllVaultSecrets } from './services/vault-secrets.js';
 import { authenticateToken, recordAudit } from './services/access-service.js';
 import {
   alertsFor,
@@ -1174,7 +1169,41 @@ function buildWorkspace(workspaceId: string) {
             }),
       }),
     );
-    target.route('/', createAgentRoutes({ registry: agentRegistry }));
+    target.route(
+      '/',
+      createAgentRoutes({
+        registry: agentRegistry,
+        access,
+        ...(databaseResources === undefined
+          ? {}
+          : {
+              audit: async (record) => {
+                try {
+                  await recordAudit(
+                    { db: databaseResources.db as never, workspaceId },
+                    {
+                      actor: record.actor,
+                      action: `agent.${record.domain}.${record.action}`,
+                      resourceType: 'agent_action',
+                      resourceId: `${record.domain}.${record.action}`,
+                      details: {
+                        outcome: record.outcome,
+                        code: record.code,
+                        attempts: record.attempts,
+                      },
+                    },
+                  );
+                } catch (error) {
+                  logger.error('agent action audit could not be recorded', {
+                    domain: record.domain,
+                    action: record.action,
+                    error: messageOf(error),
+                  });
+                }
+              },
+            }),
+      }),
+    );
     target.route(
       '/',
       createAnalyticsTrendRoutes({
@@ -1324,6 +1353,7 @@ function buildWorkspace(workspaceId: string) {
           defaultWorkspace,
 
           vaultSecret: runtimeConfig.vaultSecret,
+          mcpWrite: runtimeConfig.mcpWrite === true,
           // The built-in eval runner uses the raw gateway: its runs are eval runs, not chat.
           agents: {
             gateway: evalGateway,
@@ -1875,14 +1905,13 @@ if (databaseResources !== undefined) {
     previousVaultSecret !== '' &&
     runtimeConfig.vaultSecret !== undefined
   ) {
-    const all = await databaseResources.db.select({ id: workspaces.id }).from(workspaces);
-    for (const { id } of all) {
-      const rotation = await rotateVaultSecrets(
-        { ...registry, workspaceId: id, actor: 'system:boot' },
-        previousVaultSecret,
-        runtimeConfig.vaultSecret,
-      );
-      logger.info('vault rotation checked', { workspaceId: id, ...rotation });
+    const rotations = await rotateAllVaultSecrets(
+      { db: databaseResources.db as never, actor: 'system:boot' },
+      previousVaultSecret,
+      runtimeConfig.vaultSecret,
+    );
+    for (const rotation of rotations) {
+      logger.info('vault rotation checked', { ...rotation });
     }
   }
   await discoverProjectAtBoot(registry, runtimeConfig.projectRoot, logger);

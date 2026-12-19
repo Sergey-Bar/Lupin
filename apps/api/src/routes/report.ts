@@ -1,10 +1,12 @@
 import { Hono, type Context } from 'hono';
 import { z } from 'zod/v4';
 import {
+  buildProof,
   buildQualityReport,
   renderQualityReportCsv,
   renderQualityReportHtml,
   renderQualityReportJson,
+  renderQualityReportPdf,
 } from '@lupin/reporting';
 import {
   CockpitWindowSchema,
@@ -47,7 +49,7 @@ const ReportQuerySchema = z.object({
   download: z.enum(['0', '1']).optional(),
 });
 
-type Format = 'html' | 'csv' | 'json';
+type Format = 'html' | 'csv' | 'json' | 'pdf';
 
 const CSP =
   "default-src 'none'; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'; frame-ancestors 'none'";
@@ -127,16 +129,40 @@ export function createReportRoutes(options: ReportRouteOptions): Hono {
       html: 'text/html; charset=utf-8',
       csv: 'text/csv; charset=utf-8',
       json: 'application/json; charset=utf-8',
+      pdf: 'application/pdf',
     } as const;
     const bodies = {
-      html: renderQualityReportHtml,
-      csv: renderQualityReportCsv,
-      json: renderQualityReportJson,
+      html: (value: QualityReport) => renderQualityReportHtml(value),
+      csv: (value: QualityReport) => renderQualityReportCsv(value),
+      json: (value: QualityReport) => renderQualityReportJson(value),
+      pdf: (value: QualityReport) => renderQualityReportPdf(value),
     } as const;
     return new Response(bodies[format](report), {
       status: 200,
       headers: { ...headers, 'content-type': types[format] },
     });
+  };
+
+  const serveProof = async (
+    projectId: string | null,
+    endpoint: string,
+    context: Context,
+  ): Promise<Response> => {
+    const parsed = ReportQuerySchema.safeParse(context.req.query());
+    if (!parsed.success) {
+      return invalidRequest(context, 'Invalid report query', parsed.error.issues);
+    }
+    const report = await build(projectId, endpoint, parsed.data.window);
+    return context.json(
+      buildProof({
+        kind: 'quality-report',
+        subjectId: projectId ?? 'install',
+        generatedAt: report.generatedAt,
+        expiresAt: null,
+        issuer: 'lupin',
+        payload: report,
+      }),
+    );
   };
 
   // Explicit literals, one per address: the OpenAPI generator reads route strings, and a
@@ -150,6 +176,12 @@ export function createReportRoutes(options: ReportRouteOptions): Hono {
   app.get('/api/v1/quality-report.json', viewer, (c) =>
     serve(null, 'json', '/api/v1/quality-report', c),
   );
+  app.get('/api/v1/quality-report.pdf', viewer, (c) =>
+    serve(null, 'pdf', '/api/v1/quality-report', c),
+  );
+  app.get('/api/v1/quality-report.proof.json', viewer, (c) =>
+    serveProof(null, '/api/v1/quality-report', c),
+  );
   app.get('/api/v1/projects/:id/report.html', viewer, (c) => {
     const projectId = c.req.param('id') ?? '';
     return serve(projectId, 'html', `/api/v1/projects/${encodeURIComponent(projectId)}/report`, c);
@@ -161,6 +193,14 @@ export function createReportRoutes(options: ReportRouteOptions): Hono {
   app.get('/api/v1/projects/:id/report.json', viewer, (c) => {
     const projectId = c.req.param('id') ?? '';
     return serve(projectId, 'json', `/api/v1/projects/${encodeURIComponent(projectId)}/report`, c);
+  });
+  app.get('/api/v1/projects/:id/report.pdf', viewer, (c) => {
+    const projectId = c.req.param('id') ?? '';
+    return serve(projectId, 'pdf', `/api/v1/projects/${encodeURIComponent(projectId)}/report`, c);
+  });
+  app.get('/api/v1/projects/:id/report.proof.json', viewer, (c) => {
+    const projectId = c.req.param('id') ?? '';
+    return serveProof(projectId, `/api/v1/projects/${encodeURIComponent(projectId)}/report`, c);
   });
 
   return app;

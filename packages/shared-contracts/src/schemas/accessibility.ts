@@ -31,3 +31,40 @@ export const AccessibilitySummarySchema = z.object({
   rows: z.array(AccessibilityFindingRowSchema),
 });
 export type AccessibilitySummary = z.infer<typeof AccessibilitySummarySchema>;
+
+export const ACCESSIBILITY_WCAG_LEVELS = ['A', 'AA', 'AAA', 'unmapped'] as const;
+
+export const AccessibilityReportRowSchema = AccessibilityFindingRowSchema.extend({
+  criterion: z.string().min(1),
+  criterionTitle: z.string().min(1),
+  level: z.enum(ACCESSIBILITY_WCAG_LEVELS),
+});
+export type AccessibilityReportRow = z.infer<typeof AccessibilityReportRowSchema>;
+
+export const AccessibilityCriterionSchema = z.object({
+  criterion: z.string().min(1),
+  title: z.string().min(1),
+  level: z.enum(ACCESSIBILITY_WCAG_LEVELS),
+  open: z.number().int().nonnegative(),
+  rules: z.array(z.string().min(1)),
+});
+export type AccessibilityCriterion = z.infer<typeof AccessibilityCriterionSchema>;
+
+export const ACCESSIBILITY_REPORT_VERDICTS = [
+  'conformant',
+  'nonconformant',
+  'not_measured',
+] as const;
+
+export const AccessibilityReportSchema = z.object({
+  schemaVersion: z.literal('1'),
+  projectId: z.string().min(1),
+  branch: z.string().min(1),
+  generatedAt: z.string(),
+  verdict: z.enum(ACCESSIBILITY_REPORT_VERDICTS),
+  totals: AccessibilitySummarySchema.shape.totals,
+  rows: z.array(AccessibilityReportRowSchema),
+  criteria: z.array(AccessibilityCriterionSchema),
+  unmappedRules: z.array(z.string()),
+});
+export type AccessibilityReport = z.infer<typeof AccessibilityReportSchema>;
