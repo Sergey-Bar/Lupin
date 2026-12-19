@@ -53,6 +53,48 @@ const text = (value: unknown, fallback = '-'): string =>
 const number = (value: unknown): string =>
   typeof value === 'number' && Number.isFinite(value) ? value.toFixed(1) : '-';
 
+function printDimensions(io: Io, body: Answer): void {
+  const dimensions = Array.isArray(body.dimensions) ? (body.dimensions as Dimension[]) : [];
+  for (const dimension of dimensions) {
+    const delta =
+      typeof dimension.delta === 'number'
+        ? `  ${dimension.delta > 0 ? '+' : ''}${number(dimension.delta)}`
+        : '';
+    io.out(
+      `  ${text(dimension.label, text(dimension.dimension)).padEnd(12)} ` +
+        `${number(dimension.score).padStart(5)}  ${text(dimension.status)}` +
+        delta,
+    );
+  }
+}
+
+function printDrivers(io: Io, body: Answer): void {
+  const drivers = Array.isArray(body.drivers) ? (body.drivers as Driver[]) : [];
+  if (drivers.length === 0) return;
+  io.out('Drivers:');
+  for (const driver of drivers) {
+    io.out(
+      `  ${text(driver.direction) === 'up' ? '+' : '-'} ${number(Math.abs(Number(driver.contribution)))}  ${text(driver.label)}`,
+    );
+  }
+}
+
+function printNext(io: Io, body: Answer): void {
+  const action = body.suggestedAction as Driver | null | undefined;
+  if (action !== null && action !== undefined) {
+    io.out(`Next: ${text(action.action)} (+${number(action.contribution)} expected on the index)`);
+    return;
+  }
+  io.out('Next: no action has a measurable expected gain \u2014 every reading is at its target.');
+}
+
+function printUnavailable(io: Io, body: Answer): void {
+  const unavailable = Array.isArray(body.unavailable) ? body.unavailable.map(String) : [];
+  if (unavailable.length > 0) {
+    io.out(`Not measured on this install: ${unavailable.join(', ')}`);
+  }
+}
+
 export async function quality(argv: readonly string[], io: Io): Promise<ExitCode> {
   const parsed = parseOptions(argv, {
     values: ['window', 'project'],
@@ -79,34 +121,9 @@ export async function quality(argv: readonly string[], io: Io): Promise<ExitCode
     `Quality Index (${text(body.window, window)}): ${number(body.composite)} / 100` +
       ` (confidence ${number(body.confidence)}%)`,
   );
-  const dimensions = Array.isArray(body.dimensions) ? (body.dimensions as Dimension[]) : [];
-  for (const dimension of dimensions) {
-    io.out(
-      `  ${text(dimension.label, text(dimension.dimension)).padEnd(12)} ` +
-        `${number(dimension.score).padStart(5)}  ${text(dimension.status)}` +
-        (typeof dimension.delta === 'number'
-          ? `  ${dimension.delta > 0 ? '+' : ''}${number(dimension.delta)}`
-          : ''),
-    );
-  }
-  const drivers = Array.isArray(body.drivers) ? (body.drivers as Driver[]) : [];
-  if (drivers.length > 0) {
-    io.out('Drivers:');
-    for (const driver of drivers) {
-      io.out(
-        `  ${text(driver.direction) === 'up' ? '+' : '-'} ${number(Math.abs(Number(driver.contribution)))}  ${text(driver.label)}`,
-      );
-    }
-  }
-  const action = body.suggestedAction as Driver | null | undefined;
-  if (action !== null && action !== undefined) {
-    io.out(`Next: ${text(action.action)} (+${number(action.contribution)} expected on the index)`);
-  } else {
-    io.out('Next: no action has a measurable expected gain — every reading is at its target.');
-  }
-  const unavailable = Array.isArray(body.unavailable) ? body.unavailable.map(String) : [];
-  if (unavailable.length > 0) {
-    io.out(`Not measured on this install: ${unavailable.join(', ')}`);
-  }
+  printDimensions(io, body);
+  printDrivers(io, body);
+  printNext(io, body);
+  printUnavailable(io, body);
   return EXIT.ok;
 }
