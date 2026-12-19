@@ -29,6 +29,46 @@ function slug(value: string): string {
   );
 }
 
+/** One comparison entry as an attempt, or null when it carries no pair. */
+function attemptFor(
+  testValue: unknown,
+  context: ProducerContext,
+  order: Map<string, number>,
+): CanonicalAttemptInput | null {
+  const entry = record(testValue);
+  if (entry === null) return null;
+  const pair = record(entry['pair']);
+  if (pair === null) return null;
+  const fileName = text(pair['fileName']) ?? 'comparison';
+  const label = text(pair['label']) ?? fileName;
+  const viewport = text(pair['viewportLabel']) ?? '';
+  const diff = record(pair['diff']);
+  const mismatch = text(diff?.['misMatchPercentage']) ?? '';
+  const status = statusOf(text(entry['status']));
+  const index = (order.get(fileName) ?? 0) + 1;
+  order.set(fileName, index);
+  return {
+    index,
+    testId: `backstop.${fileName}`,
+    specPath: `backstop/${slug(fileName)}`,
+    title: `${label}${viewport === '' ? '' : ` (${viewport})`}: ${status}`,
+    status,
+    rawStatus: text(entry['status']) ?? 'none',
+    startedAt: context.startedAt,
+    flakiness: 'unknown',
+    ...(status === 'failed'
+      ? {
+          error: {
+            message:
+              mismatch === ''
+                ? `${label} did not match its reference`
+                : `${label} differs from its reference by ${mismatch}%`,
+          },
+        }
+      : {}),
+  };
+}
+
 export function parseBackstopJson(input: Uint8Array, context: ProducerContext): CanonicalRunResult {
   let document: unknown;
   try {
@@ -45,38 +85,8 @@ export function parseBackstopJson(input: Uint8Array, context: ProducerContext): 
   const order = new Map<string, number>();
   const attempts: CanonicalAttemptInput[] = [];
   for (const testValue of tests) {
-    const entry = record(testValue);
-    if (entry === null) continue;
-    const pair = record(entry['pair']);
-    if (pair === null) continue;
-    const fileName = text(pair['fileName']) ?? 'comparison';
-    const label = text(pair['label']) ?? fileName;
-    const viewport = text(pair['viewportLabel']) ?? '';
-    const diff = record(pair['diff']);
-    const mismatch = text(diff?.['misMatchPercentage']) ?? '';
-    const status = statusOf(text(entry['status']));
-    const index = (order.get(fileName) ?? 0) + 1;
-    order.set(fileName, index);
-    attempts.push({
-      index,
-      testId: `backstop.${fileName}`,
-      specPath: `backstop/${slug(fileName)}`,
-      title: `${label}${viewport === '' ? '' : ` (${viewport})`}: ${status}`,
-      status,
-      rawStatus: text(entry['status']) ?? 'none',
-      startedAt: context.startedAt,
-      flakiness: 'unknown',
-      ...(status === 'failed'
-        ? {
-            error: {
-              message:
-                mismatch === ''
-                  ? `${label} did not match its reference`
-                  : `${label} differs from its reference by ${mismatch}%`,
-            },
-          }
-        : {}),
-    });
+    const attempt = attemptFor(testValue, context, order);
+    if (attempt !== null) attempts.push(attempt);
   }
   if (attempts.length === 0) {
     throw new Error('BackstopJS report contains no readable comparison');
