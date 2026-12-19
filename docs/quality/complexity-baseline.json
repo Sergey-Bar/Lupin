@@ -13,7 +13,7 @@
     "gets worse (`scripts/lib/complexity-ratchet.mjs`). It used to compare only the number of files."
   ],
   "ceiling": 10,
-  "count": 134,
+  "count": 132,
   "offenders": [
     {
       "file": "tools/lupin-cli/src/quality-command.ts",
@@ -24,16 +24,6 @@
       "file": "apps/web/src/components/QualityIndexPanel.tsx",
       "line": 54,
       "complexity": 19
-    },
-    {
-      "file": "packages/reporter/src/adapters/locust-csv.ts",
-      "line": 55,
-      "complexity": 19
-    },
-    {
-      "file": "packages/reporter/src/adapters/gatling-log.ts",
-      "line": 31,
-      "complexity": 18
     },
     {
       "file": "packages/reporter/src/adapters/jmeter-xml.ts",
