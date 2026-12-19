@@ -4,7 +4,66 @@
 
 ## Unreleased
 
-_(nothing yet)_
+### Added
+
+- The 10/10 scorecard is extended from six to twelve areas — `security`, `scale`,
+  `intelligence`, `test-management`, `evidence` and `platform` — with the seed criteria of
+  the Lupin 7.0 programme, four new probes (`script`, `workflow-runs`, `dir-contains`,
+  `count-at-least`) and unit tests for each direction of every probe. Every new area started
+  at 0.0 with its seed criteria failing; the scorecard stays `pr-reporting`.
+- ADR-016 (multi-workspace and organisations), ADR-017 (AI authoring as proposals, never
+  authority), ADR-018 (plugin and marketplace supply chain) and ADR-019 (hosted and HA as an
+  opt-in profile) record the programme's deliberate reversals of plan E §10 and the guardrails
+  that keep the evidence moat.
+- Boot-time vault rotation now goes through `rotateAllVaultSecrets`, which visits every
+  workspace and is covered by a test that rotates two workspaces and audits both; the guide no
+  longer claims the installation workspace only (ledger `W7-23` fixed).
+- Nightly verifies the hash-chained audit trail against its migrated database with
+  `pnpm audit:verify`, and `audit:verify` moves from `never-in-ci` to `nightly`.
+- The public API has a versioning and deprecation policy in `docs/operations/api-versioning.md`.
+- Case versions carry a per-field `diff` against the version before them (including the soft
+  delete), shown in the case detail; `PATCH` bodies for cases, dashboards and alert rules no
+  longer apply creation defaults to omitted fields.
+- The Quality & Health report exports as a self-contained PDF beside HTML, CSV and JSON, at
+  `/api/v1/quality-report.pdf` and `/api/v1/projects/:id/report.pdf`.
+- A traceability completeness gate (`pnpm traceability:check --file <matrix.json>`) exits
+  non-zero on unproven requirements and runs in the nightly smoke job.
+- The production web server sends a CSP with a `script-src` policy hashing the inline theme
+  script (never `unsafe-inline`), and HSTS beside the other security headers; a test keeps the
+  hash and the script in step.
+- A WCAG 2.2 AA evidence report (`packages/reporting/src/accessibility-report.ts`) maps axe
+  rules to success criteria, keeps unmapped rules visible, and exports as JSON and a
+  script-free HTML page at `/api/v1/projects/:id/accessibility-report.{json,html}`.
+- Proof bundles (`packages/reporting/src/proof.ts`) carry a canonical `sha256:` digest,
+  expiry and revocation; `lupin proof verify` checks one offline, and quality reports export
+  proofs at `/api/v1/quality-report.proof.json` and `/api/v1/projects/:id/report.proof.json`.
+- Agent actions dispatched through `/api/v1/agents/:domain/:action` write an audit row for
+  both accepted and refused outcomes, with the failure code and attempt count.
+- A validated dashboard YAML gallery ships in `dashboards/templates/` with a documented
+  subset reader (`parseDashboardTemplate`) pinned to `DashboardBodySchema`.
+- The local-model path has a recorded contract transcript
+  (`docs/quality/local-model-transcript.md`) and a test that keeps the outbound-setting
+  derivation from listing `ai.ollamaBaseUrl` as egress.
+- A seeded failure corpus (`docs/quality/diagnosis-corpus.json`) is scored by the
+  deterministic diagnosis classifier against stated precision/recall targets in CI.
+- Predictive impact selection is measured against recorded scenarios
+  (`docs/quality/impact-precision.json`); missed failures are listed for review, and the
+  corpus fails below its precision/recall targets.
+- Test-management importers round-trip native TestRail, Xray, QTest and Zephyr fixtures
+  through one normalised case model (`packages/reporting/src/tms-import.ts`), with the four
+  fixtures under `tests/fixtures/tms/`.
+- An exploratory-session end-to-end journey records a charter through the API and reads it
+  on the Quality Desk (`tests/e2e/product/exploratory-session.spec.ts`).
+- Outbound webhooks carry an event catalog and a `v1` HMAC-SHA256 signature over
+  `timestamp.rawBody` with replay-refusing verification
+  (`packages/shared-contracts/src/schemas/webhook-events.ts`,
+  `apps/api/src/services/webhook-signing.ts`).
+- A generated CLI parity matrix (`docs/quality/cli-parity.json`, `pnpm cli:parity`) lists
+  every API route with the CLI command that calls it and the CI test that exercises it, and
+  fails on a route with neither.
+- MCP write tools are opt-in: with `LUPIN_MCP_WRITE` set, an operator or admin caller sees
+  `triage_finding` beside the read-only tools, project-pinned and audited as
+  `mcp.finding.triage` (`apps/api/src/mcp/write-tools.ts`); every other caller stays read-only.
 
 ## 6.0.0-rc.1 - 2026-12-18
 

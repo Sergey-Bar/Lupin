@@ -114,6 +114,48 @@ async function recordHistory(
   });
 }
 
+const CASE_DIFF_FIELDS = [
+  'suiteId',
+  'title',
+  'steps',
+  'expected',
+  'priority',
+  'type',
+  'status',
+  'owner',
+  'tags',
+  'deletedAt',
+] as const;
+
+export interface CaseFieldChange {
+  field: string;
+  before: unknown;
+  after: unknown;
+}
+
+/**
+ * What changed between two stored versions of a case, field by field.
+ *
+ * The snapshot is the whole row, so the diff names only the fields a person edits or a soft
+ * delete stamps; `version`, `updatedAt` and the identity columns change on every write and
+ * would turn every version into noise. Null and a missing key compare equal, because a row
+ * written before a column existed had no value rather than a different one.
+ */
+export function diffCaseSnapshots(
+  before: Record<string, unknown> | null,
+  after: Record<string, unknown>,
+): CaseFieldChange[] {
+  const changes: CaseFieldChange[] = [];
+  for (const field of CASE_DIFF_FIELDS) {
+    const previous = before?.[field] ?? null;
+    const current = after[field] ?? null;
+    if (JSON.stringify(previous) !== JSON.stringify(current)) {
+      changes.push({ field, before: previous, after: current });
+    }
+  }
+  return changes;
+}
+
 export function registerQualityDeskRoutes(app: Hono, route: QualityDeskRouteOptions): void {
   const { db, workspaceId } = route.options;
 
@@ -190,7 +232,14 @@ export function registerQualityDeskRoutes(app: Hono, route: QualityDeskRouteOpti
           eq(caseAutomationLinks.caseId, row.id),
         ),
       );
-    return context.json({ case: row, history, automationLinks: automation });
+    const withDiffs = history.map((entry, index) => ({
+      ...entry,
+      diff: diffCaseSnapshots(
+        (history[index + 1]?.snapshot as Record<string, unknown> | undefined) ?? null,
+        entry.snapshot as Record<string, unknown>,
+      ),
+    }));
+    return context.json({ case: row, history: withDiffs, automationLinks: automation });
   });
 
   app.patch('/api/v1/cases/:id', route.operator, async (context) => {

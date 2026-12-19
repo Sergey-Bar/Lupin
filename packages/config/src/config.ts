@@ -292,6 +292,14 @@ const EnvironmentSchema = z.object({
     .enum(['1', 'true', 'yes', '0', 'false', 'no'])
     .optional()
     .transform((value) => value === '1' || value === 'true' || value === 'yes'),
+  /**
+   * Opt-in MCP write tools: when on, an operator/admin caller sees `triage_finding` beside the
+   * read-only tools. Off (the default), the MCP server stays read-only.
+   */
+  LUPIN_MCP_WRITE: z
+    .enum(['1', 'true', 'yes', '0', 'false', 'no'])
+    .optional()
+    .transform((value) => value === '1' || value === 'true' || value === 'yes'),
   OIDC_ISSUER: z.string().url().optional(),
   OIDC_CLIENT_ID: z.string().min(1).optional(),
   OIDC_CLIENT_SECRET: z.string().min(1).optional(),
@@ -429,6 +437,8 @@ export type AppConfig = {
   ssoEnforced: boolean;
   /** `LUPIN_BREAK_GLASS`: the installation key may sign a browser in under enforced SSO. */
   breakGlass: boolean;
+  /** `LUPIN_MCP_WRITE`: whether an operator/admin MCP caller may use write tools. */
+  mcpWrite: boolean;
   /** `LUPIN_LAN_MODE`: serve other machines on the local network. */
   lanMode: boolean;
   /**
@@ -520,6 +530,7 @@ export function parseConfig(
     retentionSweepIntervalSeconds: parsed.RETENTION_SWEEP_INTERVAL_SECONDS,
     deliverySyncIntervalMs: parsed.DELIVERY_SYNC_INTERVAL_MS,
     projectRoot: parsed.LUPIN_PROJECT_ROOT,
+    mcpWrite: parsed.LUPIN_MCP_WRITE === true,
   };
 }
 

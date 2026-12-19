@@ -55,6 +55,8 @@
     "migrate:verify": "pnpm --filter @lupin/migrate-cli build && node tools/migrate-cli/dist/index.js verify",
     "unify:preflight": "node ./scripts/unify-preflight.mjs",
     "smoke:local": "node ./scripts/local-smoke.mjs",
+    "cli:parity": "node ./scripts/cli-parity.mjs",
+    "traceability:check": "node ./scripts/traceability-check.mjs",
     "smoke:local:json": "node ./scripts/local-smoke.mjs --json",
     "smoke:rehearsal": "node ./scripts/migration-rehearsal.mjs",
     "security:scan": "pnpm audit --audit-level=high",

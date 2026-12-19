@@ -6,6 +6,7 @@ import {
   type ToolFailure,
   type ToolRegistry,
 } from '@lupin/tool-sdk';
+import { callerOf, type CallerResolver } from '../http/roles.js';
 import {
   AGENT_DOMAINS,
   createAgentCatalog,
@@ -32,8 +33,21 @@ import {
  * The registry is injected: `index.ts` composes the one the process runs on, and an app built
  * with none has no adapters, so every pair answers `501 AGENT_NOT_CONFIGURED`.
  */
+export interface AgentAuditRecord {
+  actor: string;
+  domain: string;
+  action: string;
+  outcome: 'accepted' | 'refused';
+  code: string | null;
+  attempts: number;
+}
+
 export interface AgentRoutesOptions {
   registry?: ToolRegistry;
+  /** Resolves the caller for the audit row; absent means the actor is `system`. */
+  access?: CallerResolver;
+  /** Every dispatched action, accepted or refused, as one audit record. */
+  audit?: (record: AgentAuditRecord) => Promise<void>;
 }
 
 /**
@@ -169,11 +183,30 @@ export function createAgentRoutes(options: AgentRoutesOptions = {}): Hono {
     }),
   );
   app.post('/api/v1/agents/:domain/:action', async (c) => {
-    const result = await registry.dispatch(
-      c.req.param('domain'),
-      c.req.param('action'),
-      await readInput(c),
-    );
+    const domain = c.req.param('domain');
+    const action = c.req.param('action');
+    const result = await registry.dispatch(domain, action, await readInput(c));
+    if (options.audit !== undefined) {
+      let actor = 'system';
+      if (options.access !== undefined) {
+        try {
+          actor = (await callerOf(c, options.access)).actor;
+        } catch {
+          actor = 'anonymous';
+        }
+      }
+      const record: AgentAuditRecord = result.ok
+        ? { actor, domain, action, outcome: 'accepted', code: null, attempts: result.attempts }
+        : {
+            actor,
+            domain,
+            action,
+            outcome: 'refused',
+            code: result.failure.code,
+            attempts: result.failure.attempts,
+          };
+      await options.audit(record);
+    }
     return result.ok ? answer(c, result.value) : refusal(c, result.failure, catalog);
   });
   app.get('/api/v1/agents/:domain', (c) => describeDomain(c, c.req.param('domain'), catalog));

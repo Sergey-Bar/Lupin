@@ -8,6 +8,7 @@ import {
   deleteVaultSecret,
   hasVaultSecret,
   readVaultSecret,
+  rotateAllVaultSecrets,
   rotateVaultSecrets,
   storeVaultSecret,
   type VaultOptions,
@@ -203,5 +204,39 @@ describe('vault key rotation', () => {
     expect(await readVaultSecret(boot(db, 'ws-2', OLD), 'git:a', WHAT)).toBe(VALUE);
     expect((await rows(db, 'ws-2'))[0]?.keyVersion).toBe(1);
     expect((await rows(db, 'ws-1'))[0]?.keyVersion).toBe(2);
+  });
+
+  it('rotates every workspace in the database in one boot pass', async () => {
+    const db = await database();
+    await storeVaultSecret(boot(db, 'ws-1', OLD), 'git:a', `${VALUE}-one`, WHAT);
+    await storeVaultSecret(boot(db, 'ws-2', OLD), 'git:a', `${VALUE}-two`, WHAT);
+    const outcomes = await rotateAllVaultSecrets(
+      { db: db as never, actor: 'system:boot' },
+      OLD,
+      NEW,
+    );
+    expect(outcomes).toEqual([
+      { workspaceId: 'default-workspace', rotated: 0, current: 0, keyVersion: 1 },
+      { workspaceId: 'ws-1', rotated: 1, current: 0, keyVersion: 2 },
+      { workspaceId: 'ws-2', rotated: 1, current: 0, keyVersion: 2 },
+    ]);
+    expect(await readVaultSecret(boot(db, 'ws-1', NEW), 'git:a', WHAT)).toBe(`${VALUE}-one`);
+    expect(await readVaultSecret(boot(db, 'ws-2', NEW), 'git:a', WHAT)).toBe(`${VALUE}-two`);
+    expect((await rows(db, 'ws-1'))[0]?.keyVersion).toBe(2);
+    expect((await rows(db, 'ws-2'))[0]?.keyVersion).toBe(2);
+    const rotationAudits = await db
+      .select()
+      .from(schema.auditEvents)
+      .where(eq(schema.auditEvents.action, 'vault.rotate'));
+    expect(rotationAudits.map((row) => row.resourceId).sort()).toEqual(['ws-1', 'ws-2']);
+    expect(rotationAudits.every((row) => row.actorId === 'system:boot')).toBe(true);
+  });
+
+  it('refuses a bad pair before touching any workspace', async () => {
+    const db = await database();
+    await storeVaultSecret(boot(db, 'ws-1', OLD), 'git:a', VALUE, WHAT);
+    await expect(rotateAllVaultSecrets({ db: db as never }, OLD, OLD)).rejects.toMatchObject({
+      code: ErrorCode.INVALID_REQUEST,
+    });
   });
 });

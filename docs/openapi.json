@@ -1059,6 +1059,28 @@
         "responses": { "default": { "description": "Defined by the route handler." } }
       }
     },
+    "/api/v1/projects/{id}/accessibility-report.html": {
+      "get": {
+        "operationId": "getApiV1ProjectsIdAccessibilityReportHtml",
+        "tags": ["projects"],
+        "x-source": "apps/api/src/routes/projects.ts",
+        "parameters": [
+          { "name": "id", "in": "path", "required": true, "schema": { "type": "string" } }
+        ],
+        "responses": { "default": { "description": "Defined by the route handler." } }
+      }
+    },
+    "/api/v1/projects/{id}/accessibility-report.json": {
+      "get": {
+        "operationId": "getApiV1ProjectsIdAccessibilityReportJson",
+        "tags": ["projects"],
+        "x-source": "apps/api/src/routes/projects.ts",
+        "parameters": [
+          { "name": "id", "in": "path", "required": true, "schema": { "type": "string" } }
+        ],
+        "responses": { "default": { "description": "Defined by the route handler." } }
+      }
+    },
     "/api/v1/projects/{id}/agents/mcp-servers": {
       "get": {
         "operationId": "getApiV1ProjectsIdAgentsMcpServers",
@@ -1890,6 +1912,28 @@
         "responses": { "default": { "description": "Defined by the route handler." } }
       }
     },
+    "/api/v1/projects/{id}/report.pdf": {
+      "get": {
+        "operationId": "getApiV1ProjectsIdReportPdf",
+        "tags": ["projects"],
+        "x-source": "apps/api/src/routes/report.ts",
+        "parameters": [
+          { "name": "id", "in": "path", "required": true, "schema": { "type": "string" } }
+        ],
+        "responses": { "default": { "description": "Defined by the route handler." } }
+      }
+    },
+    "/api/v1/projects/{id}/report.proof.json": {
+      "get": {
+        "operationId": "getApiV1ProjectsIdReportProofJson",
+        "tags": ["projects"],
+        "x-source": "apps/api/src/routes/report.ts",
+        "parameters": [
+          { "name": "id", "in": "path", "required": true, "schema": { "type": "string" } }
+        ],
+        "responses": { "default": { "description": "Defined by the route handler." } }
+      }
+    },
     "/api/v1/projects/{id}/run.start": {
       "post": {
         "operationId": "postApiV1ProjectsIdRunStart",
@@ -2021,6 +2065,22 @@
       "get": {
         "operationId": "getApiV1QualityReportJson",
         "tags": ["quality-report.json"],
+        "x-source": "apps/api/src/routes/report.ts",
+        "responses": { "default": { "description": "Defined by the route handler." } }
+      }
+    },
+    "/api/v1/quality-report.pdf": {
+      "get": {
+        "operationId": "getApiV1QualityReportPdf",
+        "tags": ["quality-report.pdf"],
+        "x-source": "apps/api/src/routes/report.ts",
+        "responses": { "default": { "description": "Defined by the route handler." } }
+      }
+    },
+    "/api/v1/quality-report.proof.json": {
+      "get": {
+        "operationId": "getApiV1QualityReportProofJson",
+        "tags": ["quality-report.proof.json"],
         "x-source": "apps/api/src/routes/report.ts",
         "responses": { "default": { "description": "Defined by the route handler." } }
       }
@@ -2743,6 +2803,18 @@
           "bedrock"
         ]
       },
+      "AccessibilityCriterionSchema": {
+        "type": "object",
+        "properties": {
+          "criterion": { "type": "string", "minLength": 1 },
+          "title": { "type": "string", "minLength": 1 },
+          "level": { "type": "string", "enum": ["A", "AA", "AAA", "unmapped"] },
+          "open": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+          "rules": { "type": "array", "items": { "type": "string", "minLength": 1 } }
+        },
+        "required": ["criterion", "title", "level", "open", "rules"],
+        "additionalProperties": false
+      },
       "AccessibilityFindingRowSchema": {
         "type": "object",
         "properties": {
@@ -2754,6 +2826,114 @@
           "suppressed": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 }
         },
         "required": ["ruleId", "severity", "path", "open", "accepted", "suppressed"],
+        "additionalProperties": false
+      },
+      "AccessibilityReportRowSchema": {
+        "type": "object",
+        "properties": {
+          "ruleId": { "type": "string", "minLength": 1 },
+          "severity": { "type": "string", "enum": ["critical", "high", "medium", "low", "info"] },
+          "path": { "type": ["string", "null"] },
+          "open": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+          "accepted": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+          "suppressed": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+          "criterion": { "type": "string", "minLength": 1 },
+          "criterionTitle": { "type": "string", "minLength": 1 },
+          "level": { "type": "string", "enum": ["A", "AA", "AAA", "unmapped"] }
+        },
+        "required": [
+          "ruleId",
+          "severity",
+          "path",
+          "open",
+          "accepted",
+          "suppressed",
+          "criterion",
+          "criterionTitle",
+          "level"
+        ],
+        "additionalProperties": false
+      },
+      "AccessibilityReportSchema": {
+        "type": "object",
+        "properties": {
+          "schemaVersion": { "type": "string", "const": "1" },
+          "projectId": { "type": "string", "minLength": 1 },
+          "branch": { "type": "string", "minLength": 1 },
+          "generatedAt": { "type": "string" },
+          "verdict": { "type": "string", "enum": ["conformant", "nonconformant", "not_measured"] },
+          "totals": {
+            "type": "object",
+            "properties": {
+              "critical": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+              "high": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+              "medium": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+              "low": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+              "info": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 }
+            },
+            "required": ["critical", "high", "medium", "low", "info"],
+            "additionalProperties": false
+          },
+          "rows": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "ruleId": { "type": "string", "minLength": 1 },
+                "severity": {
+                  "type": "string",
+                  "enum": ["critical", "high", "medium", "low", "info"]
+                },
+                "path": { "type": ["string", "null"] },
+                "open": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                "accepted": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                "suppressed": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                "criterion": { "type": "string", "minLength": 1 },
+                "criterionTitle": { "type": "string", "minLength": 1 },
+                "level": { "type": "string", "enum": ["A", "AA", "AAA", "unmapped"] }
+              },
+              "required": [
+                "ruleId",
+                "severity",
+                "path",
+                "open",
+                "accepted",
+                "suppressed",
+                "criterion",
+                "criterionTitle",
+                "level"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "criteria": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "criterion": { "type": "string", "minLength": 1 },
+                "title": { "type": "string", "minLength": 1 },
+                "level": { "type": "string", "enum": ["A", "AA", "AAA", "unmapped"] },
+                "open": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                "rules": { "type": "array", "items": { "type": "string", "minLength": 1 } }
+              },
+              "required": ["criterion", "title", "level", "open", "rules"],
+              "additionalProperties": false
+            }
+          },
+          "unmappedRules": { "type": "array", "items": { "type": "string" } }
+        },
+        "required": [
+          "schemaVersion",
+          "projectId",
+          "branch",
+          "generatedAt",
+          "verdict",
+          "totals",
+          "rows",
+          "criteria",
+          "unmappedRules"
+        ],
         "additionalProperties": false
       },
       "AccessibilitySummarySchema": {
@@ -9972,8 +10152,8 @@
           "name": { "type": "string", "minLength": 1, "maxLength": 200 },
           "comparator": { "type": "string", "enum": ["above", "below"] },
           "threshold": { "type": "number" },
-          "window": { "default": "7d", "type": "string", "minLength": 1, "maxLength": 20 },
-          "enabled": { "default": true, "type": "boolean" }
+          "window": { "type": "string", "minLength": 1, "maxLength": 20 },
+          "enabled": { "type": "boolean" }
         },
         "additionalProperties": false
       },
@@ -14003,9 +14183,22 @@
               "properties": {
                 "version": { "type": "integer", "minimum": 1, "maximum": 9007199254740991 },
                 "changedBy": { "type": ["string", "null"] },
-                "changedAt": { "type": "string" }
+                "changedAt": { "type": "string" },
+                "diff": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "field": { "type": "string", "minLength": 1 },
+                      "before": {},
+                      "after": {}
+                    },
+                    "required": ["field", "before", "after"],
+                    "additionalProperties": false
+                  }
+                }
               },
-              "required": ["version", "changedBy", "changedAt"],
+              "required": ["version", "changedBy", "changedAt", "diff"],
               "additionalProperties": false
             }
           },
@@ -14022,14 +14215,33 @@
         "required": ["case", "history", "automationLinks"],
         "additionalProperties": false
       },
+      "CaseFieldChangeSchema": {
+        "type": "object",
+        "properties": { "field": { "type": "string", "minLength": 1 }, "before": {}, "after": {} },
+        "required": ["field", "before", "after"],
+        "additionalProperties": false
+      },
       "CaseHistoryViewSchema": {
         "type": "object",
         "properties": {
           "version": { "type": "integer", "minimum": 1, "maximum": 9007199254740991 },
           "changedBy": { "type": ["string", "null"] },
-          "changedAt": { "type": "string" }
+          "changedAt": { "type": "string" },
+          "diff": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "field": { "type": "string", "minLength": 1 },
+                "before": {},
+                "after": {}
+              },
+              "required": ["field", "before", "after"],
+              "additionalProperties": false
+            }
+          }
         },
-        "required": ["version", "changedBy", "changedAt"],
+        "required": ["version", "changedBy", "changedAt", "diff"],
         "additionalProperties": false
       },
       "CasesResponseSchema": {
@@ -15897,7 +16109,6 @@
             ]
           },
           "widgets": {
-            "default": [],
             "maxItems": 50,
             "type": "array",
             "items": {
@@ -35565,7 +35776,6 @@
           },
           "title": { "type": "string", "minLength": 1, "maxLength": 300 },
           "steps": {
-            "default": [],
             "maxItems": 500,
             "type": "array",
             "items": {
@@ -35581,13 +35791,8 @@
           "expected": {
             "anyOf": [{ "type": "string", "minLength": 1, "maxLength": 200 }, { "type": "null" }]
           },
-          "priority": {
-            "default": "medium",
-            "type": "string",
-            "enum": ["critical", "high", "medium", "low"]
-          },
+          "priority": { "type": "string", "enum": ["critical", "high", "medium", "low"] },
           "type": {
-            "default": "functional",
             "type": "string",
             "enum": [
               "functional",
@@ -35600,16 +35805,11 @@
               "other"
             ]
           },
-          "status": {
-            "default": "draft",
-            "type": "string",
-            "enum": ["draft", "active", "deprecated", "archived"]
-          },
+          "status": { "type": "string", "enum": ["draft", "active", "deprecated", "archived"] },
           "owner": {
             "anyOf": [{ "type": "string", "minLength": 1, "maxLength": 200 }, { "type": "null" }]
           },
           "tags": {
-            "default": [],
             "maxItems": 50,
             "type": "array",
             "items": { "type": "string", "minLength": 1, "maxLength": 60 }
@@ -37185,6 +37385,39 @@
           },
           "secret": { "type": "string", "minLength": 1, "maxLength": 2000 }
         },
+        "additionalProperties": false
+      },
+      "WebhookEnvelopeSchema": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "run.completed",
+              "run.failed",
+              "gate.failed",
+              "finding.opened",
+              "report.delivered",
+              "share.opened"
+            ]
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+          },
+          "data": {
+            "type": "object",
+            "propertyNames": { "type": "string" },
+            "additionalProperties": {}
+          }
+        },
+        "required": ["id", "type", "createdAt", "data"],
         "additionalProperties": false
       },
       "ZapJobConfigurationSchema": {

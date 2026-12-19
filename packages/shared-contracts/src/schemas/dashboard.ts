@@ -28,7 +28,7 @@ export const DashboardWidgetSchema = z.object({
 });
 export type DashboardWidget = z.infer<typeof DashboardWidgetSchema>;
 
-export const DashboardBodySchema = z.object({
+const DashboardFields = {
   name: z.string().min(1).max(200),
   slug: z
     .string()
@@ -43,11 +43,19 @@ export const DashboardBodySchema = z.object({
       'a slug is lower-case words joined by single hyphens',
     ),
   projectId: z.string().uuid().nullable().optional(),
-  widgets: z.array(DashboardWidgetSchema).max(50).default([]),
+  widgets: z.array(DashboardWidgetSchema).max(50),
+};
+
+export const DashboardBodySchema = z.object({
+  name: DashboardFields.name,
+  slug: DashboardFields.slug,
+  projectId: DashboardFields.projectId,
+  widgets: DashboardFields.widgets.default([]),
 });
 export type DashboardBody = z.infer<typeof DashboardBodySchema>;
 
-export const DashboardPatchSchema = DashboardBodySchema.partial();
+/** A patch names only what changes; it must not reset `widgets` to the creation default. */
+export const DashboardPatchSchema = z.object(DashboardFields).partial();
 export type DashboardPatch = z.infer<typeof DashboardPatchSchema>;
 
 export const DashboardViewSchema = z.object({

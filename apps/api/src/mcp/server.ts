@@ -2,6 +2,7 @@ import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import type { CallToolResult } from '@modelcontextprotocol/sdk/types.js';
 import { isDomainError } from '../errors/domain-error.js';
 import { MCP_TOOLS, type McpScope, type McpTool } from './tools.js';
+import { MCP_WRITE_TOOLS, isWriteTool } from './write-tools.js';
 
 /** What the server calls itself in `initialize`. */
 export const MCP_SERVER_INFO = { name: 'lupin', version: '1.0.0' } as const;
@@ -63,9 +64,15 @@ export function createMcpServer(scope: McpScope, log: McpLog = consoleLog): McpS
   const server = new McpServer(MCP_SERVER_INFO, {
     capabilities: { tools: { listChanged: false } },
     instructions:
-      'Read-only access to Lupin: repository health, findings, the pull-request gate, delivery, AI-written code, agent quality, supply chain and test effectiveness. Call list_projects first to find a project id.',
+      'Access to Lupin: repository health, findings, the pull-request gate, delivery, AI-written code, agent quality, supply chain and test effectiveness. Call list_projects first to find a project id.' +
+      (scope.write === undefined
+        ? ''
+        : ' Write tools are enabled for this operator caller; each write is audited.'),
   });
-  for (const tool of MCP_TOOLS) {
+  const tools: readonly McpTool[] =
+    scope.write === undefined ? MCP_TOOLS : [...MCP_TOOLS, ...MCP_WRITE_TOOLS];
+  for (const tool of tools) {
+    const write = isWriteTool(tool.name);
     server.registerTool(
       tool.name,
       {
@@ -73,9 +80,9 @@ export function createMcpServer(scope: McpScope, log: McpLog = consoleLog): McpS
         description: tool.description,
         inputSchema: tool.input,
         annotations: {
-          readOnlyHint: true,
+          readOnlyHint: !write,
           destructiveHint: false,
-          idempotentHint: true,
+          idempotentHint: !write,
           openWorldHint: false,
         },
       },

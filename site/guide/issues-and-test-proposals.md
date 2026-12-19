@@ -102,12 +102,11 @@ rationale, model and token counts. `GET` on the same path lists the newest 50.
 ## Rotating the vault key
 
 Tracker and git tokens live in the vault. To rotate its secret, start the API once with the new
-`VAULT_SECRET` and the old one as `VAULT_SECRET_PREVIOUS`: every entry is re-sealed in one
-transaction, and a later start with both still set changes nothing. Remove
-`VAULT_SECRET_PREVIOUS` afterwards. An entry that opens under neither secret stops the start with
-nothing changed.
+`VAULT_SECRET` and the old one as `VAULT_SECRET_PREVIOUS`: every entry of every workspace is
+re-sealed in one transaction per workspace, and a later start with both still set changes
+nothing. Remove `VAULT_SECRET_PREVIOUS` afterwards. An entry that opens under neither secret
+stops the start with nothing changed in that workspace.
 
-Known limitation: the rotation re-seals the entries of the installation's own workspace
-(`WORKSPACE_ID`) only, so on a database several installations share under one `VAULT_SECRET`,
-start each with both secrets before removing `VAULT_SECRET_PREVIOUS` — and during a rolling
-restart, an instance still on the old secret cannot open an entry another has already re-sealed.
+During a rolling restart, an instance still on the old secret cannot open an entry another has
+already re-sealed, so restart every instance with both secrets set before removing
+`VAULT_SECRET_PREVIOUS` from one of them. A single-node install has no such window.

@@ -15,7 +15,7 @@
  *
  * Dependency-free on purpose, like `findings:check`.
  */
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import path from 'node:path';
 
 import { parseRegister } from './capability-evidence.mjs';
@@ -27,6 +27,12 @@ export const AREAS = /** @type {const} */ ([
   'frontend',
   'ux',
   'setup',
+  'security',
+  'scale',
+  'intelligence',
+  'test-management',
+  'evidence',
+  'platform',
 ]);
 
 /** Keys a criterion may carry. Anything else is refused, which is what stops a pasted result. */
@@ -262,6 +268,73 @@ export const PROBES = {
     return tiers[script] === want
       ? { ok: true, reason: `${script} is ${want}` }
       : { ok: false, reason: `${script} is ${String(tiers[script] ?? 'untiered')}, not ${want}` };
+  },
+
+  script(ctx, check) {
+    const scripts = record(record(ctx.json('package.json')).scripts);
+    const name = String(check.name ?? '');
+    return typeof scripts[name] === 'string'
+      ? { ok: true, reason: `package.json defines the ${name} script` }
+      : { ok: false, reason: `package.json has no ${name} script` };
+  },
+
+  'workflow-runs'(ctx, check) {
+    const command = String(check.command ?? '');
+    const dir = path.join(ctx.root, '.github', 'workflows');
+    if (!existsSync(dir) || !statSync(dir).isDirectory()) {
+      return { ok: false, reason: 'there are no GitHub workflows' };
+    }
+    const files = readdirSync(dir)
+      .filter((name) => name.endsWith('.yml') || name.endsWith('.yaml'))
+      .sort();
+    const hits = files.filter((name) =>
+      (ctx.read(`.github/workflows/${name}`) ?? '').includes(command),
+    );
+    return hits.length > 0
+      ? { ok: true, reason: `${command} runs in ${hits.join(', ')}` }
+      : { ok: false, reason: `no workflow runs ${command}` };
+  },
+
+  'dir-contains'(ctx, check) {
+    const relative = String(check.dir ?? '');
+    const pattern = new RegExp(String(check.pattern ?? ''), 'mu');
+    const full = path.join(ctx.root, relative);
+    if (!existsSync(full) || !statSync(full).isDirectory()) {
+      return { ok: false, reason: `${relative} does not exist` };
+    }
+    const files = readdirSync(full, { withFileTypes: true })
+      .filter((entry) => entry.isFile())
+      .map((entry) => entry.name)
+      .sort();
+    for (const name of files) {
+      const text = ctx.read(`${relative}/${name}`) ?? '';
+      if (pattern.test(text)) {
+        return { ok: true, reason: `${relative}/${name} matches /${pattern.source}/` };
+      }
+    }
+    return { ok: false, reason: `no file in ${relative} matches /${pattern.source}/` };
+  },
+
+  'count-at-least'(ctx, check) {
+    const relative = String(check.dir ?? '');
+    const pattern = new RegExp(String(check.pattern ?? ''), 'u');
+    const min = typeof check.min === 'number' ? check.min : 1;
+    const full = path.join(ctx.root, relative);
+    if (!existsSync(full) || !statSync(full).isDirectory()) {
+      return { ok: false, reason: `${relative} does not exist` };
+    }
+    const count = readdirSync(full, { withFileTypes: true }).filter(
+      (entry) => entry.isFile() && pattern.test(entry.name),
+    ).length;
+    return count >= min
+      ? {
+          ok: true,
+          reason: `${relative} has ${String(count)} matching file(s), at least ${String(min)}`,
+        }
+      : {
+          ok: false,
+          reason: `${relative} has ${String(count)} matching file(s), fewer than ${String(min)}`,
+        };
   },
 };
 

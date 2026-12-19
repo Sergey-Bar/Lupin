@@ -29,20 +29,36 @@ export const TestStepBodySchema = z.object({
   expected: z.string().min(1).max(2000).optional(),
 });
 
-export const TestCaseBodySchema = z.object({
-  suiteId: Id.nullable().optional(),
+const TestCaseFields = {
+  suiteId: Id.nullable(),
   title: z.string().min(1).max(300),
-  steps: z.array(TestStepBodySchema).max(500).default([]),
-  expected: OptionText,
-  priority: z.enum(TEST_CASE_PRIORITIES).default('medium'),
-  type: z.enum(TEST_CASE_TYPES).default('functional'),
-  status: z.enum(TEST_CASE_STATUSES).default('draft'),
-  owner: OptionText,
-  tags: z.array(z.string().min(1).max(60)).max(50).default([]),
+  steps: z.array(TestStepBodySchema).max(500),
+  expected: z.string().min(1).max(200).nullable(),
+  priority: z.enum(TEST_CASE_PRIORITIES),
+  type: z.enum(TEST_CASE_TYPES),
+  status: z.enum(TEST_CASE_STATUSES),
+  owner: z.string().min(1).max(200).nullable(),
+  tags: z.array(z.string().min(1).max(60)).max(50),
+};
+
+export const TestCaseBodySchema = z.object({
+  suiteId: TestCaseFields.suiteId.optional(),
+  title: TestCaseFields.title,
+  steps: TestCaseFields.steps.default([]),
+  expected: TestCaseFields.expected.optional(),
+  priority: TestCaseFields.priority.default('medium'),
+  type: TestCaseFields.type.default('functional'),
+  status: TestCaseFields.status.default('draft'),
+  owner: TestCaseFields.owner.optional(),
+  tags: TestCaseFields.tags.default([]),
 });
 export type TestCaseBody = z.infer<typeof TestCaseBodySchema>;
 
-export const TestCasePatchSchema = TestCaseBodySchema.partial();
+/**
+ * A patch changes only the fields it names: the fields above carry no defaults here, so
+ * `PATCH { priority }` does not clear `steps` or reset `status` to `draft`.
+ */
+export const TestCasePatchSchema = z.object(TestCaseFields).partial();
 export type TestCasePatch = z.infer<typeof TestCasePatchSchema>;
 
 export const RequirementBodySchema = z.object({
@@ -177,10 +193,17 @@ export const TraceabilitySchema = z.object({
 });
 export type Traceability = z.infer<typeof TraceabilitySchema>;
 
+export const CaseFieldChangeSchema = z.object({
+  field: z.string().min(1),
+  before: z.unknown(),
+  after: z.unknown(),
+});
+
 export const CaseHistoryViewSchema = z.object({
   version: z.number().int().min(1),
   changedBy: z.string().nullable(),
   changedAt: z.string(),
+  diff: z.array(CaseFieldChangeSchema),
 });
 export const AutomationLinkViewSchema = z.object({ testStableId: z.string().min(1) });
 export const CaseDetailSchema = z.object({

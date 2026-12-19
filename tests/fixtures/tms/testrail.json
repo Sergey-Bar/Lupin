@@ -1,0 +1,24 @@
+{
+  "suite": { "id": 7, "name": "Checkout" },
+  "cases": [
+    {
+      "id": 101,
+      "title": "Valid card completes an order",
+      "priority_id": 3,
+      "refs": "REQ-1,smoke",
+      "custom_steps_separated": [
+        { "content": "Open checkout", "expected": "Form is shown" },
+        { "content": "Pay with a valid card", "expected": "Order is confirmed" }
+      ]
+    },
+    {
+      "id": 102,
+      "title": "Expired card is refused",
+      "priority_id": 2,
+      "refs": "REQ-2",
+      "custom_steps_separated": [
+        { "content": "Pay with an expired card", "expected": "An error is shown" }
+      ]
+    }
+  ]
+}

@@ -9,7 +9,7 @@
   ],
   "summary": {
     "admin": 45,
-    "viewer": 142,
+    "viewer": 148,
     "operator": 61,
     "open": 16,
     "runner-credential": 7,
@@ -183,7 +183,7 @@
       "method": "POST",
       "path": "/api/v1/auth/token-logout",
       "access": "open",
-      "evidenceTest": null,
+      "evidenceTest": "apps/api/src/routes/access.test.ts",
       "composition": "database"
     },
     {
@@ -848,21 +848,35 @@
       "method": "DELETE",
       "path": "/api/v1/projects/:id",
       "access": "admin",
-      "evidenceTest": "apps/api/src/routes/repo-health.test.ts",
+      "evidenceTest": "apps/api/src/routes/projects.test.ts",
       "composition": "database"
     },
     {
       "method": "GET",
       "path": "/api/v1/projects/:id",
       "access": "viewer",
-      "evidenceTest": "apps/api/src/routes/repo-health.test.ts",
+      "evidenceTest": "apps/api/src/routes/projects.test.ts",
       "composition": "database"
     },
     {
       "method": "PATCH",
       "path": "/api/v1/projects/:id",
       "access": "operator",
-      "evidenceTest": "apps/api/src/routes/repo-health.test.ts",
+      "evidenceTest": "apps/api/src/routes/projects.test.ts",
+      "composition": "database"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/projects/:id/accessibility-report.html",
+      "access": "viewer",
+      "evidenceTest": "apps/api/src/routes/projects.test.ts",
+      "composition": "database"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/projects/:id/accessibility-report.json",
+      "access": "viewer",
+      "evidenceTest": "apps/api/src/routes/projects.test.ts",
       "composition": "database"
     },
     {
@@ -1405,6 +1419,20 @@
       "composition": "database"
     },
     {
+      "method": "GET",
+      "path": "/api/v1/projects/:id/report.pdf",
+      "access": "viewer",
+      "evidenceTest": "apps/api/src/routes/report.test.ts",
+      "composition": "database"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/projects/:id/report.proof.json",
+      "access": "viewer",
+      "evidenceTest": "apps/api/src/routes/report.test.ts",
+      "composition": "database"
+    },
+    {
       "method": "POST",
       "path": "/api/v1/projects/:id/run.start",
       "access": "operator",
@@ -1498,6 +1526,20 @@
     {
       "method": "GET",
       "path": "/api/v1/quality-report.json",
+      "access": "viewer",
+      "evidenceTest": "apps/api/src/routes/report.test.ts",
+      "composition": "database"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/quality-report.pdf",
+      "access": "viewer",
+      "evidenceTest": "apps/api/src/routes/report.test.ts",
+      "composition": "database"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/quality-report.proof.json",
       "access": "viewer",
       "evidenceTest": "apps/api/src/routes/report.test.ts",
       "composition": "database"

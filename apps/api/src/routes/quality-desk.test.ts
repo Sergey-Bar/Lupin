@@ -226,4 +226,57 @@ describe('the Quality Desk acceptance flow', () => {
       await close();
     }
   });
+
+  it('diffs each case version against the one before it, including the soft delete', async () => {
+    const { db, close } = await migratedDatabase();
+    try {
+      const routes = app(db);
+      const created = await json<{ id: string }>(
+        await post(routes, '/api/v1/cases', {
+          title: 'Original title',
+          steps: [{ action: 'Open checkout' }],
+          priority: 'medium',
+        }),
+      );
+      expect(
+        (
+          await routes.request(`/api/v1/cases/${created.id}`, {
+            method: 'PATCH',
+            headers: { 'content-type': 'application/json' },
+            body: JSON.stringify({ title: 'Renamed title', priority: 'high' }),
+          })
+        ).status,
+      ).toBe(200);
+      expect(
+        (await routes.request(`/api/v1/cases/${created.id}`, { method: 'DELETE' })).status,
+      ).toBe(204);
+
+      const detail = await json<{
+        history: Array<{
+          version: number;
+          diff: Array<{ field: string; before: unknown; after: unknown }>;
+        }>;
+      }>(await routes.request(`/api/v1/cases/${created.id}`));
+      const byVersion = new Map(detail.history.map((entry) => [entry.version, entry.diff]));
+      expect(byVersion.get(1)).toEqual([
+        { field: 'title', before: null, after: 'Original title' },
+        { field: 'steps', before: null, after: [{ action: 'Open checkout' }] },
+        { field: 'priority', before: null, after: 'medium' },
+        { field: 'type', before: null, after: 'functional' },
+        { field: 'status', before: null, after: 'draft' },
+        { field: 'tags', before: null, after: [] },
+      ]);
+      const second = byVersion.get(2) ?? [];
+      expect(second).toEqual([
+        { field: 'title', before: 'Original title', after: 'Renamed title' },
+        { field: 'priority', before: 'medium', after: 'high' },
+      ]);
+      const third = byVersion.get(3) ?? [];
+      expect(third).toHaveLength(1);
+      expect(third[0]).toMatchObject({ field: 'deletedAt', before: null });
+      expect(typeof third[0]?.after).toBe('string');
+    } finally {
+      await close();
+    }
+  });
 });

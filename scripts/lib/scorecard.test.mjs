@@ -12,6 +12,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import {
+  AREAS,
   PROBES,
   contextFor,
   evaluate,
@@ -234,7 +235,63 @@ test('a blocked criterion leaves the denominator rather than counting as a pass'
   assert.deepEqual(infra, { area: 'infra', score: 5, passed: 1, counted: 2, blocked: 1 });
 });
 
+test('script, workflow-runs, dir-contains and count-at-least each fail on the wrong state', () => {
+  const f = fixture({
+    'package.json': JSON.stringify({ scripts: { scorecard: 'node scripts/scorecard.mjs' } }),
+    '.github/workflows/ci.yml': 'jobs:\n  gate:\n    steps:\n      - run: pnpm audit:verify\n',
+    'migrations/001.sql': 'CREATE TABLE a (id text);\n',
+    'migrations/002.sql': 'CREATE TABLE b (id text) PARTITION BY RANGE (id);\n',
+    'locales/en.json': '{}',
+    'locales/he.json': '{}',
+  });
+  try {
+    assert.equal(PROBES.script?.(f.ctx, { name: 'scorecard' }).ok, true);
+    assert.equal(PROBES.script?.(f.ctx, { name: 'mutation' }).ok, false);
+    assert.equal(PROBES.script?.(f.ctx, { name: '__proto__' }).ok, false);
+
+    assert.equal(PROBES['workflow-runs']?.(f.ctx, { command: 'pnpm audit:verify' }).ok, true);
+    assert.equal(PROBES['workflow-runs']?.(f.ctx, { command: 'pnpm eval:gate' }).ok, false);
+
+    assert.equal(
+      PROBES['dir-contains']?.(f.ctx, { dir: 'migrations', pattern: 'PARTITION BY' }).ok,
+      true,
+    );
+    assert.equal(
+      PROBES['dir-contains']?.(f.ctx, { dir: 'migrations', pattern: 'dead_letter' }).ok,
+      false,
+    );
+    assert.equal(PROBES['dir-contains']?.(f.ctx, { dir: 'absent', pattern: 'x' }).ok, false);
+
+    assert.equal(
+      PROBES['count-at-least']?.(f.ctx, { dir: 'locales', pattern: '\\.json$', min: 2 }).ok,
+      true,
+    );
+    assert.equal(
+      PROBES['count-at-least']?.(f.ctx, { dir: 'locales', pattern: '\\.json$', min: 3 }).ok,
+      false,
+    );
+    assert.equal(
+      PROBES['count-at-least']?.(f.ctx, { dir: 'absent', pattern: '\\.json$', min: 1 }).ok,
+      false,
+    );
+  } finally {
+    f.done();
+  }
+});
+
 test('the committed rubric is well-formed against the committed tree', () => {
   const ctx = contextFor(repo);
   assert.deepEqual(rubricProblems(ctx.json('docs/quality/scorecard.json'), ctx), []);
+});
+
+test('every scored area owns at least one criterion', () => {
+  const ctx = contextFor(repo);
+  const rubric = /** @type {{ criteria: Array<{ area: string }> }} */ (
+    ctx.json('docs/quality/scorecard.json')
+  );
+  const areas = new Set(rubric.criteria.map((c) => c.area));
+  assert.equal(new Set(AREAS).size, AREAS.length);
+  for (const area of AREAS) {
+    assert.ok(areas.has(area), `${area} has no criterion`);
+  }
 });
