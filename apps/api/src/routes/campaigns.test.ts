@@ -30,7 +30,7 @@ const NODE_REPO: Readonly<Record<string, string>> = {
 function migrationSql(): string {
   const drizzleDirectory = path.resolve(
     path.dirname(fileURLToPath(import.meta.url)),
-    '../../../../packages/db/drizzle',
+    path.resolve(process.cwd(), '../../packages/db/drizzle'),
   );
   const journal = JSON.parse(
     readFileSync(path.join(drizzleDirectory, 'meta', '_journal.json'), 'utf8'),

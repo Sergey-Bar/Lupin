@@ -16,22 +16,41 @@ import http from 'k6/http';
 import { check, sleep } from 'k6';
 
 const BASE_URL = __ENV.BASE_URL || 'http://127.0.0.1:3000';
+const SOAK_HOURS = Number(__ENV.LUPIN_SOAK_HOURS || 0);
+
+// The committed scenario is the two-minute smoke. Setting LUPIN_SOAK_HOURS turns the same
+// requests and thresholds into the reference-install soak: 25–50 VUs held for the window.
+const scenarios =
+  SOAK_HOURS > 0
+    ? {
+        soak: {
+          executor: 'ramping-vus',
+          startVUs: 25,
+          stages: [
+            { target: 25, duration: '1m' },
+            { target: 50, duration: '1m' },
+            { target: 50, duration: `${String(SOAK_HOURS)}h` },
+            { target: 0, duration: '10s' },
+          ],
+        },
+      }
+    : {
+        smoke: {
+          executor: 'ramping-arrival-rate',
+          startRate: 5,
+          timeUnit: '1s',
+          preAllocatedVUs: 10,
+          maxVUs: 50,
+          stages: [
+            { target: 20, duration: '30s' },
+            { target: 50, duration: '1m' },
+            { target: 0, duration: '10s' },
+          ],
+        },
+      };
 
 export const options = {
-  scenarios: {
-    smoke: {
-      executor: 'ramping-arrival-rate',
-      startRate: 5,
-      timeUnit: '1s',
-      preAllocatedVUs: 10,
-      maxVUs: 50,
-      stages: [
-        { target: 20, duration: '30s' },
-        { target: 50, duration: '1m' },
-        { target: 0, duration: '10s' },
-      ],
-    },
-  },
+  scenarios,
   thresholds: {
     // Kept in step with performance/thresholds.json.
     http_req_duration: ['p(95)<50', 'p(99)<150'],

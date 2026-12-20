@@ -1,6 +1,5 @@
 import { readFileSync, readdirSync } from 'node:fs';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { app } from '../index.js';
 
@@ -29,7 +28,7 @@ import { app } from '../index.js';
  *     route lands.
  */
 
-const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..', '..', '..');
+const root = path.resolve(process.cwd(), '../..');
 
 /**
  * The installation key for the composed app.

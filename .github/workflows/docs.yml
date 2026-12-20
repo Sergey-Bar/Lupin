@@ -24,7 +24,7 @@ concurrency:
   cancel-in-progress: false
 
 env:
-  NODE_VERSION: 24.x
+  NODE_VERSION: 26.x
   # The Pages base, derived rather than hardcoded.
   #
   # A GitHub *project* page is served from `/<repo>/`, so every asset URL in the

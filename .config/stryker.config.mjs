@@ -41,7 +41,9 @@ export default {
   cleanTempDir: true,
   timeoutMS: 10000,
   timeoutFactor: 2,
-  concurrency: 4,
+  dryRunTimeoutMinutes: 30,
+  // Default 4; the API run can override this to use more of the reference host.
+  concurrency: Number(process.env['LUPIN_MUTATION_CONCURRENCY'] ?? 4) || 4,
   // Static mutants are module-level code — an enum table, a literal catalog, a default
   // object — and the Vitest runner cannot attribute them per test: with
   // `coverageAnalysis: perTest` they report `coveredBy: []`, and on 2026-12-16 **961 of

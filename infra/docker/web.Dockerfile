@@ -1,9 +1,9 @@
-FROM node:24.22.3-alpine@sha256:116b800c3754b440ee0aa3ed2f20f5bf3d99a554bfd9adeea09ea8017f6e85f5 AS build
+FROM node:26.15.1-alpine@sha256:5f34ae846dc28d3666d2929d94301a3cf79ca946c36f467525ee869dfb171e33 AS build
 WORKDIR /app
-# pnpm is not named here: Corepack reads `packageManager` from package.json, so the image uses the
-# same pnpm the repository does. A pin written in this file went stale (it said 10.30.2 while the
-# repository moved to 11) and was a second place to keep in step.
-RUN corepack enable
+# Node 26 removed Corepack. Read `packageManager` from the copied manifest so the image installs
+# the same pnpm the repository names, rather than a pin written in this file going stale.
+COPY package.json ./
+RUN npm install -g "$(node -p "require('./package.json').packageManager")"
 COPY . .
 RUN pnpm install --frozen-lockfile
 RUN pnpm --filter "@lupin/unified-web..." build

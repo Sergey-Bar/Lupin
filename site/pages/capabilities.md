@@ -9,12 +9,12 @@ truth for this page. A capability is not promoted because a page says it is.
 
 | Status       | Count | Meaning                                                                 |
 | ------------ | ----- | ----------------------------------------------------------------------- |
-| **real**     | 111   | implemented and exercised, with the stated qualification.               |
-| **missing**  | 3     | no usable implementation exists in the target.                          |
+| **real**     | 112   | implemented and exercised, with the stated qualification.               |
+| **missing**  | 2     | no usable implementation exists in the target.                          |
 | **deferred** | 2     | intentionally outside the launch scope pending a separate decision.     |
 | **obsolete** | 6     | retained only as historical residue and not part of the target product. |
 
-The rows to act on are `missing` (nothing usable exists yet) and `mock` (something exists but does not do the job). Today there are 3 `missing` and 0 `mock`.
+The rows to act on are `missing` (nothing usable exists yet) and `mock` (something exists but does not do the job). Today there are 2 `missing` and 0 `mock`.
 
 The numbers above are derived. To change one, edit the file this page names as
 its source, then run `pnpm site:generate`.
@@ -104,7 +104,7 @@ its source, then run `pnpm site:generate`.
 | Duration-balanced CI sharding                                                                               | `real`     |
 | Allure results importer                                                                                     | `real`     |
 | k6 load execution and threshold adapter                                                                     | `real`     |
-| ZAP scan producer: an image that runs a scan                                                                | `missing`  |
+| ZAP scan producer: an image that runs a scan                                                                | `real`     |
 | ZAP XML import                                                                                              | `real`     |
 | Provider-backed chat completions                                                                            | `real`     |
 | Persisted conversations, messages and tool runs                                                             | `real`     |

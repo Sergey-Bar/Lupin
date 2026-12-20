@@ -1,7 +1,8 @@
-FROM node:24.22.3-bookworm-slim@sha256:873f586f3794f52281bd039bf02c048a0be08fde619338f9941bad1eb6b34530 AS build
+FROM node:26.15.1-bookworm-slim@sha256:91800df00693b328158b9ed5ed77eb28d63afdba500fed37789eed57dc17e214 AS build
 WORKDIR /src
-# Corepack reads `packageManager` from package.json, so the image uses the repository's pnpm.
-RUN corepack enable
+# Node 26 removed Corepack; install the pnpm named in the copied manifest instead.
+COPY package.json ./
+RUN npm install -g "$(node -p "require('./package.json').packageManager")"
 COPY . .
 # Build the runner and its workspace dependencies, then write only what it runs to /out
 # (`deploy --prod`; see api.Dockerfile). `@playwright/test` is a production dependency of
@@ -11,7 +12,7 @@ RUN pnpm install --frozen-lockfile \
   && pnpm --filter "@lupin/runner" --prod deploy --legacy /out
 
 
-FROM node:24.22.3-bookworm-slim@sha256:873f586f3794f52281bd039bf02c048a0be08fde619338f9941bad1eb6b34530 AS k6
+FROM node:26.15.1-bookworm-slim@sha256:91800df00693b328158b9ed5ed77eb28d63afdba500fed37789eed57dc17e214 AS k6
 # k6, the load generator the runner's `k6` capability runs (`apps/runner/src/k6-execution.ts`).
 # Fetched and checked in a stage of its own so the download never reaches the runtime image:
 # only the one binary is copied across. An exact release, and a SHA-256 per architecture taken
@@ -35,7 +36,7 @@ RUN set -eu; \
   /usr/local/bin/k6 version
 
 
-FROM node:24.22.3-bookworm-slim@sha256:873f586f3794f52281bd039bf02c048a0be08fde619338f9941bad1eb6b34530 AS runtime
+FROM node:26.15.1-bookworm-slim@sha256:91800df00693b328158b9ed5ed77eb28d63afdba500fed37789eed57dc17e214 AS runtime
 ARG LUPIN_VERSION=dev
 ARG LUPIN_REVISION=unknown
 LABEL org.opencontainers.image.source="https://github.com/Sergey-Bar/Lupin" \

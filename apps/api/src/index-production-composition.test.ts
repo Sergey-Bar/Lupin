@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { PGlite } from '@electric-sql/pglite';
@@ -124,10 +124,18 @@ function productionEnv(overrides: Record<string, string | undefined> = {}): void
   }
 }
 
-const drizzleDirectory = path.resolve(
-  path.dirname(fileURLToPath(import.meta.url)),
-  '../../../packages/db/drizzle',
-);
+function repositoryRoot(): string {
+  let directory = process.cwd();
+  for (;;) {
+    if (existsSync(path.join(directory, 'pnpm-workspace.yaml'))) return directory;
+    const parent = path.dirname(directory);
+    if (parent === directory)
+      return path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../..');
+    directory = parent;
+  }
+}
+
+const drizzleDirectory = path.join(repositoryRoot(), 'packages/db/drizzle');
 
 /**
  * The real migration graph, in journal order, as one script.

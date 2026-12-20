@@ -134,7 +134,7 @@ request pipeline needs no flags:
 
 ```yaml
 lupin:
-  image: node:24
+  image: node:26
   rules:
     - if: $CI_PIPELINE_SOURCE == "merge_request_event"
   variables:

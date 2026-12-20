@@ -34,8 +34,14 @@ import { eq } from 'drizzle-orm';
 import type { ConnectorRequest } from '@lupin/connectors-sdk';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
-const drizzleDirectory = path.resolve(here, '../../../../packages/db/drizzle');
-const fixtures = path.resolve(here, '../../../../packages/reporter/src/adapters/fixtures/health');
+const drizzleDirectory = path.resolve(
+  here,
+  path.resolve(process.cwd(), '../../packages/db/drizzle'),
+);
+const fixtures = path.resolve(
+  here,
+  path.resolve(process.cwd(), '../../packages/reporter/src/adapters/fixtures/health'),
+);
 const SECRET = syntheticReporterSecret();
 
 function migrationSql(): string {

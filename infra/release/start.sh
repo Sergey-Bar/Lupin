@@ -273,6 +273,41 @@ check_exposure() {
   say ""
 }
 
+# PostgreSQL 18 changed the data directory to the mount parent. A running PostgreSQL 16
+# container still mounts /var/lib/postgresql/data; dump it before the new stack replaces it,
+# restore into the new 18 volume and leave the old volume untouched for rollback.
+upgrade_postgres() {
+  legacy="$(compose ps -q postgres 2>/dev/null | head -n 1 || true)"
+  [ -n "$legacy" ] || return 0
+  mounts="$("$DOCKER" inspect --format '{{range .Mounts}}{{.Destination}} {{end}}' "$legacy" 2>/dev/null || true)"
+  case "$mounts" in
+    *"/var/lib/postgresql/data"*) ;;
+    *) return 0 ;;
+  esac
+  say "Upgrading PostgreSQL 16 data to 18 (the old volume is kept for rollback)..."
+  mkdir -p backups
+  dump="backups/.postgres-upgrade.dump"
+  compose stop api worker runner web edge migrate >/dev/null 2>&1 || true
+  compose exec -T postgres pg_dump -U lupin -d lupin -Fc -f /tmp/lupin-upgrade.dump
+  compose cp postgres:/tmp/lupin-upgrade.dump "$dump"
+  compose exec -T postgres rm -f /tmp/lupin-upgrade.dump >/dev/null 2>&1 || true
+  compose stop postgres >/dev/null 2>&1 || true
+  compose up -d postgres
+  tries=0
+  while ! compose exec -T postgres pg_isready -U lupin -d lupin >/dev/null 2>&1; do
+    tries=$((tries + 1))
+    if [ "$tries" -ge 30 ]; then
+      fail "The new PostgreSQL 18 database did not become ready; the old PostgreSQL 16 volume is untouched."
+    fi
+    sleep 2
+  done
+  compose cp "$dump" postgres:/tmp/lupin-upgrade.dump
+  compose exec -T postgres pg_restore -U lupin -d lupin --no-owner --exit-on-error /tmp/lupin-upgrade.dump
+  compose exec -T postgres rm -f /tmp/lupin-upgrade.dump >/dev/null 2>&1 || true
+  rm -f "$dump"
+  say "PostgreSQL 18 is ready with the PostgreSQL 16 data. The old volume is kept for rollback."
+}
+
 start() {
   require_docker
   ensure_env
@@ -303,6 +338,7 @@ start() {
   if [ "$(setting LUPIN_REMOTE '')" != cloudflare ]; then
     compose_all rm --stop --force cloudflared >/dev/null 2>&1 || true
   fi
+  upgrade_postgres
   port="$(setting LUPIN_PORT 8080)"
   base="http://localhost:$port"
   say "Downloading the Lupin images (the first run takes a few minutes)..."
