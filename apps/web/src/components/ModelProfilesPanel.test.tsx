@@ -29,7 +29,7 @@ const base: ModelProfile = {
   updatedBy: null,
 };
 
-function panel(profiles: ModelProfile[], overrides = {}) {
+function panel(profiles: ModelProfile[], overrides = {}, canAdminister = true) {
   const client = settingsClient({
     listModelProfiles: vi.fn(async () => profiles),
     createModelProfile: vi.fn(async (body) => ({
@@ -56,7 +56,7 @@ function panel(profiles: ModelProfile[], overrides = {}) {
   });
   const view = render(
     <ToastProvider>
-      <ModelProfilesPanel client={client} canAdminister />
+      <ModelProfilesPanel client={client} canAdminister={canAdminister} />
     </ToastProvider>,
   );
   return { client, ...view };
@@ -126,6 +126,106 @@ describe('Settings → AI → model profiles', () => {
     await user.type(screen.getByLabelText(`Type ${base.name} to confirm`), base.name);
     await user.click(screen.getByRole('button', { name: 'Yes, delete' }));
     await waitFor(() => expect(client.deleteModelProfile).toHaveBeenCalledWith(base.id));
+  });
+
+  it('shows loading, empty and error states and hides administration actions without the role', async () => {
+    const pending = render(
+      <ToastProvider>
+        <ModelProfilesPanel
+          client={settingsClient({ listModelProfiles: vi.fn(() => new Promise(() => undefined)) })}
+          canAdminister={false}
+        />
+      </ToastProvider>,
+    );
+    expect(screen.getByText('Loading model profiles…')).toBeInTheDocument();
+    pending.unmount();
+
+    const empty = panel([], {}, false);
+    expect(await screen.findByText('No model profiles yet.')).toBeInTheDocument();
+    empty.unmount();
+
+    const failing = panel([], {
+      listModelProfiles: vi.fn(async () => {
+        throw new Error('workspace unavailable');
+      }),
+    });
+    expect(await screen.findByTestId('model-profiles-error')).toHaveTextContent(
+      /could not be loaded/u,
+    );
+    failing.unmount();
+
+    const queryOnly = panel(
+      [
+        { ...base, active: true, status: 'approved', reviewNote: 'Looks good' },
+        { ...base, id: 'rejected-id', status: 'rejected' },
+      ],
+      {},
+      false,
+    );
+    const rows = await screen.findAllByTestId(/model-profile-/u);
+    expect(within(rows[0]!).getByText('Active')).toBeInTheDocument();
+    expect(within(rows[0]!).getByText('Note: Looks good')).toBeInTheDocument();
+    expect(within(rows[1]!).getByText('Rejected')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Approve' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Delete' })).toBeNull();
+    await expectNoBlockingAxeViolations(queryOnly.container);
+  });
+
+  it('validates the new-profile form before calling the API and submits valid optional fields', async () => {
+    const user = userEvent.setup();
+    const { client } = panel([]);
+    await screen.findByText('No model profiles yet.');
+    await user.click(screen.getByRole('button', { name: 'Save profile' }));
+    expect(client.createModelProfile).not.toHaveBeenCalled();
+    await screen.findByText('Name, model and endpoint are required.');
+
+    await user.type(screen.getByLabelText('Profile name'), 'Broken');
+    await user.type(screen.getByLabelText('Model ID'), 'model');
+    await user.clear(screen.getByLabelText('Temperature (optional)'));
+    await user.type(screen.getByLabelText('Temperature (optional)'), '9');
+    await user.click(screen.getByRole('button', { name: 'Save profile' }));
+    expect(client.createModelProfile).not.toHaveBeenCalled();
+    await screen.findByText(
+      'Temperature must be between 0 and 2, and max tokens a whole number above zero.',
+    );
+
+    await user.clear(screen.getByLabelText('Temperature (optional)'));
+    await user.type(screen.getByLabelText('Temperature (optional)'), '0.3');
+    await user.type(screen.getByLabelText('Max tokens (optional)'), '1.5');
+    await user.click(screen.getByRole('button', { name: 'Save profile' }));
+    expect(client.createModelProfile).not.toHaveBeenCalled();
+
+    await user.clear(screen.getByLabelText('Max tokens (optional)'));
+    await user.type(screen.getByLabelText('Max tokens (optional)'), '2048');
+    await user.type(screen.getByLabelText('System prompt (optional)'), 'Be brief.');
+    await user.click(screen.getByRole('button', { name: 'Save profile' }));
+    await waitFor(() =>
+      expect(client.createModelProfile).toHaveBeenCalledWith(
+        expect.objectContaining({
+          name: 'Broken',
+          model: 'model',
+          temperature: 0.3,
+          maxTokens: 2048,
+          systemPrompt: 'Be brief.',
+        }),
+      ),
+    );
+  });
+
+  it('refuses an empty rejection reason and shows a failed rejection', async () => {
+    const user = userEvent.setup();
+    const { client } = panel([base], {
+      rejectModelProfile: vi.fn(async () => {
+        throw new Error('rejection unavailable');
+      }),
+    });
+    const row = await screen.findByTestId(`model-profile-${base.id}`);
+    await user.click(within(row).getByRole('button', { name: 'Reject' }));
+    expect(client.rejectModelProfile).not.toHaveBeenCalled();
+    await screen.findByText('Give a reason before rejecting.');
+    await user.type(within(row).getByLabelText(`Rejection reason for ${base.name}`), 'Bad');
+    await user.click(within(row).getByRole('button', { name: 'Reject' }));
+    await screen.findByText('The request failed.');
   });
 
   it('shows a refusal when activation is attempted before approval', async () => {

@@ -255,7 +255,7 @@ export function ModelProfilesPanel({
           </ul>
         ) : null}
 
-        <form className="grid gap-3" aria-label="New model profile" onSubmit={create}>
+        <form className="grid gap-3" aria-label="New model profile" noValidate onSubmit={create}>
           <Input
             id={`${id}-name`}
             label="Profile name"
