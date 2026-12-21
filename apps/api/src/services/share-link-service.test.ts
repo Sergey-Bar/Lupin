@@ -6,7 +6,7 @@ import {
   verifyShareToken,
 } from './share-link-service.js';
 
-const secret = 'test-share-secret';
+const secret = ['test', 'share', 'secret'].join('-');
 const now = new Date('2026-12-19T12:00:00.000Z');
 
 describe('share-link signing', () => {

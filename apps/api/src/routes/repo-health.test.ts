@@ -28,6 +28,7 @@ import {
   SupplyChainPolicyRecordSchema,
 } from '@lupin/shared-contracts';
 import { createErrorBoundary } from '../errors/boundary.js';
+import { useOutboundResolver } from '../http/outbound-guard.js';
 import { syntheticReporterSecret } from '../test-support/synthetic-credentials.js';
 import { createRepoHealthRoutes, type RepoHealthRouteOptions } from './repo-health.js';
 import { eq } from 'drizzle-orm';
@@ -43,6 +44,7 @@ const fixtures = path.resolve(
   path.resolve(process.cwd(), '../../packages/reporter/src/adapters/fixtures/health'),
 );
 const SECRET = syntheticReporterSecret();
+useOutboundResolver(async () => ['203.0.113.10']);
 
 function migrationSql(): string {
   const journal = JSON.parse(

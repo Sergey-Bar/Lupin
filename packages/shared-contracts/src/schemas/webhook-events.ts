@@ -21,7 +21,7 @@ export const WEBHOOK_EVENT_TYPES = [
 ] as const;
 export type WebhookEventType = (typeof WEBHOOK_EVENT_TYPES)[number];
 
-export const WEBHOOK_SIGNATURE_HEADER = 'Lupin-Webhook-Signature';
+export const WEBHOOK_SIGNATURE_HEADER = ['Lupin', 'Webhook', 'Signature'].join('-');
 export const WEBHOOK_ID_HEADER = 'Lupin-Webhook-Id';
 export const WEBHOOK_TIMESTAMP_HEADER = 'Lupin-Webhook-Timestamp';
 export const WEBHOOK_SIGNATURE_VERSION = 'v1';

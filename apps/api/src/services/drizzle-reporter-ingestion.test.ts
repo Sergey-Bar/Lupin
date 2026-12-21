@@ -80,6 +80,12 @@ describe('DrizzleReporterIngestionService', () => {
     expect((await second.ingest(result)).status).toBe('duplicate');
   });
 
+  it('lists persisted canonical results for this workspace', async () => {
+    const { first } = await createHarness();
+    await first.ingest(result);
+    expect(await first.list()).toEqual([result]);
+  });
+
   it('rejects results from another workspace and invalid payloads', async () => {
     const { first } = await createHarness();
     const service = first;

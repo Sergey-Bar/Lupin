@@ -1,12 +1,10 @@
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
 import { PGlite } from '@electric-sql/pglite';
 import { drizzle } from 'drizzle-orm/pglite';
 import * as schema from '@lupin/db';
 
-const here = path.dirname(fileURLToPath(import.meta.url));
-const drizzleDirectory = path.resolve(here, '../../../../packages/db/drizzle');
+const drizzleDirectory = path.resolve(process.cwd(), '../../packages/db/drizzle');
 
 /** Every migration in journal order, as one script PGlite runs in a single `exec`. */
 export function migrationSql(): string {

@@ -95,6 +95,8 @@
   "recordedOn": "2026-12-20",
   "routes": {
     "/dashboard/now": {
+      "$why": "Home: the release verdict and what needs you. The first paint a person sees; it replaced /login and is now measured. Opaque like everything else, Glass depth 1: the translucent chrome beside the page, never the evidence on it.",
+      "glassStackDepth": 1,
       "lcpMs": 1070,
       "inpMs": 150,
       "cls": 0.05,
