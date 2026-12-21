@@ -1,6 +1,6 @@
 {
   "name": "@lupin/mobile",
-  "version": "7.0.0",
+  "version": "6.0.0",
   "private": true,
   "license": "MIT",
   "description": "Installable mobile shell with push notifications and offline approvals",

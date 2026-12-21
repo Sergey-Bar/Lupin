@@ -59,6 +59,7 @@ afterEach(async () => {
 async function createHarness(): Promise<{
   first: DrizzleReporterIngestionService;
   second: DrizzleReporterIngestionService;
+  client: PGlite;
 }> {
   const client = new PGlite();
   clients.push(client);
@@ -67,6 +68,7 @@ async function createHarness(): Promise<{
   return {
     first: new DrizzleReporterIngestionService(db, 'workspace-1'),
     second: new DrizzleReporterIngestionService(db, 'workspace-1'),
+    client,
   };
 }
 
@@ -84,6 +86,18 @@ describe('DrizzleReporterIngestionService', () => {
     const { first } = await createHarness();
     await first.ingest(result);
     expect(await first.list()).toEqual([result]);
+  });
+
+  it('refuses a stored result that no longer matches the canonical schema', async () => {
+    const { first, client } = await createHarness();
+    await client.query(
+      `INSERT INTO canonical_run_results (workspace_id, run_id, fingerprint, result)
+       VALUES ($1, $2, $3, $4::jsonb)`,
+      ['workspace-1', result.identity.runId, digest, '{}'],
+    );
+    await expect(first.get(result.identity.runId)).rejects.toThrow(
+      'Stored canonical result is invalid',
+    );
   });
 
   it('rejects results from another workspace and invalid payloads', async () => {

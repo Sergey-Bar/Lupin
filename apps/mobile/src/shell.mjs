@@ -29,13 +29,23 @@ export const APPROVAL_QUEUE_KEY = 'lupin.mobile.pending-approvals';
  * @property {(url: string, init: RequestInit) => Promise<{ ok: boolean; status: number }>} [fetchImpl]
  */
 
+/**
+ * @param {string} value
+ * @returns {string}
+ */
+function withoutTrailingSlashes(value) {
+  let end = value.length;
+  while (end > 0 && value.charCodeAt(end - 1) === 47) end -= 1;
+  return value.slice(0, end);
+}
+
 export class OfflineApprovalQueue {
   /** @param {ApprovalQueueOptions} [options] */
   constructor(options = {}) {
     /** @type {StorageLike | undefined} */
     this.storage = options.storage ?? globalThis.localStorage;
     this.storageKey = options.storageKey ?? APPROVAL_QUEUE_KEY;
-    this.baseUrl = (options.baseUrl ?? '').replace(/\/+$/u, '');
+    this.baseUrl = withoutTrailingSlashes(options.baseUrl ?? '');
     /** @type {(url: string, init: RequestInit) => Promise<{ ok: boolean; status: number }>} */
     this.fetchImpl = options.fetchImpl ?? globalThis.fetch;
   }

@@ -2,10 +2,27 @@
 
 > Historical release claims are not current product truth. Current capability status is `docs/migration/capability-register.md`.
 
-## Unreleased
+## 6.0.0 - 2026-12-21 - GA: PostgreSQL 18, Node 26, real IdP and measured Home
 
 ### Added
 
+- PostgreSQL 18 is the supported database everywhere: compose mounts the new
+  `postgres18_data` volume at `/var/lib/postgresql` and every CI service uses
+  `postgres:18-alpine` by digest; `start.sh` and `start.ps1` detect a running 16 container,
+  dump it with `pg_dump -Fc`, restore into the new 18 volume and keep the old volume for
+  rollback.
+- Node 26.15.1 is the runtime across `engines.node`, `.nvmrc`, the six Node Dockerfiles and
+  every workflow; images and `npx` callers use the `packageManager` pnpm version because
+  Node 26 removed Corepack.
+- OIDC and SCIM are proven against a real Keycloak 26.4.7 realm: sign-in maps
+  `ana@example.com` (group `qa`) to `admin`, and the issued session performs one SCIM user
+  write; the redacted redirect chain is recorded in
+  `docs/quality/identity-provider-transcript.json` (ledger `IDP-1` fixed).
+- Home (`/dashboard/now`) is measured in `tests/performance/rendering-budget.json` beside the
+  other four primary routes, with its own glass-depth ceiling, recorded on the reference
+  install (ledger `PERF-2` fixed).
+- The ZAP baseline capability row is `real`, backed by the recorded recipe scan
+  (`docs/quality/recipe-recordings/zap-baseline.json` and its report).
 - The 10/10 scorecard is extended from six to twelve areas — `security`, `scale`,
   `intelligence`, `test-management`, `evidence` and `platform` — with the seed criteria of
   the Lupin 7.0 programme, four new probes (`script`, `workflow-runs`, `dir-contains`,

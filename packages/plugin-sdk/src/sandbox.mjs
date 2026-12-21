@@ -25,8 +25,6 @@ export function runSandboxed(source, input, options = {}) {
     { input: freeze(JSON.parse(JSON.stringify(input ?? null))) },
     { codeGeneration: { strings: false, wasm: false } },
   );
-  const script = new vm.Script(`"use strict"; (function () { ${String(source)} })()`, {
-    filename: 'plugin-sandbox.js',
-  });
+  const script = new vm.Script(String(source), { filename: 'plugin-sandbox.js' });
   return script.runInContext(context, { timeout: timeoutMs });
 }

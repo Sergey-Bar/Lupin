@@ -29,10 +29,10 @@ test('a tampered catalog fails signature verification', () => {
 });
 
 test('the sandbox runs a pure plugin and refuses host access, missing grants and runaway loops', () => {
-  assert.equal(runSandboxed('return input.value * 2;', { value: 3 }), 6);
-  assert.throws(() => runSandboxed('return process.exit(1);', {}), /process is not defined/u);
+  assert.equal(runSandboxed('input.value * 2', { value: 3 }), 6);
+  assert.throws(() => runSandboxed('process.exit(1)', {}), /process is not defined/u);
   assert.throws(
-    () => runSandboxed('return input.value;', { value: 1 }, { required: ['artifact:write'] }),
+    () => runSandboxed('input.value', { value: 1 }, { required: ['artifact:write'] }),
     /permission not granted/u,
   );
   assert.throws(
