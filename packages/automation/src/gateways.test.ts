@@ -327,6 +327,37 @@ describe('AI gateways', () => {
     ]);
   });
 
+  it('omits the Authorization header for a keyless local OpenAI-compatible endpoint', async () => {
+    const calls: Array<{ url: string; init: RequestInit }> = [];
+    const fetcher = async (input: RequestInfo | URL, init?: RequestInit) => {
+      calls.push({ url: String(input), init: init ?? {} });
+      return Response.json({ data: [{ id: 'local-model' }] });
+    };
+    const gateway = new KiloGateway({
+      baseUrl: 'http://vllm.test',
+      provider: 'vllm',
+      fetcher: fetcher as unknown as typeof fetch,
+    });
+    expect(await gateway.listModels()).toEqual([
+      { id: 'local-model', gateway: 'vllm', ownedBy: undefined },
+    ]);
+    const catalogHeaders = calls[0]?.init.headers as Record<string, string>;
+    expect(catalogHeaders).not.toHaveProperty('authorization');
+    const streamCalls: Array<{ url: string; init: RequestInit }> = [];
+    const streamFetcher = async (input: RequestInfo | URL, init?: RequestInit) => {
+      streamCalls.push({ url: String(input), init: init ?? {} });
+      return new Response('data: [DONE]\n', { status: 200 });
+    };
+    await collect(
+      new KiloGateway({
+        baseUrl: 'http://vllm.test',
+        fetcher: streamFetcher as unknown as typeof fetch,
+      }).streamCompletion({ model: 'local-model', messages: [] }),
+    );
+    const streamHeaders = streamCalls[0]?.init.headers as Record<string, string>;
+    expect(streamHeaders).not.toHaveProperty('authorization');
+  });
+
   it('forwards optional sampling bounds to both providers', async () => {
     const kiloFetcher = vi.fn().mockResolvedValue(new Response('data: [DONE]\n', { status: 200 }));
     await collect(

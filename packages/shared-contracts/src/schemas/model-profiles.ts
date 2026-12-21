@@ -8,7 +8,14 @@ import { z } from 'zod/v4';
  * and a workspace has at most one active profile. Editing an approved profile resets it to
  * `pending` so the approved configuration and the saved configuration cannot drift apart.
  */
-export const MODEL_PROFILE_PROVIDERS = ['kilo', 'ollama'] as const;
+export const MODEL_PROFILE_PROVIDERS = [
+  'kilo',
+  'ollama',
+  'vllm',
+  'openai-compatible',
+  'anthropic',
+  'google',
+] as const;
 export type ModelProfileProvider = (typeof MODEL_PROFILE_PROVIDERS)[number];
 
 export const MODEL_PROFILE_STATUSES = ['pending', 'approved', 'rejected'] as const;

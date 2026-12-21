@@ -365,6 +365,12 @@ the repository gate, the tests a change needs and the flakiness of the head.
   provider, endpoint, model, temperature, max tokens and system prompt win over installation
   settings. Every create, update, approval, rejection, activation and deletion is audited;
   another workspace's profile is 404 (migration 0078, capability `ai.model-profiles`).
+- **Cloud and local model providers.** The gateway now resolves OpenAI-compatible, Anthropic
+  Messages and Google Gemini adapters beside Kilo, Ollama and keyless vLLM through their environment
+  pairs, and a profile maps to exactly its provider endpoint with the installation key while the
+  adapters stream text, usage and finish reasons. Anthropic and Gemini profiles are selectable in
+  Settings → AI provider (migration 0079). Automatic cross-provider fallback and per-profile
+  zero-data-retention flags are not built yet.
 - **Offline signed catalog verification.** `lupin recipe verify` verifies a signed plugin and
   recipe catalog offline and refuses a tampered catalog, an unknown permission or a recipe naming
   a plugin the catalog does not carry; `lupin recipe add <id>` verifies and installs the recipe,

@@ -1,0 +1,2 @@
+ALTER TABLE "model_config" DROP CONSTRAINT "model_config_provider_check";--> statement-breakpoint
+ALTER TABLE "model_config" ADD CONSTRAINT "model_config_provider_check" CHECK ("model_config"."provider" IN ('kilo', 'ollama', 'vllm', 'openai-compatible', 'anthropic', 'google'));

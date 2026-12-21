@@ -20,7 +20,14 @@ const body = {
 
 describe('model profile contracts', () => {
   it('accepts a valid create body and applies the safe defaults', () => {
-    expect(MODEL_PROFILE_PROVIDERS).toEqual(['kilo', 'ollama']);
+    expect(MODEL_PROFILE_PROVIDERS).toEqual([
+      'kilo',
+      'ollama',
+      'vllm',
+      'openai-compatible',
+      'anthropic',
+      'google',
+    ]);
     expect(MODEL_PROFILE_STATUSES).toEqual(['pending', 'approved', 'rejected']);
     const parsed = ModelProfileBodySchema.parse(body);
     expect(parsed).toMatchObject(body);

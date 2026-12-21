@@ -8,7 +8,10 @@ import { parseJsonLine, readLines, withTimeout } from './lines.js';
 
 export interface KiloGatewayOptions {
   baseUrl: string;
-  apiKey: string;
+  /** Optional for local OpenAI-compatible endpoints such as vLLM; omitted from headers when empty. */
+  apiKey?: string;
+  /** The provider name reported on catalog items. Defaults to `kilo`. */
+  provider?: string;
   fetcher?: typeof fetch;
   sleep?: (milliseconds: number) => Promise<void>;
   /**
@@ -155,13 +158,17 @@ export class KiloGateway implements AiGateway {
     this.requestTimeoutMs = options.requestTimeoutMs ?? DEFAULT_REQUEST_TIMEOUT_MS;
   }
 
+  private authHeaders(): Record<string, string> {
+    return this.options.apiKey ? { authorization: `Bearer ${this.options.apiKey}` } : {};
+  }
+
   async listModels(signal?: AbortSignal): Promise<ModelCatalogItem[]> {
     let failure: unknown;
     for (let attempt = 0; attempt < CATALOG_ATTEMPTS; attempt += 1) {
       let retryable = true;
       try {
         const response = await this.fetcher(`${this.options.baseUrl}/models`, {
-          headers: { authorization: `Bearer ${this.options.apiKey}` },
+          headers: this.authHeaders(),
           signal: withTimeout(signal, this.requestTimeoutMs),
         });
         if (response.ok) return this.readCatalog(response);
@@ -188,7 +195,7 @@ export class KiloGateway implements AiGateway {
     return (body.data ?? [])
       .map((item) => ({
         id: String(item['id'] ?? ''),
-        gateway: 'kilo',
+        gateway: this.options.provider ?? 'kilo',
         ownedBy: typeof item['owned_by'] === 'string' ? item['owned_by'] : undefined,
       }))
       .filter((item) => item.id.length > 0);
@@ -198,7 +205,7 @@ export class KiloGateway implements AiGateway {
     const response = await this.fetcher(`${this.options.baseUrl}/chat/completions`, {
       method: 'POST',
       headers: {
-        authorization: `Bearer ${this.options.apiKey}`,
+        ...this.authHeaders(),
         'content-type': 'application/json',
       },
       body: JSON.stringify({

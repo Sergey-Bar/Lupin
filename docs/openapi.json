@@ -25783,7 +25783,10 @@
                   "id": { "type": "string" },
                   "workspaceId": { "type": "string" },
                   "name": { "type": "string" },
-                  "provider": { "type": "string", "enum": ["kilo", "ollama"] },
+                  "provider": {
+                    "type": "string",
+                    "enum": ["kilo", "ollama", "vllm", "openai-compatible", "anthropic", "google"]
+                  },
                   "model": { "type": "string" },
                   "endpoint": { "type": "string" },
                   "temperature": { "type": ["number", "null"] },
@@ -25841,7 +25844,11 @@
         "type": "object",
         "properties": {
           "name": { "type": "string", "minLength": 1, "maxLength": 100 },
-          "provider": { "default": "ollama", "type": "string", "enum": ["kilo", "ollama"] },
+          "provider": {
+            "default": "ollama",
+            "type": "string",
+            "enum": ["kilo", "ollama", "vllm", "openai-compatible", "anthropic", "google"]
+          },
           "model": { "type": "string", "minLength": 1, "maxLength": 200 },
           "endpoint": { "type": "string", "maxLength": 2000 },
           "temperature": {
@@ -25873,7 +25880,10 @@
                 "id": { "type": "string" },
                 "workspaceId": { "type": "string" },
                 "name": { "type": "string" },
-                "provider": { "type": "string", "enum": ["kilo", "ollama"] },
+                "provider": {
+                  "type": "string",
+                  "enum": ["kilo", "ollama", "vllm", "openai-compatible", "anthropic", "google"]
+                },
                 "model": { "type": "string" },
                 "endpoint": { "type": "string" },
                 "temperature": { "type": ["number", "null"] },
@@ -25929,7 +25939,10 @@
         "type": "object",
         "properties": {
           "name": { "type": "string", "minLength": 1, "maxLength": 100 },
-          "provider": { "type": "string", "enum": ["kilo", "ollama"] },
+          "provider": {
+            "type": "string",
+            "enum": ["kilo", "ollama", "vllm", "openai-compatible", "anthropic", "google"]
+          },
           "model": { "type": "string", "minLength": 1, "maxLength": 200 },
           "endpoint": { "type": "string", "maxLength": 2000 },
           "temperature": {
@@ -25950,7 +25963,10 @@
           "id": { "type": "string" },
           "workspaceId": { "type": "string" },
           "name": { "type": "string" },
-          "provider": { "type": "string", "enum": ["kilo", "ollama"] },
+          "provider": {
+            "type": "string",
+            "enum": ["kilo", "ollama", "vllm", "openai-compatible", "anthropic", "google"]
+          },
           "model": { "type": "string" },
           "endpoint": { "type": "string" },
           "temperature": { "type": ["number", "null"] },

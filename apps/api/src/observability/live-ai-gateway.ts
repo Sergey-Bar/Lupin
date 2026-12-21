@@ -1,7 +1,13 @@
 import type { AiGateway, CompletionInput } from '@lupin/automation';
 import type { SettingsService } from '../services/settings-service.js';
 import { aiEnvironment } from '../services/settings-testers.js';
-import { aiGatewayOrUnconfigured, resolveAiGateway, type GatewayResolution } from './ai-gateway.js';
+import {
+  aiGatewayOrUnconfigured,
+  resolveAiGateway,
+  type AiProviderName,
+  type GatewayEnvironment,
+  type GatewayResolution,
+} from './ai-gateway.js';
 
 /**
  * The model provider, decided **per call** from the settings in effect.
@@ -20,11 +26,11 @@ import { aiGatewayOrUnconfigured, resolveAiGateway, type GatewayResolution } fro
 export interface LiveAiGateway {
   gateway: AiGateway;
   /** The provider in effect now, or `null` when none is configured. */
-  provider(): Promise<'kilo' | 'ollama' | null>;
+  provider(): Promise<AiProviderName | null>;
 }
 
 export interface ActiveAiProfile {
-  provider: 'kilo' | 'ollama';
+  provider: AiProviderName;
   model: string;
   endpoint: string;
   temperature: number | null;
@@ -34,7 +40,7 @@ export interface ActiveAiProfile {
 
 export interface LiveAiGatewayOptions {
   build?: (env: Parameters<typeof resolveAiGateway>[0]) => GatewayResolution;
-  decorate?: (gateway: AiGateway, provider: 'kilo' | 'ollama') => AiGateway;
+  decorate?: (gateway: AiGateway, provider: AiProviderName) => AiGateway;
   /**
    * The approved active workspace profile, when one exists. One reader
    * (`activeModelProfile`) supplies both the gateway and the settings screen; when it
@@ -49,11 +55,28 @@ const AI_KEYS = ['ai.gatewayUrl', 'ai.apiKey', 'ai.ollamaBaseUrl'] as const;
 function environmentForProfile(
   env: Parameters<typeof resolveAiGateway>[0],
   profile: ActiveAiProfile,
-): Parameters<typeof resolveAiGateway>[0] {
-  if (profile.provider === 'kilo') {
-    return { KILO_GATEWAY_URL: profile.endpoint, KILO_API_KEY: env?.KILO_API_KEY };
+): GatewayEnvironment {
+  const cloudKey = env?.KILO_API_KEY;
+  switch (profile.provider) {
+    case 'kilo':
+      return { KILO_GATEWAY_URL: profile.endpoint, KILO_API_KEY: cloudKey };
+    case 'openai-compatible':
+      return { OPENAI_BASE_URL: profile.endpoint, OPENAI_API_KEY: cloudKey ?? env?.OPENAI_API_KEY };
+    case 'vllm':
+      return { VLLM_BASE_URL: profile.endpoint };
+    case 'anthropic':
+      return {
+        ANTHROPIC_BASE_URL: profile.endpoint,
+        ANTHROPIC_API_KEY: cloudKey ?? env?.ANTHROPIC_API_KEY,
+      };
+    case 'google':
+      return {
+        GEMINI_BASE_URL: profile.endpoint,
+        GEMINI_API_KEY: cloudKey ?? env?.GEMINI_API_KEY,
+      };
+    case 'ollama':
+      return { OLLAMA_BASE_URL: profile.endpoint };
   }
-  return { OLLAMA_BASE_URL: profile.endpoint };
 }
 
 function profileKey(profile: ActiveAiProfile | null): string {

@@ -180,4 +180,34 @@ describe('the live AI gateway', () => {
     });
     expect(await live.provider()).toBe('kilo');
   });
+
+  it('maps every profile provider to its environment without leaking another provider endpoint', async () => {
+    const cases = [
+      ['kilo', { KILO_GATEWAY_URL: 'http://profile', KILO_API_KEY: 'k' }],
+      ['openai-compatible', { OPENAI_BASE_URL: 'http://profile', OPENAI_API_KEY: 'k' }],
+      ['vllm', { VLLM_BASE_URL: 'http://profile' }],
+      ['anthropic', { ANTHROPIC_BASE_URL: 'http://profile', ANTHROPIC_API_KEY: 'k' }],
+      ['google', { GEMINI_BASE_URL: 'http://profile', GEMINI_API_KEY: 'k' }],
+      ['ollama', { OLLAMA_BASE_URL: 'http://profile' }],
+    ] as const;
+    for (const [provider, expected] of cases) {
+      const events: unknown[] = [];
+      const live = createLiveAiGateway(memorySettings({ 'ai.apiKey': 'k' }), {
+        build: (env) => {
+          events.push(env);
+          return { kind: 'none', reason: 'captured' };
+        },
+        activeProfile: async () => ({
+          provider,
+          model: 'profile-model',
+          endpoint: 'http://profile',
+          temperature: null,
+          maxTokens: null,
+          systemPrompt: null,
+        }),
+      });
+      expect(await live.provider()).toBeNull();
+      expect(events[0]).toEqual(expected);
+    }
+  });
 });

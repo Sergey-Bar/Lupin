@@ -8,7 +8,11 @@ import { useToast } from './Toasts.js';
 
 const PROVIDER_OPTIONS = [
   { value: 'ollama', label: 'Ollama (local)' },
+  { value: 'vllm', label: 'vLLM (local, OpenAI-compatible)' },
+  { value: 'openai-compatible', label: 'OpenAI-compatible (cloud)' },
   { value: 'kilo', label: 'Kilo gateway (cloud)' },
+  { value: 'anthropic', label: 'Anthropic (cloud)' },
+  { value: 'google', label: 'Google Gemini (cloud)' },
 ];
 
 function statusLabel(profile: ModelProfile): string {

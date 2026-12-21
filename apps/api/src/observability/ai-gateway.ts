@@ -16,14 +16,30 @@
  * deployment that will not start because an optional feature is unconfigured, and
  * an unconfigured feature is not a broken one.
  */
-import { KiloGateway, OllamaGateway, type AiGateway } from '@lupin/automation';
+import {
+  AnthropicGateway,
+  GoogleGateway,
+  KiloGateway,
+  OllamaGateway,
+  type AiGateway,
+} from '@lupin/automation';
 
-export type GatewayChoice = 'kilo' | 'ollama' | 'none';
+export type AiProviderName =
+  'kilo' | 'ollama' | 'vllm' | 'openai-compatible' | 'anthropic' | 'google';
+
+export type GatewayChoice = AiProviderName | 'none';
 
 export interface GatewayEnvironment {
   KILO_GATEWAY_URL?: string;
   KILO_API_KEY?: string;
   OLLAMA_BASE_URL?: string;
+  VLLM_BASE_URL?: string;
+  OPENAI_BASE_URL?: string;
+  OPENAI_API_KEY?: string;
+  ANTHROPIC_BASE_URL?: string;
+  ANTHROPIC_API_KEY?: string;
+  GEMINI_BASE_URL?: string;
+  GEMINI_API_KEY?: string;
 }
 
 /**
@@ -36,9 +52,68 @@ export interface GatewayEnvironment {
 export type GatewayResolution =
   | { kind: 'kilo'; gateway: AiGateway }
   | { kind: 'ollama'; gateway: AiGateway }
+  | { kind: 'vllm'; gateway: AiGateway }
+  | { kind: 'openai-compatible'; gateway: AiGateway }
+  | { kind: 'anthropic'; gateway: AiGateway }
+  | { kind: 'google'; gateway: AiGateway }
   | { kind: 'none'; reason: string };
 
+function paired(
+  baseUrl: string | undefined,
+  apiKey: string | undefined,
+  name: string,
+): string | undefined {
+  if (baseUrl && apiKey) return undefined;
+  if (baseUrl || apiKey) {
+    return `${name}_BASE_URL and ${name}_API_KEY must both be set; only one was provided`;
+  }
+  return 'absent';
+}
+
 export function resolveAiGateway(env: GatewayEnvironment = process.env): GatewayResolution {
+  const anthropic = paired(env['ANTHROPIC_BASE_URL'], env['ANTHROPIC_API_KEY'], 'ANTHROPIC');
+  if (anthropic !== 'absent') {
+    return anthropic === undefined
+      ? {
+          kind: 'anthropic',
+          gateway: new AnthropicGateway({
+            baseUrl: env['ANTHROPIC_BASE_URL'] as string,
+            apiKey: env['ANTHROPIC_API_KEY'] as string,
+          }),
+        }
+      : { kind: 'none', reason: anthropic };
+  }
+  const google = paired(env['GEMINI_BASE_URL'], env['GEMINI_API_KEY'], 'GEMINI');
+  if (google !== 'absent') {
+    return google === undefined
+      ? {
+          kind: 'google',
+          gateway: new GoogleGateway({
+            baseUrl: env['GEMINI_BASE_URL'] as string,
+            apiKey: env['GEMINI_API_KEY'] as string,
+          }),
+        }
+      : { kind: 'none', reason: google };
+  }
+  const openai = paired(env['OPENAI_BASE_URL'], env['OPENAI_API_KEY'], 'OPENAI');
+  if (openai !== 'absent') {
+    return openai === undefined
+      ? {
+          kind: 'openai-compatible',
+          gateway: new KiloGateway({
+            baseUrl: env['OPENAI_BASE_URL'] as string,
+            apiKey: env['OPENAI_API_KEY'] as string,
+            provider: 'openai-compatible',
+          }),
+        }
+      : { kind: 'none', reason: openai };
+  }
+  if (env['VLLM_BASE_URL']) {
+    return {
+      kind: 'vllm',
+      gateway: new KiloGateway({ baseUrl: env['VLLM_BASE_URL'], provider: 'vllm' }),
+    };
+  }
   const kiloUrl = env['KILO_GATEWAY_URL'];
   const kiloKey = env['KILO_API_KEY'];
   // Both, or neither. A URL without a key is an OpenAI-shaped endpoint that will

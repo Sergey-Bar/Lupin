@@ -222,7 +222,10 @@ export const modelConfig = pgTable(
     uniqueIndex('model_config_one_active_idx')
       .on(t.workspaceId)
       .where(sql`${t.active} = true`),
-    check('model_config_provider_check', sql`${t.provider} IN ('kilo', 'ollama')`),
+    check(
+      'model_config_provider_check',
+      sql`${t.provider} IN ('kilo', 'ollama', 'vllm', 'openai-compatible', 'anthropic', 'google')`,
+    ),
     check('model_config_status_check', sql`${t.status} IN ('pending', 'approved', 'rejected')`),
     check('model_config_name_check', sql`length(trim(${t.name})) > 0`),
     check(

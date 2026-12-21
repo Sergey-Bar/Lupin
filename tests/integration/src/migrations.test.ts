@@ -223,6 +223,7 @@ describe('migration graph', () => {
       '0076_scale_lifecycle',
       '0077_evidence_collaboration',
       '0078_model_profiles',
+      '0079_model_profile_providers',
     ]);
   });
 

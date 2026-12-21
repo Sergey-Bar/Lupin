@@ -102,7 +102,8 @@ rationale, model and token counts. `GET` on the same path lists the newest 50.
 ## Model profiles
 
 The installation's model choice applies everywhere by default. A workspace can also keep
-named **model profiles** — one per provider/model/endpoint with optional temperature, max tokens
+named **model profiles** — one per provider (`ollama`, `vllm`, `openai-compatible`, `kilo`,
+`anthropic`, `google`), model, http(s) endpoint with optional temperature, max tokens
 and system prompt — on **Settings → AI provider**. Creating a profile leaves it **pending**;
 an admin approves or rejects it with a note, and only an approved profile can be **activated**.
 A workspace has at most one active profile: activating another deactivates the previous one.
