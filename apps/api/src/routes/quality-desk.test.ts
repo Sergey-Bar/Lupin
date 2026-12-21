@@ -407,4 +407,15 @@ describe('the Quality Desk acceptance flow', () => {
       await close();
     }
   });
+
+  it('refuses a malformed case body instead of creating an empty case', async () => {
+    const { db, close } = await migratedDatabase();
+    try {
+      const routes = app(db);
+      const response = await post(routes, '/api/v1/cases', { title: '' });
+      expect(response.status).toBe(400);
+    } finally {
+      await close();
+    }
+  });
 });
