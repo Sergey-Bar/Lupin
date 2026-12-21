@@ -11,6 +11,7 @@ import { doctor, tools } from './tools-command.js';
 import { quality } from './quality-command.js';
 import { verdict } from './verdict-command.js';
 import { proof } from './proof-verify.js';
+import { recipe } from './recipe-command.js';
 
 export const HELP = `lupin — send CI evidence to a Lupin install.
 
@@ -35,6 +36,8 @@ Usage:
   lupin quality [--window 7d|30d] [--project <id>] [--json]
   lupin report --out <path> [--window 7d|release] [--branch <b>]
   lupin proof verify --file <proof.json> [--revoked <list.json>] [--now <iso>]
+  lupin recipe verify [--catalog <file>] [--signature <file>] [--public-key <file>] [--json]
+  lupin recipe add <recipe-id> [--catalog <file>] [--signature <file>] [--public-key <file>] [--out <file>] [--json]
 
 \`test\` runs the command, sends its report, and exits with the command's own code, or 0 when
 every failure is an approved quarantined test. The command runs without a shell; on Windows,
@@ -55,6 +58,11 @@ publish as a CI artifact. It writes the file only if the server answered with a 
 \`proof verify\` checks an exported proof bundle offline: its canonical digest, its expiry and
 an optional revocation list. It needs no Lupin connection and no token; it exits 1 when the
 proof is tampered, expired or revoked.
+
+\`recipe verify\` verifies a signed plugin and recipe catalog offline against its public key,
+refusing a tampered catalog, an unknown permission or a recipe naming a plugin the catalog
+does not carry. \`recipe add <id>\` verifies the catalog and writes the recipe, its plugin
+permissions and the catalog digest into \`.lupin/recipes.json\` (or \`--out\`), merging by id.
 
 \`quality\` prints the Quality Index: the composite, all six dimensions with the ones this
 install could not measure marked \`unknown\`, the drivers that moved them, and the one action
@@ -107,6 +115,7 @@ const COMMANDS: Readonly<Record<string, Command>> = {
   tools,
   quality,
   proof,
+  recipe,
   doctor,
 };
 

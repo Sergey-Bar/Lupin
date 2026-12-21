@@ -55,6 +55,11 @@
       "ci": null
     },
     {
+      "command": "recipe",
+      "calls": [],
+      "ci": null
+    },
+    {
       "command": "report",
       "calls": ["GET /api/v1/projects/:id/cockpit/report.html"],
       "ci": null

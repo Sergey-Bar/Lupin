@@ -9,7 +9,7 @@ truth for this page. A capability is not promoted because a page says it is.
 
 | Status       | Count | Meaning                                                                 |
 | ------------ | ----- | ----------------------------------------------------------------------- |
-| **real**     | 113   | implemented and exercised, with the stated qualification.               |
+| **real**     | 114   | implemented and exercised, with the stated qualification.               |
 | **missing**  | 1     | no usable implementation exists in the target.                          |
 | **deferred** | 2     | intentionally outside the launch scope pending a separate decision.     |
 | **obsolete** | 6     | retained only as historical residue and not part of the target product. |
@@ -143,5 +143,6 @@ its source, then run `pnpm site:generate`.
 | Alert rules and their fired and resolved events                                                             | `real`     |
 | Visual review of Playwright snapshot and diff artifacts                                                     | `real`     |
 | Signed, expiring, read-only share links for one dashboard or report                                         | `real`     |
+| Signed plugin and recipe catalog verification and sandboxed installation                                    | `real`     |
 
 <!-- /generated -->
