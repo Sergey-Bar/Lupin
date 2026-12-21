@@ -97,6 +97,17 @@ async function insertPr(db: MigratedDb, projectId: string, seed: PrSeed) {
   });
 }
 
+async function seedAttributedPullRequests(db: MigratedDb, projectId: string): Promise<void> {
+  for (let number = 1; number <= 50; number += 1) {
+    await insertPr(db, projectId, {
+      number,
+      attribution: number <= 25 ? 'agent-authored' : 'human',
+      aiAgent: number <= 25 ? 'claude-code' : null,
+      mergedDaysAgo: 10 + (number % 20),
+    });
+  }
+}
+
 describe('the ai-code report', () => {
   it('derives each outcome from stored rows and reports the scorecard, the comparison and the share', async () => {
     const { db, options, projectId } = await setup();
@@ -220,14 +231,7 @@ describe('the ai-code report', () => {
   it('feeds the scorecard to the grade as an ai-governance metric, counted only when weighted', async () => {
     for (const health of [{}, { weights: { 'ai-governance': 50 } }]) {
       const { db, options, projectId } = await setup(health);
-      for (let number = 1; number <= 50; number += 1) {
-        await insertPr(db, projectId, {
-          number,
-          attribution: number <= 25 ? 'agent-authored' : 'human',
-          aiAgent: number <= 25 ? 'claude-code' : null,
-          mergedDaysAgo: 10 + (number % 20),
-        });
-      }
+      await seedAttributedPullRequests(db, projectId);
       const reading = await aiCodeReading(options, projectId);
       expect(reading.metric).toMatchObject({
         dimension: 'ai-governance',

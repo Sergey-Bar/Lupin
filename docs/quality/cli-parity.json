@@ -1,0 +1,2691 @@
+{
+  "version": 1,
+  "what": "Every API route with the CLI command that calls it and the CI test that exercises it. A row with neither is a gap.",
+  "sources": ["docs/quality/authz-matrix.json", "tools/lupin-cli/src/cli.ts"],
+  "summary": {
+    "routes": 319,
+    "withCli": 20,
+    "withCi": 319,
+    "gaps": 0
+  },
+  "commands": [
+    {
+      "command": "agent-config",
+      "calls": ["POST /api/v1/projects/:id/health/agent-config"],
+      "ci": null
+    },
+    {
+      "command": "check",
+      "calls": [],
+      "ci": "apps/api/src/check-command.test.ts"
+    },
+    {
+      "command": "deploy",
+      "calls": ["POST /api/v1/projects/:id/delivery/deployments"],
+      "ci": null
+    },
+    {
+      "command": "diff-guard",
+      "calls": ["POST /api/v1/projects/:id/health/diff-guard"],
+      "ci": null
+    },
+    {
+      "command": "doctor",
+      "calls": ["GET /api/v1/health", "GET /api/v1/runs", "GET /api/v1/tools"],
+      "ci": null
+    },
+    {
+      "command": "gate",
+      "calls": ["POST /api/v1/projects/:id/health/gate/report"],
+      "ci": null
+    },
+    {
+      "command": "impact",
+      "calls": [],
+      "ci": "tools/lupin-cli/src/impact.test.ts"
+    },
+    {
+      "command": "proof",
+      "calls": [],
+      "ci": "tools/lupin-cli/src/proof-verify.test.ts"
+    },
+    {
+      "command": "quality",
+      "calls": ["GET /api/v1/quality/index"],
+      "ci": null
+    },
+    {
+      "command": "report",
+      "calls": ["GET /api/v1/projects/:id/cockpit/report.html"],
+      "ci": null
+    },
+    {
+      "command": "results",
+      "calls": [
+        "POST /api/v1/projects/:id/health/reports",
+        "POST /api/v1/projects/:id/tests/reports"
+      ],
+      "ci": null
+    },
+    {
+      "command": "run",
+      "calls": [
+        "GET /api/v1/projects/:id/scan",
+        "GET /api/v1/runs/:runId",
+        "GET /api/v1/tools",
+        "POST /api/v1/runs",
+        "POST /api/v1/runs/plan"
+      ],
+      "ci": null
+    },
+    {
+      "command": "shard",
+      "calls": ["POST /api/v1/projects/:id/shards/plan"],
+      "ci": null
+    },
+    {
+      "command": "test",
+      "calls": ["POST /api/v1/projects/:id/tests/reports"],
+      "ci": null
+    },
+    {
+      "command": "test-hygiene",
+      "calls": ["POST /api/v1/projects/:id/health/test-hygiene"],
+      "ci": null
+    },
+    {
+      "command": "tools",
+      "calls": ["GET /api/v1/tools"],
+      "ci": null
+    },
+    {
+      "command": "upload",
+      "calls": [
+        "POST /api/v1/projects/:id/health/reports",
+        "POST /api/v1/projects/:id/tests/reports"
+      ],
+      "ci": null
+    },
+    {
+      "command": "verdict",
+      "calls": [
+        "GET /api/v1/branch-verdict",
+        "GET /api/v1/projects",
+        "POST /api/v1/projects/:id/branch-verdict"
+      ],
+      "ci": null
+    }
+  ],
+  "offline": [
+    {
+      "command": "check",
+      "ci": "apps/api/src/check-command.test.ts",
+      "exists": false
+    },
+    {
+      "command": "impact",
+      "ci": "tools/lupin-cli/src/impact.test.ts",
+      "exists": true
+    },
+    {
+      "command": "proof",
+      "ci": "tools/lupin-cli/src/proof-verify.test.ts",
+      "exists": true
+    }
+  ],
+  "routes": [
+    {
+      "method": "DELETE",
+      "path": "/api/v1/access-tokens/:id",
+      "access": "admin",
+      "cli": [],
+      "ci": "apps/api/src/services/access-service.test.ts",
+      "parity": "ci"
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/v1/alert-rules/:id",
+      "access": "operator",
+      "cli": [],
+      "ci": "apps/api/src/routes/projects.test.ts",
+      "parity": "ci"
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/v1/cases/:id",
+      "access": "operator",
+      "cli": [],
+      "ci": "apps/api/src/routes/quality-desk.test.ts",
+      "parity": "ci"
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/v1/conversations/:id",
+      "access": "operator",
+      "cli": [],
+      "ci": "apps/api/src/routes/projects.test.ts",
+      "parity": "ci"
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/v1/dashboard/quality-gates/:id",
+      "access": "admin",
+      "cli": [],
+      "ci": "apps/api/src/modules/dashboard/quality-gates.test.ts",
+      "parity": "ci"
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/v1/dashboard/quarantine/:id",
+      "access": "operator",
+      "cli": [],
+      "ci": "apps/api/src/modules/dashboard/quarantine.test.ts",
+      "parity": "ci"
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/v1/dashboards/:id",
+      "access": "operator",
+      "cli": [],
+      "ci": "apps/api/src/routes/projects.test.ts",
+      "parity": "ci"
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/v1/members/:userId",
+      "access": "admin",
+      "cli": [],
+      "ci": "apps/api/src/routes/members.test.ts",
+      "parity": "ci"
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/v1/notification-channels/:id",
+      "access": "admin",
+      "cli": [],
+      "ci": "apps/api/src/services/notification-service.test.ts",
+      "parity": "ci"
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/v1/projects/:id",
+      "access": "admin",
+      "cli": [],
+      "ci": "apps/api/src/routes/projects.test.ts",
+      "parity": "ci"
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/v1/projects/:id/git-token",
+      "access": "admin",
+      "cli": [],
+      "ci": "apps/api/src/routes/project-admin.test.ts",
+      "parity": "ci"
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/v1/projects/:id/issue-tracker",
+      "access": "admin",
+      "cli": [],
+      "ci": "apps/api/src/services/issue-tracker-service.test.ts",
+      "parity": "ci"
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/v1/report-subscriptions/:id",
+      "access": "operator",
+      "cli": [],
+      "ci": "apps/api/src/services/notification-service.test.ts",
+      "parity": "ci"
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/v1/scim-tokens/:id",
+      "access": "admin",
+      "cli": [],
+      "ci": "apps/api/src/routes/scim.test.ts",
+      "parity": "ci"
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/v1/settings/:key",
+      "access": "admin",
+      "cli": [],
+      "ci": "apps/api/src/routes/settings.test.ts",
+      "parity": "ci"
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/v1/settings/github-app",
+      "access": "admin",
+      "cli": [],
+      "ci": "apps/api/src/routes/github-app.test.ts",
+      "parity": "ci"
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/v1/triage-labels",
+      "access": "operator",
+      "cli": [],
+      "ci": "apps/api/src/services/triage-label-service.test.ts",
+      "parity": "ci"
+    },
+    {
+      "method": "DELETE",
+      "path": "/scim/v2/Users/:id",
+      "access": "scim-token",
+      "cli": [],
+      "ci": "apps/api/src/routes/scim.test.ts",
+      "parity": "ci"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/access-tokens",
+      "access": "admin",
+      "cli": [],
+      "ci": "apps/api/src/services/access-service.test.ts",
+      "parity": "ci"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/agents",
+      "access": "viewer",
+      "cli": [],
+      "ci": "apps/api/src/routes/agents-browser.test.ts",
+      "parity": "ci"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/agents/:domain",
+      "access": "viewer",
+      "cli": [],
+      "ci": "apps/api/src/routes/agents-browser.test.ts",
+      "parity": "ci"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/alert-events",
+      "access": "viewer",
+      "cli": [],
+      "ci": "apps/api/src/routes/projects.test.ts",
+      "parity": "ci"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/alert-rules",
+      "access": "viewer",
+      "cli": [],
+      "ci": "apps/api/src/routes/projects.test.ts",
+      "parity": "ci"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/artifacts/:artifactId",
+      "access": "viewer",
+      "cli": [],
+      "ci": "apps/api/src/routes/execution-artifacts.test.ts",
+      "parity": "ci"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/audit",
+      "access": "admin",
+      "cli": [],
+      "ci": "apps/api/src/routes/audit.test.ts",
+      "parity": "ci"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/audit/export",
+      "access": "admin",
+      "cli": [],
+      "ci": "apps/api/src/routes/audit.test.ts",
+      "parity": "ci"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/audit/verify",
+      "access": "admin",
+      "cli": [],
+      "ci": "apps/api/src/routes/audit.test.ts",
+      "parity": "ci"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/auth/oidc/callback",
+      "access": "open",
+      "cli": [],
+      "ci": "apps/api/src/routes/oidc.test.ts",
+      "parity": "ci"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/auth/oidc/start",
+      "access": "open",
+      "cli": [],
+      "ci": "apps/api/src/routes/oidc.test.ts",
+      "parity": "ci"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/auth/oidc/test",
+      "access": "admin",
+      "cli": [],
+      "ci": "apps/api/src/routes/oidc.test.ts",
+      "parity": "ci"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/auth/session",
+      "access": "open",
+      "cli": [],
+      "ci": "apps/api/src/routes/auth-session-lifecycle.test.ts",
+      "parity": "ci"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/auth/whoami",
+      "access": "open",
+      "cli": [],
+      "ci": "apps/api/src/services/access-service.test.ts",
+      "parity": "ci"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/branch-verdict",
+      "access": "viewer",
+      "cli": ["verdict"],
+      "ci": "apps/api/src/services/branch-verdict-service.test.ts",
+      "parity": "cli+ci"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/campaigns/:campaignId",
+      "access": "viewer",
+      "cli": [],
+      "ci": "apps/api/src/routes/campaigns.test.ts",
+      "parity": "ci"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/case-workflow-states",
+      "access": "viewer",
+      "cli": [],
+      "ci": "apps/api/src/routes/quality-desk.test.ts",
+      "parity": "ci"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/cases",
+      "access": "viewer",
+      "cli": [],
+      "ci": "apps/api/src/routes/quality-desk.test.ts",
+      "parity": "ci"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/cases/:id",
+      "access": "viewer",
+      "cli": [],
+      "ci": "apps/api/src/routes/quality-desk.test.ts",
+      "parity": "ci"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/cases/:id/approvals",
+      "access": "viewer",
+      "cli": [],
+      "ci": "apps/api/src/routes/quality-desk.test.ts",
+      "parity": "ci"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/cases/:id/comments",
+      "access": "viewer",
+      "cli": [],
+      "ci": "apps/api/src/routes/quality-desk.test.ts",
+      "parity": "ci"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/chat/models",
+      "access": "viewer",
+      "cli": [],
+      "ci": "apps/api/src/routes/chat.test.ts",
+      "parity": "ci"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/chat/runtime",
+      "access": "viewer",
+      "cli": [],
+      "ci": "apps/api/src/routes/agent-quality.test.ts",
+      "parity": "ci"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/cockpit",
+      "access": "viewer",
+      "cli": [],
+      "ci": "apps/api/src/routes/cockpit.test.ts",
+      "parity": "ci"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/conversations",
+      "access": "viewer",
+      "cli": [],
+      "ci": "apps/api/src/routes/projects.test.ts",
+      "parity": "ci"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/conversations/:id",
+      "access": "viewer",
+      "cli": [],
+      "ci": "apps/api/src/routes/projects.test.ts",
+      "parity": "ci"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/dashboard/analytics/summary",
+      "access": "viewer",
+      "cli": [],
+      "ci": "apps/api/src/modules/dashboard/dashboard.test.ts",
+      "parity": "ci"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/dashboard/analytics/trend",
+      "access": "viewer",
+      "cli": [],
+      "ci": "apps/api/src/execution/trend.test.ts",
+      "parity": "ci"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/dashboard/insights",
+      "access": "viewer",
+      "cli": [],
+      "ci": "apps/api/src/execution/insights.test.ts",
+      "parity": "ci"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/dashboard/quality-gates",
+      "access": "viewer",
+      "cli": [],
+      "ci": "apps/api/src/modules/dashboard/dashboard.test.ts",
+      "parity": "ci"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/dashboard/quality-gates/:id",
+      "access": "viewer",
+      "cli": [],
+      "ci": "apps/api/src/modules/dashboard/quality-gates.test.ts",
+      "parity": "ci"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/dashboard/quarantine",
+      "access": "viewer",
+      "cli": [],
+      "ci": "apps/api/src/modules/dashboard/dashboard.test.ts",
+      "parity": "ci"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/dashboard/runs/:id",
+      "access": "viewer",
+      "cli": [],
+      "ci": "apps/api/src/modules/dashboard/dashboard.test.ts",
+      "parity": "ci"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/dashboard/runs/:runId/tests",
+      "access": "viewer",
+      "cli": [],
+      "ci": "apps/api/src/modules/dashboard/dashboard.test.ts",
+      "parity": "ci"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/dashboard/suites",
+      "access": "viewer",
+      "cli": [],
+      "ci": "apps/api/src/modules/dashboard/tests.test.ts",
+      "parity": "ci"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/dashboard/tests",
+      "access": "viewer",
+      "cli": [],
+      "ci": "apps/api/src/modules/dashboard/tests.test.ts",
+      "parity": "ci"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/dashboard/tests/history",
+      "access": "viewer",
+      "cli": [],
+      "ci": "apps/api/src/modules/dashboard/test-history.test.ts",
+      "parity": "ci"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/dashboards",
+      "access": "viewer",
+      "cli": [],
+      "ci": "apps/api/src/routes/projects.test.ts",
+      "parity": "ci"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/dashboards/:id",
+      "access": "viewer",
+      "cli": [],
+      "ci": "apps/api/src/routes/projects.test.ts",
+      "parity": "ci"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/events",
+      "access": "viewer",
+      "cli": [],
+      "ci": "apps/api/src/routes/events.test.ts",
+      "parity": "ci"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/exploratory",
+      "access": "viewer",
+      "cli": [],
+      "ci": "apps/api/src/routes/quality-desk.test.ts",
+      "parity": "ci"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/features",
+      "access": "open",
+      "cli": [],
+      "ci": "apps/api/src/routes/health.test.ts",
+      "parity": "ci"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/github/issues",
+      "access": "viewer",
+      "cli": [],
+      "ci": "apps/api/src/routes/github.test.ts",
+      "parity": "ci"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/github/prs",
+      "access": "viewer",
+      "cli": [],
+      "ci": "apps/api/src/routes/github.test.ts",
+      "parity": "ci"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/github/repos",
+      "access": "viewer",
+      "cli": [],
+      "ci": "apps/api/src/routes/github.test.ts",
+      "parity": "ci"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/github/repos/:id",
+      "access": "viewer",
+      "cli": [],
+      "ci": "apps/api/src/routes/github.test.ts",
+      "parity": "ci"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/health",
+      "access": "open",
+      "cli": ["doctor"],
+      "ci": "apps/api/src/middleware/security-headers.test.ts",
+      "parity": "cli+ci"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/integrations/maturity",
+      "access": "viewer",
+      "cli": [],
+      "ci": "apps/api/src/routes/execution.test.ts",
+      "parity": "ci"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/jobs/:jobId/checkout",
+      "access": "runner-credential",
+      "cli": [],
+      "ci": "apps/api/src/routes/execution.test.ts",
+      "parity": "ci"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/manual-runs/:id",
+      "access": "viewer",
+      "cli": [],
+      "ci": "apps/api/src/routes/quality-desk.test.ts",
+      "parity": "ci"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/mcp",
+      "access": "viewer",
+      "cli": [],
+      "ci": "apps/api/src/routes/mcp.test.ts",
+      "parity": "ci"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/members",
+      "access": "admin",
+      "cli": [],
+      "ci": "apps/api/src/routes/members.test.ts",
+      "parity": "ci"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/notification-channels",
+      "access": "viewer",
+      "cli": [],
+      "ci": "apps/api/src/services/notification-service.test.ts",
+      "parity": "ci"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/onboarding",
+      "access": "viewer",
+      "cli": [],
+      "ci": "apps/api/src/routes/onboarding.test.ts",
+      "parity": "ci"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/plans",
+      "access": "viewer",
+      "cli": [],
+      "ci": "apps/api/src/routes/quality-desk.test.ts",
+      "parity": "ci"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/plans/:id",
+      "access": "viewer",
+      "cli": [],
+      "ci": "apps/api/src/routes/quality-desk.test.ts",
+      "parity": "ci"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/portfolio",
+      "access": "viewer",
+      "cli": [],
+      "ci": "apps/api/src/routes/repo-health.test.ts",
+      "parity": "ci"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/portfolio/ai-code",
+      "access": "viewer",
+      "cli": [],
+      "ci": "apps/api/src/routes/ai-code.test.ts",
+      "parity": "ci"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/portfolio/briefing",
+      "access": "viewer",
+      "cli": [],
+      "ci": "apps/api/src/routes/repo-health.test.ts",
+      "parity": "ci"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/portfolio/components",
+      "access": "viewer",
+      "cli": [],
+      "ci": "apps/api/src/routes/repo-health.test.ts",
+      "parity": "ci"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/portfolio/delivery",
+      "access": "viewer",
+      "cli": [],
+      "ci": "apps/api/src/routes/delivery.test.ts",
+      "parity": "ci"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/portfolio/heatmap",
+      "access": "viewer",
+      "cli": [],
+      "ci": "apps/api/src/routes/scorecards.test.ts",
+      "parity": "ci"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/portfolio/phases",
+      "access": "viewer",
+      "cli": [],
+      "ci": "apps/api/src/routes/repo-health.test.ts",
+      "parity": "ci"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/portfolio/shape",
+      "access": "viewer",
+      "cli": [],
+      "ci": "apps/api/src/routes/repo-health.test.ts",
+      "parity": "ci"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/projects",
+      "access": "viewer",
+      "cli": ["verdict"],
+      "ci": "apps/api/src/routes/projects.test.ts",
+      "parity": "cli+ci"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/projects/:id",
+      "access": "viewer",
+      "cli": [],
+      "ci": "apps/api/src/routes/projects.test.ts",
+      "parity": "ci"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/projects/:id/accessibility-report.html",
+      "access": "viewer",
+      "cli": [],
+      "ci": "apps/api/src/routes/projects.test.ts",
+      "parity": "ci"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/projects/:id/accessibility-report.json",
+      "access": "viewer",
+      "cli": [],
+      "ci": "apps/api/src/routes/projects.test.ts",
+      "parity": "ci"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/projects/:id/agents/mcp-servers",
+      "access": "viewer",
+      "cli": [],
+      "ci": "apps/api/src/routes/agent-quality.test.ts",
+      "parity": "ci"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/projects/:id/agents/runtime",
+      "access": "viewer",
+      "cli": [],
+      "ci": "apps/api/src/routes/agent-quality.test.ts",
+      "parity": "ci"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/projects/:id/ai-code",
+      "access": "viewer",
+      "cli": [],
+      "ci": "apps/api/src/routes/ai-code.test.ts",
+      "parity": "ci"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/projects/:id/ai-code/pull-requests",
+      "access": "viewer",
+      "cli": [],
+      "ci": "apps/api/src/routes/ai-code.test.ts",
+      "parity": "ci"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/projects/:id/branch-verdict",
+      "access": "viewer",
+      "cli": [],
+      "ci": "apps/api/src/services/branch-verdict-service.test.ts",
+      "parity": "ci"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/projects/:id/briefing",
+      "access": "viewer",
+      "cli": [],
+      "ci": "apps/api/src/routes/repo-health.test.ts",
+      "parity": "ci"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/projects/:id/campaigns",
+      "access": "viewer",
+      "cli": [],
+      "ci": "apps/api/src/routes/campaigns.test.ts",
+      "parity": "ci"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/projects/:id/campaigns/:campaignId",
+      "access": "viewer",
+      "cli": [],
+      "ci": "apps/api/src/routes/campaigns.test.ts",
+      "parity": "ci"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/projects/:id/campaigns/plan",
+      "access": "viewer",
+      "cli": [],
+      "ci": "apps/api/src/routes/campaigns.test.ts",
+      "parity": "ci"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/projects/:id/cluster-issues",
+      "access": "viewer",
+      "cli": [],
+      "ci": "apps/api/src/services/issue-tracker-service.test.ts",
+      "parity": "ci"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/projects/:id/cockpit/report.html",
+      "access": "viewer",
+      "cli": ["report"],
+      "ci": "apps/api/src/routes/cockpit.test.ts",
+      "parity": "cli+ci"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/projects/:id/commands",
+      "access": "viewer",
+      "cli": [],
+      "ci": "apps/api/src/routes/projects.test.ts",
+      "parity": "ci"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/projects/:id/delivery",
+      "access": "viewer",
+      "cli": [],
+      "ci": "apps/api/src/routes/delivery.test.ts",
+      "parity": "ci"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/projects/:id/delivery/source",
+      "access": "viewer",
+      "cli": [],
+      "ci": "apps/api/src/routes/delivery.test.ts",
+      "parity": "ci"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/projects/:id/evals",
+      "access": "viewer",
+      "cli": [],
+      "ci": "apps/api/src/routes/agent-quality.test.ts",
+      "parity": "ci"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/projects/:id/evals/datasets",
+      "access": "viewer",
+      "cli": [],
+      "ci": "apps/api/src/routes/agent-quality.test.ts",
+      "parity": "ci"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/projects/:id/evals/runs/:runId",
+      "access": "viewer",
+      "cli": [],
+      "ci": "apps/api/src/routes/agent-quality.test.ts",
+      "parity": "ci"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/projects/:id/git-token",
+      "access": "operator",
+      "cli": [],
+      "ci": "apps/api/src/routes/project-admin.test.ts",
+      "parity": "ci"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/projects/:id/health",
+      "access": "viewer",
+      "cli": [],
+      "ci": "apps/api/src/routes/repo-health.test.ts",
+      "parity": "ci"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/projects/:id/health/components",
+      "access": "viewer",
+      "cli": [],
+      "ci": "apps/api/src/routes/repo-health.test.ts",
+      "parity": "ci"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/projects/:id/health/diff-coverage",
+      "access": "viewer",
+      "cli": [],
+      "ci": "apps/api/src/routes/repo-health.test.ts",
+      "parity": "ci"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/projects/:id/health/diff-guard",
+      "access": "viewer",
+      "cli": [],
+      "ci": "apps/api/src/routes/repo-health.test.ts",
+      "parity": "ci"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/projects/:id/health/findings",
+      "access": "viewer",
+      "cli": [],
+      "ci": "apps/api/src/routes/repo-health.test.ts",
+      "parity": "ci"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/projects/:id/health/gate",
+      "access": "viewer",
+      "cli": [],
+      "ci": "apps/api/src/routes/repo-health.test.ts",
+      "parity": "ci"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/projects/:id/health/history",
+      "access": "viewer",
+      "cli": [],
+      "ci": "apps/api/src/routes/repo-health.test.ts",
+      "parity": "ci"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/projects/:id/health/settings",
+      "access": "viewer",
+      "cli": [],
+      "ci": "apps/api/src/routes/repo-health.test.ts",
+      "parity": "ci"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/projects/:id/health/supply-chain-policy",
+      "access": "viewer",
+      "cli": [],
+      "ci": "apps/api/src/routes/repo-health.test.ts",
+      "parity": "ci"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/projects/:id/health/test-proposals",
+      "access": "viewer",
+      "cli": [],
+      "ci": "apps/api/src/services/test-proposal-service.test.ts",
+      "parity": "ci"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/projects/:id/history",
+      "access": "viewer",
+      "cli": [],
+      "ci": "apps/api/src/routes/projects.test.ts",
+      "parity": "ci"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/projects/:id/issue-tracker",
+      "access": "viewer",
+      "cli": [],
+      "ci": "apps/api/src/services/issue-tracker-service.test.ts",
+      "parity": "ci"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/projects/:id/pace",
+      "access": "viewer",
+      "cli": [],
+      "ci": "apps/api/src/routes/repo-health.test.ts",
+      "parity": "ci"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/projects/:id/phases",
+      "access": "viewer",
+      "cli": [],
+      "ci": "apps/api/src/routes/repo-health.test.ts",
+      "parity": "ci"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/projects/:id/pull-requests/:number/phases",
+      "access": "viewer",
+      "cli": [],
+      "ci": "apps/api/src/routes/repo-health.test.ts",
+      "parity": "ci"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/projects/:id/pull-requests/:number/risk",
+      "access": "viewer",
+      "cli": [],
+      "ci": "apps/api/src/routes/repo-health.test.ts",
+      "parity": "ci"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/projects/:id/pull-requests/:number/shape",
+      "access": "viewer",
+      "cli": [],
+      "ci": "apps/api/src/routes/repo-health.test.ts",
+      "parity": "ci"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/projects/:id/pulse",
+      "access": "viewer",
+      "cli": [],
+      "ci": "apps/api/src/routes/projects.test.ts",
+      "parity": "ci"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/projects/:id/qa/flaky",
+      "access": "viewer",
+      "cli": [],
+      "ci": "apps/api/src/routes/projects.test.ts",
+      "parity": "ci"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/projects/:id/qa/gaps",
+      "access": "viewer",
+      "cli": [],
+      "ci": "apps/api/src/routes/projects.test.ts",
+      "parity": "ci"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/projects/:id/qa/hollow",
+      "access": "viewer",
+      "cli": [],
+      "ci": "apps/api/src/routes/projects.test.ts",
+      "parity": "ci"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/projects/:id/qa/score",
+      "access": "viewer",
+      "cli": [],
+      "ci": "apps/api/src/routes/projects.test.ts",
+      "parity": "ci"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/projects/:id/qa/score/diff",
+      "access": "viewer",
+      "cli": [],
+      "ci": "apps/api/src/routes/projects.test.ts",
+      "parity": "ci"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/projects/:id/qa/structure",
+      "access": "viewer",
+      "cli": [],
+      "ci": "apps/api/src/routes/projects.test.ts",
+      "parity": "ci"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/projects/:id/quarantine",
+      "access": "viewer",
+      "cli": [],
+      "ci": "apps/api/src/services/quarantine-policy-service.test.ts",
+      "parity": "ci"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/projects/:id/quarantine/policy",
+      "access": "viewer",
+      "cli": [],
+      "ci": "apps/api/src/services/quarantine-policy-service.test.ts",
+      "parity": "ci"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/projects/:id/readiness",
+      "access": "viewer",
+      "cli": [],
+      "ci": "apps/api/src/routes/projects.test.ts",
+      "parity": "ci"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/projects/:id/report.csv",
+      "access": "viewer",
+      "cli": [],
+      "ci": "apps/api/src/routes/report.test.ts",
+      "parity": "ci"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/projects/:id/report.html",
+      "access": "viewer",
+      "cli": [],
+      "ci": "apps/api/src/routes/report.test.ts",
+      "parity": "ci"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/projects/:id/report.json",
+      "access": "viewer",
+      "cli": [],
+      "ci": "apps/api/src/routes/report.test.ts",
+      "parity": "ci"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/projects/:id/report.pdf",
+      "access": "viewer",
+      "cli": [],
+      "ci": "apps/api/src/routes/report.test.ts",
+      "parity": "ci"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/projects/:id/report.proof.json",
+      "access": "viewer",
+      "cli": [],
+      "ci": "apps/api/src/routes/report.test.ts",
+      "parity": "ci"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/projects/:id/scan",
+      "access": "viewer",
+      "cli": ["run"],
+      "ci": "apps/api/src/routes/projects.test.ts",
+      "parity": "cli+ci"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/projects/:id/shape",
+      "access": "viewer",
+      "cli": [],
+      "ci": "apps/api/src/routes/repo-health.test.ts",
+      "parity": "ci"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/projects/:id/signoffs",
+      "access": "viewer",
+      "cli": [],
+      "ci": "apps/api/src/routes/projects.test.ts",
+      "parity": "ci"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/projects/:id/supply-chain/scorecard",
+      "access": "viewer",
+      "cli": [],
+      "ci": "apps/api/src/routes/scorecards.test.ts",
+      "parity": "ci"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/projects/:id/test-effectiveness/scorecard",
+      "access": "viewer",
+      "cli": [],
+      "ci": "apps/api/src/routes/scorecards.test.ts",
+      "parity": "ci"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/projects/:id/visual-reviews",
+      "access": "viewer",
+      "cli": [],
+      "ci": "apps/api/src/routes/evidence.test.ts",
+      "parity": "ci"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/quality-policies",
+      "access": "viewer",
+      "cli": [],
+      "ci": "apps/api/src/routes/execution.test.ts",
+      "parity": "ci"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/quality-report.csv",
+      "access": "viewer",
+      "cli": [],
+      "ci": "apps/api/src/routes/report.test.ts",
+      "parity": "ci"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/quality-report.html",
+      "access": "viewer",
+      "cli": [],
+      "ci": "apps/api/src/routes/report.test.ts",
+      "parity": "ci"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/quality-report.json",
+      "access": "viewer",
+      "cli": [],
+      "ci": "apps/api/src/routes/report.test.ts",
+      "parity": "ci"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/quality-report.pdf",
+      "access": "viewer",
+      "cli": [],
+      "ci": "apps/api/src/routes/report.test.ts",
+      "parity": "ci"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/quality-report.proof.json",
+      "access": "viewer",
+      "cli": [],
+      "ci": "apps/api/src/routes/report.test.ts",
+      "parity": "ci"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/quality/index",
+      "access": "viewer",
+      "cli": ["quality"],
+      "ci": "apps/api/src/routes/projects.test.ts",
+      "parity": "cli+ci"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/quality/index/history",
+      "access": "viewer",
+      "cli": [],
+      "ci": "apps/api/src/routes/projects.test.ts",
+      "parity": "ci"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/quality/portfolio",
+      "access": "viewer",
+      "cli": [],
+      "ci": "apps/api/src/routes/projects.test.ts",
+      "parity": "ci"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/ready",
+      "access": "open",
+      "cli": [],
+      "ci": "apps/api/src/routes/health.test.ts",
+      "parity": "ci"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/releases/:releaseId/readiness",
+      "access": "viewer",
+      "cli": [],
+      "ci": "apps/api/src/routes/execution.test.ts",
+      "parity": "ci"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/report-deliveries",
+      "access": "viewer",
+      "cli": [],
+      "ci": "apps/api/src/services/notification-service.test.ts",
+      "parity": "ci"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/report-preview",
+      "access": "viewer",
+      "cli": [],
+      "ci": "apps/api/src/services/notification-service.test.ts",
+      "parity": "ci"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/report-subscriptions",
+      "access": "viewer",
+      "cli": [],
+      "ci": "apps/api/src/services/notification-service.test.ts",
+      "parity": "ci"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/report.html",
+      "access": "viewer",
+      "cli": [],
+      "ci": "apps/api/src/services/notification-service.test.ts",
+      "parity": "ci"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/reporting/kpis",
+      "access": "viewer",
+      "cli": [],
+      "ci": "apps/api/src/routes/reporting.test.ts",
+      "parity": "ci"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/reporting/runs/:runId",
+      "access": "viewer",
+      "cli": [],
+      "ci": "apps/api/src/routes/reporting.test.ts",
+      "parity": "ci"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/requirements",
+      "access": "viewer",
+      "cli": [],
+      "ci": "apps/api/src/routes/quality-desk.test.ts",
+      "parity": "ci"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/retention",
+      "access": "viewer",
+      "cli": [],
+      "ci": "apps/api/src/services/retention-service.test.ts",
+      "parity": "ci"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/runs",
+      "access": "viewer",
+      "cli": ["doctor"],
+      "ci": "apps/api/src/routes/execution.test.ts",
+      "parity": "cli+ci"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/runs/:runId",
+      "access": "viewer",
+      "cli": ["run"],
+      "ci": "apps/api/src/routes/execution.test.ts",
+      "parity": "cli+ci"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/runs/:runId/analysis",
+      "access": "viewer",
+      "cli": [],
+      "ci": "apps/api/src/routes/execution.test.ts",
+      "parity": "ci"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/runs/:runId/artifacts",
+      "access": "viewer",
+      "cli": [],
+      "ci": "apps/api/src/routes/execution.test.ts",
+      "parity": "ci"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/runs/:runId/artifacts/:artifactId",
+      "access": "viewer",
+      "cli": [],
+      "ci": "apps/api/src/routes/execution.test.ts",
+      "parity": "ci"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/runs/:runId/events",
+      "access": "viewer",
+      "cli": [],
+      "ci": "apps/api/src/execution/event-paging-route.test.ts",
+      "parity": "ci"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/runs/:runId/gate",
+      "access": "viewer",
+      "cli": [],
+      "ci": "apps/api/src/routes/execution.test.ts",
+      "parity": "ci"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/scim-tokens",
+      "access": "admin",
+      "cli": [],
+      "ci": "apps/api/src/routes/scim.test.ts",
+      "parity": "ci"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/self-checks",
+      "access": "viewer",
+      "cli": [],
+      "ci": "apps/api/src/routes/execution.test.ts",
+      "parity": "ci"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/settings",
+      "access": "admin",
+      "cli": [],
+      "ci": "apps/api/src/routes/settings.test.ts",
+      "parity": "ci"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/settings/folders",
+      "access": "admin",
+      "cli": [],
+      "ci": "apps/api/src/routes/settings.test.ts",
+      "parity": "ci"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/settings/github-app",
+      "access": "operator",
+      "cli": [],
+      "ci": "apps/api/src/routes/github-app.test.ts",
+      "parity": "ci"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/settings/identity/draft/:id",
+      "access": "admin",
+      "cli": [],
+      "ci": "apps/api/src/routes/identity-settings.test.ts",
+      "parity": "ci"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/share-links",
+      "access": "viewer",
+      "cli": [],
+      "ci": "apps/api/src/routes/evidence.test.ts",
+      "parity": "ci"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/share/:token",
+      "access": "open",
+      "cli": [],
+      "ci": "apps/api/src/routes/evidence.test.ts",
+      "parity": "ci"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/suites",
+      "access": "viewer",
+      "cli": [],
+      "ci": "apps/api/src/routes/quality-desk.test.ts",
+      "parity": "ci"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/tests/accessibility",
+      "access": "viewer",
+      "cli": [],
+      "ci": "apps/api/src/routes/projects.test.ts",
+      "parity": "ci"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/tests/api-quality",
+      "access": "viewer",
+      "cli": [],
+      "ci": "apps/api/src/routes/projects.test.ts",
+      "parity": "ci"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/tests/performance",
+      "access": "viewer",
+      "cli": [],
+      "ci": "apps/api/src/routes/projects.test.ts",
+      "parity": "ci"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/tests/smart-tag-rules",
+      "access": "viewer",
+      "cli": [],
+      "ci": "apps/api/src/routes/projects.test.ts",
+      "parity": "ci"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/tests/smart-tags",
+      "access": "viewer",
+      "cli": [],
+      "ci": "apps/api/src/routes/projects.test.ts",
+      "parity": "ci"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/tools",
+      "access": "viewer",
+      "cli": ["doctor", "run", "tools"],
+      "ci": "apps/api/src/routes/execution/tools.routes.test.ts",
+      "parity": "cli+ci"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/traceability",
+      "access": "viewer",
+      "cli": [],
+      "ci": "apps/api/src/routes/quality-desk.test.ts",
+      "parity": "ci"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/triage-labels",
+      "access": "viewer",
+      "cli": [],
+      "ci": "apps/api/src/services/triage-label-service.test.ts",
+      "parity": "ci"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/visual-reviews/:id",
+      "access": "viewer",
+      "cli": [],
+      "ci": "apps/api/src/routes/evidence.test.ts",
+      "parity": "ci"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/visual-reviews/:id/decisions",
+      "access": "viewer",
+      "cli": [],
+      "ci": "apps/api/src/routes/evidence.test.ts",
+      "parity": "ci"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/workspaces",
+      "access": "viewer",
+      "cli": [],
+      "ci": "apps/api/src/routes/workspaces.test.ts",
+      "parity": "ci"
+    },
+    {
+      "method": "GET",
+      "path": "/health",
+      "access": "open",
+      "cli": [],
+      "ci": "apps/api/src/routes/repo-health.test.ts",
+      "parity": "ci"
+    },
+    {
+      "method": "GET",
+      "path": "/metrics",
+      "access": "open",
+      "cli": [],
+      "ci": "apps/api/src/routes/health.test.ts",
+      "parity": "ci"
+    },
+    {
+      "method": "GET",
+      "path": "/ready",
+      "access": "open",
+      "cli": [],
+      "ci": "apps/api/src/routes/health.test.ts",
+      "parity": "ci"
+    },
+    {
+      "method": "GET",
+      "path": "/scim/v2/Groups",
+      "access": "scim-token",
+      "cli": [],
+      "ci": "apps/api/src/routes/scim.test.ts",
+      "parity": "ci"
+    },
+    {
+      "method": "GET",
+      "path": "/scim/v2/Groups/:id",
+      "access": "scim-token",
+      "cli": [],
+      "ci": "apps/api/src/routes/scim.test.ts",
+      "parity": "ci"
+    },
+    {
+      "method": "GET",
+      "path": "/scim/v2/ServiceProviderConfig",
+      "access": "scim-token",
+      "cli": [],
+      "ci": "apps/api/src/routes/scim.test.ts",
+      "parity": "ci"
+    },
+    {
+      "method": "GET",
+      "path": "/scim/v2/Users",
+      "access": "scim-token",
+      "cli": [],
+      "ci": "apps/api/src/routes/scim.test.ts",
+      "parity": "ci"
+    },
+    {
+      "method": "GET",
+      "path": "/scim/v2/Users/:id",
+      "access": "scim-token",
+      "cli": [],
+      "ci": "apps/api/src/routes/scim.test.ts",
+      "parity": "ci"
+    },
+    {
+      "method": "PATCH",
+      "path": "/api/v1/alert-rules/:id",
+      "access": "operator",
+      "cli": [],
+      "ci": "apps/api/src/routes/projects.test.ts",
+      "parity": "ci"
+    },
+    {
+      "method": "PATCH",
+      "path": "/api/v1/cases/:id",
+      "access": "operator",
+      "cli": [],
+      "ci": "apps/api/src/routes/quality-desk.test.ts",
+      "parity": "ci"
+    },
+    {
+      "method": "PATCH",
+      "path": "/api/v1/dashboard/quality-gates/:id",
+      "access": "admin",
+      "cli": [],
+      "ci": "apps/api/src/modules/dashboard/quality-gates.test.ts",
+      "parity": "ci"
+    },
+    {
+      "method": "PATCH",
+      "path": "/api/v1/dashboard/quarantine/:id",
+      "access": "operator",
+      "cli": [],
+      "ci": "apps/api/src/modules/dashboard/quarantine.test.ts",
+      "parity": "ci"
+    },
+    {
+      "method": "PATCH",
+      "path": "/api/v1/dashboard/runs/:id/status",
+      "access": "operator",
+      "cli": [],
+      "ci": "apps/api/src/modules/dashboard/dashboard.test.ts",
+      "parity": "ci"
+    },
+    {
+      "method": "PATCH",
+      "path": "/api/v1/dashboards/:id",
+      "access": "operator",
+      "cli": [],
+      "ci": "apps/api/src/routes/projects.test.ts",
+      "parity": "ci"
+    },
+    {
+      "method": "PATCH",
+      "path": "/api/v1/manual-runs/:id",
+      "access": "operator",
+      "cli": [],
+      "ci": "apps/api/src/routes/quality-desk.test.ts",
+      "parity": "ci"
+    },
+    {
+      "method": "PATCH",
+      "path": "/api/v1/members/:userId",
+      "access": "admin",
+      "cli": [],
+      "ci": "apps/api/src/routes/members.test.ts",
+      "parity": "ci"
+    },
+    {
+      "method": "PATCH",
+      "path": "/api/v1/notification-channels/:id",
+      "access": "admin",
+      "cli": [],
+      "ci": "apps/api/src/services/notification-service.test.ts",
+      "parity": "ci"
+    },
+    {
+      "method": "PATCH",
+      "path": "/api/v1/projects/:id",
+      "access": "operator",
+      "cli": [],
+      "ci": "apps/api/src/routes/projects.test.ts",
+      "parity": "ci"
+    },
+    {
+      "method": "PATCH",
+      "path": "/scim/v2/Groups/:id",
+      "access": "scim-token",
+      "cli": [],
+      "ci": "apps/api/src/routes/scim.test.ts",
+      "parity": "ci"
+    },
+    {
+      "method": "PATCH",
+      "path": "/scim/v2/Users/:id",
+      "access": "scim-token",
+      "cli": [],
+      "ci": "apps/api/src/routes/scim.test.ts",
+      "parity": "ci"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/access-tokens",
+      "access": "admin",
+      "cli": [],
+      "ci": "apps/api/src/services/access-service.test.ts",
+      "parity": "ci"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/access-tokens/:id/rotate",
+      "access": "admin",
+      "cli": [],
+      "ci": "apps/api/src/services/access-service.test.ts",
+      "parity": "ci"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/agents/:domain/:action",
+      "access": "operator",
+      "cli": [],
+      "ci": "apps/api/src/routes/agents-browser.test.ts",
+      "parity": "ci"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/alert-rules",
+      "access": "operator",
+      "cli": [],
+      "ci": "apps/api/src/routes/projects.test.ts",
+      "parity": "ci"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/auth/login",
+      "access": "open",
+      "cli": [],
+      "ci": "apps/api/src/routes/auth-session-lifecycle.test.ts",
+      "parity": "ci"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/auth/logout",
+      "access": "open",
+      "cli": [],
+      "ci": "apps/api/src/routes/auth-session-lifecycle.test.ts",
+      "parity": "ci"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/auth/token-login",
+      "access": "open",
+      "cli": [],
+      "ci": "apps/api/src/services/access-service.test.ts",
+      "parity": "ci"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/auth/token-logout",
+      "access": "open",
+      "cli": [],
+      "ci": "apps/api/src/routes/access.test.ts",
+      "parity": "ci"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/case-workflow-states",
+      "access": "operator",
+      "cli": [],
+      "ci": "apps/api/src/routes/quality-desk.test.ts",
+      "parity": "ci"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/cases",
+      "access": "operator",
+      "cli": [],
+      "ci": "apps/api/src/routes/quality-desk.test.ts",
+      "parity": "ci"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/cases/:id/approvals",
+      "access": "operator",
+      "cli": [],
+      "ci": "apps/api/src/routes/quality-desk.test.ts",
+      "parity": "ci"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/cases/:id/approvals/:approvalId/decision",
+      "access": "operator",
+      "cli": [],
+      "ci": "apps/api/src/routes/quality-desk.test.ts",
+      "parity": "ci"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/cases/:id/automation-links",
+      "access": "operator",
+      "cli": [],
+      "ci": "apps/api/src/routes/quality-desk.test.ts",
+      "parity": "ci"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/cases/:id/comments",
+      "access": "operator",
+      "cli": [],
+      "ci": "apps/api/src/routes/quality-desk.test.ts",
+      "parity": "ci"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/chat/completions",
+      "access": "operator",
+      "cli": [],
+      "ci": "apps/api/src/routes/chat.test.ts",
+      "parity": "ci"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/conversations",
+      "access": "operator",
+      "cli": [],
+      "ci": "apps/api/src/routes/projects.test.ts",
+      "parity": "ci"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/conversations/:id/messages",
+      "access": "operator",
+      "cli": [],
+      "ci": "apps/api/src/routes/projects.test.ts",
+      "parity": "ci"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/copilot/ask",
+      "access": "viewer",
+      "cli": [],
+      "ci": "apps/api/src/copilot/routes.test.ts",
+      "parity": "ci"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/copilot/explain",
+      "access": "viewer",
+      "cli": [],
+      "ci": "apps/api/src/copilot/routes.test.ts",
+      "parity": "ci"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/dashboard/failure-clusters/issue",
+      "access": "operator",
+      "cli": [],
+      "ci": "apps/api/src/services/issue-tracker-service.test.ts",
+      "parity": "ci"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/dashboard/quality-gates",
+      "access": "admin",
+      "cli": [],
+      "ci": "apps/api/src/modules/dashboard/dashboard.test.ts",
+      "parity": "ci"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/dashboard/quarantine",
+      "access": "operator",
+      "cli": [],
+      "ci": "apps/api/src/modules/dashboard/dashboard.test.ts",
+      "parity": "ci"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/dashboards",
+      "access": "operator",
+      "cli": [],
+      "ci": "apps/api/src/routes/projects.test.ts",
+      "parity": "ci"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/exploratory",
+      "access": "operator",
+      "cli": [],
+      "ci": "apps/api/src/routes/quality-desk.test.ts",
+      "parity": "ci"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/github/actions",
+      "access": "operator",
+      "cli": [],
+      "ci": "apps/api/src/routes/github.test.ts",
+      "parity": "ci"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/jobs/:jobId/artifacts",
+      "access": "runner-credential",
+      "cli": [],
+      "ci": "apps/api/src/routes/execution.test.ts",
+      "parity": "ci"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/jobs/:jobId/complete",
+      "access": "runner-credential",
+      "cli": [],
+      "ci": "apps/api/src/routes/execution.test.ts",
+      "parity": "ci"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/jobs/:jobId/events",
+      "access": "runner-credential",
+      "cli": [],
+      "ci": "apps/api/src/routes/execution.test.ts",
+      "parity": "ci"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/jobs/:jobId/events/batch",
+      "access": "runner-credential",
+      "cli": [],
+      "ci": "apps/api/src/routes/reporter-results.test.ts",
+      "parity": "ci"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/manual-runs",
+      "access": "operator",
+      "cli": [],
+      "ci": "apps/api/src/routes/quality-desk.test.ts",
+      "parity": "ci"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/manual-runs/:id/results",
+      "access": "operator",
+      "cli": [],
+      "ci": "apps/api/src/routes/quality-desk.test.ts",
+      "parity": "ci"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/mcp",
+      "access": "viewer",
+      "cli": [],
+      "ci": "apps/api/src/routes/mcp.test.ts",
+      "parity": "ci"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/members",
+      "access": "admin",
+      "cli": [],
+      "ci": "apps/api/src/routes/members.test.ts",
+      "parity": "ci"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/notification-channels",
+      "access": "admin",
+      "cli": [],
+      "ci": "apps/api/src/services/notification-service.test.ts",
+      "parity": "ci"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/notification-channels/:id/test",
+      "access": "admin",
+      "cli": [],
+      "ci": "apps/api/src/services/notification-service.test.ts",
+      "parity": "ci"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/onboarding/:step/dismiss",
+      "access": "admin",
+      "cli": [],
+      "ci": "apps/api/src/routes/onboarding.test.ts",
+      "parity": "ci"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/onboarding/reset",
+      "access": "admin",
+      "cli": [],
+      "ci": "apps/api/src/routes/onboarding.test.ts",
+      "parity": "ci"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/pair",
+      "access": "open",
+      "cli": [],
+      "ci": "apps/api/src/routes/pairing.test.ts",
+      "parity": "ci"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/pairing-codes",
+      "access": "admin",
+      "cli": [],
+      "ci": "apps/api/src/routes/pairing.test.ts",
+      "parity": "ci"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/plans",
+      "access": "operator",
+      "cli": [],
+      "ci": "apps/api/src/routes/quality-desk.test.ts",
+      "parity": "ci"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/plans/:id/cases",
+      "access": "operator",
+      "cli": [],
+      "ci": "apps/api/src/routes/quality-desk.test.ts",
+      "parity": "ci"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/projects",
+      "access": "operator",
+      "cli": [],
+      "ci": "apps/api/src/routes/projects.test.ts",
+      "parity": "ci"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/projects/:id/branch-verdict",
+      "access": "operator",
+      "cli": ["verdict"],
+      "ci": "apps/api/src/services/branch-verdict-service.test.ts",
+      "parity": "cli+ci"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/projects/:id/campaigns",
+      "access": "operator",
+      "cli": [],
+      "ci": "apps/api/src/routes/campaigns.test.ts",
+      "parity": "ci"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/projects/:id/copilot/answer",
+      "access": "viewer",
+      "cli": [],
+      "ci": "apps/api/src/routes/projects.test.ts",
+      "parity": "ci"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/projects/:id/delivery/deployments",
+      "access": "reporter-secret",
+      "cli": ["deploy"],
+      "ci": "apps/api/src/routes/delivery.test.ts",
+      "parity": "cli+ci"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/projects/:id/delivery/incidents",
+      "access": "reporter-secret",
+      "cli": [],
+      "ci": "apps/api/src/routes/delivery.test.ts",
+      "parity": "ci"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/projects/:id/delivery/sync",
+      "access": "operator",
+      "cli": [],
+      "ci": "apps/api/src/routes/delivery.test.ts",
+      "parity": "ci"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/projects/:id/detect",
+      "access": "operator",
+      "cli": [],
+      "ci": "apps/api/src/routes/projects.test.ts",
+      "parity": "ci"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/projects/:id/evals/datasets",
+      "access": "operator",
+      "cli": [],
+      "ci": "apps/api/src/routes/agent-quality.test.ts",
+      "parity": "ci"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/projects/:id/evals/datasets/:datasetId/run",
+      "access": "operator",
+      "cli": [],
+      "ci": "apps/api/src/routes/agent-quality.test.ts",
+      "parity": "ci"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/projects/:id/health/agent-config",
+      "access": "reporter-secret",
+      "cli": ["agent-config"],
+      "ci": "apps/api/src/routes/agent-quality.test.ts",
+      "parity": "cli+ci"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/projects/:id/health/diff-guard",
+      "access": "reporter-secret",
+      "cli": ["diff-guard"],
+      "ci": "apps/api/src/routes/repo-health.test.ts",
+      "parity": "cli+ci"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/projects/:id/health/findings/:findingId/issue",
+      "access": "operator",
+      "cli": [],
+      "ci": "apps/api/src/services/issue-tracker-service.test.ts",
+      "parity": "ci"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/projects/:id/health/findings/:findingId/triage",
+      "access": "operator",
+      "cli": [],
+      "ci": "apps/api/src/routes/repo-health.test.ts",
+      "parity": "ci"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/projects/:id/health/gate/report",
+      "access": "reporter-secret",
+      "cli": ["gate"],
+      "ci": "apps/api/src/routes/repo-health.test.ts",
+      "parity": "cli+ci"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/projects/:id/health/reports",
+      "access": "reporter-secret",
+      "cli": ["results", "upload"],
+      "ci": "apps/api/src/routes/agent-quality.test.ts",
+      "parity": "cli+ci"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/projects/:id/health/scan",
+      "access": "operator",
+      "cli": [],
+      "ci": "apps/api/src/routes/repo-health.test.ts",
+      "parity": "ci"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/projects/:id/health/test-hygiene",
+      "access": "reporter-secret",
+      "cli": ["test-hygiene"],
+      "ci": "apps/api/src/routes/test-hygiene.test.ts",
+      "parity": "cli+ci"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/projects/:id/health/test-proposals",
+      "access": "operator",
+      "cli": [],
+      "ci": "apps/api/src/services/test-proposal-service.test.ts",
+      "parity": "ci"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/projects/:id/otlp/v1/traces",
+      "access": "reporter-secret",
+      "cli": [],
+      "ci": "apps/api/src/routes/agent-quality.test.ts",
+      "parity": "ci"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/projects/:id/run.start",
+      "access": "operator",
+      "cli": [],
+      "ci": "apps/api/src/routes/projects.test.ts",
+      "parity": "ci"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/projects/:id/shards/plan",
+      "access": "reporter-secret",
+      "cli": ["shard"],
+      "ci": "apps/api/src/routes/shard-plan.test.ts",
+      "parity": "cli+ci"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/projects/:id/signoffs",
+      "access": "operator",
+      "cli": [],
+      "ci": "apps/api/src/routes/projects.test.ts",
+      "parity": "ci"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/projects/:id/tests/reports",
+      "access": "reporter-secret",
+      "cli": ["results", "test", "upload"],
+      "ci": "apps/api/src/routes/test-reports.test.ts",
+      "parity": "cli+ci"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/projects/:id/visual-reviews",
+      "access": "operator",
+      "cli": [],
+      "ci": "apps/api/src/routes/evidence.test.ts",
+      "parity": "ci"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/quality-policies",
+      "access": "admin",
+      "cli": [],
+      "ci": "apps/api/src/routes/execution.test.ts",
+      "parity": "ci"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/quality/index/snapshot",
+      "access": "operator",
+      "cli": [],
+      "ci": "apps/api/src/routes/projects.test.ts",
+      "parity": "ci"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/report-subscriptions",
+      "access": "operator",
+      "cli": [],
+      "ci": "apps/api/src/services/notification-service.test.ts",
+      "parity": "ci"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/reporter/events",
+      "access": "reporter-secret",
+      "cli": [],
+      "ci": "apps/api/src/routes/reporter.test.ts",
+      "parity": "ci"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/reporter/results",
+      "access": "reporter-secret",
+      "cli": [],
+      "ci": "apps/api/src/routes/reporter-results.test.ts",
+      "parity": "ci"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/reporter/runs/:runId/artifacts",
+      "access": "reporter-secret",
+      "cli": [],
+      "ci": "apps/api/src/routes/reporter-artifacts.test.ts",
+      "parity": "ci"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/reporter/upload",
+      "access": "reporter-secret",
+      "cli": [],
+      "ci": "apps/api/src/routes/reporter.test.ts",
+      "parity": "ci"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/requirements",
+      "access": "operator",
+      "cli": [],
+      "ci": "apps/api/src/routes/quality-desk.test.ts",
+      "parity": "ci"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/requirements/:id/links",
+      "access": "operator",
+      "cli": [],
+      "ci": "apps/api/src/routes/quality-desk.test.ts",
+      "parity": "ci"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/runners/:runnerId/heartbeat",
+      "access": "runner-credential",
+      "cli": [],
+      "ci": "apps/api/src/routes/execution.test.ts",
+      "parity": "ci"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/runners/:runnerId/jobs/claim",
+      "access": "runner-credential",
+      "cli": [],
+      "ci": "apps/api/src/execution/execution-slice.test.ts",
+      "parity": "ci"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/runners/register",
+      "access": "runner-registration-secret",
+      "cli": [],
+      "ci": "apps/api/src/routes/execution.test.ts",
+      "parity": "ci"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/runs",
+      "access": "operator",
+      "cli": ["run"],
+      "ci": "apps/api/src/routes/execution.test.ts",
+      "parity": "cli+ci"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/runs/:runId/cancel",
+      "access": "operator",
+      "cli": [],
+      "ci": "apps/api/src/routes/execution.test.ts",
+      "parity": "ci"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/runs/:runId/rerun-failed",
+      "access": "operator",
+      "cli": [],
+      "ci": "apps/api/src/routes/execution.test.ts",
+      "parity": "ci"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/runs/:runId/retry",
+      "access": "operator",
+      "cli": [],
+      "ci": "apps/api/src/routes/execution.test.ts",
+      "parity": "ci"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/runs/:runId/stop",
+      "access": "operator",
+      "cli": [],
+      "ci": "apps/api/src/routes/projects.test.ts",
+      "parity": "ci"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/runs/plan",
+      "access": "viewer",
+      "cli": ["run"],
+      "ci": "apps/api/src/routes/execution/plan.routes.test.ts",
+      "parity": "cli+ci"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/scim-tokens",
+      "access": "admin",
+      "cli": [],
+      "ci": "apps/api/src/routes/scim.test.ts",
+      "parity": "ci"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/settings/:key/test",
+      "access": "admin",
+      "cli": [],
+      "ci": "apps/api/src/routes/settings.test.ts",
+      "parity": "ci"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/settings/identity/apply",
+      "access": "admin",
+      "cli": [],
+      "ci": "apps/api/src/routes/identity-settings.test.ts",
+      "parity": "ci"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/settings/identity/draft",
+      "access": "admin",
+      "cli": [],
+      "ci": "apps/api/src/routes/identity-settings.test.ts",
+      "parity": "ci"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/share-links",
+      "access": "operator",
+      "cli": [],
+      "ci": "apps/api/src/routes/evidence.test.ts",
+      "parity": "ci"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/share-links/:id/revoke",
+      "access": "operator",
+      "cli": [],
+      "ci": "apps/api/src/routes/evidence.test.ts",
+      "parity": "ci"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/suites",
+      "access": "operator",
+      "cli": [],
+      "ci": "apps/api/src/routes/quality-desk.test.ts",
+      "parity": "ci"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/visual-reviews/:id/decision",
+      "access": "operator",
+      "cli": [],
+      "ci": "apps/api/src/routes/evidence.test.ts",
+      "parity": "ci"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/webhooks/github",
+      "access": "open",
+      "cli": [],
+      "ci": "apps/api/src/routes/github-webhook.test.ts",
+      "parity": "ci"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/workspaces",
+      "access": "admin",
+      "cli": [],
+      "ci": "apps/api/src/routes/workspaces.test.ts",
+      "parity": "ci"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/workspaces/select",
+      "access": "viewer",
+      "cli": [],
+      "ci": "apps/api/src/routes/workspaces.test.ts",
+      "parity": "ci"
+    },
+    {
+      "method": "POST",
+      "path": "/scim/v2/Users",
+      "access": "scim-token",
+      "cli": [],
+      "ci": "apps/api/src/routes/scim.test.ts",
+      "parity": "ci"
+    },
+    {
+      "method": "PUT",
+      "path": "/api/v1/projects/:id/delivery/source",
+      "access": "operator",
+      "cli": [],
+      "ci": "apps/api/src/routes/delivery.test.ts",
+      "parity": "ci"
+    },
+    {
+      "method": "PUT",
+      "path": "/api/v1/projects/:id/git-token",
+      "access": "admin",
+      "cli": [],
+      "ci": "apps/api/src/routes/project-admin.test.ts",
+      "parity": "ci"
+    },
+    {
+      "method": "PUT",
+      "path": "/api/v1/projects/:id/health/alerts",
+      "access": "operator",
+      "cli": [],
+      "ci": "apps/api/src/routes/repo-health.test.ts",
+      "parity": "ci"
+    },
+    {
+      "method": "PUT",
+      "path": "/api/v1/projects/:id/health/codeowners",
+      "access": "reporter-secret",
+      "cli": [],
+      "ci": "apps/api/src/routes/repo-health.test.ts",
+      "parity": "ci"
+    },
+    {
+      "method": "PUT",
+      "path": "/api/v1/projects/:id/health/schedule",
+      "access": "operator",
+      "cli": [],
+      "ci": "apps/api/src/routes/repo-health.test.ts",
+      "parity": "ci"
+    },
+    {
+      "method": "PUT",
+      "path": "/api/v1/projects/:id/health/supply-chain-policy",
+      "access": "admin",
+      "cli": [],
+      "ci": "apps/api/src/routes/repo-health.test.ts",
+      "parity": "ci"
+    },
+    {
+      "method": "PUT",
+      "path": "/api/v1/projects/:id/issue-tracker",
+      "access": "admin",
+      "cli": [],
+      "ci": "apps/api/src/services/issue-tracker-service.test.ts",
+      "parity": "ci"
+    },
+    {
+      "method": "PUT",
+      "path": "/api/v1/projects/:id/quarantine/policy",
+      "access": "admin",
+      "cli": [],
+      "ci": "apps/api/src/services/quarantine-policy-service.test.ts",
+      "parity": "ci"
+    },
+    {
+      "method": "PUT",
+      "path": "/api/v1/report-subscriptions/:id",
+      "access": "operator",
+      "cli": [],
+      "ci": "apps/api/src/services/notification-service.test.ts",
+      "parity": "ci"
+    },
+    {
+      "method": "PUT",
+      "path": "/api/v1/retention",
+      "access": "admin",
+      "cli": [],
+      "ci": "apps/api/src/services/retention-service.test.ts",
+      "parity": "ci"
+    },
+    {
+      "method": "PUT",
+      "path": "/api/v1/settings/:key",
+      "access": "admin",
+      "cli": [],
+      "ci": "apps/api/src/routes/settings.test.ts",
+      "parity": "ci"
+    },
+    {
+      "method": "PUT",
+      "path": "/api/v1/settings/github-app",
+      "access": "admin",
+      "cli": [],
+      "ci": "apps/api/src/routes/github-app.test.ts",
+      "parity": "ci"
+    },
+    {
+      "method": "PUT",
+      "path": "/api/v1/tests/smart-tag-rules",
+      "access": "operator",
+      "cli": [],
+      "ci": "apps/api/src/routes/projects.test.ts",
+      "parity": "ci"
+    },
+    {
+      "method": "PUT",
+      "path": "/api/v1/triage-labels",
+      "access": "operator",
+      "cli": [],
+      "ci": "apps/api/src/services/triage-label-service.test.ts",
+      "parity": "ci"
+    },
+    {
+      "method": "PUT",
+      "path": "/scim/v2/Users/:id",
+      "access": "scim-token",
+      "cli": [],
+      "ci": "apps/api/src/routes/scim.test.ts",
+      "parity": "ci"
+    }
+  ],
+  "gaps": []
+}

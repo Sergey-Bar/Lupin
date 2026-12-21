@@ -36,7 +36,7 @@ This is a **pnpm workspace monorepo** containing the unified Lupin platform.
 
 | Directory                   | Product                  | Stack                                           |
 | --------------------------- | ------------------------ | ----------------------------------------------- |
-| `apps/api`                  | Unified API              | Hono v4, Drizzle ORM, PostgreSQL 16             |
+| `apps/api`                  | Unified API              | Hono v4, Drizzle ORM, PostgreSQL 18             |
 | `apps/web`                  | Unified Web              | React 19, Vite, TanStack Router, Tailwind CSS 4 |
 | `apps/runner`               | Execution boundary       | Node, rootless process control                  |
 | `apps/worker`               | Lease and recovery loop  | Node, worker resilience                         |
@@ -45,7 +45,7 @@ This is a **pnpm workspace monorepo** containing the unified Lupin platform.
 | `tools/playwright-reporter` | Live Playwright reporter | Node, no runtime dependencies                   |
 | `site`                      | Documentation site       | VitePress                                       |
 
-The platform uses **pnpm 11**, **Node.js 24+**, **TypeScript 6.0**, and **Vitest 5** for unit tests. ESLint is at **10**, and its major changed which config file it loads: it resolves from each linted file's own directory and uses that directory as the base path for `files` patterns, so a nested `eslint.config.js` — even one that only re-exports the root — silently disables every path-scoped rule beneath it. There are none, and `scripts/lib/eslint-plugin-compatibility.test.mjs` refuses one.
+The platform uses **pnpm 11**, **Node.js 26+**, **TypeScript 6.0**, and **Vitest 5** for unit tests. ESLint is at **10**, and its major changed which config file it loads: it resolves from each linted file's own directory and uses that directory as the base path for `files` patterns, so a nested `eslint.config.js` — even one that only re-exports the root — silently disables every path-scoped rule beneath it. There are none, and `scripts/lib/eslint-plugin-compatibility.test.mjs` refuses one.
 
 pnpm 11 refuses a package published in the last 24 hours, against the whole lockfile rather than only new resolutions. A same-day release cannot be adopted; the wait is a day, and `pnpm audit --fix` exempts a security patch from it.
 

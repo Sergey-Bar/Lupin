@@ -325,15 +325,8 @@ function joined(prefix) {
   return (tail) => [prefix, tail].join('');
 }
 
-/**
- * Proves the patterns fire, and that a clean file is not flagged.
- *
- * A secret scanner whose patterns silently stop matching reports a pass forever.
- * The synthetic values are shape-correct and obviously fake, so a match comes
- * from the pattern rather than from the value.
- */
-function selfTest() {
-  const directory = mkdtempSync(path.join(tmpdir(), 'lupin-secret-scan-'));
+/** @returns {Array<[string, string, boolean]>} */
+function syntheticSecretCases() {
   const pem = ['-----BEGIN ', 'RSA ', 'PRIVATE KEY-----', String.fromCharCode(10), 'MIIE'].join('');
   const aws = joined('AKIA')('IOSFODNN7' + 'EXAMPLE');
   const github = joined('ghp_')('abcdefghijklmnopqrstuvwxyz' + '0123456789');
@@ -341,9 +334,7 @@ function selfTest() {
   const npmToken = joined('npm_')('abcdefghijklmnopqrstuvwxyz' + '0123456789');
   const stripe = joined('sk_')('live_abcdefghijklmnopqrstuvwx');
   const connectionString = ['postgres', '://user', ':', 'hunter2', '@db:5432/app'].join('');
-
-  /** @type {Array<[string, string, boolean]>} */
-  const cases = [
+  return [
     ['private key', pem, true],
     ['aws', `AWS_ACCESS_KEY_ID=${aws}`, true],
     ['github', `token=${github}`, true],
@@ -367,19 +358,41 @@ function selfTest() {
     ['documented example', '// e.g. postgresql://user:pass@host:5432/db' + '\n', false],
     ['block comment example', `/** ${aws} */\n`, false],
   ];
+}
+
+/**
+ * @param {string} directory
+ * @param {{ label: string, content: string, shouldMatch: boolean }} testCase
+ * @returns {string | null}
+ */
+function selfTestCaseFailure(directory, testCase) {
+  const { label, content, shouldMatch } = testCase;
+  const file = path.join(directory, `${String(label).replace(/[^a-z]/gi, '_')}.txt`);
+  writeFileSync(file, content, 'utf8');
+  const hits = scanCode(readFileSync(file, 'utf8'));
+  const matched = hits.length > 0;
+  if (matched === shouldMatch) return null;
+  return (
+    `${label}: expected ${shouldMatch ? 'a match' : 'no match'}, got ` +
+    `${matched ? `matches (${hits.join(', ')})` : 'no match'}`
+  );
+}
+
+/**
+ * Proves the patterns fire, and that a clean file is not flagged.
+ *
+ * A secret scanner whose patterns silently stop matching reports a pass forever.
+ * The synthetic values are shape-correct and obviously fake, so a match comes
+ * from the pattern rather than from the value.
+ */
+function selfTest() {
+  const directory = mkdtempSync(path.join(tmpdir(), 'lupin-secret-scan-'));
+  const cases = syntheticSecretCases();
   const failures = [];
   try {
     for (const [label, content, shouldMatch] of cases) {
-      const file = path.join(directory, `${String(label).replace(/[^a-z]/gi, '_')}.txt`);
-      writeFileSync(file, content, 'utf8');
-      const hits = scanCode(readFileSync(file, 'utf8'));
-      const matched = hits.length > 0;
-      if (matched !== shouldMatch) {
-        failures.push(
-          `${label}: expected ${shouldMatch ? 'a match' : 'no match'}, got ` +
-            `${matched ? `matches (${hits.join(', ')})` : 'no match'}`,
-        );
-      }
+      const failure = selfTestCaseFailure(directory, { label, content, shouldMatch });
+      if (failure !== null) failures.push(failure);
     }
   } finally {
     rmSync(directory, { recursive: true, force: true });

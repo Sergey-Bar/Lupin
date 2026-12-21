@@ -1,0 +1,24 @@
+# Engineering health: the six signals on one board.
+name: Engineering health
+slug: engineering-health
+widgets:
+  - id: tests
+    type: trend
+    title: Tests
+    metric: tests
+  - id: coverage
+    type: trend
+    title: Coverage
+    metric: coverage
+  - id: code-quality
+    type: bar
+    title: Code quality
+    metric: code-quality
+  - id: dependencies
+    type: list
+    title: Dependencies
+    metric: dependencies
+  - id: security
+    type: stat
+    title: Security
+    metric: security

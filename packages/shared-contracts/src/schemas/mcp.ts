@@ -37,6 +37,10 @@ export const MCP_TOOL_NAMES = [
 ] as const;
 export type McpToolName = (typeof MCP_TOOL_NAMES)[number];
 
+/** Write tools, listed only when the installation opts in and the caller is operator/admin. */
+export const MCP_WRITE_TOOL_NAMES = ['triage_finding'] as const;
+export type McpWriteToolName = (typeof MCP_WRITE_TOOL_NAMES)[number];
+
 /** `GET /api/v1/projects/:id/health/gate?branch=&commit=` */
 export const HealthGateResponseSchema = z.object({
   branch: z.string().min(1),

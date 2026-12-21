@@ -49,6 +49,7 @@ import {
 } from '../lib/health-view.js';
 import { PageFrame, PageBody, PageHeader, Panel, Quiet, Segmented } from './kit.js';
 import { ProjectQuarantine } from './ProjectQuarantine.js';
+import { FindingBody } from './RepoFindingBody.js';
 
 /**
  * One repository's health: the grade first, then why, then what to do.
@@ -574,6 +575,8 @@ function Findings({
   );
 }
 
+type FindingDecision = 'suppressed' | 'accepted' | 'false_positive' | 'open';
+
 function FindingDrawer({
   client,
   projectId,
@@ -587,9 +590,7 @@ function FindingDrawer({
   onClose: () => void;
   onChanged: () => void;
 }): React.ReactElement | null {
-  const [decision, setDecision] = React.useState<
-    'suppressed' | 'accepted' | 'false_positive' | 'open'
-  >('accepted');
+  const [decision, setDecision] = React.useState<FindingDecision>('accepted');
   const [reason, setReason] = React.useState('');
   const [expires, setExpires] = React.useState('');
   const [error, setError] = React.useState<string | null>(null);
@@ -635,94 +636,95 @@ function FindingDrawer({
           </p>
         </DrawerHeader>
         <div className="space-y-4 text-sm">
-          <p className="whitespace-pre-wrap text-pretty">{finding.message}</p>
-          <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-1 text-xs">
-            <dt className="text-fg-muted">Location</dt>
-            <dd className="break-all tabular-nums">
-              {finding.path ?? '—'}
-              {finding.line === null ? '' : `:${String(finding.line)}`}
-            </dd>
-            <dt className="text-fg-muted">First seen</dt>
-            <dd>{ago(finding.firstSeenAt)}</dd>
-            <dt className="text-fg-muted">Last seen</dt>
-            <dd>{ago(finding.lastSeenAt)}</dd>
-            <dt className="text-fg-muted">Owner</dt>
-            <dd>{finding.owner ?? 'Unowned'}</dd>
-            {finding.triageReason === null ? null : (
-              <>
-                <dt className="text-fg-muted">Decision</dt>
-                <dd>
-                  {finding.triageReason}
-                  {finding.triageExpiresAt === null
-                    ? ''
-                    : ` · until ${finding.triageExpiresAt.slice(0, 10)}`}
-                </dd>
-              </>
-            )}
-          </dl>
-          {finding.helpUri === null ? null : (
-            <a
-              href={finding.helpUri}
-              target="_blank"
-              rel="noreferrer"
-              className="inline-block underline decoration-border-strong underline-offset-4 hover:decoration-fg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-border-focus"
-            >
-              How to fix — the rule's own documentation
-            </a>
-          )}
-          <form
+          <FindingBody finding={finding} />
+          <FindingTriageForm
+            ids={ids}
+            decision={decision}
+            setDecision={setDecision}
+            reason={reason}
+            setReason={setReason}
+            expires={expires}
+            setExpires={setExpires}
+            error={error}
             onSubmit={submit}
-            className="space-y-3 border-t border-border pt-4"
-            aria-label="Triage"
-          >
-            <Select
-              id={`${ids}-decision`}
-              label="Decision"
-              value={decision}
-              onChange={(event) => setDecision(event.target.value as typeof decision)}
-              options={[
-                { value: 'accepted', label: 'Accept the risk' },
-                { value: 'suppressed', label: 'Suppress' },
-                { value: 'false_positive', label: 'False positive' },
-                { value: 'open', label: 'Reopen' },
-              ]}
-            />
-            {decision === 'open' ? null : (
-              <Textarea
-                id={`${ids}-reason`}
-                label="Reason"
-                value={reason}
-                required
-                onChange={(event) => setReason(event.target.value)}
-              />
-            )}
-            {decision === 'accepted' || decision === 'suppressed' ? (
-              <Input
-                id={`${ids}-expires`}
-                label={decision === 'accepted' ? 'Expires (required)' : 'Expires (optional)'}
-                type="date"
-                value={expires}
-                required={decision === 'accepted'}
-                onChange={(event) => setExpires(event.target.value)}
-              />
-            ) : null}
-            {error === null ? null : (
-              <p role="alert" className="text-xs text-danger">
-                {error}
-              </p>
-            )}
-            <div className="flex justify-end gap-2">
-              <Button type="button" variant="ghost" onClick={onClose}>
-                Close
-              </Button>
-              <Button type="submit" data-testid="triage-submit">
-                Save decision
-              </Button>
-            </div>
-          </form>
+            onClose={onClose}
+          />
         </div>
       </DrawerContent>
     </Drawer>
+  );
+}
+
+function FindingTriageForm({
+  ids,
+  decision,
+  setDecision,
+  reason,
+  setReason,
+  expires,
+  setExpires,
+  error,
+  onSubmit,
+  onClose,
+}: {
+  ids: string;
+  decision: FindingDecision;
+  setDecision: React.Dispatch<React.SetStateAction<FindingDecision>>;
+  reason: string;
+  setReason: React.Dispatch<React.SetStateAction<string>>;
+  expires: string;
+  setExpires: React.Dispatch<React.SetStateAction<string>>;
+  error: string | null;
+  onSubmit: (event: React.FormEvent) => void;
+  onClose: () => void;
+}): React.ReactElement {
+  return (
+    <form onSubmit={onSubmit} className="space-y-3 border-t border-border pt-4" aria-label="Triage">
+      <Select
+        id={`${ids}-decision`}
+        label="Decision"
+        value={decision}
+        onChange={(event) => setDecision(event.target.value as FindingDecision)}
+        options={[
+          { value: 'accepted', label: 'Accept the risk' },
+          { value: 'suppressed', label: 'Suppress' },
+          { value: 'false_positive', label: 'False positive' },
+          { value: 'open', label: 'Reopen' },
+        ]}
+      />
+      {decision === 'open' ? null : (
+        <Textarea
+          id={`${ids}-reason`}
+          label="Reason"
+          value={reason}
+          required
+          onChange={(event) => setReason(event.target.value)}
+        />
+      )}
+      {decision === 'accepted' || decision === 'suppressed' ? (
+        <Input
+          id={`${ids}-expires`}
+          label={decision === 'accepted' ? 'Expires (required)' : 'Expires (optional)'}
+          type="date"
+          value={expires}
+          required={decision === 'accepted'}
+          onChange={(event) => setExpires(event.target.value)}
+        />
+      ) : null}
+      {error === null ? null : (
+        <p role="alert" className="text-xs text-danger">
+          {error}
+        </p>
+      )}
+      <div className="flex justify-end gap-2">
+        <Button type="button" variant="ghost" onClick={onClose}>
+          Close
+        </Button>
+        <Button type="submit" data-testid="triage-submit">
+          Save decision
+        </Button>
+      </div>
+    </form>
   );
 }
 

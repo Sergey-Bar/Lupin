@@ -1,0 +1,26 @@
+{
+  "module": "Checkout",
+  "test_cases": [
+    {
+      "id": "q-101",
+      "name": "Valid card completes an order",
+      "properties": [
+        { "field": "Priority", "value": "High" },
+        { "field": "Tags", "value": "smoke,REQ-1" }
+      ],
+      "test_steps": [
+        { "description": "Open checkout", "expected": "Form is shown" },
+        { "description": "Pay with a valid card", "expected": "Order is confirmed" }
+      ]
+    },
+    {
+      "id": "q-102",
+      "name": "Expired card is refused",
+      "properties": [
+        { "field": "Priority", "value": "Medium" },
+        { "field": "Tags", "value": "REQ-2" }
+      ],
+      "test_steps": [{ "description": "Pay with an expired card", "expected": "An error is shown" }]
+    }
+  ]
+}

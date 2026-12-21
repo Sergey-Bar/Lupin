@@ -186,6 +186,9 @@ overrides:
   axios@>=1.0.0 <1.20.0: ^1.20.0
   # Without it form-data resolves 4.0.4: GHSA-hmw2-7cc7-3qxx (high). Review by 2027-01-10.
   form-data@>=4.0.0 <4.0.6: ^4.0.6
+  # GHSA-wp8c-jm64-5g84 (high): parse5 denial of service through incorrect low-surrogate
+  # pairing, fixed in 8.1.1. Reached through vitest > jsdom in tests and Stryker.
+  parse5@>=7.0.0 <8.1.1: ^8.1.1
   # Without it js-yaml resolves 4.3.1: GHSA-2883-xcg3-v3hh (high). Review by 2027-01-10.
   js-yaml@>=4.0.0 <4.3.2: ^4.3.2
   # GHSA-xcx6-jx8p-x3h5 (high): MSAL Node's authorization-code flow can disclose parameters to an

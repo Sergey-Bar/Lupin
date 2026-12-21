@@ -1,3 +1,4 @@
+import { useOutboundResolver } from '../http/outbound-guard.js';
 import { describe, expect, it } from 'vitest';
 import {
   createIdentityDrafts,
@@ -156,3 +157,5 @@ describe('identity settings', () => {
     expect(drafts.get(first.id)).toBeUndefined();
   });
 });
+
+useOutboundResolver(async () => ['203.0.113.10']);

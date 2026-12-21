@@ -14,6 +14,35 @@ import {
 } from './run-repository.js';
 import type { AuditEntry, AuditSink } from '../modules/dashboard/audit-sink.js';
 
+function recentRunsForFileDurations(
+  runs: Iterable<RunRecord>,
+  projectId: string,
+  window: { asOf: Date; runs: number },
+): RunRecord[] {
+  return [...runs]
+    .filter(
+      (run) =>
+        run.projectId === projectId &&
+        run.finishedAt !== null &&
+        Date.parse(run.finishedAt) <= window.asOf.getTime(),
+    )
+    .sort(
+      (left, right) =>
+        Date.parse(right.finishedAt ?? '') - Date.parse(left.finishedAt ?? '') ||
+        (left.id < right.id ? 1 : -1),
+    )
+    .slice(0, window.runs);
+}
+
+function fileTotalsForRun(tests: Iterable<TestRecord>, runId: string): Map<string, number> {
+  const perFile = new Map<string, number>();
+  for (const test of tests) {
+    if (test.runId !== runId || test.file === '' || test.durationMs === null) continue;
+    perFile.set(test.file, (perFile.get(test.file) ?? 0) + test.durationMs);
+  }
+  return perFile;
+}
+
 export class InMemoryRunRepository implements RunRepository {
   // Keyed by runId
   private readonly _runs = new Map<string, RunRecord>();
@@ -200,27 +229,10 @@ export class InMemoryRunRepository implements RunRepository {
     projectId: string,
     window: { asOf: Date; runs: number },
   ): Promise<{ runs: number; files: Map<string, number[]> }> {
-    const recent = [...this._runs.values()]
-      .filter(
-        (run) =>
-          run.projectId === projectId &&
-          run.finishedAt !== null &&
-          Date.parse(run.finishedAt) <= window.asOf.getTime(),
-      )
-      .sort(
-        (left, right) =>
-          Date.parse(right.finishedAt ?? '') - Date.parse(left.finishedAt ?? '') ||
-          (left.id < right.id ? 1 : -1),
-      )
-      .slice(0, window.runs);
+    const recent = recentRunsForFileDurations(this._runs.values(), projectId, window);
     const files = new Map<string, number[]>();
     for (const run of recent) {
-      const perFile = new Map<string, number>();
-      for (const test of this._tests.values()) {
-        if (test.runId !== run.id || test.file === '') continue;
-        if (test.durationMs === null) continue;
-        perFile.set(test.file, (perFile.get(test.file) ?? 0) + test.durationMs);
-      }
+      const perFile = fileTotalsForRun(this._tests.values(), run.id);
       for (const [file, total] of perFile) files.set(file, [...(files.get(file) ?? []), total]);
     }
     return { runs: recent.length, files };

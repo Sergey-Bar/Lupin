@@ -459,16 +459,18 @@ const INSPECT_WORDS: Readonly<Record<string, { score: number; passed: boolean }>
   false: { score: 0, passed: false },
 };
 
+function inspectString(metric: string, value: string): EvalScore {
+  const word = INSPECT_WORDS[value.trim().toLowerCase()];
+  if (word !== undefined) return score(metric, word.score, null, word.passed);
+  const parsed = value.trim() === '' ? Number.NaN : Number(value);
+  return score(metric, Number.isFinite(parsed) ? parsed : null, null, null);
+}
+
 function inspectValue(metric: string, value: unknown): EvalScore {
   if (typeof value === 'boolean') return score(metric, value ? 1 : 0, null, value);
   const number = finite(value);
   if (number !== null) return score(metric, number, null, null);
-  if (typeof value === 'string') {
-    const word = INSPECT_WORDS[value.trim().toLowerCase()];
-    if (word !== undefined) return score(metric, word.score, null, word.passed);
-    const parsed = value.trim() === '' ? Number.NaN : Number(value);
-    return score(metric, Number.isFinite(parsed) ? parsed : null, null, null);
-  }
+  if (typeof value === 'string') return inspectString(metric, value);
   return score(metric, null, null, null);
 }
 

@@ -79,6 +79,19 @@ function belongsTo(run: ExecutionRun, projectId: string): boolean {
   return run.projectId === projectId || run.projectId === null;
 }
 
+function collectPageUntil(
+  page: { runs: readonly ExecutionRun[]; hasMore: boolean },
+  since: number,
+  runs: ExecutionRun[],
+): { runs: ExecutionRun[]; truncated: boolean } | null {
+  for (const run of page.runs) {
+    if (Date.parse(run.createdAt) < since) return { runs, truncated: false };
+    runs.push(run);
+    if (runs.length >= MAX_RUNS) return { runs, truncated: page.hasMore };
+  }
+  return null;
+}
+
 export async function readSince(
   store: ExecutionStore,
   workspaceId: string,
@@ -88,11 +101,8 @@ export async function readSince(
   let after: string | undefined;
   for (;;) {
     const page = await store.listRuns(workspaceId, undefined, { limit: PAGE, after });
-    for (const run of page.runs) {
-      if (Date.parse(run.createdAt) < since) return { runs, truncated: false };
-      runs.push(run);
-      if (runs.length >= MAX_RUNS) return { runs, truncated: page.hasMore };
-    }
+    const done = collectPageUntil(page, since, runs);
+    if (done !== null) return done;
     const last = page.runs.at(-1);
     if (!page.hasMore || last === undefined) return { runs, truncated: false };
     after = encodeRunCursor(last);

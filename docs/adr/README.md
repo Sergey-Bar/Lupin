@@ -43,6 +43,10 @@ collision recurring — not this paragraph, and not a reviewer's memory.
 | [ADR-013](./013-published-images-and-a-release-bundle.md)                      | Releases publish multi-arch images and a one-download bundle                    | accepted | 2026-10-22 | —          |
 | [ADR-014](./014-deployment-profiles-and-remote-access.md)                      | Deployment profiles, remote access through Cloudflare, and identity in layers   | accepted | 2026-10-27 | —          |
 | [ADR-015](./015-imperative-composition-root.md)                                | Keep the imperative composition root; Effect stays at the bootstrap boundary    | accepted | 2026-12-11 | —          |
+| [ADR-016](./016-multi-workspace-and-organisations.md)                          | Multi-workspace and organisations at real volume                                | accepted | 2026-12-19 | —          |
+| [ADR-017](./017-ai-authoring-proposals-not-authority.md)                       | AI writes proposals, never authority                                            | accepted | 2026-12-19 | —          |
+| [ADR-018](./018-plugin-and-marketplace-supply-chain.md)                        | Plugin and marketplace supply chain                                             | proposed | 2026-12-19 | —          |
+| [ADR-019](./019-hosted-and-ha-as-an-opt-in-profile.md)                         | Hosted and HA as an opt-in profile                                              | proposed | 2026-12-19 | —          |
 
 ## Decisions with no record, and where they went
 

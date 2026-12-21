@@ -57,7 +57,13 @@ export class HostBackend implements ExecutionBackend {
 function killTree(child: ReturnType<typeof spawn>): void {
   if (child.pid === undefined || child.killed) return;
   if (process.platform === 'win32') {
-    spawn('taskkill', ['/pid', String(child.pid), '/t', '/f'], { stdio: 'ignore' });
+    // `taskkill` is spawned asynchronously and can miss a child that is still starting; kill
+    // the direct child as well so a deadline under host load cannot be missed.
+    spawn('taskkill', ['/pid', String(child.pid), '/t', '/f'], { stdio: 'ignore' }).on(
+      'error',
+      () => child.kill(),
+    );
+    child.kill();
     return;
   }
   try {

@@ -13,6 +13,19 @@ import type { ProducerAdapter, ProducerContext } from '../adapter.js';
  */
 export const LOCUST_CSV_ADAPTER_VERSION = '1';
 
+function consumeQuoted(
+  line: string,
+  index: number,
+  field: string,
+): { field: string; index: number; quoted: boolean } {
+  const character = line[index];
+  if (character === '"' && line[index + 1] === '"') {
+    return { field: field + '"', index: index + 1, quoted: true };
+  }
+  if (character === '"') return { field, index, quoted: false };
+  return { field: field + character, index, quoted: true };
+}
+
 /** One CSV line, honouring quoted fields and doubled quotes. */
 function parseLine(line: string): string[] {
   const fields: string[] = [];
@@ -21,14 +34,10 @@ function parseLine(line: string): string[] {
   for (let index = 0; index < line.length; index += 1) {
     const character = line[index];
     if (quoted) {
-      if (character === '"' && line[index + 1] === '"') {
-        field += '"';
-        index += 1;
-      } else if (character === '"') {
-        quoted = false;
-      } else {
-        field += character;
-      }
+      const consumed = consumeQuoted(line, index, field);
+      field = consumed.field;
+      index = consumed.index;
+      quoted = consumed.quoted;
     } else if (character === '"') {
       quoted = true;
     } else if (character === ',') {

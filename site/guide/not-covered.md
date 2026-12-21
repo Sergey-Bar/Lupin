@@ -28,10 +28,8 @@ trusting a number.
 
 These are `blockedExternal`; they are not passes:
 
-- the N-1 → N upgrade drill, backup/restore and the 24-hour soak;
-- the rendering budget for Home and the persona routes;
-- a recorded ZAP baseline (`BK-2`), app mutation (`MNT-205`), PostgreSQL 18 (`DEP-5`), Node 26
-  (`RUNTIME-1`) and the Home rendering ceiling (`PERF-2`);
+- the 24-hour soak against a released image (`SCALE-1`);
+- app mutation (`MNT-205`);
 - the full acceptance run that closes Wave 7.
 
 ## Open defects

@@ -79,6 +79,8 @@ async function harness(
   );
   const viewer = (await createAccessToken(options, { name: 'editor', role: 'viewer' }, 'session'))
     .token;
+  const operator = (await createAccessToken(options, { name: 'ops', role: 'operator' }, 'session'))
+    .token;
   const foreign = (
     await createAccessToken(
       { ...options, workspaceId: 'ws-2' },
@@ -109,7 +111,7 @@ async function harness(
         ...(init.headers as Record<string, string> | undefined),
       },
     });
-  return { db, app, projectId, otherId, theirsId, viewer, foreign, connect, raw };
+  return { db, app, projectId, otherId, theirsId, viewer, operator, foreign, connect, raw };
 }
 
 /** A tool's two text blocks: the summary, and the contract value as JSON. */
@@ -133,6 +135,78 @@ describe('the MCP server at /api/v1/mcp', () => {
       expect(tool.description?.length).toBeGreaterThan(20);
     }
     expect(client.getServerVersion()).toMatchObject({ name: 'lupin' });
+  });
+
+  it('lists the opt-in write tool only for an operator when write is enabled, and audits it', async () => {
+    const readOnly = await harness();
+    const readOnlyClient = await readOnly.connect(readOnly.operator);
+    expect((await readOnlyClient.listTools()).tools.map((tool) => tool.name)).not.toContain(
+      'triage_finding',
+    );
+
+    const { connect, viewer, operator, projectId, db } = await harness({}, undefined, {
+      write: true,
+    });
+    const viewerTools = (await (await connect(viewer)).listTools()).tools.map((tool) => tool.name);
+    expect(viewerTools).not.toContain('triage_finding');
+
+    const client = await connect(operator);
+    const tool = (await client.listTools()).tools.find((entry) => entry.name === 'triage_finding');
+    expect(tool?.annotations).toMatchObject({ readOnlyHint: false, destructiveHint: false });
+
+    const options = { db: db as never, workspaceId: 'ws-1', now: () => NOW };
+    await ingestHealthReport(options, {
+      projectId,
+      format: 'cyclonedx-json',
+      bytes: new TextEncoder().encode(
+        JSON.stringify({
+          bomFormat: 'CycloneDX',
+          specVersion: '1.5',
+          components: [
+            {
+              'bom-ref': 'pkg:npm/lodash@4.17.20',
+              name: 'lodash',
+              version: '4.17.20',
+              purl: 'pkg:npm/lodash@4.17.20',
+            },
+          ],
+          vulnerabilities: [
+            {
+              id: 'CVE-2021-23337',
+              ratings: [{ severity: 'critical' }],
+              affects: [{ ref: 'pkg:npm/lodash@4.17.20' }],
+            },
+          ],
+        }),
+      ),
+      branch: 'main',
+      source: 'ci',
+    });
+    const listed = answer(
+      await client.callTool({ name: 'list_findings', arguments: { projectId, branch: 'main' } }),
+    );
+    const findingId = HealthFindingsPageSchema.parse(listed.value).findings[0]?.id ?? '';
+    expect(findingId).not.toBe('');
+    const result = answer(
+      await client.callTool({
+        name: 'triage_finding',
+        arguments: { projectId, findingId, state: 'false_positive', reason: 'not reachable' },
+      }),
+    );
+    expect(result.isError).toBe(false);
+    expect(result.summary).toContain('false_positive');
+    const audits = (await db.select().from(schema.auditEvents)).filter(
+      (row) => row.action === 'mcp.finding.triage',
+    );
+    expect(audits).toHaveLength(1);
+    expect(audits[0]).toMatchObject({ resourceId: findingId, workspaceId: 'ws-1' });
+
+    await expect(
+      client.callTool({
+        name: 'triage_finding',
+        arguments: { projectId, findingId, state: 'accepted' },
+      }),
+    ).resolves.toMatchObject({ isError: true });
   });
 
   it('answers every tool with its contract, parsed, beside a summary line', async () => {

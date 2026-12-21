@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { eq } from 'drizzle-orm';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { PGlite } from '@electric-sql/pglite';
@@ -29,6 +29,7 @@ import {
   SmartTagRulesSchema,
   TestPerformanceResponseSchema,
   ApiQualitySchema,
+  AccessibilityReportSchema,
   AccessibilitySummarySchema,
 } from '@lupin/shared-contracts';
 
@@ -61,14 +62,27 @@ const NODE_REPO: Readonly<Record<string, string>> = {
  * would be a dependency in the wrong direction. The graph is read from the same file
  * both packages read, so there is still one source of truth.
  */
-function migrationSql(): string {
-  const drizzleDirectory = path.resolve(
-    path.dirname(fileURLToPath(import.meta.url)),
-    '../../../../packages/db/drizzle',
+function drizzleDirectory(): string {
+  const candidates = [
+    path.resolve(
+      path.dirname(fileURLToPath(import.meta.url)),
+      path.resolve(process.cwd(), '../../packages/db/drizzle'),
+    ),
+    path.resolve(process.cwd(), 'packages/db/drizzle'),
+    path.resolve(process.cwd(), path.resolve(process.cwd(), '../../packages/db/drizzle')),
+  ];
+  return (
+    candidates.find((candidate) => existsSync(path.join(candidate, 'meta', '_journal.json'))) ??
+    candidates[0] ??
+    ''
   );
-  const journal = JSON.parse(
-    readFileSync(path.join(drizzleDirectory, 'meta', '_journal.json'), 'utf8'),
-  ) as { entries: Array<{ idx: number; tag: string }> };
+}
+
+function migrationSql(): string {
+  const drizzle = drizzleDirectory();
+  const journal = JSON.parse(readFileSync(path.join(drizzle, 'meta', '_journal.json'), 'utf8')) as {
+    entries: Array<{ idx: number; tag: string }>;
+  };
   // Each file is split on its own statement breakpoints and rejoined with a
   // semicolon, exactly as `routes/execution.test.ts` does it. Joining the files
   // *with* a literal `--> statement-breakpoint` instead — the obvious reading of
@@ -78,7 +92,7 @@ function migrationSql(): string {
     .slice()
     .sort((left, right) => left.idx - right.idx)
     .map((entry) =>
-      readFileSync(path.join(drizzleDirectory, `${entry.tag}.sql`), 'utf8')
+      readFileSync(path.join(drizzle, `${entry.tag}.sql`), 'utf8')
         .split('--> statement-breakpoint')
         .map((statement) => statement.trim())
         .filter(Boolean)
@@ -1952,6 +1966,27 @@ describe('GET /api/v1/quality/index (QA OS W2)', () => {
         open: 0,
         accepted: 1,
       });
+      const reportResponse = await routes.request(
+        `/api/v1/projects/${id}/accessibility-report.json?branch=main`,
+      );
+      expect(reportResponse.status).toBe(200);
+      const report = AccessibilityReportSchema.parse(await reportResponse.json());
+      expect(report.verdict).toBe('nonconformant');
+      expect(report.rows.find((row) => row.ruleId === 'image-alt')?.criterion).toBe('1.1.1');
+      const htmlResponse = await routes.request(
+        `/api/v1/projects/${id}/accessibility-report.html?branch=main`,
+      );
+      expect(htmlResponse.status).toBe(200);
+      expect(htmlResponse.headers.get('content-type')).toMatch(/text\/html/u);
+      expect(htmlResponse.headers.get('content-security-policy')).toMatch(/default-src 'none'/u);
+      expect(await htmlResponse.text()).toContain('WCAG 2.2 AA evidence report');
+      expect(
+        (
+          await app(db, storeOf([]), 'ws-2').request(
+            `/api/v1/projects/${id}/accessibility-report.json`,
+          )
+        ).status,
+      ).toBe(404);
       expect((await routes.request('/api/v1/tests/accessibility')).status).toBe(400);
       expect(
         (await app(db, storeOf([]), 'ws-2').request(`/api/v1/tests/accessibility?projectId=${id}`))
@@ -2003,6 +2038,10 @@ describe('GET /api/v1/quality/index (QA OS W2)', () => {
       });
       expect(patched.status).toBe(200);
       expect(((await patched.json()) as { name: string }).name).toBe('Release 6.0');
+      const afterPatch = (await (
+        await routes.request(`/api/v1/dashboards/${dashboard.id}`)
+      ).json()) as { config: { widgets: unknown[] } };
+      expect(afterPatch.config.widgets).toHaveLength(2);
 
       const duplicate = await post(routes, '/api/v1/dashboards', {
         name: 'Other',

@@ -44,25 +44,43 @@ function environmentVariables(source: string): string[] {
   );
 }
 
+function missingDeclared(claimed: Set<string>, declared: readonly string[]): string[] {
+  const problems: string[] = [];
+  for (const name of declared) {
+    if (!claimed.has(name)) problems.push(`${name} is neither a setting nor infrastructure`);
+  }
+  return problems;
+}
+
+function strayClaims(claimed: Set<string>, declared: readonly string[]): string[] {
+  const problems: string[] = [];
+  for (const name of claimed) {
+    if (!declared.includes(name)) problems.push(`${name} is not read by @lupin/config`);
+  }
+  return problems;
+}
+
+function helpProblems(settings: readonly SettingDefinition[]): string[] {
+  const problems: string[] = [];
+  for (const setting of settings) {
+    if (setting.help.trim() === '') problems.push(`${setting.key} has no help text`);
+    if (setting.help.length > HELP_MAX_LENGTH) problems.push(`${setting.key} help is too long`);
+  }
+  return problems;
+}
+
 /** The two-way check, as a function so a probe can prove it fails. */
 function registryProblems(
   settings: readonly SettingDefinition[],
   allowList: readonly string[],
   declared: readonly string[],
 ): string[] {
-  const problems: string[] = [];
   const claimed = new Set([...settings.map((setting) => setting.envVar), ...allowList]);
-  for (const name of declared) {
-    if (!claimed.has(name)) problems.push(`${name} is neither a setting nor infrastructure`);
-  }
-  for (const name of claimed) {
-    if (!declared.includes(name)) problems.push(`${name} is not read by @lupin/config`);
-  }
-  for (const setting of settings) {
-    if (setting.help.trim() === '') problems.push(`${setting.key} has no help text`);
-    if (setting.help.length > HELP_MAX_LENGTH) problems.push(`${setting.key} help is too long`);
-  }
-  return problems;
+  return [
+    ...missingDeclared(claimed, declared),
+    ...strayClaims(claimed, declared),
+    ...helpProblems(settings),
+  ];
 }
 
 describe('settings registry', () => {

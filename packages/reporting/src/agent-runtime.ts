@@ -206,6 +206,35 @@ function traceRun(traceId: string, entries: readonly TimedSpan[]): Run {
   };
 }
 
+function invocationRuns(
+  traceId: string,
+  entries: readonly TimedSpan[],
+  invocations: readonly TimedSpan[],
+): { runs: Run[]; loose: AgentRuntimeSpan[] } {
+  const byId = new Map(entries.map((entry) => [entry.span.spanId, entry.span]));
+  const owned = new Map<string, AgentRuntimeSpan[]>();
+  const loose: AgentRuntimeSpan[] = [];
+  for (const { span } of entries) {
+    const owner = owningInvocation(span, byId);
+    if (owner === null) {
+      loose.push(span);
+      continue;
+    }
+    owned.set(owner, [...(owned.get(owner) ?? []), span]);
+  }
+  const runs = invocations.map(({ span }) => ({
+    traceId,
+    spanId: span.spanId,
+    agent: span.agentName ?? UNATTRIBUTED_AGENT,
+    // The invocation always owns itself (`owningInvocation` starts at the span), so the
+    // entry exists.
+    spans: owned.get(span.spanId) as AgentRuntimeSpan[],
+    latencyMs: span.durationMs,
+    failed: failed(span),
+  }));
+  return { runs, loose };
+}
+
 function assemble(spans: readonly AgentRuntimeSpan[]): Assembly {
   const runs: Run[] = [];
   const loose: AgentRuntimeSpan[] = [];
@@ -215,25 +244,9 @@ function assemble(spans: readonly AgentRuntimeSpan[]): Assembly {
       runs.push(traceRun(traceId, entries));
       continue;
     }
-    const byId = new Map(entries.map((entry) => [entry.span.spanId, entry.span]));
-    const owned = new Map<string, AgentRuntimeSpan[]>();
-    for (const { span } of entries) {
-      const owner = owningInvocation(span, byId);
-      if (owner === null) loose.push(span);
-      else owned.set(owner, [...(owned.get(owner) ?? []), span]);
-    }
-    for (const { span } of invocations) {
-      runs.push({
-        traceId,
-        spanId: span.spanId,
-        agent: span.agentName ?? UNATTRIBUTED_AGENT,
-        // The invocation always owns itself (`owningInvocation` starts at the span), so the
-        // entry exists.
-        spans: owned.get(span.spanId) as AgentRuntimeSpan[],
-        latencyMs: span.durationMs,
-        failed: failed(span),
-      });
-    }
+    const assembly = invocationRuns(traceId, entries, invocations);
+    runs.push(...assembly.runs);
+    loose.push(...assembly.loose);
   }
   return { runs, loose };
 }

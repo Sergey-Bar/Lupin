@@ -11,28 +11,23 @@ its source, then run `pnpm site:generate`.
 
 | Status           | Rows |
 | ---------------- | ---- |
-| `debt`           | 13   |
+| `debt`           | 12   |
 | `false-positive` | 6    |
-| `fixed`          | 383  |
-| `open`           | 10   |
+| `fixed`          | 389  |
+| `open`           | 5    |
 
-## Open (10)
+## Open (5)
 
 | Band  | Open |
 | ----- | ---- |
-| Minor | 10   |
+| Minor | 5    |
 
-| ID          | Band  | Finding                                                                                                  |
-| ----------- | ----- | -------------------------------------------------------------------------------------------------------- |
-| `RUNTIME-1` | Minor | Node 26 is LTS and the production pins are still on Node 24                                              |
-| `DEP-4`     | Minor | TypeScript 7.0.2 is stable and has no Compiler API, so the checker and the linter cannot share a version |
-| `DEP-5`     | Minor | PostgreSQL 18 is the correct target and 19 is not available, and 16 is not an exposure while it waits    |
-| `MNT-205`   | Minor | The API and the worker have no mutation score                                                            |
-| `PERF-2`    | Minor | Home, the landing page, has no rendering ceiling                                                         |
-| `SCALE-1`   | Minor | The 24-hour soak has no recorded run against a released image                                            |
-| `SCALE-2`   | Minor | The N-1 upgrade has a rehearsal harness and no recorded run for 5.2 to 6.0                               |
-| `SCALE-3`   | Minor | A backup and restore drill has a nightly job and no recorded run for a released image                    |
-| `IDP-1`     | Minor | No identity provider flow has been recorded against a real OIDC, SAML or SCIM service                    |
-| `MNT-216`   | Minor | The Vitest mutation runner never executes static mutants, and reported 961 as Survived                   |
+| ID        | Band  | Finding                                                                                                  |
+| --------- | ----- | -------------------------------------------------------------------------------------------------------- |
+| `DEP-4`   | Minor | TypeScript 7.0.2 is stable and has no Compiler API, so the checker and the linter cannot share a version |
+| `MNT-205` | Minor | The API and the worker have no mutation score                                                            |
+| `SCALE-2` | Minor | The N-1 upgrade has a rehearsal harness and no recorded run for 5.2 to 6.0                               |
+| `SCALE-3` | Minor | A backup and restore drill has a nightly job and no recorded run for a released image                    |
+| `MNT-216` | Minor | The Vitest mutation runner never executes static mutants, and reported 961 as Survived                   |
 
 <!-- /generated -->

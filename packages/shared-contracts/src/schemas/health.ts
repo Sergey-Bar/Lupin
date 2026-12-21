@@ -625,7 +625,7 @@ export type HealthScanStarted = z.infer<typeof HealthScanStartedSchema>;
 /** Whitespace, a C0 control or DEL anywhere: by code point, so the rule needs no control-character regex. */
 function hasControlOrSpace(value: string): boolean {
   for (const character of value) {
-    const code = character.codePointAt(0) ?? 0;
+    const code = character.codePointAt(0) as number;
     if (code <= 0x20 || code === 0x7f || /\s/u.test(character)) return true;
   }
   return false;

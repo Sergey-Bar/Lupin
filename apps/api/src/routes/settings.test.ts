@@ -1,3 +1,4 @@
+import { useOutboundResolver } from '../http/outbound-guard.js';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { Hono } from 'hono';
 import type { CallerResolver } from '../http/roles.js';
@@ -228,3 +229,5 @@ describe('settings routes', () => {
     });
   });
 });
+
+useOutboundResolver(async () => ['203.0.113.10']);

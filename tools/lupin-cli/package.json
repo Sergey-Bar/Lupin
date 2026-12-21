@@ -1,6 +1,6 @@
 {
   "name": "@lupin/cli",
-  "version": "6.0.0-rc.1",
+  "version": "6.0.0",
   "license": "MIT",
   "type": "module",
   "description": "A dependency-free CLI for CI: upload reports, ask for the gate, push a deployment, send agent-config files.",
@@ -24,7 +24,7 @@
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
   "engines": {
-    "node": ">=24"
+    "node": ">=26"
   },
   "scripts": {
     "build": "tsc -p tsconfig.build.json",

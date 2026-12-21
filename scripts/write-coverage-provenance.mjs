@@ -55,6 +55,27 @@ export function collectCoverageInputs(root) {
 }
 
 /**
+ * @param {string} root
+ * @param {import('node:fs').Dirent} entry
+ * @param {string} current
+ * @param {string[]} stack
+ * @param {Array<{ path: string, hash: string }>} files
+ */
+function visitSourceEntry(root, entry, current, stack, files) {
+  if (FRESHNESS_IGNORED_DIRECTORIES.has(entry.name)) return;
+  const full = path.join(current, entry.name);
+  if (entry.isDirectory()) {
+    stack.push(full);
+    return;
+  }
+  if (!SOURCE_EXTENSIONS.has(path.extname(entry.name))) return;
+  files.push({
+    path: path.relative(root, full).replaceAll('\\', '/'),
+    hash: hashContent(readFileSync(full)),
+  });
+}
+
+/**
  * Every source file under `root/src`, hashed, in directory-walk order.
  *
  * @param {string} root
@@ -68,15 +89,7 @@ function sourceInputs(root) {
     const current = /** @type {string} */ (stack.pop());
     if (!existsSync(current)) continue;
     for (const entry of readdirSync(current, { withFileTypes: true })) {
-      if (FRESHNESS_IGNORED_DIRECTORIES.has(entry.name)) continue;
-      const full = path.join(current, entry.name);
-      if (entry.isDirectory()) stack.push(full);
-      else if (SOURCE_EXTENSIONS.has(path.extname(entry.name))) {
-        files.push({
-          path: path.relative(root, full).replaceAll('\\', '/'),
-          hash: hashContent(readFileSync(full)),
-        });
-      }
+      visitSourceEntry(root, entry, current, stack, files);
     }
   }
   return files;

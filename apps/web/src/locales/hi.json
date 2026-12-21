@@ -1,0 +1,17 @@
+{
+  "locale": "hi",
+  "dir": "ltr",
+  "name": "हिन्दी",
+  "messages": {
+    "app.name": "लुपिन",
+    "nav.home": "होम",
+    "nav.runs": "रन",
+    "nav.tests": "परीक्षण",
+    "nav.health": "स्वास्थ्य",
+    "nav.settings": "सेटिंग्स",
+    "common.save": "सहेजें",
+    "common.cancel": "रद्द करें",
+    "common.search": "खोजें",
+    "common.loading": "लोड हो रहा है…"
+  }
+}

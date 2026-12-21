@@ -126,3 +126,6 @@ export type ManualResultStatus = (typeof MANUAL_RESULT_STATUSES)[number];
 
 export const EXPLORATORY_STATUSES = ['active', 'completed', 'abandoned'] as const;
 export type ExploratoryStatus = (typeof EXPLORATORY_STATUSES)[number];
+
+export const CASE_APPROVAL_STATUSES = ['pending', 'approved', 'rejected'] as const;
+export type CaseApprovalStatus = (typeof CASE_APPROVAL_STATUSES)[number];

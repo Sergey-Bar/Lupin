@@ -222,6 +222,35 @@ const INTENTIONALLY_INVALID_UTF8 = {
   'local/corpus/files/junit-latin1.xml': 'an ISO-8859-1 document with the single byte 0xE9',
 };
 
+/**
+ * @param {string[]} files
+ * @returns {{ problems: string[], absent: string[], nested: string[] }}
+ */
+function scanEncodingFiles(files) {
+  /** @type {string[]} */
+  const problems = [];
+  /** @type {string[]} */
+  const absent = [];
+  /** @type {string[]} */
+  const nested = [];
+  for (const file of files) {
+    const full = path.join(REPO_ROOT, file);
+    if (file.endsWith('/')) {
+      nested.push(file);
+      continue;
+    }
+    if (!existsSync(full)) {
+      absent.push(file);
+      continue;
+    }
+    const buffer = readFileSync(full);
+    if (!looksLikeText(buffer)) continue;
+    if (file in INTENTIONALLY_INVALID_UTF8) continue;
+    problems.push(...encodingProblems(file, buffer.toString('utf8')));
+  }
+  return { problems, absent, nested };
+}
+
 test('every tracked and untracked text file is valid UTF-8', () => {
   // The reason the module exists. `.github/workflows/unified-ci.yml` had eleven of
   // these committed across eight comments, and `apps/api/src/index.test.ts` had one,
@@ -242,37 +271,18 @@ test('every tracked and untracked text file is valid UTF-8', () => {
   const files = [...new Set(listed.split('\0').filter(Boolean))];
   assert.ok(files.length > 100, `git ls-files returned ${String(files.length)} paths`);
 
-  /** @type {string[]} */
-  const problems = [];
   // `--cached` reports the index, which still names a file that has been deleted or
   // renamed in the working tree. Reading it raises ENOENT, so this gate used to crash
   // on any rename — and a gate that cannot survive a rename gets skipped or worked
   // around rather than fixed. A file that is not in the working tree has no bytes to
   // check, so it is skipped and **counted**: skipping is a decision, and a silent one
   // is indistinguishable from having measured nothing.
-  /** @type {string[]} */
-  const absent = [];
+  //
   // `--others` names an untracked nested repository (a git worktree checked out inside
   // this one) as a single `dir/` entry, and reading it raised EISDIR, so a developer with
   // a worktree under the tree could not run this gate at all. Its files belong to another
   // checkout, which runs this gate itself; they are skipped here and counted, like `absent`.
-  /** @type {string[]} */
-  const nested = [];
-  for (const file of files) {
-    const full = path.join(REPO_ROOT, file);
-    if (file.endsWith('/')) {
-      nested.push(file);
-      continue;
-    }
-    if (!existsSync(full)) {
-      absent.push(file);
-      continue;
-    }
-    const buffer = readFileSync(full);
-    if (!looksLikeText(buffer)) continue;
-    if (file in INTENTIONALLY_INVALID_UTF8) continue;
-    problems.push(...encodingProblems(file, buffer.toString('utf8')));
-  }
+  const { problems, absent, nested } = scanEncodingFiles(files);
 
   // An exemption that no longer describes the tree is a hole, not a record.
   for (const [file, reason] of Object.entries(INTENTIONALLY_INVALID_UTF8)) {

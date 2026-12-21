@@ -67,9 +67,10 @@ describe('the run row is written once per batch, not once per event', () => {
     //
     // Sliced *up to* the outbox append rather than from it: the first version
     // started at that index, which is downstream of the write it was looking for.
-    const marker = source.indexOf('await this.appendOutboxBatch(tx, outboxBatch);');
+    const marker = source.indexOf('await this.appendOutboxBatch(tx, applied.outboxBatch);');
     expect(marker, 'the outbox append is still where it was').toBeGreaterThan(-1);
-    const call = 'await this.applyBatchToRun(tx, job.runId, lastSequence, derivedState);';
+    const call =
+      'await this.applyBatchToRun(tx, job.runId, applied.lastSequence, applied.derivedState);';
     const callAt = source.indexOf(call);
     expect(callAt, 'the single write follows the loop').toBeGreaterThan(-1);
     expect(callAt).toBeLessThan(marker);

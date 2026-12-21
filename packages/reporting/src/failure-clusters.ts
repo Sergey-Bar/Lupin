@@ -259,6 +259,43 @@ function earlier(left: FailureInput, right: FailureInput): boolean {
   return left.at < right.at || (left.at === right.at && left.message < right.message);
 }
 
+function bucketFor(
+  buckets: Map<string, Bucket>,
+  signature: string,
+  failure: FailureInput,
+  errorType: string | null,
+): Bucket {
+  const existing = buckets.get(signature);
+  if (existing !== undefined) return existing;
+  const bucket: Bucket = {
+    first: failure,
+    errorType,
+    count: 0,
+    tests: new Set(),
+    branches: new Set(),
+    runs: new Set(),
+    firstSeen: failure.at,
+    lastSeen: failure.at,
+  };
+  buckets.set(signature, bucket);
+  return bucket;
+}
+
+function addFailure(buckets: Map<string, Bucket>, failure: FailureInput): void {
+  const { signature, errorType } = failureSignature(failure.message, failure.stack);
+  const bucket = bucketFor(buckets, signature, failure, errorType);
+  if (earlier(failure, bucket.first)) {
+    bucket.first = failure;
+    bucket.errorType = errorType;
+  }
+  bucket.count += 1;
+  bucket.tests.add(failure.testKey);
+  if (failure.branch !== null) bucket.branches.add(failure.branch);
+  bucket.runs.add(failure.runId);
+  if (failure.at < bucket.firstSeen) bucket.firstSeen = failure.at;
+  if (failure.at > bucket.lastSeen) bucket.lastSeen = failure.at;
+}
+
 /**
  * Groups failures by `failureSignature` and ranks the causes.
  *
@@ -272,33 +309,7 @@ export function clusterFailures(
   options: { maxClusters?: number } = {},
 ): FailureClusters {
   const buckets = new Map<string, Bucket>();
-  for (const failure of failures) {
-    const { signature, errorType } = failureSignature(failure.message, failure.stack);
-    let bucket = buckets.get(signature);
-    if (bucket === undefined) {
-      bucket = {
-        first: failure,
-        errorType,
-        count: 0,
-        tests: new Set(),
-        branches: new Set(),
-        runs: new Set(),
-        firstSeen: failure.at,
-        lastSeen: failure.at,
-      };
-      buckets.set(signature, bucket);
-    }
-    if (earlier(failure, bucket.first)) {
-      bucket.first = failure;
-      bucket.errorType = errorType;
-    }
-    bucket.count += 1;
-    bucket.tests.add(failure.testKey);
-    if (failure.branch !== null) bucket.branches.add(failure.branch);
-    bucket.runs.add(failure.runId);
-    if (failure.at < bucket.firstSeen) bucket.firstSeen = failure.at;
-    if (failure.at > bucket.lastSeen) bucket.lastSeen = failure.at;
-  }
+  for (const failure of failures) addFailure(buckets, failure);
   const clusters: FailureCluster[] = [...buckets]
     .map(([signature, bucket]) => ({
       signature,

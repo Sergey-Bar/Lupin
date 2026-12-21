@@ -15,6 +15,7 @@ import {
   QualityPulseSchema,
   ScorecardSchema,
   type McpToolName,
+  type McpWriteToolName,
   type QualityIndex,
   type QualityPulse,
   type Scorecard,
@@ -66,6 +67,12 @@ export interface McpScope {
   pulse?: (projectId: string, days: number) => Promise<QualityPulse>;
   /** The six-dimension Quality Index, when the composition has the stores to compute it. */
   quality?: (projectId: string, days: number) => Promise<QualityIndex>;
+  /**
+   * Present only when `LUPIN_MCP_WRITE` is on, this is an operator/admin caller and the
+   * composition granted writes. Absent on every read-only server: the write tools are not
+   * listed at all, and a caller cannot invoke one by name.
+   */
+  write?: { actor: string };
 }
 
 export interface ToolAnswer {
@@ -75,7 +82,7 @@ export interface ToolAnswer {
 }
 
 export interface McpTool {
-  name: McpToolName;
+  name: McpToolName | McpWriteToolName;
   title: string;
   description: string;
   input: z.ZodRawShape;

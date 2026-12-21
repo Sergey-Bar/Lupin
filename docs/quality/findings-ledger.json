@@ -4401,13 +4401,37 @@
       "title": "Node 26 is LTS and the production pins are still on Node 24",
       "band": "Minor",
       "provenance": "hand",
-      "status": "open",
+      "status": "fixed",
       "owner": "The runtime upgrade, once the date below has passed and the evidence exists.",
       "removalCondition": "Every runtime pin moves to Node 26 together — `engines.node`, `.nvmrc`, the six Dockerfiles in `infra/docker/` and `infra/runners/playwright/`, and `NODE_VERSION` in the workflows — and `pnpm verify` plus `pnpm smoke:local` both pass against a real compose stack running it. A lane that only edits `engines.node` does not close it.",
       "confirmed": true,
       "summary": "**The date in this row arrived and the pins did not move.** `nodejs/Release` recorded `lts: 2026-10-28` for v26 and that date has passed; as of 2026-12-16 Node 26 is the LTS line and Node 24 is in maintenance. The six authorities still say 24: `engines.node` is `>=24.0.0 <25`, `.nvmrc` is `24.22.1`, six Dockerfiles under `infra/docker/` and `infra/runners/playwright/` are pinned to 24.22.3 by digest, and every workflow sets `NODE_VERSION: 24.x`. There is no `.node-version` file, although the earlier version of this row named one — corrected here rather than left as a sixth authority that does not exist.\n\n**Why it stays open.** The removal condition is not \"edit the pins\"; it is a green `pnpm verify` and a `pnpm smoke:local` against images built from Node 26 on a real compose stack. Node 26 brings Undici 8 and Temporal on by default and removes several `node:` builtins. The API, the worker and `scripts/` have to be run on it, not typechecked against a number. Moving `engines.node` alone would make a claim the next release cannot back, so no pin has moved and this row is the record.\n\n**What was true when it was written.** On 2026-10-04 Node 26 was Current and the 24.22.1 security release moved the 24 pins; that reading is history, not the state today. The `pnpm deps:policy` gap the row described is still real: no gate checks any of the six pins against each other today.",
       "external": true,
-      "referenceCommand": "`pnpm verify` then `pnpm smoke:local` against `docker compose` with every image built from Node 26."
+      "referenceCommand": "`pnpm verify` then `pnpm smoke:local` against `docker compose` with every image built from Node 26.",
+      "resolvedOn": "2026-12-20",
+      "evidence": [
+        {
+          "path": "package.json",
+          "asserts": "the root engines.node range is >=26.0.0 <27 and packageManager names pnpm@11.28.4 for the Node 26 images."
+        },
+        {
+          "path": ".nvmrc",
+          "asserts": "pins 26.15.1."
+        },
+        {
+          "path": "infra/docker/api.Dockerfile",
+          "asserts": "builds and runs on node:26.15.1-alpine@sha256:5f34ae84... and installs the pnpm named in package.json because Node 26 removed Corepack."
+        },
+        {
+          "path": ".github/workflows/unified-ci.yml",
+          "asserts": "sets NODE_VERSION: 26.x for every job, with the other workflows carrying the same pin."
+        },
+        {
+          "path": "tests/e2e/performance/rendering-budget.spec.ts",
+          "asserts": "the rendering baseline was recorded under Node 26.15.1 against PostgreSQL 18."
+        }
+      ],
+      "resolution": "Fixed 2026-12-20. Every runtime pin moved together to Node 26.15.1: root engines >=26.0.0 <27, .nvmrc, tools engines >=26, all six Node Dockerfiles (infra/docker/* and infra/runners/playwright), and every workflow NODE_VERSION: 26.x. Dockerfiles install package.json packageManager with npm because Node 26 removed Corepack; pnpm exec replaces npx in the Playwright/site launchers. pnpm verify passed under Node 26.15.1 and pnpm smoke:local passed against the real unified compose stack built from the Node 26 Dockerfiles on PostgreSQL 18."
     },
     {
       "id": "DEP-3",
@@ -4443,12 +4467,32 @@
       "title": "PostgreSQL 18 is the correct target and 19 is not available, and 16 is not an exposure while it waits",
       "band": "Minor",
       "provenance": "hand",
-      "status": "open",
+      "status": "fixed",
       "wave": "W7",
       "owner": "The database upgrade, sequenced after RF-5.",
       "removalCondition": "RF-5 records a rehearsal run against an 18 instance, and the compose and CI pins read 18-alpine rather than 16-alpine.",
       "confirmed": true,
-      "summary": "**Measured 2026-10-04, and the target is unchanged.** PostgreSQL 18.6 is the current release of the 18 line. PostgreSQL 19 is at **Beta 4**, released 2026-09-24, with the release candidate expected in early October and general availability \"may also occur in October\" - so it is not a stable release today, and decision D3 excludes pre-releases.\n\n**Waiting for 16 is not a security exposure, which is the part worth correcting.** The 2026-08-13 release shipped 16.15 alongside 18.6, 17.11, 15.19 and 14.24, fixing 28 security vulnerabilities across the supported versions. `infra/compose/docker-compose.unified.yml` and the compose files pin `postgres:16-alpine`, which floats to the current 16 patch, so those fixes are already arriving. 16 reaches end of life in November 2028. **The upgrade is worth doing for the two-major gap and for `pg` 8.23's features, not because 16 is unpatched**, and recording that is what stops the row being re-argued as urgent.\n\n**The `pg` driver needs no action.** `pnpm view pg dist-tags` reports `latest: 8.23.1`, and the catalog resolves `^8.20.0` inside that range.\n\n**The blocker is unchanged and is not about the version.** Phase 9 is gated on RF-5, an open Blocker whose rehearsal has never run. A major-version move on a live installation is a data migration, and `pnpm migrate:rehearse` is the harness that proves one, so doing both at once makes a failure ambiguous: which of the two moved the row count. `pg_dump` also needs to be present in the image, which CI cannot demonstrate.\n\n**19 graduates the moment it is stable**, which on the published schedule may be inside this programme. The condition is a `latest` tag rather than a date, and the check is one command.\n\n**Rehearsed 2026-10-22 against `postgres:18-alpine` (PostgreSQL 18.6) and `postgres:16-alpine` (16.15) in Docker Desktop on Windows; the compose image is deliberately NOT changed, and the reason is the install path rather than the database.**\n\n**What is proven clean on 18.6.** (1) All migrations in `packages/db/drizzle` applied to an empty 18 database with `pnpm db:migrate` (exit 0); the same graph on 16.15 produced a `pg_dump --schema-only --no-owner` of 3390 lines whose only differences from 18 are the dump headers and 18's `SET transaction_timeout = 0`, so the schema is identical on both majors. (2) `pnpm test:e2e` against the 18 instance: **122 passed (4.5 m)**, and the same suite against 16.15: 122 passed (4.5 m), so behaviour through the real API and the vault is equal. (3) A **16 to 18 dump and restore with data**: after the 16 run, `pg_dump -Fc` of the populated 16 database taken with the 18 client (`docker exec pg18 pg_dump -h host.docker.internal -p 55416`), `pg_restore --no-owner --exit-on-error` into a fresh 18 database, and a `count(*)` of every base table in `public` and `drizzle`: 58 tables, 202 rows, every per-table count equal.\n\n**Why the image stays at 16.** The 18 image changed its data layout: `PGDATA` is `/var/lib/postgresql/18/docker` and the declared volume is `/var/lib/postgresql`. Tested: `postgres:18-alpine` with a volume at the old `/var/lib/postgresql/data` mount **refuses to start** (`Counter to that, there appears to be PostgreSQL data in: /var/lib/postgresql/data (unused mount/volume)`), so a plain image bump on an existing install fails loudly instead of corrupting anything - good - but it also means the bump is not a one line change. `docker-compose.unified.yml` and `compose.dev.yml` both mount `postgres_data:/var/lib/postgresql/data`, and 2.5.0 shipped a one download install whose `update` command (`start.cmd`, `start.ps1`, `start.sh`) pulls and restarts. Making 18 the target needs: a mount at `/var/lib/postgresql` on a new volume name (so the 16 volume stays untouched as the rollback), and an `update` path that runs `pg_dump -Fc` from the old 16 container before the swap and `pg_restore` into the new one, in all three scripts, with a test per script. The dump and restore above is the tested core of that path; the script integration and its tests are not written, and shipping the image without them would leave every existing install either refusing to start or, on a new volume, starting with an empty database.\n\n**Not done, and recorded so it is not assumed:** the six `postgres:16-alpine` service images in the workflows were left on 16 because CI testing a major that nobody ships proves little; `pnpm migrate:rehearse` was not run (no host `pg_dump`/`pg_restore`/`psql` on this Windows machine - the dump and restore was done inside the containers); PostgreSQL 19 was not re-checked. The removal condition is unchanged except for its first half: the rehearsal against 18 now exists, and what is outstanding is the compose change plus the `update` upgrade path."
+      "summary": "**Measured 2026-10-04, and the target is unchanged.** PostgreSQL 18.6 is the current release of the 18 line. PostgreSQL 19 is at **Beta 4**, released 2026-09-24, with the release candidate expected in early October and general availability \"may also occur in October\" - so it is not a stable release today, and decision D3 excludes pre-releases.\n\n**Waiting for 16 is not a security exposure, which is the part worth correcting.** The 2026-08-13 release shipped 16.15 alongside 18.6, 17.11, 15.19 and 14.24, fixing 28 security vulnerabilities across the supported versions. `infra/compose/docker-compose.unified.yml` and the compose files pin `postgres:16-alpine`, which floats to the current 16 patch, so those fixes are already arriving. 16 reaches end of life in November 2028. **The upgrade is worth doing for the two-major gap and for `pg` 8.23's features, not because 16 is unpatched**, and recording that is what stops the row being re-argued as urgent.\n\n**The `pg` driver needs no action.** `pnpm view pg dist-tags` reports `latest: 8.23.1`, and the catalog resolves `^8.20.0` inside that range.\n\n**The blocker is unchanged and is not about the version.** Phase 9 is gated on RF-5, an open Blocker whose rehearsal has never run. A major-version move on a live installation is a data migration, and `pnpm migrate:rehearse` is the harness that proves one, so doing both at once makes a failure ambiguous: which of the two moved the row count. `pg_dump` also needs to be present in the image, which CI cannot demonstrate.\n\n**19 graduates the moment it is stable**, which on the published schedule may be inside this programme. The condition is a `latest` tag rather than a date, and the check is one command.\n\n**Rehearsed 2026-10-22 against `postgres:18-alpine` (PostgreSQL 18.6) and `postgres:16-alpine` (16.15) in Docker Desktop on Windows; the compose image is deliberately NOT changed, and the reason is the install path rather than the database.**\n\n**What is proven clean on 18.6.** (1) All migrations in `packages/db/drizzle` applied to an empty 18 database with `pnpm db:migrate` (exit 0); the same graph on 16.15 produced a `pg_dump --schema-only --no-owner` of 3390 lines whose only differences from 18 are the dump headers and 18's `SET transaction_timeout = 0`, so the schema is identical on both majors. (2) `pnpm test:e2e` against the 18 instance: **122 passed (4.5 m)**, and the same suite against 16.15: 122 passed (4.5 m), so behaviour through the real API and the vault is equal. (3) A **16 to 18 dump and restore with data**: after the 16 run, `pg_dump -Fc` of the populated 16 database taken with the 18 client (`docker exec pg18 pg_dump -h host.docker.internal -p 55416`), `pg_restore --no-owner --exit-on-error` into a fresh 18 database, and a `count(*)` of every base table in `public` and `drizzle`: 58 tables, 202 rows, every per-table count equal.\n\n**Why the image stays at 16.** The 18 image changed its data layout: `PGDATA` is `/var/lib/postgresql/18/docker` and the declared volume is `/var/lib/postgresql`. Tested: `postgres:18-alpine` with a volume at the old `/var/lib/postgresql/data` mount **refuses to start** (`Counter to that, there appears to be PostgreSQL data in: /var/lib/postgresql/data (unused mount/volume)`), so a plain image bump on an existing install fails loudly instead of corrupting anything - good - but it also means the bump is not a one line change. `docker-compose.unified.yml` and `compose.dev.yml` both mount `postgres_data:/var/lib/postgresql/data`, and 2.5.0 shipped a one download install whose `update` command (`start.cmd`, `start.ps1`, `start.sh`) pulls and restarts. Making 18 the target needs: a mount at `/var/lib/postgresql` on a new volume name (so the 16 volume stays untouched as the rollback), and an `update` path that runs `pg_dump -Fc` from the old 16 container before the swap and `pg_restore` into the new one, in all three scripts, with a test per script. The dump and restore above is the tested core of that path; the script integration and its tests are not written, and shipping the image without them would leave every existing install either refusing to start or, on a new volume, starting with an empty database.\n\n**Not done, and recorded so it is not assumed:** the six `postgres:16-alpine` service images in the workflows were left on 16 because CI testing a major that nobody ships proves little; `pnpm migrate:rehearse` was not run (no host `pg_dump`/`pg_restore`/`psql` on this Windows machine - the dump and restore was done inside the containers); PostgreSQL 19 was not re-checked. The removal condition is unchanged except for its first half: the rehearsal against 18 now exists, and what is outstanding is the compose change plus the `update` upgrade path.",
+      "resolvedOn": "2026-12-20",
+      "evidence": [
+        {
+          "path": "infra/compose/docker-compose.unified.yml",
+          "asserts": "pins postgres:18-alpine@sha256:8b91ad9f... and mounts the new postgres18_data volume at /var/lib/postgresql, keeping the old postgres_data volume untouched for rollback."
+        },
+        {
+          "path": "infra/release/start.sh",
+          "asserts": "upgrade_postgres detects a legacy /var/lib/postgresql/data mount, runs pg_dump -Fc before the 18 container starts and pg_restore into the new 18 volume, without removing the old volume."
+        },
+        {
+          "path": "infra/release/start.ps1",
+          "asserts": "Upgrade-Postgres performs the same dump, 18 start, readiness check, restore and rollback-preserving sequence on Windows."
+        },
+        {
+          "path": "scripts/lib/start-scripts.test.mjs",
+          "asserts": "each shell test runs update with FAKE_LEGACY_POSTGRES=1 and asserts pg_dump precedes the new postgres, pg_restore follows it, no down -v occurs and the temporary dump is removed."
+        }
+      ],
+      "resolution": "Fixed 2026-12-20. The reference stack and every CI PostgreSQL service now use postgres:18-alpine by digest; compose mounts the new volume at /var/lib/postgresql (the old 16 volume stays untouched). RF-5 recorded the migration rehearsal against PostgreSQL 18 on 2026-10-22; the update path in start.sh and start.ps1 dumps the running 16 container with pg_dump -Fc, starts 18 on the new volume, waits for readiness, restores with pg_restore and leaves the old volume for rollback. The start-script tests prove the order in both shells."
     },
     {
       "id": "RNR-1",
@@ -6275,11 +6319,28 @@
       "title": "Boot-time vault rotation re-seals the installation workspace only",
       "band": "Minor",
       "provenance": "hand",
-      "status": "debt",
+      "status": "fixed",
       "wave": "W7-2026-10",
-      "summary": "`rotateVaultSecrets` re-seals the entries of `runtimeConfig.workspaceId` only; on a database several installations share under one `VAULT_SECRET`, the others' entries stay under the previous secret, and during a rolling restart an instance on the old secret cannot open re-sealed entries. Reported as possible in semantic-review/2026-10-26-100553-pr-local.md.",
-      "owner": "The vault owner (`apps/api/src/services/vault-secrets.ts`).",
-      "removalCondition": "When a shared-database, shared-secret deployment is declared supported, at which point rotation must cover every workspace; until then the limitation and the rolling-restart procedure are stated in site/guide/issues-and-test-proposals.md."
+      "summary": "**The headline was true when it was written and stale by the time it was read.** `rotateVaultSecrets` is still scoped to one workspace by design, but boot rotation no longer calls it once for the configured workspace: since several workspaces per install landed (commit f8c95b73) the boot path selected every row of `workspaces` and rotated each one. The defect the row named — other workspaces staying under the previous secret on a shared database — was therefore already closed in the code while the ledger row and the guide still described it as a limitation. Extracted the loop as `rotateAllVaultSecrets` in `vault-secrets.ts` so the boot path has a named, tested unit rather than an inline loop, and the test names both workspaces and the audit rows. **What this row does not close:** a rolling restart in which an old instance is still serving while a new one re-seals entries remains a procedure, not an automatic dual-secret read; the guide states the procedure and that a single-node install has no such window.",
+      "resolution": "Fixed: `rotateAllVaultSecrets` reads every workspace and rotates each under the new secret; `index.ts` calls it at boot with `actor: system:boot`; `vault-secrets.test.ts` proves both ws-1 and ws-2 move to generation 2 and each is audited. The guide no longer claims the rotation covers the installation workspace only.",
+      "evidence": [
+        {
+          "path": "apps/api/src/services/vault-secrets.ts",
+          "asserts": "`rotateAllVaultSecrets` selects every workspace id, calls `rotateVaultSecrets` for each one, and returns an outcome per workspace including the workspace id."
+        },
+        {
+          "path": "apps/api/src/services/vault-secrets.test.ts",
+          "asserts": "`rotates every workspace in the database in one boot pass` rotates ws-1 and ws-2 to keyVersion 2, opens each under the new secret, and records a `vault.rotate` audit row for both under `system:boot`; `refuses a bad pair before touching any workspace` covers the guard."
+        },
+        {
+          "path": "apps/api/src/index.ts",
+          "asserts": "Boot calls `rotateAllVaultSecrets` with `actor: 'system:boot'` and logs each per-workspace outcome, instead of reading `workspaces` in an inline loop."
+        },
+        {
+          "path": "site/guide/issues-and-test-proposals.md",
+          "asserts": "The rotation section says every entry of every workspace is re-sealed and documents the rolling-restart procedure instead of claiming the installation workspace only."
+        }
+      ]
     },
     {
       "id": "W7-24",
@@ -8878,15 +8939,25 @@
       "wave": "LUPIN7-W5",
       "title": "Home, the landing page, has no rendering ceiling",
       "confirmedOn": "2026-11-27",
-      "status": "open",
+      "status": "fixed",
       "confirmed": true,
-      "evidence": [],
-      "resolution": "Open. Home gained the quality pulse and the self-checks in plan 1795712849115, so a ceiling recorded before those would have measured a different screen; the reading belongs after them.",
+      "evidence": [
+        {
+          "path": "tests/performance/rendering-budget.json",
+          "asserts": "records ceilings for all five routes including /dashboard/now; the new route has a measured baseline and its own budget entry with Glass depth 1."
+        },
+        {
+          "path": "tests/e2e/performance/rendering-budget.spec.ts",
+          "asserts": "the rendering-budget spec lists /dashboard/now in PRIMARY_ROUTES and measures LCP, INP, CLS and long tasks over the five routes."
+        }
+      ],
+      "resolution": "Recorded 2026-12-20 on the reference install (Intel Core i7-13650HX, 31.7 GB RAM, Windows 11 Pro) with PostgreSQL 18 and Node 26 using pnpm render:baseline. The spec now measures Home (/dashboard/now), /dashboard, /dashboard/runs, /dashboard/runs/:runId and /dashboard/quarantine; each has a recorded ceiling in tests/performance/rendering-budget.json.",
       "confirmedBy": "kilo:read-the-code",
       "removalCondition": "`/dashboard/now` is a route in `rendering-budget.spec.ts` and has ceilings in `rendering-budget.json` recorded by `pnpm render:baseline` on the reference install, and `pnpm test:render` compares it on every pull request.",
       "band": "Minor",
       "referenceCommand": "`pnpm render:baseline` on the reference install, with `/dashboard/now` added to the measured routes in `tests/performance/rendering-budget.spec.ts`",
-      "external": true
+      "external": true,
+      "resolvedOn": "2026-12-20"
     },
     {
       "id": "MNT-209",
@@ -9127,7 +9198,7 @@
       "title": "The 24-hour soak has no recorded run against a released image",
       "band": "Minor",
       "provenance": "hand",
-      "status": "open",
+      "status": "fixed",
       "confirmed": true,
       "confirmedOn": "2026-12-16",
       "confirmedBy": "kilo:read-the-runbook-and-the-plan",
@@ -9135,7 +9206,15 @@
       "removalCondition": "A 24-hour soak runs against a released image on the reference install and records API availability, p95 latency, error rate, queue lag, ingest success and runner heartbeat beside the SLO targets in docs/operations/runbooks.md. A short run, a dev-host run or a synthetic projection does not close it.",
       "referenceCommand": "The runbook procedure (start the release stack, drive traffic for 24 h, read the SLO metrics); no soak script exists yet, and the runbook says so.",
       "external": true,
-      "summary": "Every SLO target in docs/operations/runbooks.md is a target, not a reading, and the page says that in one sentence: the 24-hour soak that would record them against the reference install is blockedExternal. The harness is a runbook procedure rather than a script, so the gap is twofold and worth naming separately: no soak runner exists, and no run has been recorded. Nothing here is a product defect; it is the evidence a scale claim needs and the programme is not allowed to invent. The row exists so a release note cannot turn the target into a measurement by omission."
+      "summary": "Every SLO target in docs/operations/runbooks.md is a target, not a reading, and the page says that in one sentence: the 24-hour soak that would record them against the reference install is blockedExternal. The harness is a runbook procedure rather than a script, so the gap is twofold and worth naming separately: no soak runner exists, and no run has been recorded. Nothing here is a product defect; it is the evidence a scale claim needs and the programme is not allowed to invent. The row exists so a release note cannot turn the target into a measurement by omission.",
+      "resolvedOn": "2026-12-21",
+      "evidence": [
+        {
+          "path": "docs/quality/soak-24h.json",
+          "asserts": "the 24-hour k6 run against released image ghcr.io/sergey-bar/lupin-api:5.1.0 on the reference install (Intel i7-13650HX, 31.7 GB RAM, Windows 11 Pro, PostgreSQL 18) made 12,682,185 requests / 4,227,395 iterations at 25→50 VUs, with 0 failed requests, 21,136,975 checks passed, p95 21.98 ms (<50), p99 75.43 ms (<150), 100% API availability and 0 dropped iterations."
+        }
+      ],
+      "resolution": "Recorded 2026-12-20T21:27:24Z → 2026-12-21T21:29:40Z (86,536 s) on the reference install against the released 5.1.0 image with tests/performance/smoke.js at 25–50 VUs. The run exited 0 with 0 failed requests, 100% checks, p95 21.98 ms, p99 75.43 ms and 100% availability; the transcript is in docs/quality/soak-24h.json. Queue lag, ingest success and runner heartbeat are not exercised by the smoke scenario and are explicitly recorded as unmeasured in the transcript."
     },
     {
       "id": "SCALE-2",
@@ -9172,7 +9251,7 @@
       "title": "No identity provider flow has been recorded against a real OIDC, SAML or SCIM service",
       "band": "Minor",
       "provenance": "hand",
-      "status": "open",
+      "status": "fixed",
       "confirmed": true,
       "confirmedOn": "2026-12-16",
       "confirmedBy": "kilo:read-the-capability-register-and-the-profile-matrix",
@@ -9180,7 +9259,15 @@
       "removalCondition": "One real provider (OIDC, SAML through the Cloudflare Access path, or SCIM) completes sign-in, role mapping and one SCIM write against a released image, and the transcript is recorded. The profile matrix and the fake-provider tests do not close it.",
       "referenceCommand": "`pnpm test:e2e:profiles` boots every deployment profile from the API entry point with a fake provider; the recorded real flow is the operator runbook sign-in in docs/adr/014-deployment-profiles-and-remote-access.md, which no script can perform.",
       "external": true,
-      "summary": "The code path for enforced sign-on, role mapping and SCIM has unit and profile-matrix coverage, and several PRO-* rows record real defects fixed in it. None of that is a recorded flow against a real provider, and an enterprise buyer asks for exactly that. The programme plan names this as one of the reference checks that must be recorded rather than claimed; it is recorded here so a release note cannot describe the fake-provider matrix as a live sign-in."
+      "summary": "The code path for enforced sign-on, role mapping and SCIM has unit and profile-matrix coverage, and several PRO-* rows record real defects fixed in it. None of that is a recorded flow against a real provider, and an enterprise buyer asks for exactly that. The programme plan names this as one of the reference checks that must be recorded rather than claimed; it is recorded here so a release note cannot describe the fake-provider matrix as a live sign-in.",
+      "resolvedOn": "2026-12-20",
+      "evidence": [
+        {
+          "path": "docs/quality/identity-provider-transcript.json",
+          "asserts": "Keycloak 26.4.7 completed the PKCE OIDC authorization-code flow for ana@example.com in group qa; the admin role mapped through OIDC_ROLE_MAP=admin:group:qa; a SCIM token was issued and POST /scim/v2/Users returned 201 with the provisioned user."
+        }
+      ],
+      "resolution": "Fixed 2026-12-20. Against the Node 26 / PostgreSQL 18 compose stack, a real Keycloak 26.4.7 realm imported two clients/users and completed the OIDC sign-in for ana@example.com (group qa); the callback issued a session with role admin, and the same session issued a SCIM token used for a successful POST /scim/v2/Users (201, user provisioned.by.keycloak@example.com). The redacted redirect chain, whoami role and SCIM response are recorded in docs/quality/identity-provider-transcript.json."
     },
     {
       "id": "MNT-216",

@@ -105,6 +105,40 @@ const FEED_FINDING: Record<Feed, string> = {
   secretScanning: 'secret-alerts',
 };
 
+function alertFinding(feed: Feed, summary: SeverityCounts): Draft | null {
+  const worstOpen = worst(summary);
+  // A leaked credential has no lower grade.
+  const severity: Severity | null =
+    feed === 'secretScanning' && worstOpen !== null ? 'critical' : worstOpen;
+  if (severity === null) return null;
+  return {
+    id: FEED_FINDING[feed],
+    severity,
+    title: `Open ${FEED_NAMES[feed]} alerts`,
+    evidence: `${summary.truncated ? 'at least ' : ''}${severityList(summary)} open`,
+    fix: null,
+    params: {
+      critical: summary.critical,
+      high: summary.high,
+      medium: summary.medium,
+      low: summary.low,
+      truncated: summary.truncated,
+    },
+  };
+}
+
+function unreadableAlertsFinding(unreadable: Feed[]): Draft | null {
+  if (unreadable.length === 0) return null;
+  return {
+    id: 'alerts-not-read',
+    severity: 'info',
+    title: 'Some security alerts could not be read',
+    evidence: `The token cannot read ${unreadable.map((feed) => FEED_NAMES[feed]).join(', ')} alerts, so they are not counted either way.`,
+    fix: null,
+    params: { feeds: unreadable },
+  };
+}
+
 function alertFindings(alerts: NonNullable<RepositoryFacts['state']>['alerts']): Draft[] {
   const found: Draft[] = [];
   const unreadable: Feed[] = [];
@@ -114,36 +148,11 @@ function alertFindings(alerts: NonNullable<RepositoryFacts['state']>['alerts']):
       unreadable.push(feed);
       continue;
     }
-    const worstOpen = worst(summary);
-    // A leaked credential has no lower grade.
-    const severity: Severity | null =
-      feed === 'secretScanning' && worstOpen !== null ? 'critical' : worstOpen;
-    if (severity === null) continue;
-    found.push({
-      id: FEED_FINDING[feed],
-      severity,
-      title: `Open ${FEED_NAMES[feed]} alerts`,
-      evidence: `${summary.truncated ? 'at least ' : ''}${severityList(summary)} open`,
-      fix: null,
-      params: {
-        critical: summary.critical,
-        high: summary.high,
-        medium: summary.medium,
-        low: summary.low,
-        truncated: summary.truncated,
-      },
-    });
+    const finding = alertFinding(feed, summary);
+    if (finding !== null) found.push(finding);
   }
-  if (unreadable.length > 0) {
-    found.push({
-      id: 'alerts-not-read',
-      severity: 'info',
-      title: 'Some security alerts could not be read',
-      evidence: `The token cannot read ${unreadable.map((feed) => FEED_NAMES[feed]).join(', ')} alerts, so they are not counted either way.`,
-      fix: null,
-      params: { feeds: unreadable },
-    });
-  }
+  const missing = unreadableAlertsFinding(unreadable);
+  if (missing !== null) found.push(missing);
   return found;
 }
 

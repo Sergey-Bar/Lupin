@@ -111,61 +111,20 @@ export function PullDetail({
           <Badge variant={status.tone}>{status.headline}</Badge>
         </div>
         <h2 className="m-0 text-lg font-semibold leading-snug text-balance">
-          {item.htmlUrl === null ? (
-            <UserText>{item.title}</UserText>
-          ) : (
-            <a
-              href={item.htmlUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              aria-label={`Open ${item.repository}#${String(item.number)} on GitHub`}
-              className="inline-flex items-start gap-2 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-border-focus"
-            >
-              <UserText>{item.title}</UserText>
-              <ExternalLink
-                size={14}
-                aria-hidden="true"
-                className="mt-1.5 shrink-0 text-fg-muted"
-              />
-            </a>
-          )}
+          <PullTitle item={item} />
         </h2>
         <p className="m-0 text-sm leading-relaxed text-fg-muted">{adviceOf(item)}</p>
       </header>
 
-      {gates.length === 0 ? null : (
-        <div role="group" aria-label="Merge readiness" className="grid grid-cols-3 gap-2">
-          {gates.map((gate) => (
-            <GateRow key={gate.name} gate={gate} />
-          ))}
-        </div>
-      )}
-
-      {operator ? (
-        <div className="flex flex-wrap items-center gap-2">
-          {primary === null ? null : (
-            <Button
-              variant={primary === 'merge' ? 'default' : 'outline'}
-              aria-label={`${ACTION_LABEL[primary]} ${item.repository}#${String(item.number)}`}
-              onClick={() => onPick(primary, subject)}
-            >
-              {ACTION_LABEL[primary]}
-            </Button>
-          )}
-          <RowActions subject={subject} onPick={onPick} />
-        </div>
-      ) : null}
-
-      <div className="flex flex-wrap items-center gap-2 text-sm">
-        <GitBranch size={16} aria-hidden="true" className="text-fg-muted" />
-        {item.headBranch === null ? (
-          <span className="text-fg-muted">Unknown branch</span>
-        ) : (
-          <Bdi className="min-w-0 break-all tabular-nums">{item.headBranch}</Bdi>
-        )}
-        <ArrowRight size={14} aria-hidden="true" className="text-fg-muted rtl:-scale-x-100" />
-        <Bdi className="tabular-nums">{item.baseBranch ?? 'default branch'}</Bdi>
-      </div>
+      <PullGates gates={gates} />
+      <PullOperatorActions
+        operator={operator}
+        primary={primary}
+        subject={subject}
+        item={item}
+        onPick={onPick}
+      />
+      <PullBranches item={item} />
 
       <dl className="m-0 grid grid-cols-[auto_minmax(0,1fr)] gap-x-6 gap-y-2 text-sm">
         <dt className="text-fg-muted">Author</dt>
@@ -182,27 +141,11 @@ export function PullDetail({
         </dd>
         <dt className="text-fg-muted">Reviewers</dt>
         <dd className="m-0 flex flex-wrap gap-1">
-          {item.requestedReviewers.length === 0 ? (
-            <span className="text-fg-muted">None requested</span>
-          ) : (
-            item.requestedReviewers.map((reviewer) => (
-              <Badge key={reviewer} variant="outline">
-                <Bdi>{reviewer}</Bdi>
-              </Badge>
-            ))
-          )}
+          <PullReviewers reviewers={item.requestedReviewers} />
         </dd>
         <dt className="text-fg-muted">Labels</dt>
         <dd className="m-0 flex flex-wrap gap-1">
-          {item.labels.length === 0 ? (
-            <span className="text-fg-muted">None</span>
-          ) : (
-            item.labels.map((label) => (
-              <Badge key={label} variant="secondary">
-                <UserText>{label}</UserText>
-              </Badge>
-            ))
-          )}
+          <PullLabels labels={item.labels} />
         </dd>
         <dt className="text-fg-muted">Changes</dt>
         <dd className="m-0">
@@ -210,5 +153,103 @@ export function PullDetail({
         </dd>
       </dl>
     </article>
+  );
+}
+
+function PullTitle({ item }: { item: GithubPullItem }): React.ReactElement {
+  if (item.htmlUrl === null) return <UserText>{item.title}</UserText>;
+  return (
+    <a
+      href={item.htmlUrl}
+      target="_blank"
+      rel="noopener noreferrer"
+      aria-label={`Open ${item.repository}#${String(item.number)} on GitHub`}
+      className="inline-flex items-start gap-2 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-border-focus"
+    >
+      <UserText>{item.title}</UserText>
+      <ExternalLink size={14} aria-hidden="true" className="mt-1.5 shrink-0 text-fg-muted" />
+    </a>
+  );
+}
+
+function PullGates({ gates }: { gates: readonly Gate[] }): React.ReactElement | null {
+  if (gates.length === 0) return null;
+  return (
+    <div role="group" aria-label="Merge readiness" className="grid grid-cols-3 gap-2">
+      {gates.map((gate) => (
+        <GateRow key={gate.name} gate={gate} />
+      ))}
+    </div>
+  );
+}
+
+function PullOperatorActions({
+  operator,
+  primary,
+  subject,
+  item,
+  onPick,
+}: {
+  operator: boolean;
+  primary: ReturnType<typeof primaryActionOf>;
+  subject: Subject;
+  item: GithubPullItem;
+  onPick: (kind: ActionKind, subject: Subject) => void;
+}): React.ReactElement | null {
+  if (!operator) return null;
+  return (
+    <div className="flex flex-wrap items-center gap-2">
+      {primary === null ? null : (
+        <Button
+          variant={primary === 'merge' ? 'default' : 'outline'}
+          aria-label={`${ACTION_LABEL[primary]} ${item.repository}#${String(item.number)}`}
+          onClick={() => onPick(primary, subject)}
+        >
+          {ACTION_LABEL[primary]}
+        </Button>
+      )}
+      <RowActions subject={subject} onPick={onPick} />
+    </div>
+  );
+}
+
+function PullBranches({ item }: { item: GithubPullItem }): React.ReactElement {
+  return (
+    <div className="flex flex-wrap items-center gap-2 text-sm">
+      <GitBranch size={16} aria-hidden="true" className="text-fg-muted" />
+      {item.headBranch === null ? (
+        <span className="text-fg-muted">Unknown branch</span>
+      ) : (
+        <Bdi className="min-w-0 break-all tabular-nums">{item.headBranch}</Bdi>
+      )}
+      <ArrowRight size={14} aria-hidden="true" className="text-fg-muted rtl:-scale-x-100" />
+      <Bdi className="tabular-nums">{item.baseBranch ?? 'default branch'}</Bdi>
+    </div>
+  );
+}
+
+function PullReviewers({ reviewers }: { reviewers: readonly string[] }): React.ReactElement {
+  if (reviewers.length === 0) return <span className="text-fg-muted">None requested</span>;
+  return (
+    <>
+      {reviewers.map((reviewer) => (
+        <Badge key={reviewer} variant="outline">
+          <Bdi>{reviewer}</Bdi>
+        </Badge>
+      ))}
+    </>
+  );
+}
+
+function PullLabels({ labels }: { labels: readonly string[] }): React.ReactElement {
+  if (labels.length === 0) return <span className="text-fg-muted">None</span>;
+  return (
+    <>
+      {labels.map((label) => (
+        <Badge key={label} variant="secondary">
+          <UserText>{label}</UserText>
+        </Badge>
+      ))}
+    </>
   );
 }

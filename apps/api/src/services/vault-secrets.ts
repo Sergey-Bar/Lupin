@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { and, eq, max } from 'drizzle-orm';
-import { vaultEntries, type VaultEntry } from '@lupin/db';
+import { vaultEntries, workspaces, type VaultEntry } from '@lupin/db';
 import {
   LEGACY_PBKDF2_ITERATIONS,
   openSecret,
@@ -78,7 +78,7 @@ function envelopeOf(row: VaultEntry): VaultEnvelope {
   };
 }
 
-function sealedColumns(envelope: VaultEnvelope, keyVersion: number, now: Date) {
+export function sealedColumns(envelope: VaultEnvelope, keyVersion: number, now: Date) {
   return {
     ciphertext: envelope.ciphertext,
     iv: envelope.iv,
@@ -256,4 +256,41 @@ export async function rotateVaultSecrets(
     });
   }
   return outcome;
+}
+
+export interface VaultDatabaseRotation extends VaultRotation {
+  workspaceId: string;
+}
+
+/**
+ * Re-seals every workspace's entries from `previous` to `next`.
+ *
+ * A database holds several workspaces under one installation-wide `VAULT_SECRET`, so a boot
+ * rotation has to visit every one of them; rotating only the configured workspace left the
+ * rest under a secret the new process no longer prefers (ledger W7-23). Each workspace is its
+ * own transaction, because `rotateVaultSecrets` refuses to leave one workspace half-rotated;
+ * the outcomes say which workspace moved and to which generation.
+ */
+export async function rotateAllVaultSecrets(
+  options: Pick<VaultOptions, 'db' | 'actor'>,
+  previous: string,
+  next: string,
+): Promise<VaultDatabaseRotation[]> {
+  if (previous.length < 32 || next.length < 32 || previous === next) {
+    throw new DomainError(
+      ErrorCode.INVALID_REQUEST,
+      'A vault rotation needs two different secrets of at least 32 characters',
+    );
+  }
+  const all = await options.db.select({ id: workspaces.id }).from(workspaces);
+  const outcomes: VaultDatabaseRotation[] = [];
+  for (const { id } of all) {
+    const workspaceOptions =
+      options.actor === undefined
+        ? { db: options.db, workspaceId: id }
+        : { db: options.db, workspaceId: id, actor: options.actor };
+    const rotation = await rotateVaultSecrets(workspaceOptions, previous, next);
+    outcomes.push({ workspaceId: id, ...rotation });
+  }
+  return outcomes;
 }

@@ -42,7 +42,7 @@ inputs:
   version:
     description: The CLI version to run.
     required: false
-    default: '6.0.0-rc.1'
+    default: '6.0.0'
 
 outputs:
   verdict:

@@ -241,6 +241,20 @@
         "responses": { "default": { "description": "Defined by the route handler." } }
       }
     },
+    "/api/v1/case-workflow-states": {
+      "get": {
+        "operationId": "getApiV1CaseWorkflowStates",
+        "tags": ["case-workflow-states"],
+        "x-source": "apps/api/src/routes/quality-desk.ts",
+        "responses": { "default": { "description": "Defined by the route handler." } }
+      },
+      "post": {
+        "operationId": "postApiV1CaseWorkflowStates",
+        "tags": ["case-workflow-states"],
+        "x-source": "apps/api/src/routes/quality-desk.ts",
+        "responses": { "default": { "description": "Defined by the route handler." } }
+      }
+    },
     "/api/v1/cases": {
       "get": {
         "operationId": "getApiV1Cases",
@@ -284,9 +298,61 @@
         "responses": { "default": { "description": "Defined by the route handler." } }
       }
     },
+    "/api/v1/cases/{id}/approvals": {
+      "get": {
+        "operationId": "getApiV1CasesIdApprovals",
+        "tags": ["cases"],
+        "x-source": "apps/api/src/routes/quality-desk.ts",
+        "parameters": [
+          { "name": "id", "in": "path", "required": true, "schema": { "type": "string" } }
+        ],
+        "responses": { "default": { "description": "Defined by the route handler." } }
+      },
+      "post": {
+        "operationId": "postApiV1CasesIdApprovals",
+        "tags": ["cases"],
+        "x-source": "apps/api/src/routes/quality-desk.ts",
+        "parameters": [
+          { "name": "id", "in": "path", "required": true, "schema": { "type": "string" } }
+        ],
+        "responses": { "default": { "description": "Defined by the route handler." } }
+      }
+    },
+    "/api/v1/cases/{id}/approvals/{approvalId}/decision": {
+      "post": {
+        "operationId": "postApiV1CasesIdApprovalsApprovalIdDecision",
+        "tags": ["cases"],
+        "x-source": "apps/api/src/routes/quality-desk.ts",
+        "parameters": [
+          { "name": "id", "in": "path", "required": true, "schema": { "type": "string" } },
+          { "name": "approvalId", "in": "path", "required": true, "schema": { "type": "string" } }
+        ],
+        "responses": { "default": { "description": "Defined by the route handler." } }
+      }
+    },
     "/api/v1/cases/{id}/automation-links": {
       "post": {
         "operationId": "postApiV1CasesIdAutomationLinks",
+        "tags": ["cases"],
+        "x-source": "apps/api/src/routes/quality-desk.ts",
+        "parameters": [
+          { "name": "id", "in": "path", "required": true, "schema": { "type": "string" } }
+        ],
+        "responses": { "default": { "description": "Defined by the route handler." } }
+      }
+    },
+    "/api/v1/cases/{id}/comments": {
+      "get": {
+        "operationId": "getApiV1CasesIdComments",
+        "tags": ["cases"],
+        "x-source": "apps/api/src/routes/quality-desk.ts",
+        "parameters": [
+          { "name": "id", "in": "path", "required": true, "schema": { "type": "string" } }
+        ],
+        "responses": { "default": { "description": "Defined by the route handler." } }
+      },
+      "post": {
+        "operationId": "postApiV1CasesIdComments",
         "tags": ["cases"],
         "x-source": "apps/api/src/routes/quality-desk.ts",
         "parameters": [
@@ -1053,6 +1119,28 @@
         "operationId": "patchApiV1ProjectsId",
         "tags": ["projects"],
         "x-source": "apps/api/src/routes/project-admin.ts",
+        "parameters": [
+          { "name": "id", "in": "path", "required": true, "schema": { "type": "string" } }
+        ],
+        "responses": { "default": { "description": "Defined by the route handler." } }
+      }
+    },
+    "/api/v1/projects/{id}/accessibility-report.html": {
+      "get": {
+        "operationId": "getApiV1ProjectsIdAccessibilityReportHtml",
+        "tags": ["projects"],
+        "x-source": "apps/api/src/routes/projects.ts",
+        "parameters": [
+          { "name": "id", "in": "path", "required": true, "schema": { "type": "string" } }
+        ],
+        "responses": { "default": { "description": "Defined by the route handler." } }
+      }
+    },
+    "/api/v1/projects/{id}/accessibility-report.json": {
+      "get": {
+        "operationId": "getApiV1ProjectsIdAccessibilityReportJson",
+        "tags": ["projects"],
+        "x-source": "apps/api/src/routes/projects.ts",
         "parameters": [
           { "name": "id", "in": "path", "required": true, "schema": { "type": "string" } }
         ],
@@ -1890,6 +1978,28 @@
         "responses": { "default": { "description": "Defined by the route handler." } }
       }
     },
+    "/api/v1/projects/{id}/report.pdf": {
+      "get": {
+        "operationId": "getApiV1ProjectsIdReportPdf",
+        "tags": ["projects"],
+        "x-source": "apps/api/src/routes/report.ts",
+        "parameters": [
+          { "name": "id", "in": "path", "required": true, "schema": { "type": "string" } }
+        ],
+        "responses": { "default": { "description": "Defined by the route handler." } }
+      }
+    },
+    "/api/v1/projects/{id}/report.proof.json": {
+      "get": {
+        "operationId": "getApiV1ProjectsIdReportProofJson",
+        "tags": ["projects"],
+        "x-source": "apps/api/src/routes/report.ts",
+        "parameters": [
+          { "name": "id", "in": "path", "required": true, "schema": { "type": "string" } }
+        ],
+        "responses": { "default": { "description": "Defined by the route handler." } }
+      }
+    },
     "/api/v1/projects/{id}/run.start": {
       "post": {
         "operationId": "postApiV1ProjectsIdRunStart",
@@ -1987,6 +2097,26 @@
         "responses": { "default": { "description": "Defined by the route handler." } }
       }
     },
+    "/api/v1/projects/{id}/visual-reviews": {
+      "get": {
+        "operationId": "getApiV1ProjectsIdVisualReviews",
+        "tags": ["projects"],
+        "x-source": "apps/api/src/routes/visual-review.ts",
+        "parameters": [
+          { "name": "id", "in": "path", "required": true, "schema": { "type": "string" } }
+        ],
+        "responses": { "default": { "description": "Defined by the route handler." } }
+      },
+      "post": {
+        "operationId": "postApiV1ProjectsIdVisualReviews",
+        "tags": ["projects"],
+        "x-source": "apps/api/src/routes/visual-review.ts",
+        "parameters": [
+          { "name": "id", "in": "path", "required": true, "schema": { "type": "string" } }
+        ],
+        "responses": { "default": { "description": "Defined by the route handler." } }
+      }
+    },
     "/api/v1/quality-policies": {
       "get": {
         "operationId": "getApiV1QualityPolicies",
@@ -2021,6 +2151,22 @@
       "get": {
         "operationId": "getApiV1QualityReportJson",
         "tags": ["quality-report.json"],
+        "x-source": "apps/api/src/routes/report.ts",
+        "responses": { "default": { "description": "Defined by the route handler." } }
+      }
+    },
+    "/api/v1/quality-report.pdf": {
+      "get": {
+        "operationId": "getApiV1QualityReportPdf",
+        "tags": ["quality-report.pdf"],
+        "x-source": "apps/api/src/routes/report.ts",
+        "responses": { "default": { "description": "Defined by the route handler." } }
+      }
+    },
+    "/api/v1/quality-report.proof.json": {
+      "get": {
+        "operationId": "getApiV1QualityReportProofJson",
+        "tags": ["quality-report.proof.json"],
         "x-source": "apps/api/src/routes/report.ts",
         "responses": { "default": { "description": "Defined by the route handler." } }
       }
@@ -2517,6 +2663,42 @@
         "responses": { "default": { "description": "Defined by the route handler." } }
       }
     },
+    "/api/v1/share-links": {
+      "get": {
+        "operationId": "getApiV1ShareLinks",
+        "tags": ["share-links"],
+        "x-source": "apps/api/src/routes/share-links.ts",
+        "responses": { "default": { "description": "Defined by the route handler." } }
+      },
+      "post": {
+        "operationId": "postApiV1ShareLinks",
+        "tags": ["share-links"],
+        "x-source": "apps/api/src/routes/share-links.ts",
+        "responses": { "default": { "description": "Defined by the route handler." } }
+      }
+    },
+    "/api/v1/share-links/{id}/revoke": {
+      "post": {
+        "operationId": "postApiV1ShareLinksIdRevoke",
+        "tags": ["share-links"],
+        "x-source": "apps/api/src/routes/share-links.ts",
+        "parameters": [
+          { "name": "id", "in": "path", "required": true, "schema": { "type": "string" } }
+        ],
+        "responses": { "default": { "description": "Defined by the route handler." } }
+      }
+    },
+    "/api/v1/share/{token}": {
+      "get": {
+        "operationId": "getApiV1ShareToken",
+        "tags": ["share"],
+        "x-source": "apps/api/src/routes/share-links.ts",
+        "parameters": [
+          { "name": "token", "in": "path", "required": true, "schema": { "type": "string" } }
+        ],
+        "responses": { "default": { "description": "Defined by the route handler." } }
+      }
+    },
     "/api/v1/suites": {
       "get": {
         "operationId": "getApiV1Suites",
@@ -2610,6 +2792,39 @@
         "operationId": "putApiV1TriageLabels",
         "tags": ["triage-labels"],
         "x-source": "apps/api/src/routes/triage-labels.ts",
+        "responses": { "default": { "description": "Defined by the route handler." } }
+      }
+    },
+    "/api/v1/visual-reviews/{id}": {
+      "get": {
+        "operationId": "getApiV1VisualReviewsId",
+        "tags": ["visual-reviews"],
+        "x-source": "apps/api/src/routes/visual-review.ts",
+        "parameters": [
+          { "name": "id", "in": "path", "required": true, "schema": { "type": "string" } }
+        ],
+        "responses": { "default": { "description": "Defined by the route handler." } }
+      }
+    },
+    "/api/v1/visual-reviews/{id}/decision": {
+      "post": {
+        "operationId": "postApiV1VisualReviewsIdDecision",
+        "tags": ["visual-reviews"],
+        "x-source": "apps/api/src/routes/visual-review.ts",
+        "parameters": [
+          { "name": "id", "in": "path", "required": true, "schema": { "type": "string" } }
+        ],
+        "responses": { "default": { "description": "Defined by the route handler." } }
+      }
+    },
+    "/api/v1/visual-reviews/{id}/decisions": {
+      "get": {
+        "operationId": "getApiV1VisualReviewsIdDecisions",
+        "tags": ["visual-reviews"],
+        "x-source": "apps/api/src/routes/visual-review.ts",
+        "parameters": [
+          { "name": "id", "in": "path", "required": true, "schema": { "type": "string" } }
+        ],
         "responses": { "default": { "description": "Defined by the route handler." } }
       }
     },
@@ -2743,6 +2958,18 @@
           "bedrock"
         ]
       },
+      "AccessibilityCriterionSchema": {
+        "type": "object",
+        "properties": {
+          "criterion": { "type": "string", "minLength": 1 },
+          "title": { "type": "string", "minLength": 1 },
+          "level": { "type": "string", "enum": ["A", "AA", "AAA", "unmapped"] },
+          "open": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+          "rules": { "type": "array", "items": { "type": "string", "minLength": 1 } }
+        },
+        "required": ["criterion", "title", "level", "open", "rules"],
+        "additionalProperties": false
+      },
       "AccessibilityFindingRowSchema": {
         "type": "object",
         "properties": {
@@ -2754,6 +2981,114 @@
           "suppressed": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 }
         },
         "required": ["ruleId", "severity", "path", "open", "accepted", "suppressed"],
+        "additionalProperties": false
+      },
+      "AccessibilityReportRowSchema": {
+        "type": "object",
+        "properties": {
+          "ruleId": { "type": "string", "minLength": 1 },
+          "severity": { "type": "string", "enum": ["critical", "high", "medium", "low", "info"] },
+          "path": { "type": ["string", "null"] },
+          "open": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+          "accepted": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+          "suppressed": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+          "criterion": { "type": "string", "minLength": 1 },
+          "criterionTitle": { "type": "string", "minLength": 1 },
+          "level": { "type": "string", "enum": ["A", "AA", "AAA", "unmapped"] }
+        },
+        "required": [
+          "ruleId",
+          "severity",
+          "path",
+          "open",
+          "accepted",
+          "suppressed",
+          "criterion",
+          "criterionTitle",
+          "level"
+        ],
+        "additionalProperties": false
+      },
+      "AccessibilityReportSchema": {
+        "type": "object",
+        "properties": {
+          "schemaVersion": { "type": "string", "const": "1" },
+          "projectId": { "type": "string", "minLength": 1 },
+          "branch": { "type": "string", "minLength": 1 },
+          "generatedAt": { "type": "string" },
+          "verdict": { "type": "string", "enum": ["conformant", "nonconformant", "not_measured"] },
+          "totals": {
+            "type": "object",
+            "properties": {
+              "critical": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+              "high": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+              "medium": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+              "low": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+              "info": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 }
+            },
+            "required": ["critical", "high", "medium", "low", "info"],
+            "additionalProperties": false
+          },
+          "rows": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "ruleId": { "type": "string", "minLength": 1 },
+                "severity": {
+                  "type": "string",
+                  "enum": ["critical", "high", "medium", "low", "info"]
+                },
+                "path": { "type": ["string", "null"] },
+                "open": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                "accepted": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                "suppressed": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                "criterion": { "type": "string", "minLength": 1 },
+                "criterionTitle": { "type": "string", "minLength": 1 },
+                "level": { "type": "string", "enum": ["A", "AA", "AAA", "unmapped"] }
+              },
+              "required": [
+                "ruleId",
+                "severity",
+                "path",
+                "open",
+                "accepted",
+                "suppressed",
+                "criterion",
+                "criterionTitle",
+                "level"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "criteria": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "criterion": { "type": "string", "minLength": 1 },
+                "title": { "type": "string", "minLength": 1 },
+                "level": { "type": "string", "enum": ["A", "AA", "AAA", "unmapped"] },
+                "open": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                "rules": { "type": "array", "items": { "type": "string", "minLength": 1 } }
+              },
+              "required": ["criterion", "title", "level", "open", "rules"],
+              "additionalProperties": false
+            }
+          },
+          "unmappedRules": { "type": "array", "items": { "type": "string" } }
+        },
+        "required": [
+          "schemaVersion",
+          "projectId",
+          "branch",
+          "generatedAt",
+          "verdict",
+          "totals",
+          "rows",
+          "criteria",
+          "unmappedRules"
+        ],
         "additionalProperties": false
       },
       "AccessibilitySummarySchema": {
@@ -9972,8 +10307,8 @@
           "name": { "type": "string", "minLength": 1, "maxLength": 200 },
           "comparator": { "type": "string", "enum": ["above", "below"] },
           "threshold": { "type": "number" },
-          "window": { "default": "7d", "type": "string", "minLength": 1, "maxLength": 20 },
-          "enabled": { "default": true, "type": "boolean" }
+          "window": { "type": "string", "minLength": 1, "maxLength": 20 },
+          "enabled": { "type": "boolean" }
         },
         "additionalProperties": false
       },
@@ -13925,6 +14260,152 @@
         "required": ["capability", "covered", "providers", "weight"],
         "additionalProperties": false
       },
+      "CaseApprovalDecisionBodySchema": {
+        "type": "object",
+        "properties": {
+          "status": { "type": "string", "enum": ["approved", "rejected"] },
+          "note": { "anyOf": [{ "type": "string", "maxLength": 4000 }, { "type": "null" }] }
+        },
+        "required": ["status"],
+        "additionalProperties": false
+      },
+      "CaseApprovalRequestBodySchema": {
+        "type": "object",
+        "properties": {
+          "note": { "anyOf": [{ "type": "string", "maxLength": 4000 }, { "type": "null" }] }
+        },
+        "additionalProperties": false
+      },
+      "CaseApprovalViewSchema": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          },
+          "caseId": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          },
+          "status": { "type": "string", "enum": ["pending", "approved", "rejected"] },
+          "requestedBy": { "type": "string", "minLength": 1 },
+          "decidedBy": { "type": ["string", "null"] },
+          "note": { "type": ["string", "null"] },
+          "createdAt": { "type": "string" },
+          "decidedAt": { "type": ["string", "null"] }
+        },
+        "required": [
+          "id",
+          "caseId",
+          "status",
+          "requestedBy",
+          "decidedBy",
+          "note",
+          "createdAt",
+          "decidedAt"
+        ],
+        "additionalProperties": false
+      },
+      "CaseApprovalsResponseSchema": {
+        "type": "object",
+        "properties": {
+          "approvals": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "format": "uuid",
+                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                },
+                "caseId": {
+                  "type": "string",
+                  "format": "uuid",
+                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                },
+                "status": { "type": "string", "enum": ["pending", "approved", "rejected"] },
+                "requestedBy": { "type": "string", "minLength": 1 },
+                "decidedBy": { "type": ["string", "null"] },
+                "note": { "type": ["string", "null"] },
+                "createdAt": { "type": "string" },
+                "decidedAt": { "type": ["string", "null"] }
+              },
+              "required": [
+                "id",
+                "caseId",
+                "status",
+                "requestedBy",
+                "decidedBy",
+                "note",
+                "createdAt",
+                "decidedAt"
+              ],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": ["approvals"],
+        "additionalProperties": false
+      },
+      "CaseCommentBodySchema": {
+        "type": "object",
+        "properties": { "body": { "type": "string", "minLength": 1, "maxLength": 8000 } },
+        "required": ["body"],
+        "additionalProperties": false
+      },
+      "CaseCommentViewSchema": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          },
+          "caseId": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          },
+          "author": { "type": "string", "minLength": 1 },
+          "body": { "type": "string", "minLength": 1 },
+          "createdAt": { "type": "string" }
+        },
+        "required": ["id", "caseId", "author", "body", "createdAt"],
+        "additionalProperties": false
+      },
+      "CaseCommentsResponseSchema": {
+        "type": "object",
+        "properties": {
+          "comments": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "format": "uuid",
+                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                },
+                "caseId": {
+                  "type": "string",
+                  "format": "uuid",
+                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                },
+                "author": { "type": "string", "minLength": 1 },
+                "body": { "type": "string", "minLength": 1 },
+                "createdAt": { "type": "string" }
+              },
+              "required": ["id", "caseId", "author", "body", "createdAt"],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": ["comments"],
+        "additionalProperties": false
+      },
       "CaseDetailSchema": {
         "type": "object",
         "properties": {
@@ -13977,6 +14458,12 @@
               "status": { "type": "string", "enum": ["draft", "active", "deprecated", "archived"] },
               "owner": { "type": ["string", "null"] },
               "tags": { "type": "array", "items": { "type": "string" } },
+              "customFields": {
+                "type": "object",
+                "propertyNames": { "type": "string", "minLength": 1, "maxLength": 100 },
+                "additionalProperties": {}
+              },
+              "workflowState": { "type": ["string", "null"] },
               "version": { "type": "integer", "minimum": 1, "maximum": 9007199254740991 },
               "deletedAt": { "type": ["string", "null"] }
             },
@@ -13991,6 +14478,8 @@
               "status",
               "owner",
               "tags",
+              "customFields",
+              "workflowState",
               "version",
               "deletedAt"
             ],
@@ -14003,9 +14492,22 @@
               "properties": {
                 "version": { "type": "integer", "minimum": 1, "maximum": 9007199254740991 },
                 "changedBy": { "type": ["string", "null"] },
-                "changedAt": { "type": "string" }
+                "changedAt": { "type": "string" },
+                "diff": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "field": { "type": "string", "minLength": 1 },
+                      "before": {},
+                      "after": {}
+                    },
+                    "required": ["field", "before", "after"],
+                    "additionalProperties": false
+                  }
+                }
               },
-              "required": ["version", "changedBy", "changedAt"],
+              "required": ["version", "changedBy", "changedAt", "diff"],
               "additionalProperties": false
             }
           },
@@ -14022,14 +14524,33 @@
         "required": ["case", "history", "automationLinks"],
         "additionalProperties": false
       },
+      "CaseFieldChangeSchema": {
+        "type": "object",
+        "properties": { "field": { "type": "string", "minLength": 1 }, "before": {}, "after": {} },
+        "required": ["field", "before", "after"],
+        "additionalProperties": false
+      },
       "CaseHistoryViewSchema": {
         "type": "object",
         "properties": {
           "version": { "type": "integer", "minimum": 1, "maximum": 9007199254740991 },
           "changedBy": { "type": ["string", "null"] },
-          "changedAt": { "type": "string" }
+          "changedAt": { "type": "string" },
+          "diff": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "field": { "type": "string", "minLength": 1 },
+                "before": {},
+                "after": {}
+              },
+              "required": ["field", "before", "after"],
+              "additionalProperties": false
+            }
+          }
         },
-        "required": ["version", "changedBy", "changedAt"],
+        "required": ["version", "changedBy", "changedAt", "diff"],
         "additionalProperties": false
       },
       "CasesResponseSchema": {
@@ -14089,6 +14610,12 @@
                 },
                 "owner": { "type": ["string", "null"] },
                 "tags": { "type": "array", "items": { "type": "string" } },
+                "customFields": {
+                  "type": "object",
+                  "propertyNames": { "type": "string", "minLength": 1, "maxLength": 100 },
+                  "additionalProperties": {}
+                },
+                "workflowState": { "type": ["string", "null"] },
                 "version": { "type": "integer", "minimum": 1, "maximum": 9007199254740991 },
                 "deletedAt": { "type": ["string", "null"] }
               },
@@ -14103,6 +14630,8 @@
                 "status",
                 "owner",
                 "tags",
+                "customFields",
+                "workflowState",
                 "version",
                 "deletedAt"
               ],
@@ -15897,7 +16426,6 @@
             ]
           },
           "widgets": {
-            "default": [],
             "maxItems": 50,
             "type": "array",
             "items": {
@@ -27257,6 +27785,12 @@
                 },
                 "owner": { "type": ["string", "null"] },
                 "tags": { "type": "array", "items": { "type": "string" } },
+                "customFields": {
+                  "type": "object",
+                  "propertyNames": { "type": "string", "minLength": 1, "maxLength": 100 },
+                  "additionalProperties": {}
+                },
+                "workflowState": { "type": ["string", "null"] },
                 "version": { "type": "integer", "minimum": 1, "maximum": 9007199254740991 },
                 "deletedAt": { "type": ["string", "null"] }
               },
@@ -27271,6 +27805,8 @@
                 "status",
                 "owner",
                 "tags",
+                "customFields",
+                "workflowState",
                 "version",
                 "deletedAt"
               ],
@@ -35545,9 +36081,18 @@
             "maxItems": 50,
             "type": "array",
             "items": { "type": "string", "minLength": 1, "maxLength": 60 }
+          },
+          "customFields": {
+            "default": {},
+            "type": "object",
+            "propertyNames": { "type": "string", "minLength": 1, "maxLength": 100 },
+            "additionalProperties": {}
+          },
+          "workflowState": {
+            "anyOf": [{ "type": "string", "minLength": 1, "maxLength": 100 }, { "type": "null" }]
           }
         },
-        "required": ["title", "steps", "priority", "type", "status", "tags"],
+        "required": ["title", "steps", "priority", "type", "status", "tags", "customFields"],
         "additionalProperties": false
       },
       "TestCasePatchSchema": {
@@ -35565,7 +36110,6 @@
           },
           "title": { "type": "string", "minLength": 1, "maxLength": 300 },
           "steps": {
-            "default": [],
             "maxItems": 500,
             "type": "array",
             "items": {
@@ -35581,13 +36125,8 @@
           "expected": {
             "anyOf": [{ "type": "string", "minLength": 1, "maxLength": 200 }, { "type": "null" }]
           },
-          "priority": {
-            "default": "medium",
-            "type": "string",
-            "enum": ["critical", "high", "medium", "low"]
-          },
+          "priority": { "type": "string", "enum": ["critical", "high", "medium", "low"] },
           "type": {
-            "default": "functional",
             "type": "string",
             "enum": [
               "functional",
@@ -35600,19 +36139,22 @@
               "other"
             ]
           },
-          "status": {
-            "default": "draft",
-            "type": "string",
-            "enum": ["draft", "active", "deprecated", "archived"]
-          },
+          "status": { "type": "string", "enum": ["draft", "active", "deprecated", "archived"] },
           "owner": {
             "anyOf": [{ "type": "string", "minLength": 1, "maxLength": 200 }, { "type": "null" }]
           },
           "tags": {
-            "default": [],
             "maxItems": 50,
             "type": "array",
             "items": { "type": "string", "minLength": 1, "maxLength": 60 }
+          },
+          "customFields": {
+            "type": "object",
+            "propertyNames": { "type": "string", "minLength": 1, "maxLength": 100 },
+            "additionalProperties": {}
+          },
+          "workflowState": {
+            "anyOf": [{ "type": "string", "minLength": 1, "maxLength": 100 }, { "type": "null" }]
           }
         },
         "additionalProperties": false
@@ -35666,6 +36208,12 @@
           "status": { "type": "string", "enum": ["draft", "active", "deprecated", "archived"] },
           "owner": { "type": ["string", "null"] },
           "tags": { "type": "array", "items": { "type": "string" } },
+          "customFields": {
+            "type": "object",
+            "propertyNames": { "type": "string", "minLength": 1, "maxLength": 100 },
+            "additionalProperties": {}
+          },
+          "workflowState": { "type": ["string", "null"] },
           "version": { "type": "integer", "minimum": 1, "maximum": 9007199254740991 },
           "deletedAt": { "type": ["string", "null"] }
         },
@@ -35680,6 +36228,8 @@
           "status",
           "owner",
           "tags",
+          "customFields",
+          "workflowState",
           "version",
           "deletedAt"
         ],
@@ -37185,6 +37735,97 @@
           },
           "secret": { "type": "string", "minLength": 1, "maxLength": 2000 }
         },
+        "additionalProperties": false
+      },
+      "WebhookEnvelopeSchema": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "run.completed",
+              "run.failed",
+              "gate.failed",
+              "finding.opened",
+              "report.delivered",
+              "share.opened"
+            ]
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+          },
+          "data": {
+            "type": "object",
+            "propertyNames": { "type": "string" },
+            "additionalProperties": {}
+          }
+        },
+        "required": ["id", "type", "createdAt", "data"],
+        "additionalProperties": false
+      },
+      "WorkflowStateBodySchema": {
+        "type": "object",
+        "properties": {
+          "name": { "type": "string", "minLength": 1, "maxLength": 100 },
+          "label": { "type": "string", "minLength": 1, "maxLength": 200 },
+          "position": {
+            "default": 0,
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          },
+          "terminal": { "default": false, "type": "boolean" }
+        },
+        "required": ["name", "label", "position", "terminal"],
+        "additionalProperties": false
+      },
+      "WorkflowStateViewSchema": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          },
+          "name": { "type": "string", "minLength": 1 },
+          "label": { "type": "string", "minLength": 1 },
+          "position": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+          "terminal": { "type": "boolean" }
+        },
+        "required": ["id", "name", "label", "position", "terminal"],
+        "additionalProperties": false
+      },
+      "WorkflowStatesResponseSchema": {
+        "type": "object",
+        "properties": {
+          "states": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "format": "uuid",
+                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                },
+                "name": { "type": "string", "minLength": 1 },
+                "label": { "type": "string", "minLength": 1 },
+                "position": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                "terminal": { "type": "boolean" }
+              },
+              "required": ["id", "name", "label", "position", "terminal"],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": ["states"],
         "additionalProperties": false
       },
       "ZapJobConfigurationSchema": {

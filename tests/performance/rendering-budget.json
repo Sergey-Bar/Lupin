@@ -1,8 +1,7 @@
 {
   "$comment": [
-    "Rendering ceilings for four flows: the Health overview (`/dashboard`), the runs list, run",
-    "detail and quarantine. The landing page, Home (`/dashboard/now`), is not measured yet: it",
-    "needs a reading on the reference install (plan D18). A **baseline**, not a live observation — `pnpm test:render`",
+    "Rendering ceilings for five flows: Home (`/dashboard/now`), the Health overview",
+    "(`/dashboard`), the runs list, run detail and quarantine. A **baseline**, not a live observation — `pnpm test:render`",
     "measures a real browser and compares against this.",
     "",
     "The shape is the ratchet the repository already uses for coverage and complexity:",
@@ -17,7 +16,7 @@
     "`test:render` is allowed to have from this file, and `gate-tooling.test.mjs` fails until",
     "`scripts/gate-tooling.json` agrees. So:",
     "",
-    "  - `recorded: false` -> the CI job measures the four routes, publishes the numbers to",
+    "  - `recorded: false` -> the CI job measures the five routes, publishes the numbers to",
     "    the job summary, compares nothing, and is tiered `pr-reporting` — not a required",
     "    check. A required check that can never pass blocks every pull request and teaches",
     "    reviewers to ignore red.",
@@ -40,7 +39,7 @@
     "    property of the component tree rather than of the data. It is compared in every",
     "    phase, because a budget that ships an unmeasured cost is the defect `RF-9`",
     "    recorded. Adding glass without it would have been adding compositing",
-    "    work to four routes under a gate that watches none of it.",
+    "    work to five routes under a gate that watches none of it.",
     "",
     "**Depth, not a total, and the first run showed why.** Counting every element with a",
     "computed `backdrop-filter` gave 10 on `/dashboard/runs` and 2 on `/dashboard/quarantine`",
@@ -58,7 +57,7 @@
     "translucent: the sidebar, the phone top bar and bottom tab bar, and the copilot panel frost",
     "the shell glow (`bg-shell`). They sit beside or above the page, never inside it, so depth is 1",
     "and a panel inside a panel is still a failure. Measured before the change: depth 1 over 3",
-    "surfaces on all four routes, with LCP 176-220 ms against the 460 ms ceiling, unchanged from",
+    "surfaces on all five routes, with LCP 176-220 ms against the 460 ms ceiling, unchanged from",
     "the flat plane. Evidence stays opaque: theme-resolution.test.ts lists every translucent file.",
     "",
     "Before that:",
@@ -66,7 +65,7 @@
     "material, `surface-translucent`, on the overlays only: the command palette, dialogs, popovers",
     "and toasts. None of them is open while a route is measured, and a closed dialog is opaque",
     "until it opens (`open:surface-translucent`), because a mounted `<dialog>` reports its",
-    "computed backdrop filter even while hidden. So the four routes composite nothing at rest, and",
+    "computed backdrop filter even while hidden. So the five routes composite nothing at rest, and",
     "any computed `backdrop-filter` this spec finds is a regression it reports by route. The",
     "depth counter is kept because a rule that nothing measures in a real browser is a rule on paper.",
     "",
@@ -92,63 +91,77 @@
     "doubles a heavier route's reading still fails."
   ],
   "recorded": true,
-  "reason": "Recorded by `pnpm render:baseline` on 2026-11-13.",
-  "recordedOn": "2026-11-13",
+  "reason": "Recorded by `pnpm render:baseline` on 2026-12-20.",
+  "recordedOn": "2026-12-20",
   "routes": {
-    "/dashboard": {
-      "$why": "The Health overview. It was the first paint a person saw until `/` moved to Home (`/dashboard/now`), which this budget does not measure yet. It replaced /login, which no longer exists (ADR-006). Opaque like everything else, Glass depth 1: the translucent chrome beside the page, never the evidence on it.",
+    "/dashboard/now": {
+      "$why": "Home: the release verdict and what needs you. The first paint a person sees; it replaced /login and is now measured. Opaque like everything else, Glass depth 1: the translucent chrome beside the page, never the evidence on it.",
       "glassStackDepth": 1,
-      "lcpMs": 770,
+      "lcpMs": 1070,
       "inpMs": 150,
       "cls": 0.05,
-      "longTasks": 2,
+      "longTasks": 3,
       "observed": {
-        "lcpMs": 256,
+        "lcpMs": 356,
         "inpMs": 16,
         "cls": 0,
-        "longTasks": 0
+        "longTasks": 1
+      }
+    },
+    "/dashboard": {
+      "$why": "The Health overview. It was the first paint a person saw until `/` moved to Home (`/dashboard/now`), which is measured as its own route. It replaced /login, which no longer exists (ADR-006). Opaque like everything else, Glass depth 1: the translucent chrome beside the page, never the evidence on it.",
+      "glassStackDepth": 1,
+      "lcpMs": 1800,
+      "inpMs": 150,
+      "cls": 0.05,
+      "longTasks": 3,
+      "observed": {
+        "lcpMs": 600,
+        "inpMs": 32,
+        "cls": 0,
+        "longTasks": 1
       }
     },
     "/dashboard/runs": {
-      "$why": "The runs list. The heaviest of the four: every row is a run, and a slow one here is a dashboard that appears to hang. Opaque rows on an opaque plane, Glass depth 1: the translucent chrome beside the page, never the evidence on it.",
+      "$why": "The runs list. The heaviest of the five: every row is a run, and a slow one here is a dashboard that appears to hang. Opaque rows on an opaque plane, Glass depth 1: the translucent chrome beside the page, never the evidence on it.",
       "glassStackDepth": 1,
-      "lcpMs": 580,
+      "lcpMs": 860,
       "inpMs": 150,
       "cls": 0.05,
-      "longTasks": 2,
+      "longTasks": 3,
       "observed": {
-        "lcpMs": 192,
-        "inpMs": 0,
+        "lcpMs": 284,
+        "inpMs": 24,
         "cls": 0,
-        "longTasks": 0
+        "longTasks": 1
       }
     },
     "/dashboard/runs/:runId": {
       "$why": "Where a person decides whether a release is safe, so a rendering defect here is the most expensive one in the product. Evidence is never read through a translucent surface: Glass depth 1: the translucent chrome beside the page, never the evidence on it.",
       "glassStackDepth": 1,
-      "lcpMs": 660,
+      "lcpMs": 1130,
       "inpMs": 150,
       "cls": 0.05,
-      "longTasks": 2,
+      "longTasks": 3,
       "observed": {
-        "lcpMs": 220,
-        "inpMs": 16,
+        "lcpMs": 376,
+        "inpMs": 32,
         "cls": 0,
-        "longTasks": 0
+        "longTasks": 1
       }
     },
     "/dashboard/quarantine": {
       "$why": "The filter surface, and the only primary flow whose content changes on every keystroke — so its INP is the reading most likely to catch an unthrottled re-render. Opaque, Glass depth 1: the translucent chrome beside the page, never the evidence on it.",
       "glassStackDepth": 1,
-      "lcpMs": 1020,
+      "lcpMs": 1370,
       "inpMs": 150,
       "cls": 0.05,
-      "longTasks": 2,
+      "longTasks": 3,
       "observed": {
-        "lcpMs": 340,
+        "lcpMs": 456,
         "inpMs": 0,
         "cls": 0,
-        "longTasks": 0
+        "longTasks": 1
       }
     }
   }

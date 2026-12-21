@@ -53,15 +53,59 @@ const text = (value: unknown, fallback = '-'): string =>
 const number = (value: unknown): string =>
   typeof value === 'number' && Number.isFinite(value) ? value.toFixed(1) : '-';
 
+function parseWindow(value: string | undefined): string {
+  const window = value ?? '7d';
+  if (window !== '7d' && window !== '30d') {
+    throw usage('--window is 7d or 30d; the release window is not computed on this install yet');
+  }
+  return window;
+}
+
+function formatDimension(dimension: Dimension): string {
+  const delta =
+    typeof dimension.delta === 'number'
+      ? `  ${dimension.delta > 0 ? '+' : ''}${number(dimension.delta)}`
+      : '';
+  return (
+    `  ${text(dimension.label, text(dimension.dimension)).padEnd(12)} ` +
+    `${number(dimension.score).padStart(5)}  ${text(dimension.status)}${delta}`
+  );
+}
+
+function printDimensions(io: Io, dimensions: Dimension[]): void {
+  for (const dimension of dimensions) io.out(formatDimension(dimension));
+}
+
+function printDrivers(io: Io, drivers: Driver[]): void {
+  if (drivers.length === 0) return;
+  io.out('Drivers:');
+  for (const driver of drivers) {
+    io.out(
+      `  ${text(driver.direction) === 'up' ? '+' : '-'} ${number(Math.abs(Number(driver.contribution)))}  ${text(driver.label)}`,
+    );
+  }
+}
+
+function printNextAction(io: Io, action: Driver | null | undefined): void {
+  if (action !== null && action !== undefined) {
+    io.out(`Next: ${text(action.action)} (+${number(action.contribution)} expected on the index)`);
+  } else {
+    io.out('Next: no action has a measurable expected gain — every reading is at its target.');
+  }
+}
+
+function printUnavailable(io: Io, unavailable: string[]): void {
+  if (unavailable.length > 0) {
+    io.out(`Not measured on this install: ${unavailable.join(', ')}`);
+  }
+}
+
 export async function quality(argv: readonly string[], io: Io): Promise<ExitCode> {
   const parsed = parseOptions(argv, {
     values: ['window', 'project'],
     switches: ['json'],
   });
-  const window = optional(parsed, 'window') ?? '7d';
-  if (window !== '7d' && window !== '30d') {
-    throw usage('--window is 7d or 30d; the release window is not computed on this install yet');
-  }
+  const window = parseWindow(optional(parsed, 'window'));
   const target = resolveTarget(io.env, optional(parsed, 'project'));
   const url = new URL('/api/v1/quality/index', target.origin);
   url.searchParams.set('projectId', target.project);
@@ -79,34 +123,9 @@ export async function quality(argv: readonly string[], io: Io): Promise<ExitCode
     `Quality Index (${text(body.window, window)}): ${number(body.composite)} / 100` +
       ` (confidence ${number(body.confidence)}%)`,
   );
-  const dimensions = Array.isArray(body.dimensions) ? (body.dimensions as Dimension[]) : [];
-  for (const dimension of dimensions) {
-    io.out(
-      `  ${text(dimension.label, text(dimension.dimension)).padEnd(12)} ` +
-        `${number(dimension.score).padStart(5)}  ${text(dimension.status)}` +
-        (typeof dimension.delta === 'number'
-          ? `  ${dimension.delta > 0 ? '+' : ''}${number(dimension.delta)}`
-          : ''),
-    );
-  }
-  const drivers = Array.isArray(body.drivers) ? (body.drivers as Driver[]) : [];
-  if (drivers.length > 0) {
-    io.out('Drivers:');
-    for (const driver of drivers) {
-      io.out(
-        `  ${text(driver.direction) === 'up' ? '+' : '-'} ${number(Math.abs(Number(driver.contribution)))}  ${text(driver.label)}`,
-      );
-    }
-  }
-  const action = body.suggestedAction as Driver | null | undefined;
-  if (action !== null && action !== undefined) {
-    io.out(`Next: ${text(action.action)} (+${number(action.contribution)} expected on the index)`);
-  } else {
-    io.out('Next: no action has a measurable expected gain — every reading is at its target.');
-  }
-  const unavailable = Array.isArray(body.unavailable) ? body.unavailable.map(String) : [];
-  if (unavailable.length > 0) {
-    io.out(`Not measured on this install: ${unavailable.join(', ')}`);
-  }
+  printDimensions(io, Array.isArray(body.dimensions) ? (body.dimensions as Dimension[]) : []);
+  printDrivers(io, Array.isArray(body.drivers) ? (body.drivers as Driver[]) : []);
+  printNextAction(io, body.suggestedAction as Driver | null | undefined);
+  printUnavailable(io, Array.isArray(body.unavailable) ? body.unavailable.map(String) : []);
   return EXIT.ok;
 }

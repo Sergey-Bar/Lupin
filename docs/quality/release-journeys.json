@@ -8,7 +8,7 @@
     "A spec listed here that does not exist yet is a planned proof, and the gate reports it as a gap.",
     "Raise a level only in the commit that adds the evidence for it."
   ],
-  "release": "5.0.0",
+  "release": "6.0.0",
   "journeys": [
     {
       "id": "onboarding",

@@ -57,6 +57,8 @@ const CASE = {
   status: 'active' as const,
   owner: null,
   tags: [],
+  customFields: {},
+  workflowState: null,
   version: 1,
   deletedAt: null,
 };

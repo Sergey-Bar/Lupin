@@ -27,6 +27,52 @@ function numbersIn(text: string): string[] {
   return text.match(/[\d.]+/gu) ?? [];
 }
 
+/** The two messages the model sees: the contract, then the fenced facts. */
+function messagesFor(
+  grounding: Grounding,
+  untrusted: readonly string[],
+): Array<{ role: 'system' | 'user'; content: string }> {
+  const failures =
+    untrusted.length === 0 ? '' : `\n\nFailure messages:\n${fenceUntrusted(untrusted)}`;
+  return [
+    {
+      role: 'system',
+      content:
+        'You explain test results to a QA engineer in two short sentences. Use only the facts given. ' +
+        'Do not add any number, test, cause or recommendation that is not in them. ' +
+        UNTRUSTED_RULE,
+    },
+    {
+      role: 'user',
+      content: `Facts:\n- ${grounding.facts.join('\n- ')}${failures}`,
+    },
+  ];
+}
+
+/** Whether every number in the answer is in the evidence and it repeats no injected text. */
+function isGrounded(answer: string, grounding: Grounding, untrusted: readonly string[]): boolean {
+  const allowed = new Set(
+    numbersIn([grounding.summary, ...grounding.facts, ...untrusted].join(' ')),
+  );
+  if (numbersIn(answer).some((number) => !allowed.has(number))) return false;
+  return !followedUntrusted(answer, [grounding.summary, ...grounding.facts], untrusted);
+}
+
+/** The streamed answer, or an empty string when it grew past what a model answer may be. */
+async function collectAnswer(
+  gateway: AiGateway,
+  model: string,
+  messages: Array<{ role: 'system' | 'user'; content: string }>,
+  signal: AbortSignal,
+): Promise<string> {
+  let text = '';
+  for await (const chunk of gateway.streamCompletion({ model, signal, messages })) {
+    if (chunk.type === 'text') text += chunk.text;
+    if (text.length > MAX_TEXT) return '';
+  }
+  return text.trim();
+}
+
 export async function narrate(
   grounding: Grounding,
   gateway: AiGateway | undefined,
@@ -39,36 +85,13 @@ export async function narrate(
   try {
     const model = (await gateway.listModels(controller.signal))[0]?.id;
     if (model === undefined) return rules;
-    let text = '';
-    for await (const chunk of gateway.streamCompletion({
+    const text = await collectAnswer(
+      gateway,
       model,
-      signal: controller.signal,
-      messages: [
-        {
-          role: 'system',
-          content:
-            'You explain test results to a QA engineer in two short sentences. Use only the facts given. ' +
-            'Do not add any number, test, cause or recommendation that is not in them. ' +
-            UNTRUSTED_RULE,
-        },
-        {
-          role: 'user',
-          content:
-            `Facts:\n- ${grounding.facts.join('\n- ')}` +
-            (untrusted.length === 0 ? '' : `\n\nFailure messages:\n${fenceUntrusted(untrusted)}`),
-        },
-      ],
-    })) {
-      if (chunk.type === 'text') text += chunk.text;
-      if (text.length > MAX_TEXT) return rules;
-    }
-    text = text.trim();
-    if (text === '') return rules;
-    const allowed = new Set(
-      numbersIn([grounding.summary, ...grounding.facts, ...untrusted].join(' ')),
+      messagesFor(grounding, untrusted),
+      controller.signal,
     );
-    if (numbersIn(text).some((number) => !allowed.has(number))) return rules;
-    if (followedUntrusted(text, [grounding.summary, ...grounding.facts], untrusted)) return rules;
+    if (text === '' || !isGrounded(text, grounding, untrusted)) return rules;
     return { source: 'model', model, text };
   } catch {
     return rules;

@@ -1,0 +1,17 @@
+{
+  "locale": "de",
+  "dir": "ltr",
+  "name": "Deutsch",
+  "messages": {
+    "app.name": "Lupin",
+    "nav.home": "Start",
+    "nav.runs": "Läufe",
+    "nav.tests": "Tests",
+    "nav.health": "Zustand",
+    "nav.settings": "Einstellungen",
+    "common.save": "Speichern",
+    "common.cancel": "Abbrechen",
+    "common.search": "Suchen",
+    "common.loading": "Wird geladen…"
+  }
+}

@@ -54,6 +54,31 @@ const directory = (path: string): string => {
     : `${normalized.replace(/\/$/u, '')}/`;
 };
 
+function sourceFile(base: string, source: string, file: string): string {
+  if (source === '' || !/\.(robot|txt|tsv|resource|rst)$/iu.test(source)) return file;
+  return source.startsWith(base) ? source.slice(base.length) : source;
+}
+
+function testInput(here: readonly string[], ownFile: string, test: XmlElement): TestInput | null {
+  const title = (test.attributes['name'] ?? '').trim();
+  if (title === '') return null;
+  const status = childNamed(test, 'status');
+  const rawStatus = (status?.attributes['status'] ?? '').trim();
+  return {
+    file: relativePath(ownFile === '' ? 'suite.robot' : ownFile),
+    describePath: [...here],
+    title,
+    attempts: [
+      {
+        rawStatus,
+        status: statusOf('robot', rawStatus),
+        ...timing(status),
+        message: status?.text.trim() ?? '',
+      },
+    ],
+  };
+}
+
 function testsIn(
   suite: XmlElement,
   base: string,
@@ -64,31 +89,11 @@ function testsIn(
   const name = (suite.attributes['name'] ?? '').trim();
   const here = name === '' ? path : [...path, name];
   const source = (suite.attributes['source'] ?? '').replaceAll('\\', '/');
-  const ownFile =
-    source !== '' && /\.(robot|txt|tsv|resource|rst)$/iu.test(source)
-      ? source.startsWith(base)
-        ? source.slice(base.length)
-        : source
-      : file;
+  const ownFile = sourceFile(base, source, file);
   for (const child of childrenNamed(suite, 'suite')) testsIn(child, base, here, ownFile, out);
   for (const test of childrenNamed(suite, 'test')) {
-    const title = (test.attributes['name'] ?? '').trim();
-    if (title === '') continue;
-    const status = childNamed(test, 'status');
-    const rawStatus = (status?.attributes['status'] ?? '').trim();
-    out.push({
-      file: relativePath(ownFile === '' ? 'suite.robot' : ownFile),
-      describePath: [...here],
-      title,
-      attempts: [
-        {
-          rawStatus,
-          status: statusOf('robot', rawStatus),
-          ...timing(status),
-          message: status?.text.trim() ?? '',
-        },
-      ],
-    });
+    const input = testInput(here, ownFile, test);
+    if (input !== null) out.push(input);
   }
 }
 

@@ -41,6 +41,16 @@ function stubFetch(): string[] {
   return asked;
 }
 
+function retryResponseBody(url: string, failing: ReturnType<typeof makeRun>): string {
+  if (url.includes('/api/v1/cockpit')) return JSON.stringify(cockpitFixture());
+  if (url.endsWith('/retry')) {
+    return JSON.stringify(makeRun({ id: 'again', retryOfRunId: 'red-run', attempt: 2 }));
+  }
+  if (url.includes('/api/v1/runs')) return JSON.stringify([failing]);
+  if (url.endsWith('/api/v1/projects')) return JSON.stringify({ projects: PROJECTS });
+  return '[]';
+}
+
 afterEach(() => {
   vi.unstubAllGlobals();
 });
@@ -173,15 +183,7 @@ describe('the Now route', () => {
         vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
           const url = String(input);
           if (init?.method === 'POST') posted.push({ url, body: init.body });
-          const body = url.includes('/api/v1/cockpit')
-            ? JSON.stringify(cockpitFixture())
-            : url.endsWith('/retry')
-              ? JSON.stringify(makeRun({ id: 'again', retryOfRunId: 'red-run', attempt: 2 }))
-              : url.includes('/api/v1/runs')
-                ? JSON.stringify([failing])
-                : url.endsWith('/api/v1/projects')
-                  ? JSON.stringify({ projects: PROJECTS })
-                  : '[]';
+          const body = retryResponseBody(url, failing);
           return new Response(body, {
             status: 200,
             headers: { 'Content-Type': 'application/json' },

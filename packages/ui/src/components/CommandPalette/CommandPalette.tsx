@@ -101,6 +101,119 @@ function actionHint(action: CommandAction | undefined): string {
   return `Enter: ${verb} · ${action.label}`;
 }
 
+function dockClassOf(persistent: boolean): string {
+  return persistent
+    ? 'relative z-dropdown mx-4 mb-3 h-16 shrink-0 sm:mx-6'
+    : 'fixed inset-0 z-modal bg-black/30 flex items-start justify-center p-4 pt-[max(4rem,12dvh)] animate-fade-in';
+}
+
+function paletteClassOf(persistent: boolean, className: string | undefined): string {
+  return cn(
+    'relative flex max-h-[80dvh] w-full max-w-2xl flex-col overflow-hidden rounded-xl border border-border-default animate-zoom-in-95',
+    'surface-translucent shadow-elevation-3',
+    persistent && 'absolute bottom-0 left-1/2 -translate-x-1/2 flex-col-reverse',
+    className,
+  );
+}
+
+function inputPlaceholder(persistent: boolean): string {
+  return persistent ? 'Ask Lupin or search anything…' : 'Type a command or search...';
+}
+
+function panelRole(persistent: boolean): 'search' | 'dialog' {
+  return persistent ? 'search' : 'dialog';
+}
+
+function ariaModalOf(persistent: boolean): true | undefined {
+  return persistent ? undefined : true;
+}
+
+function activeOptionId(
+  listboxId: string,
+  count: number,
+  selectedIndex: number,
+): string | undefined {
+  return count > 0 ? `${listboxId}-option-${selectedIndex}` : undefined;
+}
+
+function openValue<T>(isOpen: boolean, value: T): T | undefined {
+  return isOpen ? value : undefined;
+}
+
+interface CommandListProps {
+  open: boolean;
+  listboxId: string;
+  actions: CommandAction[];
+  selectedIndex: number;
+  onSelect: (action: CommandAction) => void;
+  onHover: (index: number) => void;
+}
+
+function CommandList({
+  open,
+  listboxId,
+  actions,
+  selectedIndex,
+  onSelect,
+  onHover,
+}: CommandListProps) {
+  if (!open) return null;
+  return (
+    <div
+      id={listboxId}
+      role="listbox"
+      aria-label="Commands"
+      className="min-h-0 max-h-[300px] overflow-y-auto p-2 animate-fade-in"
+    >
+      {actions.length === 0 ? (
+        <div className="py-6 text-center text-sm text-text-primary">No results found.</div>
+      ) : (
+        <div className="flex flex-col gap-1">
+          {actions.map((action, index) => {
+            const isSelected = index === selectedIndex;
+            return (
+              <div
+                key={action.id}
+                id={`${listboxId}-option-${index}`}
+                role="option"
+                aria-label={action.label}
+                aria-selected={isSelected}
+                // Not a tab stop: in a combobox the DOM focus belongs to the
+                // input and the active option is conveyed by
+                // `aria-activedescendant`, so a second tab stop here would
+                // put the user out of step with what is announced.
+                tabIndex={-1}
+                onMouseEnter={() => onHover(index)}
+                onMouseDown={(e) => {
+                  e.preventDefault();
+                  onSelect(action);
+                }}
+                className={cn(
+                  'flex w-full cursor-pointer items-center rounded-md px-3 py-2 text-sm text-start transition-colors',
+                  isSelected
+                    ? 'bg-brand-50 text-brand-700 font-medium'
+                    : // `text-primary`, not `text-secondary`: the palette is glass over a
+                      // dimmed page, and the secondary ink measured 3.77:1 on that
+                      // composite in the light theme.
+                      'text-text-primary hover:bg-bg-muted',
+                )}
+              >
+                <span className="inline-flex items-center gap-3">
+                  <ArrowUpRight size={16} aria-hidden="true" />
+                  {action.label}
+                </span>
+                <span aria-hidden="true" className="ms-auto ps-3 text-xs text-text-muted">
+                  {action.kind === 'navigation' ? 'Page' : action.kind === 'ask' ? 'AI' : 'Action'}
+                </span>
+              </div>
+            );
+          })}
+        </div>
+      )}
+    </div>
+  );
+}
+
 export interface CommandPaletteProps extends HTMLAttributes<HTMLDivElement> {
   actions: CommandAction[];
   persistent?: boolean;
@@ -234,18 +347,10 @@ export const CommandPalette = forwardRef<HTMLDivElement, CommandPaletteProps>(
 
     if (!isOpen && !persistent) return null;
 
-    const activeId =
-      filteredActions.length > 0 ? `${listboxId}-option-${selectedIndex}` : undefined;
+    const activeId = activeOptionId(listboxId, filteredActions.length, selectedIndex);
 
     return (
-      <div
-        ref={dockRef}
-        className={
-          persistent
-            ? 'relative z-dropdown mx-4 mb-3 h-16 shrink-0 sm:mx-6'
-            : 'fixed inset-0 z-modal bg-black/30 flex items-start justify-center p-4 pt-[max(4rem,12dvh)] animate-fade-in'
-        }
-      >
+      <div ref={dockRef} className={dockClassOf(persistent)}>
         {!persistent && (
           <button
             type="button"
@@ -257,15 +362,10 @@ export const CommandPalette = forwardRef<HTMLDivElement, CommandPaletteProps>(
         )}
         <div
           ref={ref}
-          role={persistent ? 'search' : 'dialog'}
-          aria-modal={persistent ? undefined : true}
+          role={panelRole(persistent)}
+          aria-modal={ariaModalOf(persistent)}
           aria-label="Command palette"
-          className={cn(
-            'relative flex max-h-[80dvh] w-full max-w-2xl flex-col overflow-hidden rounded-xl border border-border-default animate-zoom-in-95',
-            'surface-translucent shadow-elevation-3',
-            persistent && 'absolute bottom-0 left-1/2 -translate-x-1/2 flex-col-reverse',
-            className,
-          )}
+          className={paletteClassOf(persistent, className)}
           {...props}
         >
           <div className="flex shrink-0 items-center border-b border-border-default px-3">
@@ -287,13 +387,11 @@ export const CommandPalette = forwardRef<HTMLDivElement, CommandPaletteProps>(
                 if (persistent && !isOpen) setIsOpen(true);
               }}
               aria-expanded={isOpen}
-              aria-controls={isOpen ? listboxId : undefined}
+              aria-controls={openValue(isOpen, listboxId)}
               aria-autocomplete="list"
-              aria-activedescendant={isOpen ? activeId : undefined}
+              aria-activedescendant={openValue(isOpen, activeId)}
               className="flex h-16 w-full bg-transparent py-3 ps-3 pe-2 text-sm placeholder:text-text-muted text-text-primary focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-border-focus"
-              placeholder={
-                persistent ? 'Ask Lupin or search anything…' : 'Type a command or search...'
-              }
+              placeholder={inputPlaceholder(persistent)}
               value={query}
               onClick={() => {
                 if (persistent && !isOpen) setIsOpen(true);
@@ -331,64 +429,14 @@ export const CommandPalette = forwardRef<HTMLDivElement, CommandPaletteProps>(
               {actionHint(filteredActions[selectedIndex])}
             </div>
           )}
-          {isOpen && (
-            <div
-              id={listboxId}
-              role="listbox"
-              aria-label="Commands"
-              className="min-h-0 max-h-[300px] overflow-y-auto p-2 animate-fade-in"
-            >
-              {filteredActions.length === 0 ? (
-                <div className="py-6 text-center text-sm text-text-primary">No results found.</div>
-              ) : (
-                <div className="flex flex-col gap-1">
-                  {filteredActions.map((action, index) => {
-                    const isSelected = index === selectedIndex;
-                    return (
-                      <div
-                        key={action.id}
-                        id={`${listboxId}-option-${index}`}
-                        role="option"
-                        aria-label={action.label}
-                        aria-selected={isSelected}
-                        // Not a tab stop: in a combobox the DOM focus belongs to the
-                        // input and the active option is conveyed by
-                        // `aria-activedescendant`, so a second tab stop here would
-                        // put the user out of step with what is announced.
-                        tabIndex={-1}
-                        onMouseEnter={() => setSelectedIndex(index)}
-                        onMouseDown={(e) => {
-                          e.preventDefault();
-                          handleSelect(action);
-                        }}
-                        className={cn(
-                          'flex w-full cursor-pointer items-center rounded-md px-3 py-2 text-sm text-start transition-colors',
-                          isSelected
-                            ? 'bg-brand-50 text-brand-700 font-medium'
-                            : // `text-primary`, not `text-secondary`: the palette is glass over a
-                              // dimmed page, and the secondary ink measured 3.77:1 on that
-                              // composite in the light theme.
-                              'text-text-primary hover:bg-bg-muted',
-                        )}
-                      >
-                        <span className="inline-flex items-center gap-3">
-                          <ArrowUpRight size={16} aria-hidden="true" />
-                          {action.label}
-                        </span>
-                        <span aria-hidden="true" className="ms-auto ps-3 text-xs text-text-muted">
-                          {action.kind === 'navigation'
-                            ? 'Page'
-                            : action.kind === 'ask'
-                              ? 'AI'
-                              : 'Action'}
-                        </span>
-                      </div>
-                    );
-                  })}
-                </div>
-              )}
-            </div>
-          )}
+          <CommandList
+            open={isOpen}
+            listboxId={listboxId}
+            actions={filteredActions}
+            selectedIndex={selectedIndex}
+            onSelect={handleSelect}
+            onHover={setSelectedIndex}
+          />
         </div>
       </div>
     );

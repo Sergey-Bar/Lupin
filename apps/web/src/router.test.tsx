@@ -285,6 +285,8 @@ describe('the Quality Desk routes', () => {
     status: 'active',
     owner: null,
     tags: [],
+    customFields: {},
+    workflowState: null,
     version: 1,
     deletedAt: null,
   };

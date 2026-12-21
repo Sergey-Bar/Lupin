@@ -171,6 +171,19 @@ export function regexMatches(
   }
 }
 
+function checkDatasetCase(row: EvalDatasetCase, ids: Set<string>): void {
+  if (ids.has(row.id))
+    throw new DomainError(ErrorCode.INVALID_REQUEST, `Duplicate case id ${row.id}`);
+  ids.add(row.id);
+  for (const check of row.checks) {
+    if (check.type !== 'regex') continue;
+    const reason = unsafeRegexReason(check.pattern);
+    if (reason !== null) {
+      throw new DomainError(ErrorCode.INVALID_REQUEST, `Case ${row.id}: unsafe regex, ${reason}`);
+    }
+  }
+}
+
 function checkDatasetCases(cases: readonly EvalDatasetCase[], repeats: number): void {
   if (cases.length * repeats > MAX_RUN_ATTEMPTS) {
     throw new DomainError(
@@ -179,17 +192,7 @@ function checkDatasetCases(cases: readonly EvalDatasetCase[], repeats: number): 
     );
   }
   const ids = new Set<string>();
-  for (const row of cases) {
-    if (ids.has(row.id))
-      throw new DomainError(ErrorCode.INVALID_REQUEST, `Duplicate case id ${row.id}`);
-    ids.add(row.id);
-    for (const check of row.checks) {
-      const reason = check.type === 'regex' ? unsafeRegexReason(check.pattern) : null;
-      if (reason !== null) {
-        throw new DomainError(ErrorCode.INVALID_REQUEST, `Case ${row.id}: unsafe regex, ${reason}`);
-      }
-    }
-  }
+  for (const row of cases) checkDatasetCase(row, ids);
 }
 
 const CasesSchema = z.array(EvalDatasetCaseSchema);

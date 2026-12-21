@@ -16,7 +16,7 @@ import {
   TableRow,
   ButtonLink,
 } from '@lupin/ui';
-import { useResource } from '../hooks/useResource.js';
+import { useResource, type Resource } from '../hooks/useResource.js';
 import { ConfirmAction } from './ConfirmAction.js';
 import {
   ROLE_SCOPES,
@@ -220,8 +220,7 @@ function AccessBody({ health, who }: { health: HealthClient; who: WhoAmI }): Rea
   const [error, setError] = React.useState<string | null>(null);
   const id = React.useId();
   const describe = (failure: unknown) => {
-    const detail = (failure as { detail?: unknown }).detail;
-    setError(typeof detail === 'string' ? detail : 'The request failed');
+    setError(errorDetail(failure));
   };
   const create = (event: React.FormEvent) => {
     event.preventDefault();
@@ -316,30 +315,7 @@ function AccessBody({ health, who }: { health: HealthClient; who: WhoAmI }): Rea
             <Button type="submit" className="min-h-10">
               Issue
             </Button>
-            {role === 'uploader' ? null : (
-              <fieldset className="sm:col-span-5" data-testid="token-scopes">
-                <legend className="text-xs text-fg-muted">
-                  Limit to (leave all unticked for the whole {role} role)
-                </legend>
-                <div className="mt-1 flex flex-wrap gap-x-4 gap-y-1">
-                  {ROLE_SCOPES[role].map((scope) => (
-                    <label key={scope} className="flex items-center gap-1 text-sm">
-                      <Checkbox
-                        checked={scopes.includes(scope)}
-                        onChange={(event) =>
-                          setScopes((current) =>
-                            event.target.checked
-                              ? [...current, scope]
-                              : current.filter((entry) => entry !== scope),
-                          )
-                        }
-                      />
-                      <span className="tabular-nums text-xs">{scope}</span>
-                    </label>
-                  ))}
-                </div>
-              </fieldset>
-            )}
+            <TokenScopesFieldset role={role} scopes={scopes} setScopes={setScopes} />
           </form>
           {issued === null ? null : (
             <div
@@ -357,93 +333,239 @@ function AccessBody({ health, who }: { health: HealthClient; who: WhoAmI }): Rea
             </p>
           )}
         </Panel>
-        <Panel title="Tokens">
-          {tokens.status === 'loading' ? (
-            <Skeleton className="h-16 w-full" />
-          ) : tokens.status === 'error' ? (
-            <Quiet role="alert">{tokens.message}</Quiet>
-          ) : tokens.value.length === 0 ? (
-            <Quiet>No token has been issued.</Quiet>
-          ) : (
-            <Table aria-label="Access tokens">
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Name</TableHead>
-                  <TableHead>Role</TableHead>
-                  <TableHead className="hidden md:table-cell">Token</TableHead>
-                  <TableHead className="hidden sm:table-cell">Last used</TableHead>
-                  <TableHead>Expires</TableHead>
-                  <TableHead>
-                    <span className="sr-only">Actions</span>
-                  </TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {tokens.value.map((token) => (
-                  <TableRow key={token.id} data-testid={`token-${token.id}`}>
-                    <TableCell>{token.name}</TableCell>
-                    <TableCell>
-                      <Badge variant={token.revokedAt === null ? 'outline' : 'secondary'}>
-                        {token.revokedAt === null ? token.role : `${token.role} · revoked`}
-                      </Badge>
-                      {token.scopes === null || token.scopes === undefined ? null : (
-                        <span
-                          className="ms-2 tabular-nums text-xs text-fg-muted"
-                          data-testid="token-scope-list"
-                        >
-                          {token.scopes.join(', ')}
-                        </span>
-                      )}
-                    </TableCell>
-                    <TableCell className="hidden tabular-nums text-xs md:table-cell">
-                      {token.displayPrefix}…
-                    </TableCell>
-                    <TableCell className="hidden text-xs text-fg-muted sm:table-cell">
-                      {ago(token.lastUsedAt)}
-                    </TableCell>
-                    <TableCell className="text-xs text-fg-muted" data-testid="token-expires">
-                      {expiryText(token.expiresAt ?? null)}
-                    </TableCell>
-                    <TableCell className="flex gap-1">
-                      {token.revokedAt === null && health.rotateToken !== undefined ? (
-                        <ConfirmAction
-                          label="Rotate"
-                          variant="outline"
-                          title={`Rotate ${token.name}?`}
-                          consequence="A new token is issued now. The old one keeps working for one more day, so a pipeline can switch to the new one, then stops."
-                          onConfirm={() => {
-                            health
-                              .rotateToken?.(token.id)
-                              .then((rotated) => {
-                                setIssued(rotated.token);
-                                setVersion((value) => value + 1);
-                              })
-                              .catch(describe);
-                          }}
-                        />
-                      ) : null}
-                      {token.revokedAt === null ? (
-                        <ConfirmAction
-                          label="Revoke"
-                          title={`Revoke ${token.name}?`}
-                          consequence="Every job and device using this token is refused from now on. A revoked token cannot be turned back on; issue a new one instead."
-                          typed={token.name}
-                          onConfirm={() => {
-                            health
-                              .revokeToken(token.id)
-                              .then(() => setVersion((value) => value + 1))
-                              .catch(describe);
-                          }}
-                        />
-                      ) : null}
-                    </TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          )}
-        </Panel>
+        <TokensPanel
+          health={health}
+          tokens={tokens}
+          onIssued={setIssued}
+          onChanged={() => setVersion((value) => value + 1)}
+          onError={describe}
+        />
       </PageBody>
     </PageFrame>
+  );
+}
+
+function errorDetail(failure: unknown): string {
+  const detail = (failure as { detail?: unknown }).detail;
+  return typeof detail === 'string' ? detail : 'The request failed';
+}
+
+function TokenScopesFieldset({
+  role,
+  scopes,
+  setScopes,
+}: {
+  role: TokenRole;
+  scopes: string[];
+  setScopes: React.Dispatch<React.SetStateAction<string[]>>;
+}): React.ReactElement | null {
+  if (role === 'uploader') return null;
+  return (
+    <fieldset className="sm:col-span-5" data-testid="token-scopes">
+      <legend className="text-xs text-fg-muted">
+        Limit to (leave all unticked for the whole {role} role)
+      </legend>
+      <div className="mt-1 flex flex-wrap gap-x-4 gap-y-1">
+        {ROLE_SCOPES[role].map((scope) => (
+          <label key={scope} className="flex items-center gap-1 text-sm">
+            <Checkbox
+              checked={scopes.includes(scope)}
+              onChange={(event) =>
+                setScopes((current) =>
+                  event.target.checked
+                    ? [...current, scope]
+                    : current.filter((entry) => entry !== scope),
+                )
+              }
+            />
+            <span className="tabular-nums text-xs">{scope}</span>
+          </label>
+        ))}
+      </div>
+    </fieldset>
+  );
+}
+
+function TokensPanel({
+  health,
+  tokens,
+  onIssued,
+  onChanged,
+  onError,
+}: {
+  health: HealthClient;
+  tokens: Resource<AccessTokenSummary[]>;
+  onIssued: (token: string) => void;
+  onChanged: () => void;
+  onError: (failure: unknown) => void;
+}): React.ReactElement {
+  return (
+    <Panel title="Tokens">
+      <TokensPanelBody
+        health={health}
+        tokens={tokens}
+        onIssued={onIssued}
+        onChanged={onChanged}
+        onError={onError}
+      />
+    </Panel>
+  );
+}
+
+function TokensPanelBody({
+  health,
+  tokens,
+  onIssued,
+  onChanged,
+  onError,
+}: {
+  health: HealthClient;
+  tokens: Resource<AccessTokenSummary[]>;
+  onIssued: (token: string) => void;
+  onChanged: () => void;
+  onError: (failure: unknown) => void;
+}): React.ReactElement {
+  if (tokens.status === 'loading') return <Skeleton className="h-16 w-full" />;
+  if (tokens.status === 'error') return <Quiet role="alert">{tokens.message}</Quiet>;
+  if (tokens.value.length === 0) return <Quiet>No token has been issued.</Quiet>;
+  return (
+    <Table aria-label="Access tokens">
+      <TableHeader>
+        <TableRow>
+          <TableHead>Name</TableHead>
+          <TableHead>Role</TableHead>
+          <TableHead className="hidden md:table-cell">Token</TableHead>
+          <TableHead className="hidden sm:table-cell">Last used</TableHead>
+          <TableHead>Expires</TableHead>
+          <TableHead>
+            <span className="sr-only">Actions</span>
+          </TableHead>
+        </TableRow>
+      </TableHeader>
+      <TableBody>
+        {tokens.value.map((token) => (
+          <TokenRow
+            key={token.id}
+            token={token}
+            health={health}
+            onIssued={onIssued}
+            onChanged={onChanged}
+            onError={onError}
+          />
+        ))}
+      </TableBody>
+    </Table>
+  );
+}
+
+function TokenRoleBadge({
+  token,
+  active,
+}: {
+  token: AccessTokenSummary;
+  active: boolean;
+}): React.ReactElement {
+  return (
+    <Badge variant={active ? 'outline' : 'secondary'}>
+      {active ? token.role : `${token.role} · revoked`}
+    </Badge>
+  );
+}
+
+function TokenScopes({ scopes }: { scopes: string[] | null | undefined }) {
+  if (scopes === null || scopes === undefined) return null;
+  return (
+    <span className="ms-2 tabular-nums text-xs text-fg-muted" data-testid="token-scope-list">
+      {scopes.join(', ')}
+    </span>
+  );
+}
+
+function TokenActions({
+  token,
+  health,
+  onIssued,
+  onChanged,
+  onError,
+}: {
+  token: AccessTokenSummary;
+  health: HealthClient;
+  onIssued: (token: string) => void;
+  onChanged: () => void;
+  onError: (failure: unknown) => void;
+}) {
+  if (token.revokedAt !== null) return null;
+  return (
+    <>
+      {health.rotateToken === undefined ? null : (
+        <ConfirmAction
+          label="Rotate"
+          variant="outline"
+          title={`Rotate ${token.name}?`}
+          consequence="A new token is issued now. The old one keeps working for one more day, so a pipeline can switch to the new one, then stops."
+          onConfirm={() => {
+            health
+              .rotateToken?.(token.id)
+              .then((rotated) => {
+                onIssued(rotated.token);
+                onChanged();
+              })
+              .catch(onError);
+          }}
+        />
+      )}
+      <ConfirmAction
+        label="Revoke"
+        title={`Revoke ${token.name}?`}
+        consequence="Every job and device using this token is refused from now on. A revoked token cannot be turned back on; issue a new one instead."
+        typed={token.name}
+        onConfirm={() => {
+          health.revokeToken(token.id).then(onChanged).catch(onError);
+        }}
+      />
+    </>
+  );
+}
+
+function TokenRow({
+  token,
+  health,
+  onIssued,
+  onChanged,
+  onError,
+}: {
+  token: AccessTokenSummary;
+  health: HealthClient;
+  onIssued: (token: string) => void;
+  onChanged: () => void;
+  onError: (failure: unknown) => void;
+}): React.ReactElement {
+  const active = token.revokedAt === null;
+  return (
+    <TableRow data-testid={`token-${token.id}`}>
+      <TableCell>{token.name}</TableCell>
+      <TableCell>
+        <TokenRoleBadge token={token} active={active} />
+        <TokenScopes scopes={token.scopes} />
+      </TableCell>
+      <TableCell className="hidden tabular-nums text-xs md:table-cell">
+        {token.displayPrefix}…
+      </TableCell>
+      <TableCell className="hidden text-xs text-fg-muted sm:table-cell">
+        {ago(token.lastUsedAt)}
+      </TableCell>
+      <TableCell className="text-xs text-fg-muted" data-testid="token-expires">
+        {expiryText(token.expiresAt ?? null)}
+      </TableCell>
+      <TableCell className="flex gap-1">
+        <TokenActions
+          token={token}
+          health={health}
+          onIssued={onIssued}
+          onChanged={onChanged}
+          onError={onError}
+        />
+      </TableCell>
+    </TableRow>
   );
 }

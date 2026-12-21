@@ -34,7 +34,7 @@ const siteTheme = path.join(sitePackage, '.vitepress', 'theme', 'custom.css');
 
 /** Build the site, so the DOM half has something to read. */
 function buildSite() {
-  execFileSync('npx', ['--no-install', 'vitepress', 'build', '.'], {
+  execFileSync('pnpm', ['exec', 'vitepress', 'build', '.'], {
     cwd: sitePackage,
     encoding: 'utf8',
     stdio: ['ignore', 'pipe', 'pipe'],

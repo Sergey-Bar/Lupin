@@ -18,12 +18,24 @@ const DETAIL: CaseDetail = {
     status: 'active',
     owner: 'qa',
     tags: ['checkout'],
+    customFields: {},
+    workflowState: null,
     version: 2,
     deletedAt: null,
   },
   history: [
-    { version: 2, changedBy: 'operator', changedAt: '2026-12-12T00:00:00.000Z' },
-    { version: 1, changedBy: null, changedAt: '2026-12-11T00:00:00.000Z' },
+    {
+      version: 2,
+      changedBy: 'operator',
+      changedAt: '2026-12-12T00:00:00.000Z',
+      diff: [{ field: 'title', before: 'Old title', after: 'Checkout with a valid card' }],
+    },
+    {
+      version: 1,
+      changedBy: null,
+      changedAt: '2026-12-11T00:00:00.000Z',
+      diff: [],
+    },
   ],
   automationLinks: [{ testStableId: 'checkout.spec.ts::valid-card' }],
 };
@@ -44,6 +56,7 @@ describe('the case detail', () => {
     const history = screen.getByTestId('case-history').textContent ?? '';
     expect(history).toContain('Version 2');
     expect(history).toContain('Version 1');
+    expect(history).toContain('changed title');
   });
 
   it('says a case has no automated link rather than showing an empty section', async () => {

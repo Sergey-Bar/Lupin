@@ -49,6 +49,46 @@ function moveRow(step: 1 | -1): void {
   next.scrollIntoView?.({ block: 'nearest' });
 }
 
+function ignoresShortcut(event: KeyboardEvent): boolean {
+  return event.metaKey || event.ctrlKey || event.altKey || isTypingTarget(event.target);
+}
+
+function clickPrimary(event: KeyboardEvent): boolean {
+  const primary = document.querySelector<HTMLElement>('[data-primary="true"]');
+  if (primary === null) return false;
+  event.preventDefault();
+  primary.click();
+  return true;
+}
+
+function openFocusedRow(): void {
+  const active = document.activeElement;
+  if (active?.matches(ROWS) !== true) return;
+  active.querySelector<HTMLElement>('a, button')?.click();
+}
+
+function handleAction(
+  event: KeyboardEvent,
+  key: string,
+  setOpen: (open: boolean) => void,
+): boolean {
+  if (key === '?') {
+    event.preventDefault();
+    setOpen(true);
+    return true;
+  }
+  if (key === 'a') return clickPrimary(event);
+  if (key === 'j') {
+    moveRow(1);
+    return true;
+  }
+  if (key === 'k') {
+    moveRow(-1);
+    return true;
+  }
+  return false;
+}
+
 export function Shortcuts(): React.ReactElement {
   const navigate = useNavigate();
   const [open, setOpen] = React.useState(false);
@@ -66,28 +106,15 @@ export function Shortcuts(): React.ReactElement {
       return true;
     };
     const onKey = (event: KeyboardEvent) => {
-      if (event.metaKey || event.ctrlKey || event.altKey || isTypingTarget(event.target)) return;
+      if (ignoresShortcut(event)) return;
       const key = event.key.toLowerCase();
       if (finishChord(event, key)) return;
       if (key === 'g') {
         chord.current = Date.now();
-      } else if (event.key === '?') {
-        event.preventDefault();
-        setOpen(true);
-      } else if (key === 'a') {
-        // The page's one main action, which wears the A hint (AreaPage, the Now card).
-        const primary = document.querySelector<HTMLElement>('[data-primary="true"]');
-        if (primary !== null) {
-          event.preventDefault();
-          primary.click();
-        }
-      } else if (key === 'j') {
-        moveRow(1);
-      } else if (key === 'k') {
-        moveRow(-1);
-      } else if (event.key === 'Enter' && document.activeElement?.matches(ROWS) === true) {
-        document.activeElement.querySelector<HTMLElement>('a, button')?.click();
+        return;
       }
+      if (handleAction(event, key, setOpen)) return;
+      if (event.key === 'Enter') openFocusedRow();
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);

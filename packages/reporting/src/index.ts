@@ -43,3 +43,8 @@ export * from './branch-verdict.js';
 export * from './quality-report.js';
 export * from './report-csv.js';
 export * from './report-json.js';
+export * from './report-pdf.js';
+export * from './accessibility-report.js';
+export * from './proof.js';
+export * from './diagnosis.js';
+export * from './tms-import.js';

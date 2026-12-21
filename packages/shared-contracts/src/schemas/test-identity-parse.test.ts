@@ -37,6 +37,20 @@ describe('parseTestIdentity', () => {
 
   it('refuses a value that is not an identity', () => {
     expect(parseTestIdentity('just-a-row-id')).toBeUndefined();
+    expect(parseTestIdentity('a.spec.ts\\')).toBeUndefined();
+    expect(parseTestIdentity('a.spec.ts › ')).toBeUndefined();
+    expect(parseTestIdentity('a.spec.ts › d › t')).toEqual({
+      file: 'a.spec.ts',
+      describePath: ['d'],
+      title: 't',
+      project: '',
+    });
+    expect(parseTestIdentity('a.spec.ts › b.spec.ts › d › t [proj]')).toEqual({
+      file: 'a.spec.ts',
+      describePath: ['b.spec.ts', 'd'],
+      title: 't',
+      project: 'proj',
+    });
   });
 });
 

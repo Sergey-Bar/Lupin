@@ -1,6 +1,6 @@
 services:
   postgres:
-    image: postgres:16-alpine@sha256:aa6cb33cf4c19c765cefcf48d96176258800870a9a1e930ad126200f9d825139
+    image: postgres:18-alpine@sha256:8b91ad9fee480dd9c050dd82285299bd6922db2a7cf19afb00fdb936ec561ce5
     environment:
       POSTGRES_DB: lupin
       POSTGRES_USER: lupin
@@ -8,7 +8,7 @@ services:
     ports:
       - '127.0.0.1:55432:5432'
     volumes:
-      - postgres_data:/var/lib/postgresql/data
+      - postgres18_data:/var/lib/postgresql
     healthcheck:
       test: ['CMD-SHELL', 'pg_isready -U lupin -d lupin']
       interval: 5s
@@ -156,5 +156,5 @@ services:
       - '127.0.0.1:58080:8080'
 
 volumes:
-  postgres_data:
+  postgres18_data:
   artifact_data:

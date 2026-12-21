@@ -1,0 +1,17 @@
+{
+  "locale": "nl",
+  "dir": "ltr",
+  "name": "Nederlands",
+  "messages": {
+    "app.name": "Lupin",
+    "nav.home": "Start",
+    "nav.runs": "Uitvoeringen",
+    "nav.tests": "Tests",
+    "nav.health": "Status",
+    "nav.settings": "Instellingen",
+    "common.save": "Opslaan",
+    "common.cancel": "Annuleren",
+    "common.search": "Zoeken",
+    "common.loading": "Laden…"
+  }
+}

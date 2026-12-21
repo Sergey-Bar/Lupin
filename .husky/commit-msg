@@ -1,1 +1,1 @@
-npx --no -- commitlint --config .config/commitlint.config.js --edit $1
+pnpm exec commitlint --config .config/commitlint.config.js --edit $1

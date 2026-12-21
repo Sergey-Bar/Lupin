@@ -36,6 +36,19 @@ import type { QaScore } from '@lupin/projects';
 /** The maximum suggestions returned. A list nobody reads is not a queue. */
 export const MAX_SUGGESTIONS = 8;
 
+/**
+ * Whether an answer states a number without a citation to the evidence it read.
+ *
+ * Ask Lupin may say "3 tests failed" only with the run or test citations that produced
+ * the count; an uncited number is refused rather than shown as if it were evidence.
+ */
+export function hasUncitedNumber(
+  answer: string,
+  citations: readonly { kind: string; id: string }[],
+): boolean {
+  return /\d/u.test(answer) && citations.length === 0;
+}
+
 interface Builder {
   suggestions: CopilotSuggestion[];
   notSuggested: CopilotAnswer['notSuggested'];

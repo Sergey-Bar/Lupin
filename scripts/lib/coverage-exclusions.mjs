@@ -129,6 +129,28 @@ function readRegisterRow(line) {
   }
   return { package: packageCell.slice(1, -1), glob: globCell.slice(1, -1) };
 }
+/** @param {string} line @returns {boolean} */
+function isRegisterHeader(line) {
+  return /^\|\s*Package\s*\|\s*Excluded glob\s*\|/.test(line);
+}
+
+/**
+ * @param {string} line
+ * @param {{ inTable: boolean, rows: Array<{ package: string, glob: string }>, unparsed: string[] }} state
+ */
+function consumeRegisterLine(line, state) {
+  if (isRegisterHeader(line)) {
+    state.inTable = true;
+    return;
+  }
+  state.inTable = state.inTable && !endsRegisterTable(line);
+  if (!state.inTable) return;
+  const row = readRegisterRow(line);
+  if (row === null) return;
+  if ('unparsed' in row) state.unparsed.push(row.unparsed);
+  else state.rows.push(row);
+}
+
 /**
  * Package and glob pairs the register documents, read from the per-package table
  * in `docs/quality/coverage-exclusions.md`.
@@ -142,24 +164,10 @@ function readRegisterRow(line) {
  * @returns {{ rows: Array<{ package: string, glob: string }>, unparsed: string[] }}
  */
 export function parseRegister(markdown) {
-  /** @type {Array<{ package: string, glob: string }>} */
-  const rows = [];
-  /** @type {string[]} */
-  const unparsed = [];
-  let inTable = false;
-  for (const line of markdown.split('\n')) {
-    if (/^\|\s*Package\s*\|\s*Excluded glob\s*\|/.test(line)) {
-      inTable = true;
-      continue;
-    }
-    inTable = inTable && !endsRegisterTable(line);
-    if (!inTable) continue;
-    const row = readRegisterRow(line);
-    if (row === null) continue;
-    if ('unparsed' in row) unparsed.push(row.unparsed);
-    else rows.push(row);
-  }
-  return { rows, unparsed };
+  /** @type {{ inTable: boolean, rows: Array<{ package: string, glob: string }>, unparsed: string[] }} */
+  const state = { inTable: false, rows: [], unparsed: [] };
+  for (const line of markdown.split('\n')) consumeRegisterLine(line, state);
+  return { rows: state.rows, unparsed: state.unparsed };
 }
 
 /** The globs `.config/vitest.shared.ts` applies to every package. */

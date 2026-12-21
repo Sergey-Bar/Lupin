@@ -1,5 +1,5 @@
 /**
- * The rendering budget: LCP, INP, CLS and long tasks on the four primary flows.
+ * The rendering budget: LCP, INP, CLS and long tasks on the five primary flows.
  *
  * This is the gate that makes the design language's glassmorphism safe to ship rather
  * than merely intended. `backdrop-filter: blur(20px) saturate(180%)` — the signature
@@ -39,18 +39,17 @@ import { postReporterEvent, uniqueRunId } from '../support/api.js';
 import { authenticate, signInAndVisit } from '../support/session.js';
 
 /**
- * The four primary flows, and the four routes the budget file carries.
+ * The five primary flows, and the five routes the budget file carries.
  *
- * `/dashboard` — the Overview — is the first paint a person sees. It replaced `/login`,
- * which no longer exists (ADR-006): that route rendered nothing, and its wait for an
- * `auth-loading` element that never appears passed vacuously, so the budget measured an
- * empty page.
+ * `/dashboard/now` — Home — is the release verdict and what needs you, the first paint a
+ * person sees after sign-in. `/dashboard` is the Health Overview.
  *
  * `/dashboard/runs/:runId` is a pattern rather than a path because the budget key is
  * the pattern: a budget keyed by run id would need a new entry per run and would
  * measure nothing. `pattern: 'run'` is how this test knows to substitute a real one.
  */
 const PRIMARY_ROUTES = [
+  { key: '/dashboard/now', pattern: null },
   { key: '/dashboard', pattern: null },
   { key: '/dashboard/runs', pattern: null },
   { key: '/dashboard/runs/:runId', pattern: 'run' },
@@ -341,7 +340,7 @@ function glassCeiling(baseline: Record<string, unknown>, route: string): number 
 }
 
 test.describe('rendering budget', () => {
-  test('the four primary routes render within their committed budget', async ({
+  test('the five primary routes render within their committed budget', async ({
     page,
     request,
   }) => {

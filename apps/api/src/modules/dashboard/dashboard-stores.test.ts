@@ -29,7 +29,7 @@ import { DEFAULT_WORKSPACE_ID } from '../../repositories/run-repository.js';
 
 const drizzleDirectory = path.resolve(
   path.dirname(fileURLToPath(import.meta.url)),
-  '../../../../../packages/db/drizzle',
+  path.resolve(process.cwd(), '../../packages/db/drizzle'),
 );
 
 function migrationSql(): string {

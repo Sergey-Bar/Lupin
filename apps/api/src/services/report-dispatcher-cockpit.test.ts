@@ -560,3 +560,5 @@ describe('loadCockpitDigest', () => {
     expect(digest?.image?.png.length).toBeGreaterThan(100);
   });
 });
+
+useOutboundResolver(async () => ['203.0.113.10']);

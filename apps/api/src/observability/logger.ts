@@ -109,31 +109,37 @@ function consoleSink(record: LogRecord): void {
  * before anything was tracked, so a self-referential cause recursed until the
  * stack blew — from inside the failure handler, taking the request with it.
  */
-function serialisable(value: unknown, ancestors: WeakSet<object>): unknown {
-  if (value instanceof Error) {
-    if (ancestors.has(value)) return `${value.name}: ${value.message} [circular]`;
-    ancestors.add(value);
-    try {
-      return {
-        name: value.name,
-        message: value.message,
-        ...(value.stack === undefined ? {} : { stack: value.stack }),
-        ...(value.cause === undefined ? {} : { cause: serialisable(value.cause, ancestors) }),
-      };
-    } finally {
-      ancestors.delete(value);
-    }
+function serialisableError(value: Error, ancestors: WeakSet<object>): unknown {
+  if (ancestors.has(value)) return `${value.name}: ${value.message} [circular]`;
+  ancestors.add(value);
+  try {
+    return {
+      name: value.name,
+      message: value.message,
+      ...(value.stack === undefined ? {} : { stack: value.stack }),
+      ...(value.cause === undefined ? {} : { cause: serialisable(value.cause, ancestors) }),
+    };
+  } finally {
+    ancestors.delete(value);
   }
+}
+
+function serialisableContainer(value: object, ancestors: WeakSet<object>): unknown {
+  if (Array.isArray(value)) return value.map((item) => serialisable(item, ancestors));
+  const out: Record<string, unknown> = {};
+  for (const [key, item] of Object.entries(value)) {
+    out[key] = serialisable(item, ancestors);
+  }
+  return out;
+}
+
+function serialisable(value: unknown, ancestors: WeakSet<object>): unknown {
+  if (value instanceof Error) return serialisableError(value, ancestors);
   if (value === null || typeof value !== 'object') return value;
   if (ancestors.has(value)) return '[circular]';
   ancestors.add(value);
   try {
-    if (Array.isArray(value)) return value.map((item) => serialisable(item, ancestors));
-    const out: Record<string, unknown> = {};
-    for (const [key, item] of Object.entries(value)) {
-      out[key] = serialisable(item, ancestors);
-    }
-    return out;
+    return serialisableContainer(value, ancestors);
   } finally {
     ancestors.delete(value);
   }

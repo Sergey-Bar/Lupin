@@ -13,7 +13,7 @@ import path from 'node:path';
 
 const root = path.resolve(import.meta.dirname, '..');
 
-const result = spawnSync('npx', ['playwright', 'test', '--project=profile-matrix'], {
+const result = spawnSync('pnpm', ['exec', 'playwright', 'test', '--project=profile-matrix'], {
   cwd: root,
   stdio: 'inherit',
   shell: process.platform === 'win32',

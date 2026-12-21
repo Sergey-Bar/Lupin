@@ -28,7 +28,7 @@ The project id for `LUPIN_PROJECT` is the id in the project page address,
 
 ## Add it to CI
 
-The CLI has no runtime dependencies and needs Node 24. It is not on npm yet: each release
+The CLI has no runtime dependencies and needs Node 26. It is not on npm yet: each release
 attaches it as a tarball, and `npx` runs it from there. Pin the release you tested:
 
 ```sh
@@ -69,7 +69,7 @@ upload form field says `playwright`. JUnit is `junit` in both.
 
 ```yaml
 test:
-  image: node:24
+  image: node:26
   variables:
     LUPIN_CLI: https://github.com/Sergey-Bar/Lupin/releases/download/v5.2.0/lupin-cli-5.2.0.tgz
     LUPIN_URL: https://lupin.example.com

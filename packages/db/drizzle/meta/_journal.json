@@ -526,6 +526,27 @@
       "when": 1797266845013,
       "tag": "0074_alerts",
       "breakpoints": true
+    },
+    {
+      "idx": 75,
+      "version": "7",
+      "when": 1797692168039,
+      "tag": "0075_case_workflow_collaboration",
+      "breakpoints": true
+    },
+    {
+      "idx": 76,
+      "version": "7",
+      "when": 1797694369851,
+      "tag": "0076_scale_lifecycle",
+      "breakpoints": true
+    },
+    {
+      "idx": 77,
+      "version": "7",
+      "when": 1797695349263,
+      "tag": "0077_evidence_collaboration",
+      "breakpoints": true
     }
   ]
 }

@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { DashboardBodySchema, DashboardWidgetSchema } from './dashboard.js';
+import { DashboardBodySchema, DashboardPatchSchema, DashboardWidgetSchema } from './dashboard.js';
+
+describe('a dashboard patch', () => {
+  it('carries only the named fields and does not supply default widgets', () => {
+    expect(DashboardPatchSchema.parse({ name: 'Renamed' })).toEqual({ name: 'Renamed' });
+    expect('widgets' in DashboardPatchSchema.parse({ name: 'Renamed' })).toBe(false);
+  });
+});
 
 const BASE = { name: 'Release', slug: 'release', widgets: [] };
 

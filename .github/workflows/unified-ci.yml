@@ -20,7 +20,7 @@ concurrency:
   cancel-in-progress: true
 
 env:
-  NODE_VERSION: 24.x
+  NODE_VERSION: 26.x
 
 jobs:
   quality:
@@ -88,6 +88,10 @@ jobs:
         run: pnpm lint
       - name: Typecheck
         run: pnpm typecheck
+      - name: Eval regression gate
+        run: pnpm eval:gate
+      - name: Isolation matrix check
+        run: pnpm isolation:matrix
       - name: Capability evidence
         # Every register row names a command that resolves, cites files that exist,
         # and cites only tests a runner collects - so deleting a test flips its row to
@@ -386,7 +390,7 @@ jobs:
     # deliberate local run and proves nothing about the durable product.
     services:
       postgres:
-        image: postgres:16-alpine@sha256:aa6cb33cf4c19c765cefcf48d96176258800870a9a1e930ad126200f9d825139
+        image: postgres:18-alpine@sha256:8b91ad9fee480dd9c050dd82285299bd6922db2a7cf19afb00fdb936ec561ce5
         env:
           POSTGRES_USER: lupin
           POSTGRES_DB: lupin
@@ -473,7 +477,7 @@ jobs:
     # 20-step budget (D6) that the plan spends elsewhere.
     services:
       postgres:
-        image: postgres:16-alpine@sha256:aa6cb33cf4c19c765cefcf48d96176258800870a9a1e930ad126200f9d825139
+        image: postgres:18-alpine@sha256:8b91ad9fee480dd9c050dd82285299bd6922db2a7cf19afb00fdb936ec561ce5
         env:
           POSTGRES_USER: lupin
           POSTGRES_DB: lupin
@@ -586,7 +590,7 @@ jobs:
     timeout-minutes: 65
     services:
       postgres:
-        image: postgres:16-alpine@sha256:aa6cb33cf4c19c765cefcf48d96176258800870a9a1e930ad126200f9d825139
+        image: postgres:18-alpine@sha256:8b91ad9fee480dd9c050dd82285299bd6922db2a7cf19afb00fdb936ec561ce5
         env:
           POSTGRES_USER: lupin
           POSTGRES_DB: lupin
@@ -647,7 +651,7 @@ jobs:
     # moved the tier and dropped `continue-on-error`. No Chromium: every case is HTTP.
     services:
       postgres:
-        image: postgres:16-alpine@sha256:aa6cb33cf4c19c765cefcf48d96176258800870a9a1e930ad126200f9d825139
+        image: postgres:18-alpine@sha256:8b91ad9fee480dd9c050dd82285299bd6922db2a7cf19afb00fdb936ec561ce5
         env:
           POSTGRES_USER: lupin
           POSTGRES_DB: lupin
@@ -723,7 +727,7 @@ jobs:
     timeout-minutes: 20
     services:
       postgres:
-        image: postgres:16-alpine@sha256:aa6cb33cf4c19c765cefcf48d96176258800870a9a1e930ad126200f9d825139
+        image: postgres:18-alpine@sha256:8b91ad9fee480dd9c050dd82285299bd6922db2a7cf19afb00fdb936ec561ce5
         env:
           POSTGRES_USER: lupin
           POSTGRES_DB: lupin

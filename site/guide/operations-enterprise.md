@@ -9,7 +9,7 @@ backed up, watched and auditable, and that you can rebuild from a backup.
 ## The host
 
 - **One machine with Docker.** The release stack runs the API, the web console, the worker, a
-  runner, PostgreSQL 16 and an S3-compatible object store on it. Size it from what you
+  runner, PostgreSQL 18 and an S3-compatible object store on it. Size it from what you
   observe: the [performance thresholds](https://github.com/Sergey-Bar/Lupin/blob/main/tests/performance)
   were recorded on a single-node reference install, not on a sizing study.
 - **Reached through Cloudflare Tunnel or your own reverse proxy**, never by a published port

@@ -7,7 +7,7 @@ services:
     restart: unless-stopped
     mem_limit: 2g
     cpus: '2'
-    image: postgres:16-alpine@sha256:aa6cb33cf4c19c765cefcf48d96176258800870a9a1e930ad126200f9d825139
+    image: postgres:18-alpine@sha256:8b91ad9fee480dd9c050dd82285299bd6922db2a7cf19afb00fdb936ec561ce5
     environment:
       POSTGRES_DB: lupin
       POSTGRES_USER: lupin
@@ -15,7 +15,7 @@ services:
     # No published port. The database is reached on the compose network only; the dev
     # stack (`compose.dev.yml`) publishes it for a developer's tools.
     volumes:
-      - postgres_data:/var/lib/postgresql/data
+      - postgres18_data:/var/lib/postgresql
     healthcheck:
       test: ['CMD-SHELL', 'pg_isready -U lupin -d lupin']
       interval: 5s
@@ -114,6 +114,8 @@ services:
       LUPIN_LAN_MODE: ${LUPIN_LAN_MODE:-0}
       # solo, startup, team or enterprise (ADR-014). Empty is unset: solo, or startup with LAN mode.
       LUPIN_PROFILE: ${LUPIN_PROFILE:-}
+      # Requests per minute per caller; 0 turns the limiter off (the soak and local performance runs).
+      LUPIN_API_RATE_LIMIT: ${LUPIN_API_RATE_LIMIT:-600}
       # Remote access through the `cloudflared` service below. The API verifies each request's
       # Cf-Access-Jwt-Assertion against the team's keys and refuses to start a tunnel without
       # access control and both Access settings (apps/api/src/startup-policy.ts).
@@ -381,7 +383,9 @@ networks:
     driver: bridge
 
 volumes:
-  postgres_data:
+  # PostgreSQL 18 mounts the parent directory. The old PostgreSQL 16 volume
+  # (`postgres_data`) is deliberately not reused: it stays untouched for rollback.
+  postgres18_data:
   artifact_data:
   # Named volume, not a container filesystem: the object store holds artifact bytes
   # that are evidence, so losing them with the container is the failure mode the

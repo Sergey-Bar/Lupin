@@ -636,13 +636,13 @@ if (k6Available) {
         jobId: 'real-1',
         k6: { script, vus: 2, durationSeconds: 2 },
         targetUrl: origin,
-        // 180 s, not 60: these tests run k6.exe as a child process, and under
+        // 300 s, not 60: these tests run k6.exe as a child process, and under
         // `turbo run test` this package shares the host with every other package's
-        // suite. On 2026-12-17 a 2 s k6 run took 62 s under that load and both tests
-        // reported `timed_out`; the adapter's deadline is the thing being measured
-        // here, and it must be generous enough that host contention cannot be mistaken
-        // for a breach. The third case overrides this to 1 s on purpose.
-        deadlineMs: 180_000,
+        // suite. On 2026-12-17 a 2 s k6 run took 62 s under that load, and on
+        // 2026-12-20 it crossed 180 s; the adapter's deadline is the thing being
+        // measured here, and it must be generous enough that host contention cannot
+        // be mistaken for a breach. The third case overrides this to 1 s on purpose.
+        deadlineMs: 300_000,
         signal: new AbortController().signal,
         onEvent: (event) => {
           events.push(event);
@@ -671,7 +671,7 @@ if (k6Available) {
       // `turbo run test` this file shares the host with every other package. The extra
       // minute lets the adapter report `timed_out` so the failure names the adapter
       // rather than a bare "Test timed out".
-    }, 240_000);
+    }, 360_000);
 
     it('a script that breaches its latency threshold is failed, naming the threshold', async () => {
       const { result, events } = await run('breach.js');
@@ -681,7 +681,7 @@ if (k6Available) {
       );
       expect(failure?.payload['testId']).toBe('threshold:http_req_duration[p(95)<5]');
       expect(failure?.payload['errorCode']).toBe('K6_THRESHOLD_CROSSED');
-    }, 240_000);
+    }, 360_000);
 
     it('stops k6 at the job deadline rather than letting it run its duration', async () => {
       const started = Date.now();
@@ -691,7 +691,7 @@ if (k6Available) {
       });
       expect(result.status).toBe('timed_out');
       expect(Date.now() - started).toBeLessThan(30_000);
-    }, 240_000);
+    }, 360_000);
 
     it('refuses a target that is not the allowlisted origin, before k6 starts', async () => {
       requests = 0;

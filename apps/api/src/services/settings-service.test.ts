@@ -1,3 +1,4 @@
+import { useOutboundResolver } from '../http/outbound-guard.js';
 import { afterEach, describe, expect, it } from 'vitest';
 import * as schema from '@lupin/db';
 import { SETTINGS } from '@lupin/shared-contracts';
@@ -266,3 +267,5 @@ describe('settings service', () => {
     });
   });
 });
+
+useOutboundResolver(async () => ['203.0.113.10']);

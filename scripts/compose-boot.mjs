@@ -70,6 +70,32 @@ async function runProbes(probes) {
   return failures;
 }
 
+/** @param {string} service @returns {number | null} */
+function imageSize(service) {
+  const inspected = spawnSync(
+    'docker',
+    ['image', 'inspect', '--format', '{{.Size}}', `${PROJECT}-${service}`],
+    { encoding: 'utf8' },
+  );
+  return inspected.status === 0 ? Number(inspected.stdout.trim()) : null;
+}
+
+/** @param {string} service @returns {string | null} */
+function devPackageFailure(service) {
+  const probed = spawnSync(
+    'docker',
+    ['run', '--rm', '--entrypoint', 'node', `${PROJECT}-${service}`, '-e', devPackageProbe()],
+    { encoding: 'utf8' },
+  );
+  if (probed.status !== 0) {
+    return `image \`${service}\` could not run node: ${probed.stderr.trim()}`;
+  }
+  const found = /** @type {string[]} */ (JSON.parse(probed.stdout.trim() || '[]'));
+  return found.length > 0
+    ? `image \`${service}\` ships dev-only packages: ${found.join(', ')}`
+    : null;
+}
+
 /**
  * What the built images carry: each under its size ceiling, and no Node runtime able to
  * resolve a dev-only package (the images used to ship Vitest, ESLint and TypeScript).
@@ -86,29 +112,14 @@ function imageProblems() {
   /** @type {string[]} */
   const failures = [];
   for (const service of Object.keys(budget).filter((key) => !key.startsWith('$'))) {
-    const inspected = spawnSync(
-      'docker',
-      ['image', 'inspect', '--format', '{{.Size}}', `${PROJECT}-${service}`],
-      { encoding: 'utf8' },
-    );
-    if (inspected.status !== 0) failures.push(`image \`${service}\` was not built`);
-    else sizes.set(service, Number(inspected.stdout.trim()));
+    const size = imageSize(service);
+    if (size === null) failures.push(`image \`${service}\` was not built`);
+    else sizes.set(service, size);
   }
   failures.push(...budgetProblems(sizes, budget));
   for (const service of NODE_RUNTIME_IMAGES) {
-    const probed = spawnSync(
-      'docker',
-      ['run', '--rm', '--entrypoint', 'node', `${PROJECT}-${service}`, '-e', devPackageProbe()],
-      { encoding: 'utf8' },
-    );
-    const found =
-      probed.status === 0
-        ? /** @type {string[]} */ (JSON.parse(probed.stdout.trim() || '[]'))
-        : null;
-    if (found === null)
-      failures.push(`image \`${service}\` could not run node: ${probed.stderr.trim()}`);
-    else if (found.length > 0)
-      failures.push(`image \`${service}\` ships dev-only packages: ${found.join(', ')}`);
+    const failure = devPackageFailure(service);
+    if (failure !== null) failures.push(failure);
   }
   for (const [service, bytes] of sizes)
     console.log(`     image ${service}: ${String(Math.round(bytes / 1024 / 1024))} MB`);

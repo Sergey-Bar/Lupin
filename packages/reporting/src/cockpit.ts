@@ -650,26 +650,40 @@ function countChange(week: CockpitPaceWeek, change: CockpitChange): void {
   }
 }
 
+function applyChange(
+  weeks: readonly CockpitPaceWeek[],
+  change: CockpitChange,
+  first: number,
+  now: number,
+): void {
+  if (change.mergedAt === null) return;
+  const week = weekOfTime(weeks, change.mergedAt.getTime(), first, now);
+  if (week !== undefined) countChange(week, change);
+}
+
+function applyReading(
+  weeks: readonly CockpitPaceWeek[],
+  reading: Reading,
+  first: number,
+  now: number,
+): void {
+  const week = weekOfTime(weeks, reading.at.getTime(), first, now);
+  if (week === undefined) return;
+  week.score = round1(reading.value);
+  week.formulaVersion = reading.formulaVersion;
+}
+
 function paceOf(inputs: CockpitInputs, scored: readonly Reading[]): CockpitPaceWeek[] {
   const now = inputs.now.getTime();
   const first = weekStartOf(now) - (PACE_WEEKS - 1) * WEEK_MS;
   const weeks = emptyWeeks(first);
 
-  for (const change of inputs.changes) {
-    if (change.mergedAt === null) continue;
-    const week = weekOfTime(weeks, change.mergedAt.getTime(), first, now);
-    if (week !== undefined) countChange(week, change);
-  }
+  for (const change of inputs.changes) applyChange(weeks, change, first, now);
   for (const week of weeks) {
     if (week.merged > 0) week.aiShare = round1((week.aiAuthored / week.merged) * 100);
   }
   // Readings are sorted oldest first, so the last one that falls in a week is the week's.
-  for (const reading of scored) {
-    const week = weekOfTime(weeks, reading.at.getTime(), first, now);
-    if (week === undefined) continue;
-    week.score = round1(reading.value);
-    week.formulaVersion = reading.formulaVersion;
-  }
+  for (const reading of scored) applyReading(weeks, reading, first, now);
   return weeks;
 }
 /** The last successful production deployment at or before `now`, or null. */

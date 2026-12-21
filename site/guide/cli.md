@@ -94,6 +94,10 @@ lupin quality --window 7d
 # Whether this host can reach a verdict: configuration, server health, credential and Docker.
 lupin doctor
 
+# Verify a proof bundle offline: checks the canonical payload, signature, expiry and an
+# optional revocation list without contacting the server.
+lupin proof verify --file proof.json
+
 # The dashboard as one HTML file that fetches nothing: attach it, or publish it as a CI artifact.
 # Reads the project's default branch unless --branch names another; --window 7d|release.
 lupin report --out artifacts/dashboard.html
@@ -130,7 +134,7 @@ request pipeline needs no flags:
 
 ```yaml
 lupin:
-  image: node:24
+  image: node:26
   rules:
     - if: $CI_PIPELINE_SOURCE == "merge_request_event"
   variables:

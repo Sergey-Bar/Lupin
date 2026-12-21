@@ -147,6 +147,22 @@ function testFileSource(relativeRoot) {
 }
 
 /**
+ * @param {string} supportDir
+ * @param {string} imported
+ * @returns {string[]}
+ */
+function unreferencedInDirectory(supportDir, imported) {
+  /** @type {string[]} */
+  const unused = [];
+  for (const entry of readdirSync(path.join(root, supportDir), { withFileTypes: true })) {
+    if (!entry.isFile() || !/\.(ts|tsx)$/.test(entry.name)) continue;
+    if (imported.includes(entry.name.replace(/\.tsx?$/, ''))) continue;
+    unused.push(path.join(supportDir, entry.name));
+  }
+  return unused;
+}
+
+/**
  * Test-support files under one workspace group that no test imports.
  *
  * @param {string} relativeRoot
@@ -155,17 +171,9 @@ function testFileSource(relativeRoot) {
  */
 function unreferencedSupportFiles(relativeRoot, supportDirs) {
   const imported = testFileSource(relativeRoot);
-  /** @type {string[]} */
-  const unused = [];
-  for (const supportDir of supportDirs) {
-    if (!supportDir.startsWith(`${relativeRoot}/`)) continue;
-    for (const entry of readdirSync(path.join(root, supportDir), { withFileTypes: true })) {
-      if (!entry.isFile() || !/\.(ts|tsx)$/.test(entry.name)) continue;
-      if (imported.includes(entry.name.replace(/\.tsx?$/, ''))) continue;
-      unused.push(path.join(supportDir, entry.name));
-    }
-  }
-  return unused;
+  return supportDirs
+    .filter((supportDir) => supportDir.startsWith(`${relativeRoot}/`))
+    .flatMap((supportDir) => unreferencedInDirectory(supportDir, imported));
 }
 
 test('a test-support directory exists to be enforced', () => {

@@ -1,3 +1,4 @@
+import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import {
   qaScore,
@@ -289,7 +290,7 @@ describe('a real score over a real database, with a coverage document attached',
 
     const drizzleDirectory = resolve(
       dirname(fileURLToPath(import.meta.url)),
-      '../../../../packages/db/drizzle',
+      path.resolve(process.cwd(), '../../packages/db/drizzle'),
     );
     const journal = JSON.parse(
       readFileSync(join(drizzleDirectory, 'meta', '_journal.json'), 'utf8'),
@@ -373,7 +374,7 @@ describe('a real score over a real database, with a coverage document attached',
 
     const drizzleDirectory = resolve(
       dirname(fileURLToPath(import.meta.url)),
-      '../../../../packages/db/drizzle',
+      path.resolve(process.cwd(), '../../packages/db/drizzle'),
     );
     const journal = JSON.parse(
       readFileSync(join(drizzleDirectory, 'meta', '_journal.json'), 'utf8'),

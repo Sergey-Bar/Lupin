@@ -1,6 +1,6 @@
 {
   "name": "lupin",
-  "version": "6.0.0-rc.1",
+  "version": "6.0.0",
   "license": "MIT",
   "private": true,
   "type": "module",
@@ -14,7 +14,7 @@
     "format": "prettier --no-error-on-unmatched-pattern \"**/*.{ts,tsx,mts,cts,js,mjs,cjs,vue,html}\" \"**/*.{json,yaml,yml,md,css}\" \".github/workflows/*.{yml,yaml}\" --write",
     "format:check": "prettier --no-error-on-unmatched-pattern \"**/*.{ts,tsx,mts,cts,js,mjs,cjs,vue,html}\" \"**/*.{json,yaml,yml,md,css}\" \".github/workflows/*.{yml,yaml}\" --check",
     "build": "turbo run build",
-    "test": "turbo run test --concurrency=4",
+    "test": "turbo run test --concurrency=1",
     "coverage:ratchet": "node ./scripts/coverage-ratchet.mjs",
     "mutation": "node ./scripts/mutation.mjs",
     "mutation:ratchet": "node ./scripts/mutation-ratchet.mjs",
@@ -55,6 +55,11 @@
     "migrate:verify": "pnpm --filter @lupin/migrate-cli build && node tools/migrate-cli/dist/index.js verify",
     "unify:preflight": "node ./scripts/unify-preflight.mjs",
     "smoke:local": "node ./scripts/local-smoke.mjs",
+    "cli:parity": "node ./scripts/cli-parity.mjs",
+    "traceability:check": "node ./scripts/traceability-check.mjs",
+    "eval:gate": "node ./scripts/eval-gate.mjs",
+    "benchmark:slo": "node ./scripts/benchmark-slo.mjs",
+    "isolation:matrix": "node ./scripts/isolation-matrix.mjs",
     "smoke:local:json": "node ./scripts/local-smoke.mjs --json",
     "smoke:rehearsal": "node ./scripts/migration-rehearsal.mjs",
     "security:scan": "pnpm audit --audit-level=high",
@@ -132,7 +137,7 @@
     "vitest": "catalog:"
   },
   "engines": {
-    "node": ">=24.0.0 <25",
+    "node": ">=26.0.0 <27",
     "pnpm": "11.28.4"
   },
   "prettier": {

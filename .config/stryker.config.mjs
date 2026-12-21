@@ -1,4 +1,6 @@
 // @ts-check
+import { existsSync } from 'node:fs';
+import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 /**
  * StrykerJS configuration shared by the five core packages (see MUTATION_PACKAGES in
@@ -18,8 +20,15 @@ import { fileURLToPath } from 'node:url';
  *
  * @type {import('@stryker-mutator/api/core').PartialStrykerOptions}
  */
+const packageMutationConfig = path.resolve(process.cwd(), 'vitest.mutation.config.ts');
+
 export default {
   testRunner: 'vitest',
+  // Packages whose suite contains source-scanning guards use a mutation-only Vitest config
+  // that leaves those guards off the instrumented tree.
+  ...(existsSync(packageMutationConfig)
+    ? { vitest: { configFile: packageMutationConfig, related: false } }
+    : {}),
   // Stryker discovers `@stryker-mutator/*` plugins from the working directory, which is a
   // package that (correctly) does not depend on it. Resolve from this file instead - the
   // root `node_modules` - and pass the path in, or pnpm's isolated tree hides the runner.
@@ -41,7 +50,9 @@ export default {
   cleanTempDir: true,
   timeoutMS: 10000,
   timeoutFactor: 2,
-  concurrency: 4,
+  dryRunTimeoutMinutes: 180,
+  // Default 4; the API run can override this to use more of the reference host.
+  concurrency: Number(process.env['LUPIN_MUTATION_CONCURRENCY'] ?? 4) || 4,
   // Static mutants are module-level code — an enum table, a literal catalog, a default
   // object — and the Vitest runner cannot attribute them per test: with
   // `coverageAnalysis: perTest` they report `coveredBy: []`, and on 2026-12-16 **961 of

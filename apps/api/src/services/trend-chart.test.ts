@@ -259,7 +259,7 @@ describe('hasChartData', () => {
 describe('the palette', () => {
   const here = path.dirname(fileURLToPath(import.meta.url));
   const css = readFileSync(
-    path.resolve(here, '../../../../packages/ui/src/tokens/theme.css'),
+    path.resolve(here, path.resolve(process.cwd(), '../../packages/ui/src/tokens/theme.css')),
     'utf8',
   );
 

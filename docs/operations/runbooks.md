@@ -22,6 +22,20 @@ annotation, and `scripts/lib/alert-runbooks.test.mjs` fails when one does not.
 The 24-hour soak that would record these against the reference install is `blockedExternal`
 until it is run there; this page defines the target, not a claimed measurement.
 
+## Disaster recovery and RPO/RTO
+
+The single-node profile targets an **RPO of 5 minutes** and an **RTO of 30 minutes**. The
+nightly `restore-drill` job in `.github/workflows/nightly.yml` is the recorded drill: it
+installs a release, writes a row, runs `./start.sh backup`, writes a second row, restores
+the backup, and fails unless the first row is back and the second is gone. The procedure,
+last recorded result fields, and recovery boundary are in
+[`docs/operations/dr-drill.md`](dr-drill.md).
+
+For a real incident: take the newest complete `backups/lupin-*` folder, confirm its
+`SHA256SUMS` and manifest, run `./start.sh restore backups/lupin-<stamp>`, then check
+`./start.sh doctor` and the API health endpoint before re-enabling runners. A backup older
+than the RPO is an incident in its own right; record the gap against the availability SLO.
+
 ## Lupin API down
 
 **Alert:** `LupinApiDown` (critical), `up{job="lupin-api"} == 0` for two minutes.

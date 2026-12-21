@@ -23,26 +23,50 @@ export const TEST_CASE_TYPES = [
   'other',
 ] as const;
 export const TEST_CASE_STATUSES = ['draft', 'active', 'deprecated', 'archived'] as const;
+export const CASE_APPROVAL_STATUSES = ['pending', 'approved', 'rejected'] as const;
+
+const CustomFieldsSchema = z.record(z.string().min(1).max(100), z.unknown());
+export type CustomFields = z.infer<typeof CustomFieldsSchema>;
 
 export const TestStepBodySchema = z.object({
   action: z.string().min(1).max(2000),
   expected: z.string().min(1).max(2000).optional(),
 });
 
-export const TestCaseBodySchema = z.object({
-  suiteId: Id.nullable().optional(),
+const TestCaseFields = {
+  suiteId: Id.nullable(),
   title: z.string().min(1).max(300),
-  steps: z.array(TestStepBodySchema).max(500).default([]),
-  expected: OptionText,
-  priority: z.enum(TEST_CASE_PRIORITIES).default('medium'),
-  type: z.enum(TEST_CASE_TYPES).default('functional'),
-  status: z.enum(TEST_CASE_STATUSES).default('draft'),
-  owner: OptionText,
-  tags: z.array(z.string().min(1).max(60)).max(50).default([]),
+  steps: z.array(TestStepBodySchema).max(500),
+  expected: z.string().min(1).max(200).nullable(),
+  priority: z.enum(TEST_CASE_PRIORITIES),
+  type: z.enum(TEST_CASE_TYPES),
+  status: z.enum(TEST_CASE_STATUSES),
+  owner: z.string().min(1).max(200).nullable(),
+  tags: z.array(z.string().min(1).max(60)).max(50),
+  customFields: CustomFieldsSchema,
+  workflowState: z.string().min(1).max(100).nullable(),
+};
+
+export const TestCaseBodySchema = z.object({
+  suiteId: TestCaseFields.suiteId.optional(),
+  title: TestCaseFields.title,
+  steps: TestCaseFields.steps.default([]),
+  expected: TestCaseFields.expected.optional(),
+  priority: TestCaseFields.priority.default('medium'),
+  type: TestCaseFields.type.default('functional'),
+  status: TestCaseFields.status.default('draft'),
+  owner: TestCaseFields.owner.optional(),
+  tags: TestCaseFields.tags.default([]),
+  customFields: TestCaseFields.customFields.default({}),
+  workflowState: TestCaseFields.workflowState.optional(),
 });
 export type TestCaseBody = z.infer<typeof TestCaseBodySchema>;
 
-export const TestCasePatchSchema = TestCaseBodySchema.partial();
+/**
+ * A patch changes only the fields it names: the fields above carry no defaults here, so
+ * `PATCH { priority }` does not clear `steps` or reset `status` to `draft`.
+ */
+export const TestCasePatchSchema = z.object(TestCaseFields).partial();
 export type TestCasePatch = z.infer<typeof TestCasePatchSchema>;
 
 export const RequirementBodySchema = z.object({
@@ -119,6 +143,8 @@ export const TestCaseViewSchema = z.object({
   status: z.enum(TEST_CASE_STATUSES),
   owner: z.string().nullable(),
   tags: z.array(z.string()),
+  customFields: CustomFieldsSchema,
+  workflowState: z.string().nullable(),
   version: z.number().int().min(1),
   deletedAt: z.string().nullable(),
 });
@@ -177,10 +203,17 @@ export const TraceabilitySchema = z.object({
 });
 export type Traceability = z.infer<typeof TraceabilitySchema>;
 
+export const CaseFieldChangeSchema = z.object({
+  field: z.string().min(1),
+  before: z.unknown(),
+  after: z.unknown(),
+});
+
 export const CaseHistoryViewSchema = z.object({
   version: z.number().int().min(1),
   changedBy: z.string().nullable(),
   changedAt: z.string(),
+  diff: z.array(CaseFieldChangeSchema),
 });
 export const AutomationLinkViewSchema = z.object({ testStableId: z.string().min(1) });
 export const CaseDetailSchema = z.object({
@@ -213,3 +246,69 @@ export const ManualResultViewSchema = z.object({
   executedAt: z.string().nullable(),
 });
 export type ManualResultView = z.infer<typeof ManualResultViewSchema>;
+
+export const WorkflowStateBodySchema = z.object({
+  name: z.string().min(1).max(100),
+  label: z.string().min(1).max(200),
+  position: z.number().int().nonnegative().default(0),
+  terminal: z.boolean().default(false),
+});
+export type WorkflowStateBody = z.infer<typeof WorkflowStateBodySchema>;
+
+export const WorkflowStateViewSchema = z.object({
+  id: Id,
+  name: z.string().min(1),
+  label: z.string().min(1),
+  position: z.number().int().nonnegative(),
+  terminal: z.boolean(),
+});
+export type WorkflowStateView = z.infer<typeof WorkflowStateViewSchema>;
+export const WorkflowStatesResponseSchema = z.object({
+  states: z.array(WorkflowStateViewSchema),
+});
+export type WorkflowStatesResponse = z.infer<typeof WorkflowStatesResponseSchema>;
+
+export const CaseCommentBodySchema = z.object({
+  body: z.string().min(1).max(8000),
+});
+export type CaseCommentBody = z.infer<typeof CaseCommentBodySchema>;
+
+export const CaseCommentViewSchema = z.object({
+  id: Id,
+  caseId: Id,
+  author: z.string().min(1),
+  body: z.string().min(1),
+  createdAt: z.string(),
+});
+export type CaseCommentView = z.infer<typeof CaseCommentViewSchema>;
+export const CaseCommentsResponseSchema = z.object({
+  comments: z.array(CaseCommentViewSchema),
+});
+export type CaseCommentsResponse = z.infer<typeof CaseCommentsResponseSchema>;
+
+export const CaseApprovalRequestBodySchema = z.object({
+  note: z.string().max(4000).nullable().optional(),
+});
+export type CaseApprovalRequestBody = z.infer<typeof CaseApprovalRequestBodySchema>;
+
+export const CaseApprovalDecisionBodySchema = z.object({
+  status: z.enum(['approved', 'rejected']),
+  note: z.string().max(4000).nullable().optional(),
+});
+export type CaseApprovalDecisionBody = z.infer<typeof CaseApprovalDecisionBodySchema>;
+
+export const CaseApprovalViewSchema = z.object({
+  id: Id,
+  caseId: Id,
+  status: z.enum(CASE_APPROVAL_STATUSES),
+  requestedBy: z.string().min(1),
+  decidedBy: z.string().nullable(),
+  note: z.string().nullable(),
+  createdAt: z.string(),
+  decidedAt: z.string().nullable(),
+});
+export type CaseApprovalView = z.infer<typeof CaseApprovalViewSchema>;
+export const CaseApprovalsResponseSchema = z.object({
+  approvals: z.array(CaseApprovalViewSchema),
+});
+export type CaseApprovalsResponse = z.infer<typeof CaseApprovalsResponseSchema>;

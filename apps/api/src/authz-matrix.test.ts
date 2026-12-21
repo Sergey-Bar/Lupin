@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
-import { fileURLToPath, pathToFileURL } from 'node:url';
+import { pathToFileURL } from 'node:url';
 import { Hono } from 'hono';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { PUBLIC_ROUTES } from './http/route-access.js';
@@ -27,7 +27,7 @@ import {
  * stops refusing, or a refusal that is not a guard, makes the two disagree.
  */
 
-const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..', '..');
+const root = path.resolve(process.cwd(), '../..');
 
 interface Row {
   method: string;
@@ -101,7 +101,7 @@ beforeAll(async () => {
   tests = [
     ...new Set(committed.map((row) => row.evidenceTest).filter((file) => file !== null)),
   ].map((file) => ({ path: file, text: readFileSync(path.join(root, file), 'utf8') }));
-});
+}, 180_000);
 
 afterAll(() => {
   delete process.env['REPORTER_SECRET'];

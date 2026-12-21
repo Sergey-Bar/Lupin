@@ -497,35 +497,41 @@ function closeRunEventSource(): void {
   source.close();
 }
 
+function legacyRunEvent(legacy: LegacyRunUpdate): RunEvent {
+  const sequence = (runEventSequences.get(legacy.runId) ?? 0) + 1;
+  runEventSequences.set(legacy.runId, sequence);
+  const timestamp = typeof legacy.timestamp === 'string' ? legacy.timestamp : null;
+  return {
+    version: '1',
+    eventId: `${legacy.runId}:${timestamp ?? sequence}`,
+    type: 'run.phase_changed',
+    sequence,
+    occurredAt: timestamp ?? new Date().toISOString(),
+    runId: legacy.runId,
+    payload: projectLegacyStatus(legacy.status),
+  };
+}
+
+function parseRunEvent(raw: unknown): RunEvent | null {
+  const legacy = readLegacyRunUpdate(raw);
+  if (legacy !== null) return legacyRunEvent(legacy);
+  const parsed = RunEventEnvelopeSchema.safeParse(raw);
+  if (!parsed.success) return null;
+  const previous = runEventSequences.get(parsed.data.runId) ?? 0;
+  if (parsed.data.sequence <= previous) return null;
+  runEventSequences.set(parsed.data.runId, parsed.data.sequence);
+  return parsed.data;
+}
+
 function handleRunEventMessage(message: MessageEvent<string>): void {
-  let event: RunEvent;
+  let event: RunEvent | null;
   try {
     const raw: unknown = JSON.parse(message.data);
-    const legacy = readLegacyRunUpdate(raw);
-    if (legacy !== null) {
-      const sequence = (runEventSequences.get(legacy.runId) ?? 0) + 1;
-      runEventSequences.set(legacy.runId, sequence);
-      event = {
-        version: '1',
-        eventId: `${legacy.runId}:${typeof legacy.timestamp === 'string' ? legacy.timestamp : sequence}`,
-        type: 'run.phase_changed',
-        sequence,
-        occurredAt:
-          typeof legacy.timestamp === 'string' ? legacy.timestamp : new Date().toISOString(),
-        runId: legacy.runId,
-        payload: projectLegacyStatus(legacy.status),
-      };
-    } else {
-      const parsed = RunEventEnvelopeSchema.safeParse(raw);
-      if (!parsed.success) return;
-      const previous = runEventSequences.get(parsed.data.runId) ?? 0;
-      if (parsed.data.sequence <= previous) return;
-      runEventSequences.set(parsed.data.runId, parsed.data.sequence);
-      event = parsed.data;
-    }
+    event = parseRunEvent(raw);
   } catch {
     return;
   }
+  if (event === null) return;
   for (const subscriber of runEventSubscribers) subscriber.onEvent(event);
 }
 

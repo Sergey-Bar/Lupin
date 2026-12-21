@@ -20,3 +20,5 @@ export * from './quality-index.js';
 export * from './smart-tags.js';
 export * from './dashboards.js';
 export * from './alerts.js';
+export * from './scale.js';
+export * from './evidence.js';

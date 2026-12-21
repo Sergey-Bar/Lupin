@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { ExecutionRun, ExecutionTestResult } from '../execution/types.js';
+import { hasUncitedNumber } from '../services/copilot-service.js';
 import { answerQuestion } from './ask.js';
 
 function t(id: string, status: ExecutionTestResult['status']): ExecutionTestResult {
@@ -100,5 +101,14 @@ describe('answerQuestion, the copilot ask rule engine', () => {
 
   it('says there are no runs rather than guessing', () => {
     expect(answerQuestion('why is it failing', []).answer).toMatch(/no runs/u);
+  });
+
+  it('refuses to state a number without a citation', () => {
+    expect(hasUncitedNumber('3 tests failed', [])).toBe(true);
+    expect(hasUncitedNumber('3 tests failed', [{ kind: 'run', id: 'r3' }])).toBe(false);
+    for (const question of ['why is it failing?', 'which tests are flaky', 'can we ship?']) {
+      const answer = answerQuestion(question, RUNS);
+      expect(hasUncitedNumber(answer.answer, answer.citations)).toBe(false);
+    }
   });
 });

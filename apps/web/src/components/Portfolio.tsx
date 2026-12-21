@@ -62,35 +62,48 @@ export function Portfolio({
 }): React.ReactElement {
   const portfolio = useResource<PortfolioPayload>(() => health.getPortfolio(), [health]);
   const scorecards = usePortfolioScorecards(delivery, aiCode);
-  if (portfolio.status === 'loading') {
-    return (
-      <PageFrame data-testid="portfolio-loading">
-        <PageHeader title="Portfolio" />
-        <Skeleton className="h-40 w-full" />
-      </PageFrame>
-    );
-  }
-  if (portfolio.status === 'error') {
-    return (
-      <PageFrame>
-        <PageHeader title="Portfolio" />
-        <EmptyState
-          headingLevel={2}
-          title="Could not read the portfolio"
-          description={portfolio.message}
-        />
-      </PageFrame>
-    );
-  }
-  const entries = [...portfolio.value.projects].sort(worstFirst);
-  const attention = entries.filter(needsAttention).length;
+  if (portfolio.status === 'loading') return <PortfolioLoading />;
+  if (portfolio.status === 'error') return <PortfolioError message={portfolio.message} />;
+  return <PortfolioBody value={portfolio.value} scorecards={scorecards} health={health} />;
+}
+
+function PortfolioLoading(): React.ReactElement {
+  return (
+    <PageFrame data-testid="portfolio-loading">
+      <PageHeader title="Portfolio" />
+      <Skeleton className="h-40 w-full" />
+    </PageFrame>
+  );
+}
+
+function PortfolioError({ message }: { message: string }): React.ReactElement {
+  return (
+    <PageFrame>
+      <PageHeader title="Portfolio" />
+      <EmptyState headingLevel={2} title="Could not read the portfolio" description={message} />
+    </PageFrame>
+  );
+}
+
+function portfolioSubtitle(entries: readonly PortfolioEntry[]): string {
   const graded = entries.filter((entry) => entry.letter !== null).length;
+  return `${String(entries.length)} repositor${entries.length === 1 ? 'y' : 'ies'} · ${String(graded)} graded`;
+}
+
+function PortfolioBody({
+  value,
+  scorecards,
+  health,
+}: {
+  value: PortfolioPayload;
+  scorecards: PortfolioScorecards;
+  health: HealthClient;
+}): React.ReactElement {
+  const entries = [...value.projects].sort(worstFirst);
+  const attention = entries.filter(needsAttention).length;
   return (
     <PageFrame data-testid="portfolio" className="gap-4 sm:gap-6">
-      <PageHeader
-        title="Portfolio"
-        subtitle={`${String(entries.length)} repositor${entries.length === 1 ? 'y' : 'ies'} · ${String(graded)} graded`}
-      />
+      <PageHeader title="Portfolio" subtitle={portfolioSubtitle(entries)} />
       <PageBody>
         {entries.length === 0 ? (
           <EmptyState
@@ -102,21 +115,7 @@ export function Portfolio({
         ) : (
           <>
             <PortfolioZoom health={health} />
-            <StatusLine
-              data-testid="portfolio-attention"
-              value={String(attention)}
-              tone={attention > 0 ? 'caution' : 'good'}
-              sentence={
-                attention === 1
-                  ? 'repository needs attention: graded C or below, or incomplete.'
-                  : 'repositories need attention: graded C or below, or incomplete.'
-              }
-              action={
-                entries[0] !== undefined && attention > 0
-                  ? { label: `Open ${entries[0].name}`, href: repoHealthPath(entries[0].projectId) }
-                  : undefined
-              }
-            />
+            <PortfolioStatus entries={entries} attention={attention} />
             <p className="text-sm text-fg-muted" data-testid="portfolio-improving">
               {String(entries.filter((entry) => (entry.trend ?? 0) > 0).length)} improving over 30
               days
@@ -128,6 +127,32 @@ export function Portfolio({
         )}
       </PageBody>
     </PageFrame>
+  );
+}
+
+function PortfolioStatus({
+  entries,
+  attention,
+}: {
+  entries: readonly PortfolioEntry[];
+  attention: number;
+}): React.ReactElement {
+  return (
+    <StatusLine
+      data-testid="portfolio-attention"
+      value={String(attention)}
+      tone={attention > 0 ? 'caution' : 'good'}
+      sentence={
+        attention === 1
+          ? 'repository needs attention: graded C or below, or incomplete.'
+          : 'repositories need attention: graded C or below, or incomplete.'
+      }
+      action={
+        entries[0] !== undefined && attention > 0
+          ? { label: `Open ${entries[0].name}`, href: repoHealthPath(entries[0].projectId) }
+          : undefined
+      }
+    />
   );
 }
 

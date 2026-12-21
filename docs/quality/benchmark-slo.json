@@ -1,0 +1,30 @@
+{
+  "version": 1,
+  "what": "Synthetic-volume benchmark record for the hot run-list query. The reference-install target volume is named separately; this record is the local PGlite profile.",
+  "recordedAt": "2026-12-19T16:27:07.309Z",
+  "seed": 20261219,
+  "scenario": {
+    "query": "SELECT id, status FROM runs WHERE workspace_id = $1 ORDER BY created_at DESC LIMIT 50",
+    "rows": 10000,
+    "workspaces": 20,
+    "environment": "local development host, PGlite (in-process PostgreSQL)",
+    "scope": "synthetic smoke (10000 runs); reference-install volume not measured"
+  },
+  "targetVolume": {
+    "projects": 10000,
+    "runs": 1000000,
+    "results": 100000000
+  },
+  "slo": {
+    "metric": "p95",
+    "unit": "ms",
+    "max": 200
+  },
+  "observed": {
+    "iterations": 200,
+    "p50Ms": 0.983,
+    "p95Ms": 1.342,
+    "maxMs": 3.088
+  },
+  "passed": true
+}

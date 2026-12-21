@@ -287,27 +287,40 @@ export interface RunAnalyticsSummary {
  * The SQL implementation must produce these same numbers; `analytics-parity.test.ts`
  * holds the two to each other against a real database.
  */
-export function aggregateRuns(runs: Iterable<RunRecord>): RunAnalyticsSummary {
-  let totalRuns = 0;
-  let completed = 0;
-  let passed = 0;
-  let durationTotal = 0;
-  let durationCount = 0;
-  for (const run of runs) {
-    totalRuns += 1;
-    if (run.status === 'passed' || run.status === 'failed') {
-      completed += 1;
-      if (run.status === 'passed') passed += 1;
-    }
-    if (run.durationMs !== null && run.durationMs !== undefined) {
-      durationTotal += run.durationMs;
-      durationCount += 1;
-    }
+interface RunTally {
+  totalRuns: number;
+  completed: number;
+  passed: number;
+  durationTotal: number;
+  durationCount: number;
+}
+
+function countRun(tally: RunTally, run: RunRecord): void {
+  tally.totalRuns += 1;
+  if (run.status === 'passed' || run.status === 'failed') {
+    tally.completed += 1;
+    if (run.status === 'passed') tally.passed += 1;
   }
+  if (run.durationMs !== null && run.durationMs !== undefined) {
+    tally.durationTotal += run.durationMs;
+    tally.durationCount += 1;
+  }
+}
+
+export function aggregateRuns(runs: Iterable<RunRecord>): RunAnalyticsSummary {
+  const tally: RunTally = {
+    totalRuns: 0,
+    completed: 0,
+    passed: 0,
+    durationTotal: 0,
+    durationCount: 0,
+  };
+  for (const run of runs) countRun(tally, run);
   return {
-    totalRuns,
-    passRate: completed === 0 ? null : Math.round((passed / completed) * 100),
-    avgDurationMs: durationCount === 0 ? null : Math.round(durationTotal / durationCount),
+    totalRuns: tally.totalRuns,
+    passRate: tally.completed === 0 ? null : Math.round((tally.passed / tally.completed) * 100),
+    avgDurationMs:
+      tally.durationCount === 0 ? null : Math.round(tally.durationTotal / tally.durationCount),
   };
 }
 
