@@ -132,7 +132,9 @@ describe('Settings → AI → model profiles', () => {
     const pending = render(
       <ToastProvider>
         <ModelProfilesPanel
-          client={settingsClient({ listModelProfiles: vi.fn(() => new Promise(() => undefined)) })}
+          client={settingsClient({
+            listModelProfiles: vi.fn(() => new Promise<ModelProfile[]>(() => undefined)),
+          })}
           canAdminister={false}
         />
       </ToastProvider>,
