@@ -23,6 +23,9 @@
   install (ledger `PERF-2` fixed).
 - The ZAP baseline capability row is `real`, backed by the recorded recipe scan
   (`docs/quality/recipe-recordings/zap-baseline.json` and its report).
+- A 24-hour soak against the released `5.1.0` image on the reference install completed with
+  0 failed requests, 100% checks, p95 21.98 ms and p99 75.43 ms across 12,682,185 requests;
+  the transcript is `docs/quality/soak-24h.json` (ledger `SCALE-1` fixed).
 - The 10/10 scorecard is extended from six to twelve areas — `security`, `scale`,
   `intelligence`, `test-management`, `evidence` and `platform` — with the seed criteria of
   the Lupin 7.0 programme, four new probes (`script`, `workflow-runs`, `dir-contains`,

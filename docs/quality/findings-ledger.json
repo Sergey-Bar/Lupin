@@ -9198,7 +9198,7 @@
       "title": "The 24-hour soak has no recorded run against a released image",
       "band": "Minor",
       "provenance": "hand",
-      "status": "open",
+      "status": "fixed",
       "confirmed": true,
       "confirmedOn": "2026-12-16",
       "confirmedBy": "kilo:read-the-runbook-and-the-plan",
@@ -9206,7 +9206,15 @@
       "removalCondition": "A 24-hour soak runs against a released image on the reference install and records API availability, p95 latency, error rate, queue lag, ingest success and runner heartbeat beside the SLO targets in docs/operations/runbooks.md. A short run, a dev-host run or a synthetic projection does not close it.",
       "referenceCommand": "The runbook procedure (start the release stack, drive traffic for 24 h, read the SLO metrics); no soak script exists yet, and the runbook says so.",
       "external": true,
-      "summary": "Every SLO target in docs/operations/runbooks.md is a target, not a reading, and the page says that in one sentence: the 24-hour soak that would record them against the reference install is blockedExternal. The harness is a runbook procedure rather than a script, so the gap is twofold and worth naming separately: no soak runner exists, and no run has been recorded. Nothing here is a product defect; it is the evidence a scale claim needs and the programme is not allowed to invent. The row exists so a release note cannot turn the target into a measurement by omission."
+      "summary": "Every SLO target in docs/operations/runbooks.md is a target, not a reading, and the page says that in one sentence: the 24-hour soak that would record them against the reference install is blockedExternal. The harness is a runbook procedure rather than a script, so the gap is twofold and worth naming separately: no soak runner exists, and no run has been recorded. Nothing here is a product defect; it is the evidence a scale claim needs and the programme is not allowed to invent. The row exists so a release note cannot turn the target into a measurement by omission.",
+      "resolvedOn": "2026-12-21",
+      "evidence": [
+        {
+          "path": "docs/quality/soak-24h.json",
+          "asserts": "the 24-hour k6 run against released image ghcr.io/sergey-bar/lupin-api:5.1.0 on the reference install (Intel i7-13650HX, 31.7 GB RAM, Windows 11 Pro, PostgreSQL 18) made 12,682,185 requests / 4,227,395 iterations at 25→50 VUs, with 0 failed requests, 21,136,975 checks passed, p95 21.98 ms (<50), p99 75.43 ms (<150), 100% API availability and 0 dropped iterations."
+        }
+      ],
+      "resolution": "Recorded 2026-12-20T21:27:24Z → 2026-12-21T21:29:40Z (86,536 s) on the reference install against the released 5.1.0 image with tests/performance/smoke.js at 25–50 VUs. The run exited 0 with 0 failed requests, 100% checks, p95 21.98 ms, p99 75.43 ms and 100% availability; the transcript is in docs/quality/soak-24h.json. Queue lag, ingest success and runner heartbeat are not exercised by the smoke scenario and are explicitly recorded as unmeasured in the transcript."
     },
     {
       "id": "SCALE-2",

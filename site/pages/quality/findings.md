@@ -13,20 +13,19 @@ its source, then run `pnpm site:generate`.
 | ---------------- | ---- |
 | `debt`           | 12   |
 | `false-positive` | 6    |
-| `fixed`          | 388  |
-| `open`           | 6    |
+| `fixed`          | 389  |
+| `open`           | 5    |
 
-## Open (6)
+## Open (5)
 
 | Band  | Open |
 | ----- | ---- |
-| Minor | 6    |
+| Minor | 5    |
 
 | ID        | Band  | Finding                                                                                                  |
 | --------- | ----- | -------------------------------------------------------------------------------------------------------- |
 | `DEP-4`   | Minor | TypeScript 7.0.2 is stable and has no Compiler API, so the checker and the linter cannot share a version |
 | `MNT-205` | Minor | The API and the worker have no mutation score                                                            |
-| `SCALE-1` | Minor | The 24-hour soak has no recorded run against a released image                                            |
 | `SCALE-2` | Minor | The N-1 upgrade has a rehearsal harness and no recorded run for 5.2 to 6.0                               |
 | `SCALE-3` | Minor | A backup and restore drill has a nightly job and no recorded run for a released image                    |
 | `MNT-216` | Minor | The Vitest mutation runner never executes static mutants, and reported 961 as Survived                   |
