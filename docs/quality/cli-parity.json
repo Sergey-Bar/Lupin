@@ -3,9 +3,9 @@
   "what": "Every API route with the CLI command that calls it and the CI test that exercises it. A row with neither is a gap.",
   "sources": ["docs/quality/authz-matrix.json", "tools/lupin-cli/src/cli.ts"],
   "summary": {
-    "routes": 319,
+    "routes": 328,
     "withCli": 20,
-    "withCi": 319,
+    "withCi": 328,
     "gaps": 0
   },
   "commands": [
@@ -140,6 +140,14 @@
       "access": "admin",
       "cli": [],
       "ci": "apps/api/src/services/access-service.test.ts",
+      "parity": "ci"
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/v1/ai/model-profiles/:id",
+      "access": "admin",
+      "cli": [],
+      "ci": "apps/api/src/routes/model-profiles.test.ts",
       "parity": "ci"
     },
     {
@@ -300,6 +308,30 @@
       "access": "viewer",
       "cli": [],
       "ci": "apps/api/src/routes/agents-browser.test.ts",
+      "parity": "ci"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/ai/model-profiles",
+      "access": "viewer",
+      "cli": [],
+      "ci": "apps/api/src/routes/model-profiles.test.ts",
+      "parity": "ci"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/ai/model-profiles/:id",
+      "access": "viewer",
+      "cli": [],
+      "ci": "apps/api/src/routes/model-profiles.test.ts",
+      "parity": "ci"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/ai/model-profiles/active",
+      "access": "viewer",
+      "cli": [],
+      "ci": "apps/api/src/routes/model-profiles.test.ts",
       "parity": "ci"
     },
     {
@@ -1704,6 +1736,14 @@
     },
     {
       "method": "PATCH",
+      "path": "/api/v1/ai/model-profiles/:id",
+      "access": "operator",
+      "cli": [],
+      "ci": "apps/api/src/routes/model-profiles.test.ts",
+      "parity": "ci"
+    },
+    {
+      "method": "PATCH",
       "path": "/api/v1/alert-rules/:id",
       "access": "operator",
       "cli": [],
@@ -1820,6 +1860,38 @@
       "access": "operator",
       "cli": [],
       "ci": "apps/api/src/routes/agents-browser.test.ts",
+      "parity": "ci"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/ai/model-profiles",
+      "access": "operator",
+      "cli": [],
+      "ci": "apps/api/src/routes/model-profiles.test.ts",
+      "parity": "ci"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/ai/model-profiles/:id/activate",
+      "access": "admin",
+      "cli": [],
+      "ci": "apps/api/src/routes/model-profiles.test.ts",
+      "parity": "ci"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/ai/model-profiles/:id/approve",
+      "access": "admin",
+      "cli": [],
+      "ci": "apps/api/src/routes/model-profiles.test.ts",
+      "parity": "ci"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/ai/model-profiles/:id/reject",
+      "access": "admin",
+      "cli": [],
+      "ci": "apps/api/src/routes/model-profiles.test.ts",
       "parity": "ci"
     },
     {

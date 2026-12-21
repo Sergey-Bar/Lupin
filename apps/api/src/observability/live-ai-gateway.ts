@@ -23,12 +23,50 @@ export interface LiveAiGateway {
   provider(): Promise<'kilo' | 'ollama' | null>;
 }
 
+export interface ActiveAiProfile {
+  provider: 'kilo' | 'ollama';
+  model: string;
+  endpoint: string;
+  temperature: number | null;
+  maxTokens: number | null;
+  systemPrompt: string | null;
+}
+
 export interface LiveAiGatewayOptions {
   build?: (env: Parameters<typeof resolveAiGateway>[0]) => GatewayResolution;
   decorate?: (gateway: AiGateway, provider: 'kilo' | 'ollama') => AiGateway;
+  /**
+   * The approved active workspace profile, when one exists. One reader
+   * (`activeModelProfile`) supplies both the gateway and the settings screen; when it
+   * returns a profile, that profile's provider, endpoint, model and sampling bounds win
+   * over the installation settings, and the profile is folded into the rebuild key.
+   */
+  activeProfile?: () => Promise<ActiveAiProfile | null>;
 }
 
 const AI_KEYS = ['ai.gatewayUrl', 'ai.apiKey', 'ai.ollamaBaseUrl'] as const;
+
+function environmentForProfile(
+  env: Parameters<typeof resolveAiGateway>[0],
+  profile: ActiveAiProfile,
+): Parameters<typeof resolveAiGateway>[0] {
+  if (profile.provider === 'kilo') {
+    return { KILO_GATEWAY_URL: profile.endpoint, KILO_API_KEY: env?.KILO_API_KEY };
+  }
+  return { OLLAMA_BASE_URL: profile.endpoint };
+}
+
+function profileKey(profile: ActiveAiProfile | null): string {
+  if (profile === null) return 'none';
+  return JSON.stringify([
+    profile.provider,
+    profile.model,
+    profile.endpoint,
+    profile.temperature,
+    profile.maxTokens,
+    profile.systemPrompt,
+  ]);
+}
 
 /** The provider's models, with `chosen` first when the provider offers it. */
 export function chosenFirst<T extends { id: string }>(
@@ -45,35 +83,64 @@ export function createLiveAiGateway(
   options: LiveAiGatewayOptions = {},
 ): LiveAiGateway {
   const build = options.build ?? resolveAiGateway;
-  let current: { fingerprint: string; resolution: GatewayResolution; gateway: AiGateway } | null =
-    null;
+  let current: {
+    fingerprint: string;
+    resolution: GatewayResolution;
+    gateway: AiGateway;
+    profile: ActiveAiProfile | null;
+  } | null = null;
 
   async function resolved() {
     const values: Record<string, Awaited<ReturnType<SettingsService['resolve']>>> = {};
     for (const key of AI_KEYS) values[key] = await settings.resolve(key);
     const env = aiEnvironment(values);
-    const fingerprint = JSON.stringify(env);
+    const profile = options.activeProfile === undefined ? null : await options.activeProfile();
+    const effective = profile === null ? env : environmentForProfile(env, profile);
+    const fingerprint = JSON.stringify({ env: effective, profile: profileKey(profile) });
     if (current?.fingerprint !== fingerprint) {
-      const resolution = build(env);
+      const resolution = build(effective);
       const base = aiGatewayOrUnconfigured(resolution);
       const gateway =
         resolution.kind === 'none' || options.decorate === undefined
           ? base
           : options.decorate(base, resolution.kind);
-      current = { fingerprint, resolution, gateway };
+      current = { fingerprint, resolution, gateway, profile };
     }
     return current;
   }
 
   const gateway: AiGateway = {
     listModels: async (signal) => {
-      const models = await (await resolved()).gateway.listModels(signal);
-      const chosen = await settings.resolve('ai.model');
-      return chosenFirst(models, typeof chosen === 'string' && chosen !== '' ? chosen : null);
+      const resolvedGateway = await resolved();
+      const models = await resolvedGateway.gateway.listModels(signal);
+      const chosenSetting = await settings.resolve('ai.model');
+      const chosen =
+        resolvedGateway.profile?.model ??
+        (typeof chosenSetting === 'string' && chosenSetting !== '' ? chosenSetting : null);
+      return chosenFirst(models, chosen);
     },
     streamCompletion: (input: CompletionInput) => ({
       async *[Symbol.asyncIterator]() {
-        yield* (await resolved()).gateway.streamCompletion(input);
+        const resolvedGateway = await resolved();
+        const profile = resolvedGateway.profile;
+        const effective: CompletionInput =
+          profile === null
+            ? input
+            : {
+                ...input,
+                model: profile.model,
+                ...(profile.temperature === null ? {} : { temperature: profile.temperature }),
+                ...(profile.maxTokens === null ? {} : { maxTokens: profile.maxTokens }),
+                ...(profile.systemPrompt === null || profile.systemPrompt.trim() === ''
+                  ? {}
+                  : {
+                      messages: [
+                        { role: 'system' as const, content: profile.systemPrompt },
+                        ...input.messages,
+                      ],
+                    }),
+              };
+        yield* resolvedGateway.gateway.streamCompletion(effective);
       },
     }),
   };

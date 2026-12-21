@@ -212,7 +212,7 @@
     "model_config": {
       "scope": "workspace",
       "column": "not-null",
-      "reason": "Per-tenant model configuration, which typically embeds provider credentials. Hard-scoped by `0028_workspace_hard_boundaries.sql` (ledger MNT-17): NOT NULL, a `restrict` key onto `workspaces` and an index leading with it. It has no parent row, so the backfill takes the only workspace, an explicit `lupin.backfill_workspace`, or raises naming the table. Dormant (see `docs/quality/capability-justification.md`)."
+      "reason": "Workspace-scoped model profiles (migration 0078; capability ai.model-profiles). Hard-scoped by `0028_workspace_hard_boundaries.sql` (ledger MNT-17): NOT NULL, a `restrict` key onto `workspaces`, a unique (workspace_id, name) index and a partial unique index enforcing one active row per workspace; every query in `model-profile-service.ts` filters by workspace_id."
     },
     "trace_links": {
       "scope": "workspace",

@@ -1757,6 +1757,13 @@ export function settingsClient(overrides: Partial<SettingsClient> = {}): Setting
     identityDraft: unused,
     identityDraftStatus: unused,
     identityApply: unused,
+    listModelProfiles: vi.fn(async () => []),
+    createModelProfile: unused,
+    updateModelProfile: unused,
+    deleteModelProfile: unused,
+    approveModelProfile: unused,
+    rejectModelProfile: unused,
+    activateModelProfile: unused,
     ...overrides,
   } as SettingsClient;
 }

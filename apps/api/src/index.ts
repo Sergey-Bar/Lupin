@@ -73,6 +73,7 @@ import { createChatRoutes } from './routes/chat.js';
 import { appendMessage } from './services/conversation-service.js';
 import { createCopilotRoutes } from './copilot/routes.js';
 import { createLiveAiGateway } from './observability/live-ai-gateway.js';
+import { activeModelProfile } from './services/model-profile-service.js';
 import { createSettingsService } from './services/settings-service.js';
 import { createSettingTesters } from './services/settings-testers.js';
 import { createSettingsRoutes, mayChangeInstallation } from './routes/settings.js';
@@ -487,8 +488,10 @@ function selfGateways(workspaceId: string): {
   if (databaseResources === undefined)
     return { chat: aiGateway, testProposals: aiGateway, briefing: aiGateway };
   const spans = { db: databaseResources.db as never, workspaceId };
+  const activeProfile = () => activeModelProfile(databaseResources.db as never, workspaceId);
   const instrumented = (agent: string, what: string) =>
     createLiveAiGateway(settingsService, {
+      activeProfile,
       decorate: (gateway, provider) =>
         budgetedGateway(
           spans,

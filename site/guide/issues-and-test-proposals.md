@@ -99,6 +99,22 @@ rationale, model and token counts. `GET` on the same path lists the newest 50.
 - Each proposal spends model budget, so it is an operator action, and it is recorded as a GenAI
   span under the agent `lupin-test-proposals` on the [agent runtime](agents.md) page.
 
+## Model profiles
+
+The installation's model choice applies everywhere by default. A workspace can also keep
+named **model profiles** — one per provider/model/endpoint with optional temperature, max tokens
+and system prompt — on **Settings → AI provider**. Creating a profile leaves it **pending**;
+an admin approves or rejects it with a note, and only an approved profile can be **activated**.
+A workspace has at most one active profile: activating another deactivates the previous one.
+
+Editing an approved profile returns it to pending and deactivates it, so the configuration an
+admin reviewed is the one the gateway uses. While a profile is active it wins over the
+installation's `ai.model` and base URL for the workspace's chat, test proposals and briefing
+narration, and the gateway forces its model and sampling bounds. Every create, update,
+approval, rejection, activation and deletion is an audit event, and a profile of another
+workspace is not visible (`404`). If the active profile is deleted, the workspace falls back to
+its installation AI settings.
+
 ## Rotating the vault key
 
 Tracker and git tokens live in the vault. To rotate its secret, start the API once with the new

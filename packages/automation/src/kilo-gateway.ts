@@ -205,6 +205,8 @@ export class KiloGateway implements AiGateway {
         model: input.model,
         messages: input.messages,
         tools: input.tools,
+        ...(input.temperature === undefined ? {} : { temperature: input.temperature }),
+        ...(input.maxTokens === undefined ? {} : { max_tokens: input.maxTokens }),
         stream: true,
       }),
       signal: withTimeout(input.signal, this.requestTimeoutMs),
