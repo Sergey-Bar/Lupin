@@ -356,6 +356,25 @@ the repository gate, the tests a change needs and the flakiness of the head.
 
 ### Added
 
+- **Per-workspace model profiles.** `model_config` now holds several named profiles with a
+  provider, model, http(s) endpoint, optional sampling bounds and system prompt. A new profile is
+  `pending`; an admin approves or rejects it with a note, only an approved profile can be
+  activated, and a partial unique index enforces one active profile per workspace. Editing an
+  approved profile returns it to pending and deactivates it. The live AI gateway and
+  Settings → AI provider share `activeModelProfile()` as the reader, and the active profile's
+  provider, endpoint, model, temperature, max tokens and system prompt win over installation
+  settings. Every create, update, approval, rejection, activation and deletion is audited;
+  another workspace's profile is 404 (migration 0078, capability `ai.model-profiles`).
+- **Offline signed catalog verification.** `lupin recipe verify` verifies a signed plugin and
+  recipe catalog offline and refuses a tampered catalog, an unknown permission or a recipe naming
+  a plugin the catalog does not carry; `lupin recipe add <id>` verifies and installs the recipe,
+  its plugin permissions and the catalog digest into `.lupin/recipes.json` (capability
+  `platform.marketplace`).
+- **The worker's mutation score is measured and ratcheted.** A clean-checkout run recorded 76.96
+  (1,385 valid mutants: 1,033 killed, 33 timeout, 287 survived, 32 with no coverage) in
+  `docs/quality/mutation-baseline.json`; `apps/worker` joined the nightly mutation job and the
+  separate `mutation-worker` job was removed. The API's 37,241-mutant run remains ledger `MNT-205`
+  (`blockedExternal`) until the journal-path fix and split-by-directory lane exist.
 - **The complexity ceiling is 10.** No new function may be more complex than 10. The 124 existing
   functions at 11 or 12 are recorded in `docs/quality/complexity-baseline.json` and are worked down
   from there; none may get worse and no file may gain one.

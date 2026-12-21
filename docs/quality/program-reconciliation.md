@@ -133,7 +133,7 @@ of how the gates got here; for an item still open, the plan D task below is the 
 | Setup does not select projects or tools                                         | plan B-1.4 (open)                                    | Q6              |
 | The state matrix has no node:test that fails on drift                           | plan B-4.3 (partial)                                 | D1              |
 | `packages/shared-contracts` mutation below its floor                            | ledger `MNT-210` (open)                              | H3              |
-| No API or worker mutation score                                                 | ledger `MNT-205` (open)                              | H3              |
+| No API mutation score                                                           | ledger `MNT-205` (open; worker 76.96 recorded)       | H3              |
 | StrykerJS runs no test against a mutant on Vitest 5                             | ledger `MNT-90` (debt)                               | H3              |
 | Pooled eval attempts overstate the comparison                                   | ledger `W7-22` (debt)                                | H3              |
 | Boot-time vault rotation re-seals the default workspace only                    | ledger `W7-23` (debt)                                | H3              |

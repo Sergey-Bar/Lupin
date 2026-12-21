@@ -15,11 +15,11 @@ import {
 
 const REPO_ROOT = path.resolve(import.meta.dirname, '..', '..');
 
-test('the applications are measured by their own jobs and gate nothing until recorded', () => {
+test('the API is measured by its own job and gates nothing until its score is recorded', () => {
   // The ratchet fails a package in MUTATION_PACKAGES with no report, so an application
-  // added there before its first run would make every nightly red. The two lists being
-  // disjoint is the mechanism that keeps `pnpm mutation:ratchet` measuring only what has
-  // a recorded floor (MNT-205), and it is a property of the code rather than a note.
+  // added there before its first run would make every nightly red. The API staying out
+  // is the mechanism that keeps `pnpm mutation:ratchet` measuring only what has a
+  // recorded floor (MNT-205), and it is a property of the code rather than a note.
   for (const app of MUTATION_APP_PACKAGES) {
     assert.ok(
       !MUTATION_PACKAGES.includes(app),
@@ -199,8 +199,9 @@ test('recording raises existing floors, adds new ones, and never lowers', () => 
   assert.equal(BASELINE.packages['packages/reporting'].score, 80.5);
 });
 
-test('the five core packages are the ones the roadmap names', () => {
+test('the core packages and the measured worker are the ones the roadmap names', () => {
   assert.deepEqual([...MUTATION_PACKAGES].sort(), [
+    'apps/worker',
     'packages/auth',
     'packages/orchestration',
     'packages/reporting',
@@ -209,7 +210,7 @@ test('the five core packages are the ones the roadmap names', () => {
   ]);
 });
 
-test('the committed baseline is well-formed and covers exactly the five packages', () => {
+test('the committed baseline is well-formed and covers exactly the recorded targets', () => {
   // The fast, blocking half of the mutation gate: it needs no Stryker run. A baseline
   // that is missing, truncated, or silently drops a package fails here on every PR.
   const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
