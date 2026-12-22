@@ -493,7 +493,7 @@ function mutationScores(baseline) {
  * @returns {Clause}
  */
 function mutationClause(mutation) {
-  const claim = 'mutation is at least 75% on the five core packages';
+  const claim = 'mutation is at least 75% on the five core packages and the worker';
   if (mutation === null) {
     return broken(
       claim,

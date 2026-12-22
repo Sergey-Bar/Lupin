@@ -303,7 +303,7 @@
         "packages": ["apps/api", "apps/worker"]
       },
       "blockedExternal": {
-        "reason": "A mutation run over the API takes hours; its score needs a nightly job of its own to be measured.",
+        "reason": "The API's 37,241 mutants need a split-by-directory nightly lane and a journal-path fix before a score can be measured; the worker's measured 76.96 is recorded and ratcheted.",
         "ledger": "MNT-205"
       }
     },
@@ -784,7 +784,13 @@
       "statement": "A signed plugin and recipe catalog ships with a conformance suite and sandboxed runtime.",
       "check": {
         "probe": "exists",
-        "paths": ["packages/plugin-sdk/package.json"]
+        "paths": [
+          "packages/plugin-sdk/package.json",
+          "packages/plugin-sdk/src/catalog.mjs",
+          "packages/plugin-sdk/src/sandbox.mjs",
+          "packages/plugin-sdk/src/conformance.test.mjs",
+          "tools/lupin-cli/src/recipe-command.ts"
+        ]
       }
     },
     {
@@ -832,6 +838,36 @@
       "check": {
         "probe": "exists",
         "paths": ["apps/mobile/package.json"]
+      }
+    },
+    {
+      "id": "intelligence.model-profiles",
+      "area": "intelligence",
+      "statement": "Per-workspace model profiles persist several named configurations, require approval before selection, enforce one active profile and share one reader between the gateway and the UI.",
+      "check": {
+        "probe": "register-status",
+        "ids": ["ai.model-profiles"],
+        "want": "real"
+      }
+    },
+    {
+      "id": "platform.marketplace-cli",
+      "area": "platform",
+      "statement": "A signed plugin and recipe catalog can be verified and a recipe installed offline from the CLI.",
+      "check": {
+        "probe": "contains",
+        "path": "site/guide/cli.md",
+        "pattern": "lupin recipe verify[\\s\\S]*lupin recipe add"
+      }
+    },
+    {
+      "id": "platform.i18n-control",
+      "area": "platform",
+      "statement": "A reader chooses a language in Appearance, and the choice sets the document language and direction and translates the navigation labels.",
+      "check": {
+        "probe": "contains",
+        "path": "apps/web/src/components/Settings.tsx",
+        "pattern": "language-select[\\s\\S]*LOCALE_IDS"
       }
     }
   ]

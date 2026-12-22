@@ -11,7 +11,8 @@ import { AccessGate } from './Access.js';
 import { ConfirmAction } from './ConfirmAction.js';
 import { UserText } from './Bidi.js';
 import { ConnectRepository } from './ConnectRepository.js';
-import { PageBody, PageFrame, PageHeader, Panel } from './kit.js';
+import { ModelProfilesPanel } from './ModelProfilesPanel.js';
+import { Panel, PageBody, PageFrame, PageHeader } from './kit.js';
 import { ProjectSource } from './ProjectId.js';
 import { GateEditForm, GateSharedNote, gateName, parseGateDraft } from './QualityGateParts.js';
 import { RenameForm } from './ProjectEditForm.js';
@@ -130,7 +131,9 @@ export function AiSettingsPage(props: {
       page={GROUP_PAGES.ai}
       {...props}
       {...(suggest === undefined ? {} : { suggest })}
-    />
+    >
+      {(who) => <ModelProfilesPanel client={props.client} canAdminister={canAdminister(who)} />}
+    </InstallationGroupPage>
   );
 }
 

@@ -305,6 +305,12 @@ const WORKSPACE_SCOPED_FAMILIES: ReadonlyArray<{
     family: 'evidence collaboration',
     files: ['routes/visual-review.ts', 'routes/share-links.ts'],
   },
+  // Model profiles are workspace-level named provider configurations; `model-profiles.test.ts`
+  // proves another workspace cannot list, read, edit, approve, activate or delete one.
+  {
+    family: 'model profiles',
+    files: ['services/model-profile-service.ts', 'routes/model-profiles.ts'],
+  },
   // Change risk: what `lupin diff-guard` sent per commit, and each pull request's assessed risk
   // per head. `diff-guard-service.test.ts` and `change-risk-service.test.ts` prove another
   // workspace can neither write nor read either for a project, and that a commit or pull request

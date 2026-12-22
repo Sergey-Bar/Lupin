@@ -60,6 +60,7 @@ import {
   updateDashboard,
 } from '../services/dashboard-service.js';
 import { registerQualityDeskRoutes } from './quality-desk.js';
+import { registerModelProfileRoutes } from './model-profiles.js';
 import { createShareLinkRoutes } from './share-links.js';
 import { registerVisualReviewRoutes } from './visual-review.js';
 import {
@@ -410,6 +411,7 @@ export function createProjectsRoutes(options: ProjectsRouteOptions): Hono {
   };
   const viewer = requireRole('viewer', access);
   const operator = requireRole('operator', access);
+  const admin = requireRole('admin', access);
   /** Whether the project is registered in this workspace. */
   const projectExists = async (projectId: string): Promise<boolean> =>
     getProject(options, projectId).then(
@@ -584,7 +586,7 @@ export function createProjectsRoutes(options: ProjectsRouteOptions): Hono {
       db: options.db,
       workspaceId: options.workspaceId,
       viewer,
-      admin: requireRole('admin', access),
+      admin,
       actorOf: async (context) => (await callerOf(context, access)).actor,
       source: options.quarantine,
     }),
@@ -1428,6 +1430,14 @@ export function createProjectsRoutes(options: ProjectsRouteOptions): Hono {
       readJson,
       actorOf: async (context) => (await callerOf(context, access)).actor,
       secret: options.vaultSecret,
+    });
+    registerModelProfileRoutes(app, {
+      options: { db: options.db, workspaceId: options.workspaceId },
+      viewer,
+      operator,
+      admin,
+      readJson,
+      actorOf: async (context) => (await callerOf(context, access)).actor,
     });
   };
   registerReliability();

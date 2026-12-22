@@ -39,6 +39,8 @@ describe('Settings · Appearance', () => {
     document.documentElement.removeAttribute('data-motion');
     document.documentElement.removeAttribute('data-focus');
     document.documentElement.removeAttribute('data-palette');
+    document.documentElement.removeAttribute('lang');
+    document.documentElement.removeAttribute('dir');
   });
 
   it('renders a titled Settings page on the no-scroll kit', () => {
@@ -109,7 +111,7 @@ describe('Settings · Appearance', () => {
     renderAppearance();
     expect(
       screen.getAllByRole('heading', { level: 2 }).map((heading) => heading.textContent),
-    ).toEqual(['Appearance', 'Theme', 'Palette', 'Density', 'Motion']);
+    ).toEqual(['Appearance', 'Theme', 'Palette', 'Density', 'Motion', 'Language']);
     expect(screen.queryByRole('group', { name: 'Your role' })).toBeNull();
     expect(screen.queryByRole('group', { name: 'Focus mode' })).toBeNull();
   });
@@ -127,6 +129,21 @@ describe('Settings · Appearance', () => {
     expect(pressed('Density')).toBe('Comfortable');
     fireEvent.click(within(screen.getByRole('group', { name: 'Density' })).getByText('Compact'));
     expect(document.documentElement.dataset['density']).toBe('compact');
+  });
+
+  it('chooses a language, persists it and sets the document language and direction', () => {
+    renderAppearance();
+    const language = screen.getByTestId('language-select');
+    expect(language).toHaveValue('en');
+    fireEvent.change(language, { target: { value: 'he' } });
+    expect(document.documentElement.lang).toBe('he');
+    expect(document.documentElement.dir).toBe('rtl');
+    expect(JSON.parse(localStorage.getItem('lupin-preferences') ?? '{}')).toMatchObject({
+      locale: 'he',
+    });
+    fireEvent.change(language, { target: { value: 'en' } });
+    expect(document.documentElement.lang).toBe('en');
+    expect(document.documentElement.dir).toBe('ltr');
   });
 
   it('reduces motion on <html> when chosen', () => {

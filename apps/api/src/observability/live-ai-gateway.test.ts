@@ -82,4 +82,132 @@ describe('the live AI gateway', () => {
     await expect(stream[Symbol.asyncIterator]().next()).rejects.toThrow('no model provider');
     expect(await live.provider()).toBeNull();
   });
+
+  it('uses an approved active model profile for provider, endpoint and model', async () => {
+    const events: unknown[] = [];
+    const seen: unknown[] = [];
+    const capture: AiGateway = {
+      listModels: async () => [{ id: 'other-model' }, { id: 'profile-model' }] as never,
+      streamCompletion: (input) => ({
+        async *[Symbol.asyncIterator]() {
+          seen.push(input);
+          yield { type: 'done', finishReason: 'stop' } as never;
+        },
+      }),
+    };
+    const build = vi.fn((env: Parameters<typeof resolveAiGateway>[0]) => {
+      events.push(env);
+      return { kind: 'ollama' as const, gateway: capture };
+    });
+    let profile: null | {
+      provider: 'kilo' | 'ollama';
+      model: string;
+      endpoint: string;
+      temperature: number | null;
+      maxTokens: number | null;
+      systemPrompt: string | null;
+    } = {
+      provider: 'ollama',
+      model: 'profile-model',
+      endpoint: 'http://approved-ollama:11434',
+      temperature: 0.1,
+      maxTokens: 2048,
+      systemPrompt: 'Use the approved instructions.',
+    };
+    const live = createLiveAiGateway(memorySettings({ 'ai.ollamaBaseUrl': 'http://settings:1' }), {
+      build,
+      activeProfile: async () => profile,
+    });
+    expect(await live.gateway.listModels()).toEqual([
+      { id: 'profile-model' },
+      { id: 'other-model' },
+    ]);
+    expect(events[0]).toMatchObject({ OLLAMA_BASE_URL: 'http://approved-ollama:11434' });
+    expect((events[0] as Record<string, unknown> | undefined)?.KILO_GATEWAY_URL).toBeUndefined();
+    const chunks = [];
+    for await (const chunk of live.gateway.streamCompletion({
+      model: 'client-chosen',
+      messages: [{ role: 'user', content: 'hello' }],
+    })) {
+      chunks.push(chunk);
+    }
+    expect(chunks).toHaveLength(1);
+    expect(seen[0]).toMatchObject({
+      model: 'profile-model',
+      temperature: 0.1,
+      maxTokens: 2048,
+      messages: [
+        { role: 'system', content: 'Use the approved instructions.' },
+        { role: 'user', content: 'hello' },
+      ],
+    });
+    expect(await live.provider()).toBe('ollama');
+
+    // A profile change rebuilds the gateway and wins over the fallback settings.
+    profile = null;
+    expect(await live.gateway.listModels()).toEqual([
+      { id: 'other-model' },
+      { id: 'profile-model' },
+    ]);
+    expect(events[1]).toMatchObject({ OLLAMA_BASE_URL: 'http://settings:1' });
+    expect(build).toHaveBeenCalledTimes(2);
+  });
+
+  it('uses an active Kilo profile endpoint while keeping the configured API key', async () => {
+    const events: unknown[] = [];
+    const build = vi.fn((env: Parameters<typeof resolveAiGateway>[0]) => {
+      events.push(env);
+      return { kind: 'kilo' as const, gateway: stub('kilo-model') };
+    });
+    const live = createLiveAiGateway(
+      memorySettings({ 'ai.apiKey': 'configured-key', 'ai.ollamaBaseUrl': 'http://ollama:1' }),
+      {
+        build,
+        activeProfile: async () => ({
+          provider: 'kilo',
+          model: 'kilo-profile-model',
+          endpoint: 'https://approved-kilo.test',
+          temperature: null,
+          maxTokens: null,
+          systemPrompt: null,
+        }),
+      },
+    );
+    expect(await live.gateway.listModels()).toEqual([{ id: 'kilo-model', gateway: 'ollama' }]);
+    expect(events[0]).toEqual({
+      KILO_GATEWAY_URL: 'https://approved-kilo.test',
+      KILO_API_KEY: 'configured-key',
+    });
+    expect(await live.provider()).toBe('kilo');
+  });
+
+  it('maps every profile provider to its environment without leaking another provider endpoint', async () => {
+    const cases = [
+      ['kilo', { KILO_GATEWAY_URL: 'http://profile', KILO_API_KEY: 'k' }],
+      ['openai-compatible', { OPENAI_BASE_URL: 'http://profile', OPENAI_API_KEY: 'k' }],
+      ['vllm', { VLLM_BASE_URL: 'http://profile' }],
+      ['anthropic', { ANTHROPIC_BASE_URL: 'http://profile', ANTHROPIC_API_KEY: 'k' }],
+      ['google', { GEMINI_BASE_URL: 'http://profile', GEMINI_API_KEY: 'k' }],
+      ['ollama', { OLLAMA_BASE_URL: 'http://profile' }],
+    ] as const;
+    for (const [provider, expected] of cases) {
+      const events: unknown[] = [];
+      const live = createLiveAiGateway(memorySettings({ 'ai.apiKey': 'k' }), {
+        build: (env) => {
+          events.push(env);
+          return { kind: 'none', reason: 'captured' };
+        },
+        activeProfile: async () => ({
+          provider,
+          model: 'profile-model',
+          endpoint: 'http://profile',
+          temperature: null,
+          maxTokens: null,
+          systemPrompt: null,
+        }),
+      });
+      expect(await live.provider()).toBeNull();
+      expect(events[0]).toEqual(expected);
+    }
+  });
 });

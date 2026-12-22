@@ -73,6 +73,90 @@
         "responses": { "default": { "description": "Defined by the route handler." } }
       }
     },
+    "/api/v1/ai/model-profiles": {
+      "get": {
+        "operationId": "getApiV1AiModelProfiles",
+        "tags": ["ai"],
+        "x-source": "apps/api/src/routes/model-profiles.ts",
+        "responses": { "default": { "description": "Defined by the route handler." } }
+      },
+      "post": {
+        "operationId": "postApiV1AiModelProfiles",
+        "tags": ["ai"],
+        "x-source": "apps/api/src/routes/model-profiles.ts",
+        "responses": { "default": { "description": "Defined by the route handler." } }
+      }
+    },
+    "/api/v1/ai/model-profiles/{id}": {
+      "delete": {
+        "operationId": "deleteApiV1AiModelProfilesId",
+        "tags": ["ai"],
+        "x-source": "apps/api/src/routes/model-profiles.ts",
+        "parameters": [
+          { "name": "id", "in": "path", "required": true, "schema": { "type": "string" } }
+        ],
+        "responses": { "default": { "description": "Defined by the route handler." } }
+      },
+      "get": {
+        "operationId": "getApiV1AiModelProfilesId",
+        "tags": ["ai"],
+        "x-source": "apps/api/src/routes/model-profiles.ts",
+        "parameters": [
+          { "name": "id", "in": "path", "required": true, "schema": { "type": "string" } }
+        ],
+        "responses": { "default": { "description": "Defined by the route handler." } }
+      },
+      "patch": {
+        "operationId": "patchApiV1AiModelProfilesId",
+        "tags": ["ai"],
+        "x-source": "apps/api/src/routes/model-profiles.ts",
+        "parameters": [
+          { "name": "id", "in": "path", "required": true, "schema": { "type": "string" } }
+        ],
+        "responses": { "default": { "description": "Defined by the route handler." } }
+      }
+    },
+    "/api/v1/ai/model-profiles/{id}/activate": {
+      "post": {
+        "operationId": "postApiV1AiModelProfilesIdActivate",
+        "tags": ["ai"],
+        "x-source": "apps/api/src/routes/model-profiles.ts",
+        "parameters": [
+          { "name": "id", "in": "path", "required": true, "schema": { "type": "string" } }
+        ],
+        "responses": { "default": { "description": "Defined by the route handler." } }
+      }
+    },
+    "/api/v1/ai/model-profiles/{id}/approve": {
+      "post": {
+        "operationId": "postApiV1AiModelProfilesIdApprove",
+        "tags": ["ai"],
+        "x-source": "apps/api/src/routes/model-profiles.ts",
+        "parameters": [
+          { "name": "id", "in": "path", "required": true, "schema": { "type": "string" } }
+        ],
+        "responses": { "default": { "description": "Defined by the route handler." } }
+      }
+    },
+    "/api/v1/ai/model-profiles/{id}/reject": {
+      "post": {
+        "operationId": "postApiV1AiModelProfilesIdReject",
+        "tags": ["ai"],
+        "x-source": "apps/api/src/routes/model-profiles.ts",
+        "parameters": [
+          { "name": "id", "in": "path", "required": true, "schema": { "type": "string" } }
+        ],
+        "responses": { "default": { "description": "Defined by the route handler." } }
+      }
+    },
+    "/api/v1/ai/model-profiles/active": {
+      "get": {
+        "operationId": "getApiV1AiModelProfilesActive",
+        "tags": ["ai"],
+        "x-source": "apps/api/src/routes/model-profiles.ts",
+        "responses": { "default": { "description": "Defined by the route handler." } }
+      }
+    },
     "/api/v1/alert-events": {
       "get": {
         "operationId": "getApiV1AlertEvents",
@@ -25686,6 +25770,243 @@
           "outputPerMillionUsd": { "type": "number", "minimum": 0, "maximum": 100000 }
         },
         "required": ["provider", "model", "inputPerMillionUsd", "outputPerMillionUsd"],
+        "additionalProperties": false
+      },
+      "ModelProfileActiveSchema": {
+        "type": "object",
+        "properties": {
+          "profile": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "id": { "type": "string" },
+                  "workspaceId": { "type": "string" },
+                  "name": { "type": "string" },
+                  "provider": {
+                    "type": "string",
+                    "enum": ["kilo", "ollama", "vllm", "openai-compatible", "anthropic", "google"]
+                  },
+                  "model": { "type": "string" },
+                  "endpoint": { "type": "string" },
+                  "temperature": { "type": ["number", "null"] },
+                  "maxTokens": {
+                    "anyOf": [
+                      {
+                        "type": "integer",
+                        "minimum": -9007199254740991,
+                        "maximum": 9007199254740991
+                      },
+                      { "type": "null" }
+                    ]
+                  },
+                  "systemPrompt": { "type": ["string", "null"] },
+                  "status": { "type": "string", "enum": ["pending", "approved", "rejected"] },
+                  "active": { "type": "boolean" },
+                  "approvedBy": { "type": ["string", "null"] },
+                  "approvedAt": { "type": ["string", "null"] },
+                  "reviewNote": { "type": ["string", "null"] },
+                  "createdBy": { "type": "string" },
+                  "createdAt": { "type": "string" },
+                  "updatedAt": { "type": "string" },
+                  "updatedBy": { "type": ["string", "null"] }
+                },
+                "required": [
+                  "id",
+                  "workspaceId",
+                  "name",
+                  "provider",
+                  "model",
+                  "endpoint",
+                  "temperature",
+                  "maxTokens",
+                  "systemPrompt",
+                  "status",
+                  "active",
+                  "approvedBy",
+                  "approvedAt",
+                  "reviewNote",
+                  "createdBy",
+                  "createdAt",
+                  "updatedAt",
+                  "updatedBy"
+                ],
+                "additionalProperties": false
+              },
+              { "type": "null" }
+            ]
+          }
+        },
+        "required": ["profile"],
+        "additionalProperties": false
+      },
+      "ModelProfileBodySchema": {
+        "type": "object",
+        "properties": {
+          "name": { "type": "string", "minLength": 1, "maxLength": 100 },
+          "provider": {
+            "default": "ollama",
+            "type": "string",
+            "enum": ["kilo", "ollama", "vllm", "openai-compatible", "anthropic", "google"]
+          },
+          "model": { "type": "string", "minLength": 1, "maxLength": 200 },
+          "endpoint": { "type": "string", "maxLength": 2000 },
+          "temperature": {
+            "anyOf": [{ "type": "number", "minimum": 0, "maximum": 2 }, { "type": "null" }]
+          },
+          "maxTokens": {
+            "anyOf": [{ "type": "integer", "minimum": 1, "maximum": 1000000 }, { "type": "null" }]
+          },
+          "systemPrompt": {
+            "anyOf": [{ "type": "string", "maxLength": 20000 }, { "type": "null" }]
+          }
+        },
+        "required": ["name", "provider", "model", "endpoint"],
+        "additionalProperties": false
+      },
+      "ModelProfileDecisionBodySchema": {
+        "type": "object",
+        "properties": { "reason": { "type": "string", "minLength": 1, "maxLength": 2000 } },
+        "additionalProperties": false
+      },
+      "ModelProfileListSchema": {
+        "type": "object",
+        "properties": {
+          "profiles": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": { "type": "string" },
+                "workspaceId": { "type": "string" },
+                "name": { "type": "string" },
+                "provider": {
+                  "type": "string",
+                  "enum": ["kilo", "ollama", "vllm", "openai-compatible", "anthropic", "google"]
+                },
+                "model": { "type": "string" },
+                "endpoint": { "type": "string" },
+                "temperature": { "type": ["number", "null"] },
+                "maxTokens": {
+                  "anyOf": [
+                    {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    { "type": "null" }
+                  ]
+                },
+                "systemPrompt": { "type": ["string", "null"] },
+                "status": { "type": "string", "enum": ["pending", "approved", "rejected"] },
+                "active": { "type": "boolean" },
+                "approvedBy": { "type": ["string", "null"] },
+                "approvedAt": { "type": ["string", "null"] },
+                "reviewNote": { "type": ["string", "null"] },
+                "createdBy": { "type": "string" },
+                "createdAt": { "type": "string" },
+                "updatedAt": { "type": "string" },
+                "updatedBy": { "type": ["string", "null"] }
+              },
+              "required": [
+                "id",
+                "workspaceId",
+                "name",
+                "provider",
+                "model",
+                "endpoint",
+                "temperature",
+                "maxTokens",
+                "systemPrompt",
+                "status",
+                "active",
+                "approvedBy",
+                "approvedAt",
+                "reviewNote",
+                "createdBy",
+                "createdAt",
+                "updatedAt",
+                "updatedBy"
+              ],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": ["profiles"],
+        "additionalProperties": false
+      },
+      "ModelProfilePatchSchema": {
+        "type": "object",
+        "properties": {
+          "name": { "type": "string", "minLength": 1, "maxLength": 100 },
+          "provider": {
+            "type": "string",
+            "enum": ["kilo", "ollama", "vllm", "openai-compatible", "anthropic", "google"]
+          },
+          "model": { "type": "string", "minLength": 1, "maxLength": 200 },
+          "endpoint": { "type": "string", "maxLength": 2000 },
+          "temperature": {
+            "anyOf": [{ "type": "number", "minimum": 0, "maximum": 2 }, { "type": "null" }]
+          },
+          "maxTokens": {
+            "anyOf": [{ "type": "integer", "minimum": 1, "maximum": 1000000 }, { "type": "null" }]
+          },
+          "systemPrompt": {
+            "anyOf": [{ "type": "string", "maxLength": 20000 }, { "type": "null" }]
+          }
+        },
+        "additionalProperties": false
+      },
+      "ModelProfileSchema": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "string" },
+          "workspaceId": { "type": "string" },
+          "name": { "type": "string" },
+          "provider": {
+            "type": "string",
+            "enum": ["kilo", "ollama", "vllm", "openai-compatible", "anthropic", "google"]
+          },
+          "model": { "type": "string" },
+          "endpoint": { "type": "string" },
+          "temperature": { "type": ["number", "null"] },
+          "maxTokens": {
+            "anyOf": [
+              { "type": "integer", "minimum": -9007199254740991, "maximum": 9007199254740991 },
+              { "type": "null" }
+            ]
+          },
+          "systemPrompt": { "type": ["string", "null"] },
+          "status": { "type": "string", "enum": ["pending", "approved", "rejected"] },
+          "active": { "type": "boolean" },
+          "approvedBy": { "type": ["string", "null"] },
+          "approvedAt": { "type": ["string", "null"] },
+          "reviewNote": { "type": ["string", "null"] },
+          "createdBy": { "type": "string" },
+          "createdAt": { "type": "string" },
+          "updatedAt": { "type": "string" },
+          "updatedBy": { "type": ["string", "null"] }
+        },
+        "required": [
+          "id",
+          "workspaceId",
+          "name",
+          "provider",
+          "model",
+          "endpoint",
+          "temperature",
+          "maxTokens",
+          "systemPrompt",
+          "status",
+          "active",
+          "approvedBy",
+          "approvedAt",
+          "reviewNote",
+          "createdBy",
+          "createdAt",
+          "updatedAt",
+          "updatedBy"
+        ],
         "additionalProperties": false
       },
       "MttrSchema": {

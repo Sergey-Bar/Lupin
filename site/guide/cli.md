@@ -98,6 +98,11 @@ lupin doctor
 # optional revocation list without contacting the server.
 lupin proof verify --file proof.json
 
+# Verify a signed plugin/recipe catalog offline, and install one verified recipe with its
+# plugin permissions and catalog digest into .lupin/recipes.json (or --out).
+lupin recipe verify --catalog catalog.json --signature catalog.sig --public-key public-key.pem
+lupin recipe add recipe.smoke-before-merge --catalog catalog.json
+
 # The dashboard as one HTML file that fetches nothing: attach it, or publish it as a CI artifact.
 # Reads the project's default branch unless --branch names another; --window 7d|release.
 lupin report --out artifacts/dashboard.html

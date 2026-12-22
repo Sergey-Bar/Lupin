@@ -2,7 +2,7 @@
  * `pnpm mutation`: runs StrykerJS once per core package and leaves
  * `<package>/reports/mutation/mutation.json` for `pnpm mutation:ratchet`.
  *
- *   node scripts/mutation.mjs [packages/auth ...]   (default: all five packages)
+ *   node scripts/mutation.mjs [packages/auth ...]   (default: all recorded targets)
  *   node scripts/mutation.mjs apps/api              (one application, for its own job)
  *
  * Tier: nightly. Stryker runs in place (`inPlace: true`, see `.config/stryker.config.mjs`)
@@ -10,12 +10,12 @@
  * copied sandbox would break. Exits non-zero if any package's run fails; a package that
  * produced no report is then reported by the ratchet rather than skipped here.
  *
- * The default target stays the five packages on purpose. The applications are accepted
- * by name only (`MUTATION_APP_PACKAGES`), so `pnpm mutation` in the packages job cannot
- * start a multi-day app run by accident, and an app score is measured before it is
- * allowed to gate anything (ledger `MNT-205`). The worker is measured nightly; the API
- * is 36,080 mutants and its dry run fails on a runner-relative path, so it is manual
- * until those are fixed.
+ * The default target is every recorded package (`MUTATION_PACKAGES`, including the worker
+ * whose measured 76.96 is now ratcheted). The API is accepted by name only
+ * (`MUTATION_APP_PACKAGES`), so `pnpm mutation` cannot start the multi-hour app run by
+ * accident, and an app score is measured before it is allowed to gate anything (ledger
+ * `MNT-205`): its dry run still fails on a runner-relative path, so `pnpm mutation apps/api`
+ * is manual until the split-by-directory job fixes both.
  */
 import { spawnSync } from 'node:child_process';
 import { existsSync } from 'node:fs';

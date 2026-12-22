@@ -327,6 +327,79 @@ describe('AI gateways', () => {
     ]);
   });
 
+  it('omits the Authorization header for a keyless local OpenAI-compatible endpoint', async () => {
+    const calls: Array<{ url: string; init: RequestInit }> = [];
+    const fetcher = async (input: RequestInfo | URL, init?: RequestInit) => {
+      calls.push({ url: String(input), init: init ?? {} });
+      return Response.json({ data: [{ id: 'local-model' }] });
+    };
+    const gateway = new KiloGateway({
+      baseUrl: 'http://vllm.test',
+      provider: 'vllm',
+      fetcher: fetcher as unknown as typeof fetch,
+    });
+    expect(await gateway.listModels()).toEqual([
+      { id: 'local-model', gateway: 'vllm', ownedBy: undefined },
+    ]);
+    const catalogHeaders = calls[0]?.init.headers as Record<string, string>;
+    expect(catalogHeaders).not.toHaveProperty('authorization');
+    const streamCalls: Array<{ url: string; init: RequestInit }> = [];
+    const streamFetcher = async (input: RequestInfo | URL, init?: RequestInit) => {
+      streamCalls.push({ url: String(input), init: init ?? {} });
+      return new Response('data: [DONE]\n', { status: 200 });
+    };
+    await collect(
+      new KiloGateway({
+        baseUrl: 'http://vllm.test',
+        fetcher: streamFetcher as unknown as typeof fetch,
+      }).streamCompletion({ model: 'local-model', messages: [] }),
+    );
+    const streamHeaders = streamCalls[0]?.init.headers as Record<string, string>;
+    expect(streamHeaders).not.toHaveProperty('authorization');
+  });
+
+  it('forwards optional sampling bounds to both providers', async () => {
+    const kiloFetcher = vi.fn().mockResolvedValue(new Response('data: [DONE]\n', { status: 200 }));
+    await collect(
+      new KiloGateway({
+        baseUrl: 'https://kilo.test',
+        apiKey: 'secret',
+        fetcher: kiloFetcher,
+      }).streamCompletion({ model: 'm', messages: [], temperature: 0.1, maxTokens: 64 }),
+    );
+    const [, kiloInit] = kiloFetcher.mock.calls[0] ?? [];
+    expect(JSON.parse(String((kiloInit as { body?: string }).body))).toMatchObject({
+      temperature: 0.1,
+      max_tokens: 64,
+    });
+
+    const ollamaFetcher = vi
+      .fn()
+      .mockResolvedValue(new Response('{"done":true}\n', { status: 200 }));
+    await collect(
+      new OllamaGateway({ baseUrl: 'http://ollama.test', fetcher: ollamaFetcher }).streamCompletion(
+        { model: 'llama3', messages: [], temperature: 0.1, maxTokens: 64 },
+      ),
+    );
+    const [, ollamaInit] = ollamaFetcher.mock.calls[0] ?? [];
+    expect(JSON.parse(String((ollamaInit as { body?: string }).body)).options).toEqual({
+      temperature: 0.1,
+      num_predict: 64,
+    });
+
+    const plainFetcher = vi
+      .fn()
+      .mockResolvedValue(new Response('{"done":true}\n', { status: 200 }));
+    await collect(
+      new OllamaGateway({ baseUrl: 'http://ollama.test', fetcher: plainFetcher }).streamCompletion({
+        model: 'llama3',
+        messages: [],
+      }),
+    );
+    const [, plainInit] = plainFetcher.mock.calls[0] ?? [];
+    expect(JSON.parse(String((plainInit as { body?: string }).body))).not.toHaveProperty('options');
+  });
+
   it('forwards the tool list to Ollama, and honours a cancelled catalog request', async () => {
     // Ledger G-5 and G-6. G-5: `input.tools` was never referenced in the Ollama
     // adapter, so a tool-using request silently degraded to a plain completion —
