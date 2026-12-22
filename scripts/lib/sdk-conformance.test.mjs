@@ -15,7 +15,11 @@ test('the plan is read from the four SDK descriptors and every package directory
     ['go-package.json', 'java-package.json', 'python-package.json', 'typescript-package.json'],
   );
   for (const entry of plan) {
-    assert.ok(entry.command.length > 0);
+    assert.ok(entry.commands.length > 0);
+    for (const command of entry.commands) {
+      assert.ok(command.length > 1);
+      assert.ok(command.every((part) => typeof part === 'string' && part.length > 0));
+    }
     assert.ok(entry.requiredTools.length > 0);
     assert.ok(path.isAbsolute(entry.packageDir));
   }

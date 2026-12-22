@@ -2,9 +2,9 @@
 /**
  * Runs the TypeScript, Python, Go and Java SDK conformance suites against the same API
  * contract. Each language descriptor in `packages/sdk/*-package.json` owns its `packageDir`,
- * `test` command and required executables; this script reads those descriptors rather than
- * keeping a second list. A missing toolchain is a failure, never a pass: CI installs all
- * four, and `--list` prints the plan without executing it for documentation and tests.
+ * `testCommands` (argument arrays, never shell strings) and required executables; this
+ * script reads those descriptors rather than keeping a second list. A missing toolchain is a
+ * failure, never a pass: CI installs all four, and `--list` prints the plan without running it.
  */
 import { spawnSync } from 'node:child_process';
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
@@ -19,7 +19,7 @@ export const REPO_ROOT = path.resolve(here, '..');
  * @property {string} name
  * @property {string} version
  * @property {string} packageDir
- * @property {string} test
+ * @property {string[][]} testCommands
  * @property {string[]} requiredTools
  */
 
@@ -29,9 +29,35 @@ export const REPO_ROOT = path.resolve(here, '..');
  * @property {string} name
  * @property {string} version
  * @property {string} packageDir
- * @property {string} command
+ * @property {string[][]} commands
  * @property {string[]} requiredTools
  */
+
+/**
+ * @param {unknown} parsed
+ * @returns {parsed is SdkDescriptor}
+ */
+function validDescriptor(parsed) {
+  if (typeof parsed !== 'object' || parsed === null) return false;
+  const record = /** @type {Record<string, unknown>} */ (parsed);
+  const commands = record['testCommands'];
+  const tools = record['requiredTools'];
+  return (
+    typeof record['name'] === 'string' &&
+    typeof record['version'] === 'string' &&
+    typeof record['packageDir'] === 'string' &&
+    Array.isArray(commands) &&
+    commands.length > 0 &&
+    commands.every(
+      (command) =>
+        Array.isArray(command) &&
+        command.length > 0 &&
+        command.every((part) => typeof part === 'string' && part !== ''),
+    ) &&
+    Array.isArray(tools) &&
+    tools.every((tool) => typeof tool === 'string' && tool !== '')
+  );
+}
 
 /**
  * @param {string} root
@@ -46,20 +72,12 @@ export function sdkPlan(root = REPO_ROOT) {
     throw new Error(`no SDK descriptors found in ${sdkRoot}`);
   }
   return descriptors.map((file) => {
-    const parsed = /** @type {Partial<SdkDescriptor>} */ (
+    const parsed = /** @type {unknown} */ (
       JSON.parse(readFileSync(path.join(sdkRoot, file), 'utf8'))
     );
-    if (
-      typeof parsed.name !== 'string' ||
-      typeof parsed.version !== 'string' ||
-      typeof parsed.packageDir !== 'string' ||
-      typeof parsed.test !== 'string' ||
-      parsed.test.trim() === '' ||
-      !Array.isArray(parsed.requiredTools) ||
-      parsed.requiredTools.some((tool) => typeof tool !== 'string' || tool === '')
-    ) {
+    if (!validDescriptor(parsed)) {
       throw new Error(
-        `SDK descriptor ${file} needs name, version, packageDir, test and requiredTools`,
+        `SDK descriptor ${file} needs name, version, packageDir, testCommands and requiredTools`,
       );
     }
     const packageDir = path.join(root, parsed.packageDir);
@@ -71,7 +89,7 @@ export function sdkPlan(root = REPO_ROOT) {
       name: parsed.name,
       version: parsed.version,
       packageDir,
-      command: parsed.test,
+      commands: parsed.testCommands.map((command) => [...command]),
       requiredTools: [...parsed.requiredTools],
     };
   });
@@ -106,8 +124,9 @@ function main(args) {
   const plan = sdkPlan();
   if (args.includes('--list')) {
     for (const entry of plan) {
+      const commands = entry.commands.map((command) => command.join(' ')).join(' && ');
       process.stdout.write(
-        `${entry.name}@${entry.version}: (cd ${path.relative(REPO_ROOT, entry.packageDir) || '.'} && ${entry.command})\n`,
+        `${entry.name}@${entry.version}: (cd ${path.relative(REPO_ROOT, entry.packageDir) || '.'} && ${commands})\n`,
       );
     }
     return 0;
@@ -121,16 +140,18 @@ function main(args) {
   }
   for (const entry of plan) {
     process.stdout.write(`\n=== ${entry.name}@${entry.version} ===\n`);
-    const result = spawnSync(entry.command, {
-      cwd: entry.packageDir,
-      shell: true,
-      stdio: 'inherit',
-    });
-    if (result.status !== 0) {
-      process.stderr.write(
-        `SDK conformance failed for ${entry.name} (status ${String(result.status)})\n`,
-      );
-      return result.status ?? 1;
+    for (const [executable, ...rest] of entry.commands) {
+      const result = spawnSync(executable, rest, {
+        cwd: entry.packageDir,
+        shell: false,
+        stdio: 'inherit',
+      });
+      if (result.status !== 0) {
+        process.stderr.write(
+          `SDK conformance failed for ${entry.name} (status ${String(result.status)})\n`,
+        );
+        return result.status ?? 1;
+      }
     }
   }
   process.stdout.write(`\nSDK conformance passed for ${String(plan.length)} languages.\n`);

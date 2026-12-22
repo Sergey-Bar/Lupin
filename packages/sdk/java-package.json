@@ -5,5 +5,14 @@
   "language": "java",
   "packageDir": "packages/sdk/java",
   "requiredTools": ["javac", "java"],
-  "test": "javac -d out src/main/java/com/lupin/sdk/LupinClient.java src/test/java/com/lupin/sdk/ConformanceTest.java && java -cp out com.lupin.sdk.ConformanceTest"
+  "testCommands": [
+    [
+      "javac",
+      "-d",
+      "out",
+      "src/main/java/com/lupin/sdk/LupinClient.java",
+      "src/test/java/com/lupin/sdk/ConformanceTest.java"
+    ],
+    ["java", "-cp", "out", "com.lupin.sdk.ConformanceTest"]
+  ]
 }

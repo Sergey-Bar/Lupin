@@ -5,5 +5,5 @@
   "language": "go",
   "packageDir": "packages/sdk/go",
   "requiredTools": ["go"],
-  "test": "go test ./... -count=1"
+  "testCommands": [["go", "test", "./...", "-count=1"]]
 }
