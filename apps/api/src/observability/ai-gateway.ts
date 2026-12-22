@@ -70,44 +70,57 @@ function paired(
   return 'absent';
 }
 
+interface PairedProvider {
+  kind: 'anthropic' | 'google' | 'openai-compatible';
+  name: string;
+  baseKey: 'ANTHROPIC_BASE_URL' | 'GEMINI_BASE_URL' | 'OPENAI_BASE_URL';
+  keyKey: 'ANTHROPIC_API_KEY' | 'GEMINI_API_KEY' | 'OPENAI_API_KEY';
+  gateway: (baseUrl: string, apiKey: string) => AiGateway;
+}
+
+const PAIRED_PROVIDERS: readonly PairedProvider[] = [
+  {
+    kind: 'anthropic',
+    name: 'ANTHROPIC',
+    baseKey: 'ANTHROPIC_BASE_URL',
+    keyKey: 'ANTHROPIC_API_KEY',
+    gateway: (baseUrl, apiKey) => new AnthropicGateway({ baseUrl, apiKey }),
+  },
+  {
+    kind: 'google',
+    name: 'GEMINI',
+    baseKey: 'GEMINI_BASE_URL',
+    keyKey: 'GEMINI_API_KEY',
+    gateway: (baseUrl, apiKey) => new GoogleGateway({ baseUrl, apiKey }),
+  },
+  {
+    kind: 'openai-compatible',
+    name: 'OPENAI',
+    baseKey: 'OPENAI_BASE_URL',
+    keyKey: 'OPENAI_API_KEY',
+    gateway: (baseUrl, apiKey) =>
+      new KiloGateway({ baseUrl, apiKey, provider: 'openai-compatible' }),
+  },
+];
+
+function resolvePaired(env: GatewayEnvironment): GatewayResolution | null {
+  for (const spec of PAIRED_PROVIDERS) {
+    const baseUrl = env[spec.baseKey];
+    const apiKey = env[spec.keyKey];
+    const problem = paired(baseUrl, apiKey, spec.name);
+    if (problem === 'absent') continue;
+    if (problem !== undefined) return { kind: 'none', reason: problem };
+    return {
+      kind: spec.kind,
+      gateway: spec.gateway(baseUrl as string, apiKey as string),
+    } as GatewayResolution;
+  }
+  return null;
+}
+
 export function resolveAiGateway(env: GatewayEnvironment = process.env): GatewayResolution {
-  const anthropic = paired(env['ANTHROPIC_BASE_URL'], env['ANTHROPIC_API_KEY'], 'ANTHROPIC');
-  if (anthropic !== 'absent') {
-    return anthropic === undefined
-      ? {
-          kind: 'anthropic',
-          gateway: new AnthropicGateway({
-            baseUrl: env['ANTHROPIC_BASE_URL'] as string,
-            apiKey: env['ANTHROPIC_API_KEY'] as string,
-          }),
-        }
-      : { kind: 'none', reason: anthropic };
-  }
-  const google = paired(env['GEMINI_BASE_URL'], env['GEMINI_API_KEY'], 'GEMINI');
-  if (google !== 'absent') {
-    return google === undefined
-      ? {
-          kind: 'google',
-          gateway: new GoogleGateway({
-            baseUrl: env['GEMINI_BASE_URL'] as string,
-            apiKey: env['GEMINI_API_KEY'] as string,
-          }),
-        }
-      : { kind: 'none', reason: google };
-  }
-  const openai = paired(env['OPENAI_BASE_URL'], env['OPENAI_API_KEY'], 'OPENAI');
-  if (openai !== 'absent') {
-    return openai === undefined
-      ? {
-          kind: 'openai-compatible',
-          gateway: new KiloGateway({
-            baseUrl: env['OPENAI_BASE_URL'] as string,
-            apiKey: env['OPENAI_API_KEY'] as string,
-            provider: 'openai-compatible',
-          }),
-        }
-      : { kind: 'none', reason: openai };
-  }
+  const pairedResolution = resolvePaired(env);
+  if (pairedResolution !== null) return pairedResolution;
   if (env['VLLM_BASE_URL']) {
     return {
       kind: 'vllm',

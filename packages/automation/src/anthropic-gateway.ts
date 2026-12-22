@@ -95,61 +95,76 @@ function parseInput(partial: string): unknown {
   }
 }
 
-function chunksOfFrame(frame: JsonRecord, tools: Map<number, ToolUseBlock>): CompletionChunk[] {
-  const type = frame['type'];
-  if (type === 'message_start') {
-    const usage = (frame['message'] as JsonRecord | undefined)?.['usage'] as JsonRecord | undefined;
-    const inputTokens = usage?.['input_tokens'];
-    return typeof inputTokens === 'number' ? [{ type: 'usage', usage: { inputTokens } }] : [];
+function messageStartChunks(frame: JsonRecord): CompletionChunk[] {
+  const usage = (frame['message'] as JsonRecord | undefined)?.['usage'] as JsonRecord | undefined;
+  const inputTokens = usage?.['input_tokens'];
+  return typeof inputTokens === 'number' ? [{ type: 'usage', usage: { inputTokens } }] : [];
+}
+
+function blockStartChunks(frame: JsonRecord, tools: Map<number, ToolUseBlock>): CompletionChunk[] {
+  const index = typeof frame['index'] === 'number' ? frame['index'] : 0;
+  const block = toolUseOf(frame['content_block'] as JsonRecord | undefined);
+  if (block !== undefined) tools.set(index, block);
+  return [];
+}
+
+function blockDeltaChunks(frame: JsonRecord, tools: Map<number, ToolUseBlock>): CompletionChunk[] {
+  const index = typeof frame['index'] === 'number' ? frame['index'] : 0;
+  const delta = frame['delta'] as JsonRecord | undefined;
+  if (delta?.['type'] === 'text_delta' && typeof delta['text'] === 'string') {
+    return delta['text'] === '' ? [] : [{ type: 'text', text: delta['text'] }];
   }
-  if (type === 'content_block_start') {
-    const index = typeof frame['index'] === 'number' ? frame['index'] : 0;
-    const block = toolUseOf(frame['content_block'] as JsonRecord | undefined);
-    if (block !== undefined) tools.set(index, block);
-    return [];
-  }
-  if (type === 'content_block_delta') {
-    const index = typeof frame['index'] === 'number' ? frame['index'] : 0;
-    const delta = frame['delta'] as JsonRecord | undefined;
-    if (delta?.['type'] === 'text_delta' && typeof delta['text'] === 'string') {
-      return delta['text'] === '' ? [] : [{ type: 'text', text: delta['text'] }];
-    }
-    if (delta?.['type'] === 'input_json_delta') {
-      const tool = tools.get(index);
-      if (tool !== undefined && typeof delta['partial_json'] === 'string') {
-        tool.partial += delta['partial_json'];
-      }
-    }
-    return [];
-  }
-  if (type === 'content_block_stop') {
-    const index = typeof frame['index'] === 'number' ? frame['index'] : 0;
-    const tool = tools.get(index);
-    if (tool === undefined) return [];
-    tools.delete(index);
-    return [
-      {
-        type: 'tool-call',
-        call: { id: tool.id, name: tool.name, input: parseInput(tool.partial) },
-      },
-    ];
-  }
-  if (type === 'message_delta') {
-    const chunks: CompletionChunk[] = [];
-    const outputTokens = (frame['usage'] as JsonRecord | undefined)?.['output_tokens'];
-    if (typeof outputTokens === 'number') {
-      chunks.push({
-        type: 'usage',
-        usage: { outputTokens, totalTokens: outputTokens },
-      });
-    }
-    const delta = frame['delta'] as JsonRecord | undefined;
-    if (typeof delta?.['stop_reason'] === 'string') {
-      chunks.push({ type: 'done', finishReason: delta['stop_reason'] });
-    }
-    return chunks;
+  const tool = tools.get(index);
+  if (delta?.['type'] === 'input_json_delta' && tool !== undefined) {
+    if (typeof delta['partial_json'] === 'string') tool.partial += delta['partial_json'];
   }
   return [];
+}
+
+function blockStopChunks(frame: JsonRecord, tools: Map<number, ToolUseBlock>): CompletionChunk[] {
+  const index = typeof frame['index'] === 'number' ? frame['index'] : 0;
+  const tool = tools.get(index);
+  if (tool === undefined) return [];
+  tools.delete(index);
+  return [
+    {
+      type: 'tool-call',
+      call: { id: tool.id, name: tool.name, input: parseInput(tool.partial) },
+    },
+  ];
+}
+
+function messageDeltaChunks(frame: JsonRecord): CompletionChunk[] {
+  const chunks: CompletionChunk[] = [];
+  const outputTokens = (frame['usage'] as JsonRecord | undefined)?.['output_tokens'];
+  if (typeof outputTokens === 'number') {
+    chunks.push({
+      type: 'usage',
+      usage: { outputTokens, totalTokens: outputTokens },
+    });
+  }
+  const delta = frame['delta'] as JsonRecord | undefined;
+  if (typeof delta?.['stop_reason'] === 'string') {
+    chunks.push({ type: 'done', finishReason: delta['stop_reason'] });
+  }
+  return chunks;
+}
+
+function chunksOfFrame(frame: JsonRecord, tools: Map<number, ToolUseBlock>): CompletionChunk[] {
+  switch (frame['type']) {
+    case 'message_start':
+      return messageStartChunks(frame);
+    case 'content_block_start':
+      return blockStartChunks(frame, tools);
+    case 'content_block_delta':
+      return blockDeltaChunks(frame, tools);
+    case 'content_block_stop':
+      return blockStopChunks(frame, tools);
+    case 'message_delta':
+      return messageDeltaChunks(frame);
+    default:
+      return [];
+  }
 }
 
 export class AnthropicGateway implements AiGateway {
