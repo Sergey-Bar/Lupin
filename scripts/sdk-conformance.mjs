@@ -100,7 +100,8 @@ export function sdkPlan(root = REPO_ROOT) {
  * @returns {boolean}
  */
 function executableOnPath(tool) {
-  const probe = spawnSync(process.platform === 'win32' ? 'where' : 'which', [tool], {
+  const finder = process.platform === 'win32' ? 'where' : 'which';
+  const probe = spawnSync(finder, [tool], {
     stdio: 'ignore',
     shell: false,
   });
