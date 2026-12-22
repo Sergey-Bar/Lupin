@@ -15,6 +15,8 @@ RUN pnpm install --frozen-lockfile \
 # `NODE_ENV=production` added, so the dev and production stacks applied migrations from two
 # images that could drift; `NODE_ENV` changes nothing the runner reads.
 FROM node:26.15.1-alpine@sha256:5f34ae846dc28d3666d2929d94301a3cf79ca946c36f467525ee869dfb171e33 AS runtime
+RUN apk upgrade --no-cache \
+  && rm -rf /usr/local/lib/node_modules/npm /usr/local/bin/npm /usr/local/bin/npx
 ARG LUPIN_VERSION=dev
 ARG LUPIN_REVISION=unknown
 LABEL org.opencontainers.image.source="https://github.com/Sergey-Bar/Lupin" \

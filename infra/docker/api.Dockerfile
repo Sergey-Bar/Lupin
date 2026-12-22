@@ -16,6 +16,10 @@ RUN pnpm install --frozen-lockfile \
 
 
 FROM node:26.15.1-alpine@sha256:5f34ae846dc28d3666d2929d94301a3cf79ca946c36f467525ee869dfb171e33 AS runtime
+# Runtime needs Node only: remove npm's bundled dependencies (tar/glob/minimatch) and
+# patch the base Alpine packages so the image scan has no fixable High finding.
+RUN apk upgrade --no-cache \
+  && rm -rf /usr/local/lib/node_modules/npm /usr/local/bin/npm /usr/local/bin/npx
 ARG LUPIN_VERSION=dev
 ARG LUPIN_REVISION=unknown
 LABEL org.opencontainers.image.source="https://github.com/Sergey-Bar/Lupin" \

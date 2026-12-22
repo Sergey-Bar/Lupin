@@ -37,6 +37,10 @@ RUN set -eu; \
 
 
 FROM node:26.15.1-bookworm-slim@sha256:91800df00693b328158b9ed5ed77eb28d63afdba500fed37789eed57dc17e214 AS runtime
+# The runner executes Node and browsers, never npm; removing npm also removes its
+# vulnerable transitive tar/glob/minimatch copies from the scanned image.
+RUN rm -rf /usr/local/lib/node_modules/npm /usr/local/bin/npm /usr/local/bin/npx \
+  && apt-get update && apt-get -y upgrade && rm -rf /var/lib/apt/lists/*
 ARG LUPIN_VERSION=dev
 ARG LUPIN_REVISION=unknown
 LABEL org.opencontainers.image.source="https://github.com/Sergey-Bar/Lupin" \
