@@ -78,6 +78,33 @@ function filesOf(report) {
 }
 
 /**
+ * @param {Record<string, unknown>} target
+ * @param {unknown} report
+ * @returns {void}
+ */
+function mergeReportFiles(target, report) {
+  for (const [file, mutantFile] of Object.entries(filesOf(report))) {
+    if (file in target) {
+      throw new Error(`shard mutation reports overlap on ${file}`);
+    }
+    target[file] = mutantFile;
+  }
+}
+
+/**
+ * @param {unknown} report
+ * @returns {{ schemaVersion: string, thresholds?: unknown, projectRoot: string }}
+ */
+function metadataOf(report) {
+  const record = /** @type {Record<string, unknown>} */ (report);
+  return {
+    schemaVersion: typeof record['schemaVersion'] === 'string' ? record['schemaVersion'] : '1.0',
+    ...(record['thresholds'] === undefined ? {} : { thresholds: record['thresholds'] }),
+    projectRoot: typeof record['projectRoot'] === 'string' ? record['projectRoot'] : '',
+  };
+}
+
+/**
  * Merge shard reports whose file maps must be disjoint. Overlap is refused rather than
  * resolved: two shards mutating one file means one of them would silently overwrite the
  * other's mutants and the aggregate score would lie.
@@ -89,33 +116,9 @@ export function mergeMutationReports(reports) {
   if (reports.length === 0) throw new Error('no shard mutation reports to merge');
   /** @type {Record<string, unknown>} */
   const files = {};
-  let schemaVersion = '1.0';
-  let thresholds = undefined;
-  let projectRoot = '';
-  for (const [position, report] of reports.entries()) {
-    const reportFiles = filesOf(report);
-    const record = /** @type {Record<string, unknown>} */ (report);
-    if (position === 0 && typeof record['schemaVersion'] === 'string') {
-      schemaVersion = record['schemaVersion'];
-    }
-    if (position === 0 && record['thresholds'] !== undefined) thresholds = record['thresholds'];
-    if (position === 0 && typeof record['projectRoot'] === 'string') {
-      projectRoot = record['projectRoot'];
-    }
-    for (const [file, mutantFile] of Object.entries(reportFiles)) {
-      if (file in files) {
-        throw new Error(`shard mutation reports overlap on ${file}`);
-      }
-      files[file] = mutantFile;
-    }
-  }
+  for (const report of reports) mergeReportFiles(files, report);
   if (Object.keys(files).length === 0) {
     throw new Error('the merged mutation report holds no files');
   }
-  return {
-    schemaVersion,
-    ...(thresholds === undefined ? {} : { thresholds }),
-    projectRoot,
-    files,
-  };
+  return { ...metadataOf(reports[0]), files };
 }

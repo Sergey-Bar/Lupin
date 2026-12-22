@@ -128,9 +128,20 @@ function xmlEscape(value: string): string {
 
 function azureSteps(value: unknown): ImportedStep[] {
   const raw = text(value);
-  const values = [
-    ...raw.matchAll(/<parameterizedString[^>]*>([\s\S]*?)<\/parameterizedString>/giu),
-  ].map((match) => xmlDecode(match[1] ?? ''));
+  const open = '<parameterizedString';
+  const close = '</parameterizedString>';
+  const values: string[] = [];
+  let position = 0;
+  while (position < raw.length) {
+    const start = raw.indexOf(open, position);
+    if (start === -1) break;
+    const openEnd = raw.indexOf('>', start + open.length);
+    if (openEnd === -1) break;
+    const end = raw.indexOf(close, openEnd + 1);
+    if (end === -1) break;
+    values.push(xmlDecode(raw.slice(openEnd + 1, end)));
+    position = end + close.length;
+  }
   const steps: ImportedStep[] = [];
   for (let index = 0; index < values.length; index += 2) {
     steps.push({ action: values[index] ?? '', expected: values[index + 1] ?? '' });
