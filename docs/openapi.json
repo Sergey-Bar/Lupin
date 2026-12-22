@@ -25803,6 +25803,7 @@
                   "systemPrompt": { "type": ["string", "null"] },
                   "status": { "type": "string", "enum": ["pending", "approved", "rejected"] },
                   "active": { "type": "boolean" },
+                  "zeroDataRetention": { "type": "boolean" },
                   "approvedBy": { "type": ["string", "null"] },
                   "approvedAt": { "type": ["string", "null"] },
                   "reviewNote": { "type": ["string", "null"] },
@@ -25823,6 +25824,7 @@
                   "systemPrompt",
                   "status",
                   "active",
+                  "zeroDataRetention",
                   "approvedBy",
                   "approvedAt",
                   "reviewNote",
@@ -25859,9 +25861,10 @@
           },
           "systemPrompt": {
             "anyOf": [{ "type": "string", "maxLength": 20000 }, { "type": "null" }]
-          }
+          },
+          "zeroDataRetention": { "default": false, "type": "boolean" }
         },
-        "required": ["name", "provider", "model", "endpoint"],
+        "required": ["name", "provider", "model", "endpoint", "zeroDataRetention"],
         "additionalProperties": false
       },
       "ModelProfileDecisionBodySchema": {
@@ -25900,6 +25903,7 @@
                 "systemPrompt": { "type": ["string", "null"] },
                 "status": { "type": "string", "enum": ["pending", "approved", "rejected"] },
                 "active": { "type": "boolean" },
+                "zeroDataRetention": { "type": "boolean" },
                 "approvedBy": { "type": ["string", "null"] },
                 "approvedAt": { "type": ["string", "null"] },
                 "reviewNote": { "type": ["string", "null"] },
@@ -25920,6 +25924,7 @@
                 "systemPrompt",
                 "status",
                 "active",
+                "zeroDataRetention",
                 "approvedBy",
                 "approvedAt",
                 "reviewNote",
@@ -25953,7 +25958,8 @@
           },
           "systemPrompt": {
             "anyOf": [{ "type": "string", "maxLength": 20000 }, { "type": "null" }]
-          }
+          },
+          "zeroDataRetention": { "type": "boolean" }
         },
         "additionalProperties": false
       },
@@ -25979,6 +25985,7 @@
           "systemPrompt": { "type": ["string", "null"] },
           "status": { "type": "string", "enum": ["pending", "approved", "rejected"] },
           "active": { "type": "boolean" },
+          "zeroDataRetention": { "type": "boolean" },
           "approvedBy": { "type": ["string", "null"] },
           "approvedAt": { "type": ["string", "null"] },
           "reviewNote": { "type": ["string", "null"] },
@@ -25999,6 +26006,7 @@
           "systemPrompt",
           "status",
           "active",
+          "zeroDataRetention",
           "approvedBy",
           "approvedAt",
           "reviewNote",

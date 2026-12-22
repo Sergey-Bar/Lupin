@@ -171,6 +171,7 @@ describe('the settings client', () => {
       systemPrompt: null,
       status: 'pending',
       active: false,
+      zeroDataRetention: false,
       approvedBy: null,
       approvedAt: null,
       reviewNote: null,
@@ -194,6 +195,7 @@ describe('the settings client', () => {
       provider: 'ollama',
       model: 'qwen2.5-coder:7b',
       endpoint: 'http://localhost:11434',
+      zeroDataRetention: false,
     });
     await client.updateModelProfile('id/1', { name: 'Renamed' });
     await client.deleteModelProfile('id/1');

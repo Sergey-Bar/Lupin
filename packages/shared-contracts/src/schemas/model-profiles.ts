@@ -41,6 +41,7 @@ const ProfileFields = {
   temperature: z.number().min(0).max(2).nullable(),
   maxTokens: z.number().int().min(1).max(1_000_000).nullable(),
   systemPrompt: z.string().max(20_000).nullable(),
+  zeroDataRetention: z.boolean(),
 };
 
 export const ModelProfileBodySchema = z.object({
@@ -51,6 +52,7 @@ export const ModelProfileBodySchema = z.object({
   temperature: ProfileFields.temperature.optional(),
   maxTokens: ProfileFields.maxTokens.optional(),
   systemPrompt: ProfileFields.systemPrompt.optional(),
+  zeroDataRetention: z.boolean().default(false),
 });
 export type ModelProfileBody = z.infer<typeof ModelProfileBodySchema>;
 
@@ -77,6 +79,7 @@ export const ModelProfileSchema = z.object({
   systemPrompt: z.string().nullable(),
   status: z.enum(MODEL_PROFILE_STATUSES),
   active: z.boolean(),
+  zeroDataRetention: z.boolean(),
   approvedBy: z.string().nullable(),
   approvedAt: z.string().nullable(),
   reviewNote: z.string().nullable(),

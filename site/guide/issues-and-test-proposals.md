@@ -111,10 +111,14 @@ A workspace has at most one active profile: activating another deactivates the p
 Editing an approved profile returns it to pending and deactivates it, so the configuration an
 admin reviewed is the one the gateway uses. While a profile is active it wins over the
 installation's `ai.model` and base URL for the workspace's chat, test proposals and briefing
-narration, and the gateway forces its model and sampling bounds. Every create, update,
-approval, rejection, activation and deletion is an audit event, and a profile of another
-workspace is not visible (`404`). If the active profile is deleted, the workspace falls back to
-its installation AI settings.
+narration, and the gateway forces its model and sampling bounds. A profile may also be marked
+**Zero data retention**; when its provider fails before the first streamed chunk, an ordinary
+profile falls back once to the installation provider (recorded as an `ai.provider-fallback` audit
+event), while a zero-data-retention profile never falls back. Prompt content and the profile's
+system prompt pass through the product's secret redactor before any provider receives them. Every
+create, update, approval, rejection, activation and deletion is an audit event, and a profile of
+another workspace is not visible (`404`). If the active profile is deleted, the workspace falls
+back to its installation AI settings.
 
 ## Rotating the vault key
 

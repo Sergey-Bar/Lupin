@@ -1,5 +1,5 @@
 import React from 'react';
-import { Badge, Button, Input, Select, Textarea } from '@lupin/ui';
+import { Badge, Button, Checkbox, Input, Select, Textarea } from '@lupin/ui';
 import type { ModelProfile, ModelProfileProvider } from '@lupin/shared-contracts';
 import { explain, type SettingsClient } from '../lib/settings-client.js';
 import { ConfirmAction } from './ConfirmAction.js';
@@ -47,6 +47,7 @@ export function ModelProfilesPanel({
   const [temperature, setTemperature] = React.useState('0.2');
   const [maxTokens, setMaxTokens] = React.useState('');
   const [systemPrompt, setSystemPrompt] = React.useState('');
+  const [zeroDataRetention, setZeroDataRetention] = React.useState(false);
   const [rejectReason, setRejectReason] = React.useState<Record<string, string>>({});
   const id = React.useId();
 
@@ -120,11 +121,13 @@ export function ModelProfilesPanel({
             ...(temperatureValue === undefined ? {} : { temperature: temperatureValue }),
             ...(maxTokensValue === undefined ? {} : { maxTokens: maxTokensValue }),
             systemPrompt: systemPrompt.trim() === '' ? null : systemPrompt,
+            zeroDataRetention,
           })
           .then(() => {
             setName('');
             setModel('');
             setSystemPrompt('');
+            setZeroDataRetention(false);
           }),
       'Model profile saved for approval',
     );
@@ -166,6 +169,9 @@ export function ModelProfilesPanel({
                   <Badge variant={profile.active ? 'default' : 'secondary'}>
                     {statusLabel(profile)}
                   </Badge>
+                  {profile.zeroDataRetention ? (
+                    <Badge variant="secondary">Zero data retention</Badge>
+                  ) : null}
                 </div>
                 <p className="text-xs text-fg-muted">
                   {profile.provider} · {profile.model} · {profile.endpoint}
@@ -313,6 +319,14 @@ export function ModelProfilesPanel({
             value={systemPrompt}
             onChange={(event) => setSystemPrompt(event.target.value)}
           />
+          <label className="flex items-center gap-2 text-sm">
+            <Checkbox
+              id={`${id}-zero-data-retention`}
+              checked={zeroDataRetention}
+              onChange={(event) => setZeroDataRetention(event.target.checked)}
+            />
+            <span>Zero data retention</span>
+          </label>
           <div>
             <Button type="submit" variant="outline">
               Save profile

@@ -381,6 +381,22 @@ the repository gate, the tests a change needs and the flakiness of the head.
   Arabic, Hebrew, Persian and Urdu), translates the sidebar place names, and uses the chosen locale
   for dates and numbers. Unknown or region-qualified stored tags are normalised. Page copy outside
   navigation is still English (capability `platform.i18n`).
+- **TCO calculator.** `computeTco()` compares self-hosted and managed monthly cost from the
+  operator's own execution, runner, storage, seat and AI-token prices; it returns per-line USD,
+  monthly/annual difference and the cheaper option, rejects negative/non-finite inputs and ships
+  with arithmetic and crossover tests (capability `platform.tco`).
+- **Azure Test Plans round-trip.** The TMS importer/exporter now covers a fifth incumbent alongside
+  TestRail, Xray, QTest and Zephyr, reading Azure work-item fields and Test Steps XML and writing
+  the same supported subset back (fixture and tests included; capability `quality.desk`).
+- **SDK conformance gate.** `pnpm sdk:conformance` reads the four SDK descriptors and runs the
+  TypeScript, Python, Go and Java conformance suites against the same contract; the
+  `sdk-conformance` CI job installs the toolchains and fails on a missing one (capability
+  `platform.sdk`).
+- **AI provider governance.** A model profile carries a zero-data-retention flag (migration 0080);
+  an active profile that fails before its first streamed chunk falls back once to the installation
+  provider and records/audits `ai.provider-fallback`, while a ZDR profile never falls back.
+  Outbound prompts and the profile system prompt are redacted through `redactSecrets` before any
+  provider receives them. The settings panel exposes the ZDR flag.
 - **The worker's mutation score is measured and ratcheted.** A clean-checkout run recorded 76.96
   (1,385 valid mutants: 1,033 killed, 33 timeout, 287 survived, 32 with no coverage) in
   `docs/quality/mutation-baseline.json`; `apps/worker` joined the nightly mutation job and the

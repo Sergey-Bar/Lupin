@@ -73,6 +73,7 @@ export function registerModelProfileRoutes(app: Hono, route: ModelProfileRouteOp
         provider: profile.provider,
         model: profile.model,
         endpoint: profile.endpoint,
+        zeroDataRetention: profile.zeroDataRetention,
       },
     });
     return context.json(profile, 201);
@@ -168,7 +169,12 @@ export function registerModelProfileRoutes(app: Hono, route: ModelProfileRouteOp
       action: 'model-profile.activate',
       resourceType: 'model_profile',
       resourceId: profile.id,
-      details: { name: profile.name, provider: profile.provider, model: profile.model },
+      details: {
+        name: profile.name,
+        provider: profile.provider,
+        model: profile.model,
+        zeroDataRetention: profile.zeroDataRetention,
+      },
     });
     return context.json(profile);
   });

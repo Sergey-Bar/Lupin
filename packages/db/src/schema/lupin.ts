@@ -208,6 +208,7 @@ export const modelConfig = pgTable(
     systemPrompt: text('system_prompt'),
     status: text('status').notNull().default('pending'),
     active: boolean('active').notNull().default(false),
+    zeroDataRetention: boolean('zero_data_retention').notNull().default(false),
     approvedBy: text('approved_by'),
     approvedAt: timestamp('approved_at', { withTimezone: true }),
     reviewNote: text('review_note'),

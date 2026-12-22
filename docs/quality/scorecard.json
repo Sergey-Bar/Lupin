@@ -303,7 +303,7 @@
         "packages": ["apps/api", "apps/worker"]
       },
       "blockedExternal": {
-        "reason": "The API's 37,241 mutants need a split-by-directory nightly lane and a journal-path fix before a score can be measured; the worker's measured 76.96 is recorded and ratcheted.",
+        "reason": "The API has 37,377 mutants across 246 files and a full run projects about 18 hours on the development host; split-by-directory and merge tooling is in the tree but no measured API baseline is recorded yet. The worker score (76.96) is recorded and ratcheted.",
         "ledger": "MNT-205"
       }
     },
@@ -660,14 +660,15 @@
     {
       "id": "test-management.import-roundtrip",
       "area": "test-management",
-      "statement": "Native fixtures round-trip each incumbent: TestRail, Xray, QTest and Zephyr.",
+      "statement": "Native fixtures round-trip each incumbent: TestRail, Xray, QTest, Zephyr and Azure Test Plans.",
       "check": {
         "probe": "exists",
         "paths": [
           "tests/fixtures/tms/testrail.json",
           "tests/fixtures/tms/xray.json",
           "tests/fixtures/tms/qtest.json",
-          "tests/fixtures/tms/zephyr.json"
+          "tests/fixtures/tms/zephyr.json",
+          "tests/fixtures/tms/azure.json"
         ]
       }
     },
@@ -868,6 +869,35 @@
         "probe": "contains",
         "path": "apps/web/src/components/Settings.tsx",
         "pattern": "language-select[\\s\\S]*LOCALE_IDS"
+      }
+    },
+    {
+      "id": "intelligence.ai-governance",
+      "area": "intelligence",
+      "statement": "Outbound model prompts are redacted, a failed active profile can fall back to the installation provider, and a zero-data-retention profile never falls back.",
+      "check": {
+        "probe": "contains",
+        "path": "apps/api/src/observability/live-ai-gateway.ts",
+        "pattern": "redactSecrets[\\s\\S]*zeroDataRetention[\\s\\S]*onFallback"
+      }
+    },
+    {
+      "id": "platform.sdk-gate",
+      "area": "platform",
+      "statement": "One command reads the SDK descriptors and runs all four language conformance suites, and a CI job installs every toolchain.",
+      "check": {
+        "probe": "contains",
+        "path": "package.json",
+        "pattern": "sdk:conformance[\\s\\S]*sdk-conformance\\.mjs"
+      }
+    },
+    {
+      "id": "evidence.tco-calculator",
+      "area": "evidence",
+      "statement": "A pure TCO calculator compares self-hosted and managed monthly cost from operator-supplied prices and refuses impossible inputs.",
+      "check": {
+        "probe": "exists",
+        "paths": ["packages/reporting/src/tco.ts", "packages/reporting/src/tco.test.ts"]
       }
     }
   ]

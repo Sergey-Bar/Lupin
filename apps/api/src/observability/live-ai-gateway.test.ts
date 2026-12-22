@@ -106,6 +106,7 @@ describe('the live AI gateway', () => {
       temperature: number | null;
       maxTokens: number | null;
       systemPrompt: string | null;
+      zeroDataRetention: boolean;
     } = {
       provider: 'ollama',
       model: 'profile-model',
@@ -113,6 +114,7 @@ describe('the live AI gateway', () => {
       temperature: 0.1,
       maxTokens: 2048,
       systemPrompt: 'Use the approved instructions.',
+      zeroDataRetention: false,
     };
     const live = createLiveAiGateway(memorySettings({ 'ai.ollamaBaseUrl': 'http://settings:1' }), {
       build,
@@ -150,7 +152,7 @@ describe('the live AI gateway', () => {
       { id: 'profile-model' },
     ]);
     expect(events[1]).toMatchObject({ OLLAMA_BASE_URL: 'http://settings:1' });
-    expect(build).toHaveBeenCalledTimes(2);
+    expect(build).toHaveBeenCalledTimes(3);
   });
 
   it('uses an active Kilo profile endpoint while keeping the configured API key', async () => {
@@ -170,6 +172,7 @@ describe('the live AI gateway', () => {
           temperature: null,
           maxTokens: null,
           systemPrompt: null,
+          zeroDataRetention: false,
         }),
       },
     );
@@ -204,10 +207,180 @@ describe('the live AI gateway', () => {
           temperature: null,
           maxTokens: null,
           systemPrompt: null,
+          zeroDataRetention: false,
         }),
       });
       expect(await live.provider()).toBeNull();
       expect(events[0]).toEqual(expected);
     }
+  });
+
+  it('redacts secret shapes before any provider receives the prompt', async () => {
+    const fakeToken = ['ghp', 'abcdefghijklmnopqrstuvwxyz0123456789'].join('_');
+    const promptSecret = ['api', 'key=supersecret123456'].join('_');
+    const seen: Array<{ messages: Array<{ content: string }> }> = [];
+    const capture: AiGateway = {
+      listModels: async () => [],
+      streamCompletion: (input) => ({
+        async *[Symbol.asyncIterator]() {
+          seen.push({ messages: input.messages });
+          yield { type: 'text', text: 'ok' } as never;
+        },
+      }),
+    };
+    const build = vi.fn(() => ({ kind: 'openai-compatible' as const, gateway: capture }));
+    const live = createLiveAiGateway(memorySettings({ 'ai.ollamaBaseUrl': 'http://fallback' }), {
+      build,
+      activeProfile: async () => ({
+        provider: 'openai-compatible',
+        model: 'm',
+        endpoint: 'https://cloud.test',
+        temperature: null,
+        maxTokens: null,
+        systemPrompt: promptSecret,
+        zeroDataRetention: true,
+      }),
+    });
+    const chunks = [];
+    for await (const chunk of live.gateway.streamCompletion({
+      model: 'm',
+      messages: [{ role: 'user', content: `please use ${fakeToken} here` }],
+    })) {
+      chunks.push(chunk);
+    }
+    expect(chunks).toEqual([{ type: 'text', text: 'ok' }]);
+    const sent = JSON.stringify(seen[0]?.messages ?? []);
+    expect(sent).not.toContain('ghp_');
+    expect(sent).not.toContain('supersecret123456');
+    expect(sent).toContain('[redacted]');
+    // Zero-data-retention means no silent fallback resolution was even built.
+    expect(build).toHaveBeenCalledTimes(1);
+  });
+
+  it('falls back to the installation provider after an immediate primary failure and reports it', async () => {
+    const primary: AiGateway = {
+      listModels: async () => {
+        throw new Error('primary catalog down');
+      },
+      streamCompletion: () => ({
+        async *[Symbol.asyncIterator]() {
+          throw new Error('primary down');
+          yield { type: 'text', text: 'never' } as never;
+        },
+      }),
+    };
+    const fallback: AiGateway = {
+      listModels: async () => [{ id: 'fallback-model' }] as never,
+      streamCompletion: () =>
+        ({
+          async *[Symbol.asyncIterator]() {
+            yield { type: 'text', text: 'fallback' } as never;
+          },
+        }) as never,
+    };
+    const build = vi.fn((env: Parameters<typeof resolveAiGateway>[0]) =>
+      env?.OLLAMA_BASE_URL === 'http://primary'
+        ? { kind: 'ollama' as const, gateway: primary }
+        : { kind: 'ollama' as const, gateway: fallback },
+    );
+    const onFallback = vi.fn();
+    const live = createLiveAiGateway(memorySettings({ 'ai.ollamaBaseUrl': 'http://fallback' }), {
+      build,
+      onFallback,
+      activeProfile: async () => ({
+        provider: 'ollama',
+        model: 'profile-model',
+        endpoint: 'http://primary',
+        temperature: null,
+        maxTokens: null,
+        systemPrompt: null,
+        zeroDataRetention: false,
+      }),
+    });
+    expect(await live.gateway.listModels()).toEqual([{ id: 'fallback-model' }]);
+    const text: string[] = [];
+    for await (const chunk of live.gateway.streamCompletion({
+      model: 'profile-model',
+      messages: [{ role: 'user', content: 'hello' }],
+    })) {
+      if (chunk.type === 'text') text.push(chunk.text);
+    }
+    expect(text.join('')).toBe('fallback');
+    expect(onFallback).toHaveBeenCalledWith('ollama', 'ollama');
+  });
+
+  it('does not fall back from a zero-data-retention profile, and rethrows a failure after a chunk', async () => {
+    const failing: AiGateway = {
+      listModels: async () => [],
+      streamCompletion: () => ({
+        async *[Symbol.asyncIterator]() {
+          throw new Error('primary down');
+          yield { type: 'text', text: 'never' } as never;
+        },
+      }),
+    };
+    const build = vi.fn(() => ({ kind: 'ollama' as const, gateway: failing }));
+    const onFallback = vi.fn();
+    const zdr = createLiveAiGateway(memorySettings({ 'ai.ollamaBaseUrl': 'http://fallback' }), {
+      build,
+      onFallback,
+      activeProfile: async () => ({
+        provider: 'ollama',
+        model: 'm',
+        endpoint: 'http://primary',
+        temperature: null,
+        maxTokens: null,
+        systemPrompt: null,
+        zeroDataRetention: true,
+      }),
+    });
+    await expect(async () => {
+      for await (const _chunk of zdr.gateway.streamCompletion({
+        model: 'm',
+        messages: [{ role: 'user', content: 'hi' }],
+      })) {
+        // no chunk is expected
+      }
+    }).rejects.toThrow('primary down');
+    expect(onFallback).not.toHaveBeenCalled();
+    expect(build).toHaveBeenCalledTimes(1);
+
+    const partial: AiGateway = {
+      listModels: async () => [],
+      streamCompletion: () => ({
+        async *[Symbol.asyncIterator]() {
+          yield { type: 'text', text: 'partial' } as never;
+          throw new Error('mid-stream failure');
+        },
+      }),
+    };
+    const partialBuild = vi.fn((env: Parameters<typeof resolveAiGateway>[0]) =>
+      env?.OLLAMA_BASE_URL === 'http://primary'
+        ? { kind: 'ollama' as const, gateway: partial }
+        : { kind: 'ollama' as const, gateway: failing },
+    );
+    const fallbackNever = vi.fn();
+    const mid = createLiveAiGateway(memorySettings({ 'ai.ollamaBaseUrl': 'http://fallback' }), {
+      build: partialBuild,
+      onFallback: fallbackNever,
+      activeProfile: async () => ({
+        provider: 'ollama',
+        model: 'm',
+        endpoint: 'http://primary',
+        temperature: null,
+        maxTokens: null,
+        systemPrompt: null,
+        zeroDataRetention: false,
+      }),
+    });
+    await expect(async () => {
+      for await (const _chunk of mid.gateway.streamCompletion({
+        model: 'm',
+        messages: [{ role: 'user', content: 'hi' }],
+      })) {
+        // first chunk yielded, then the failure is rethrown rather than switching providers mid-stream
+      }
+    }).rejects.toThrow('mid-stream failure');
+    expect(fallbackNever).not.toHaveBeenCalled();
   });
 });
