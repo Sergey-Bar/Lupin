@@ -115,8 +115,12 @@ function blockDeltaChunks(frame: JsonRecord, tools: Map<number, ToolUseBlock>): 
     return delta['text'] === '' ? [] : [{ type: 'text', text: delta['text'] }];
   }
   const tool = tools.get(index);
-  if (delta?.['type'] === 'input_json_delta' && tool !== undefined) {
-    if (typeof delta['partial_json'] === 'string') tool.partial += delta['partial_json'];
+  if (
+    delta?.['type'] === 'input_json_delta' &&
+    tool !== undefined &&
+    typeof delta['partial_json'] === 'string'
+  ) {
+    tool.partial += delta['partial_json'];
   }
   return [];
 }
