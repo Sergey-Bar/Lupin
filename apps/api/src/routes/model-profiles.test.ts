@@ -172,6 +172,13 @@ describe('model profiles', () => {
       expect(
         (await post(routes, `/api/v1/ai/model-profiles/${created.id}/reject`, {})).status,
       ).toBe(400);
+      expect(
+        (
+          await post(routes, `/api/v1/ai/model-profiles/${created.id}/approve`, {
+            reason: '',
+          })
+        ).status,
+      ).toBe(400);
       const rejected = await json<{ status: string; active: boolean; reviewNote: string }>(
         await post(routes, `/api/v1/ai/model-profiles/${created.id}/reject`, {
           reason: 'Endpoint is not reachable',

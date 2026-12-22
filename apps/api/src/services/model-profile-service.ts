@@ -110,7 +110,6 @@ export async function createModelProfile(
   body: ModelProfileBody,
   actor: string,
 ): Promise<ModelProfile> {
-  await assertNameFree(options, body.name);
   const now = options.now?.() ?? new Date();
   const id = options.newId?.() ?? randomUUID();
   try {
