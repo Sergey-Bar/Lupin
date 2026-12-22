@@ -1,13 +1,14 @@
 /**
- * Test-management imports: one normalised case model, four native exporters/importers.
+ * Test-management imports: one normalised case model, five native exporters/importers.
  *
- * The four incumbents (TestRail, Xray, QTest, Zephyr) describe the same object with different
- * field names, so each adapter reads its own native JSON into `ImportedCase` and writes the
- * same supported subset back. The round trip is lossless for that subset and says so: fields
- * outside the subset are not guessed. Each adapter reads defensively (a missing or mistyped
- * field is empty rather than a throw), because real exports are inconsistent.
+ * The five incumbents (TestRail, Xray, QTest, Zephyr, Azure Test Plans) describe the same
+ * object with different field names, so each adapter reads its own native JSON into
+ * `ImportedCase` and writes the same supported subset back. The round trip is lossless for
+ * that subset and says so: fields outside the subset are not guessed. Each adapter reads
+ * defensively (a missing or mistyped field is empty rather than a throw), because real
+ * exports are inconsistent.
  */
-export const TMS_FORMATS = ['testrail', 'xray', 'qtest', 'zephyr'] as const;
+export const TMS_FORMATS = ['testrail', 'xray', 'qtest', 'zephyr', 'azure'] as const;
 export type TmsFormat = (typeof TMS_FORMATS)[number];
 
 export interface ImportedStep {
@@ -106,6 +107,69 @@ function sortCases(cases: ImportedCase[]): ImportedCase[] {
     .sort((left, right) => left.externalId.localeCompare(right.externalId));
 }
 
+function xmlDecode(value: string): string {
+  return value
+    .replaceAll('&lt;', '<')
+    .replaceAll('&gt;', '>')
+    .replaceAll('&quot;', '"')
+    .replaceAll('&apos;', "'")
+    .replaceAll('&amp;', '&')
+    .trim();
+}
+
+function xmlEscape(value: string): string {
+  return value
+    .replaceAll('&', '&amp;')
+    .replaceAll('<', '&lt;')
+    .replaceAll('>', '&gt;')
+    .replaceAll('"', '&quot;')
+    .replaceAll("'", '&apos;');
+}
+
+function azureSteps(value: unknown): ImportedStep[] {
+  const raw = text(value);
+  const values = [
+    ...raw.matchAll(/<parameterizedString[^>]*>([\s\S]*?)<\/parameterizedString>/giu),
+  ].map((match) => xmlDecode(match[1] ?? ''));
+  const steps: ImportedStep[] = [];
+  for (let index = 0; index < values.length; index += 2) {
+    steps.push({ action: values[index] ?? '', expected: values[index + 1] ?? '' });
+  }
+  return steps.filter((step) => step.action !== '' || step.expected !== '');
+}
+
+function azureStepsXml(steps: ImportedStep[]): string {
+  const body = steps
+    .map(
+      (step, index) =>
+        `<step id="${String(index + 1)}" type="ValidateStep">` +
+        `<parameterizedString isformatted="true">${xmlEscape(step.action)}</parameterizedString>` +
+        `<parameterizedString isformatted="true">${xmlEscape(step.expected)}</parameterizedString>` +
+        `</step>`,
+    )
+    .join('');
+  return `<steps id="0" last="${String(steps.length)}">${body}</steps>`;
+}
+
+function azurePriority(value: unknown): ImportedCase['priority'] {
+  const raw = typeof value === 'number' ? value : text(value).toLowerCase();
+  if (raw === 1 || raw === '1') return 'urgent';
+  if (raw === 2 || raw === '2') return 'high';
+  if (raw === 3 || raw === '3') return 'medium';
+  if (raw === 4 || raw === '4') return 'low';
+  return priorityOf(value);
+}
+
+function azurePriorityId(priority: ImportedCase['priority']): number {
+  return priority === 'urgent' ? 1 : priority === 'high' ? 2 : priority === 'medium' ? 3 : 4;
+}
+
+function azureSuite(areaPath: string, fallback: string): string {
+  const parts = areaPath.split(/[\\/]/u).filter((part) => part !== '');
+  const last = parts[parts.length - 1];
+  return last === undefined || last === '' ? fallback : last;
+}
+
 export function importTms(format: TmsFormat, input: unknown): TmsDocument {
   const root = record(input) ?? {};
   if (format === 'testrail') {
@@ -183,6 +247,34 @@ export function importTms(format: TmsFormat, input: unknown): TmsDocument {
     });
     return { format, suites: [{ suite: moduleName, cases: sortCases(cases) }] };
   }
+  if (format === 'azure') {
+    const planName = text(record(root['testPlan'])?.['name']) || 'Azure Test Plans';
+    const cases = list(root['workItems']).flatMap((item): ImportedCase[] => {
+      const entry = record(item);
+      if (entry === null) return [];
+      const fields = record(entry['fields']) ?? {};
+      const title = text(fields['System.Title']);
+      if (title === '') return [];
+      return [
+        {
+          externalId: text(entry['id']),
+          title,
+          suite: azureSuite(text(fields['System.AreaPath']), planName),
+          priority: azurePriority(fields['Microsoft.VSTS.Common.Priority']),
+          tags: splitTags(text(fields['System.Tags']).replaceAll(';', ',')),
+          steps: azureSteps(fields['Microsoft.VSTS.TCM.Steps']),
+        },
+      ];
+    });
+    const bySuite = new Map<string, ImportedCase[]>();
+    for (const item of cases) bySuite.set(item.suite, [...(bySuite.get(item.suite) ?? []), item]);
+    return {
+      format,
+      suites: [...bySuite.entries()]
+        .map(([suite, listCases]) => ({ suite, cases: sortCases(listCases) }))
+        .sort((left, right) => left.suite.localeCompare(right.suite)),
+    };
+  }
   const cases = list(root['testCases']).flatMap((item): ImportedCase[] => {
     const entry = record(item);
     if (entry === null) return [];
@@ -256,6 +348,21 @@ export function exportTms(document: TmsDocument): unknown {
           description: step.action,
           expected: step.expected,
         })),
+      })),
+    };
+  }
+  if (document.format === 'azure') {
+    return {
+      testPlan: { name: document.suites[0]?.suite ?? 'Azure Test Plans' },
+      workItems: all.map((entry) => ({
+        id: /^\d+$/u.test(entry.externalId) ? Number(entry.externalId) : entry.externalId,
+        fields: {
+          'System.Title': entry.title,
+          'System.AreaPath': `Project\\${entry.suite}`,
+          'Microsoft.VSTS.Common.Priority': azurePriorityId(entry.priority),
+          'System.Tags': entry.tags.join('; '),
+          'Microsoft.VSTS.TCM.Steps': azureStepsXml(entry.steps),
+        },
       })),
     };
   }

@@ -660,14 +660,15 @@
     {
       "id": "test-management.import-roundtrip",
       "area": "test-management",
-      "statement": "Native fixtures round-trip each incumbent: TestRail, Xray, QTest and Zephyr.",
+      "statement": "Native fixtures round-trip each incumbent: TestRail, Xray, QTest, Zephyr and Azure Test Plans.",
       "check": {
         "probe": "exists",
         "paths": [
           "tests/fixtures/tms/testrail.json",
           "tests/fixtures/tms/xray.json",
           "tests/fixtures/tms/qtest.json",
-          "tests/fixtures/tms/zephyr.json"
+          "tests/fixtures/tms/zephyr.json",
+          "tests/fixtures/tms/azure.json"
         ]
       }
     },

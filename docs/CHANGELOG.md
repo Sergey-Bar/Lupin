@@ -381,6 +381,9 @@ the repository gate, the tests a change needs and the flakiness of the head.
   Arabic, Hebrew, Persian and Urdu), translates the sidebar place names, and uses the chosen locale
   for dates and numbers. Unknown or region-qualified stored tags are normalised. Page copy outside
   navigation is still English (capability `platform.i18n`).
+- **Azure Test Plans round-trip.** The TMS importer/exporter now covers a fifth incumbent alongside
+  TestRail, Xray, QTest and Zephyr, reading Azure work-item fields and Test Steps XML and writing
+  the same supported subset back (fixture and tests included; capability `quality.desk`).
 - **SDK conformance gate.** `pnpm sdk:conformance` reads the four SDK descriptors and runs the
   TypeScript, Python, Go and Java conformance suites against the same contract; the
   `sdk-conformance` CI job installs the toolchains and fails on a missing one (capability
