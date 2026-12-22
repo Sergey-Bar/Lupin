@@ -63,8 +63,10 @@ const config = path.join(root, '.config', 'stryker.config.mjs');
  */
 function sourceFiles(packageRoot) {
   const sourceRoot = path.join(packageRoot, 'src');
+  /** @type {string[]} */
   const files = [];
   if (!existsSync(sourceRoot)) return files;
+  /** @param {string} directory */
   const walk = (directory) => {
     for (const entry of readdirSync(directory, { withFileTypes: true })) {
       const full = path.join(directory, entry.name);

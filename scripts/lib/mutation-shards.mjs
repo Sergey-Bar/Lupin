@@ -83,10 +83,11 @@ function filesOf(report) {
  * other's mutants and the aggregate score would lie.
  *
  * @param {unknown[]} reports
- * @returns {Record<string, unknown>}
+ * @returns {{ schemaVersion: string, thresholds?: unknown, projectRoot: string, files: Record<string, unknown> }}
  */
 export function mergeMutationReports(reports) {
   if (reports.length === 0) throw new Error('no shard mutation reports to merge');
+  /** @type {Record<string, unknown>} */
   const files = {};
   let schemaVersion = '1.0';
   let thresholds = undefined;
