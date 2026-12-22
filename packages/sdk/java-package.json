@@ -4,5 +4,6 @@
   "description": "Typed Java client for the Lupin API",
   "language": "java",
   "packageDir": "packages/sdk/java",
-  "test": "javac then java com.lupin.sdk.ConformanceTest"
+  "requiredTools": ["javac", "java"],
+  "test": "javac -d out src/main/java/com/lupin/sdk/LupinClient.java src/test/java/com/lupin/sdk/ConformanceTest.java && java -cp out com.lupin.sdk.ConformanceTest"
 }

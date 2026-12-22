@@ -150,4 +150,5 @@ local/recipe-cache/
 **/__pycache__/
 **/.hypothesis/
 **/.pytest_cache/
+packages/sdk/java/out/
 

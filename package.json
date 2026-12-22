@@ -19,6 +19,7 @@
     "mutation": "node ./scripts/mutation.mjs",
     "mutation:ratchet": "node ./scripts/mutation-ratchet.mjs",
     "test:contract": "turbo run test --filter=@lupin/contract-tests",
+    "sdk:conformance": "node scripts/sdk-conformance.mjs",
     "test:runner": "turbo run test --filter=@lupin/runner --filter=@lupin/runner-sdk --filter=@lupin/worker",
     "test:performance": "node ./scripts/performance-gate.mjs",
     "tools:audit": "node ./scripts/tool-matrix-audit.mjs --strict",

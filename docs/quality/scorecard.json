@@ -879,6 +879,16 @@
         "path": "apps/api/src/observability/live-ai-gateway.ts",
         "pattern": "redactSecrets[\\s\\S]*zeroDataRetention[\\s\\S]*onFallback"
       }
+    },
+    {
+      "id": "platform.sdk-gate",
+      "area": "platform",
+      "statement": "One command reads the SDK descriptors and runs all four language conformance suites, and a CI job installs every toolchain.",
+      "check": {
+        "probe": "contains",
+        "path": "package.json",
+        "pattern": "sdk:conformance[\\s\\S]*sdk-conformance\\.mjs"
+      }
     }
   ]
 }

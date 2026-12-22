@@ -381,6 +381,10 @@ the repository gate, the tests a change needs and the flakiness of the head.
   Arabic, Hebrew, Persian and Urdu), translates the sidebar place names, and uses the chosen locale
   for dates and numbers. Unknown or region-qualified stored tags are normalised. Page copy outside
   navigation is still English (capability `platform.i18n`).
+- **SDK conformance gate.** `pnpm sdk:conformance` reads the four SDK descriptors and runs the
+  TypeScript, Python, Go and Java conformance suites against the same contract; the
+  `sdk-conformance` CI job installs the toolchains and fails on a missing one (capability
+  `platform.sdk`).
 - **AI provider governance.** A model profile carries a zero-data-retention flag (migration 0080);
   an active profile that fails before its first streamed chunk falls back once to the installation
   provider and records/audits `ai.provider-fallback`, while a ZDR profile never falls back.

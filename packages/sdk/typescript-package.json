@@ -7,6 +7,9 @@
   "exports": {
     ".": "./src/index.ts"
   },
+  "packageDir": "packages/sdk/typescript",
+  "requiredTools": ["node"],
+  "test": "node --test ./src/index.test.mjs",
   "scripts": {
     "test": "node --test ./src/index.test.mjs"
   }
