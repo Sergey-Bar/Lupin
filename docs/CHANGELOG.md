@@ -376,6 +376,11 @@ the repository gate, the tests a change needs and the flakiness of the head.
   a plugin the catalog does not carry; `lupin recipe add <id>` verifies and installs the recipe,
   its plugin permissions and the catalog digest into `.lupin/recipes.json` (capability
   `platform.marketplace`).
+- **Language and direction in the interface.** Settings → Appearance now offers the twenty shipped
+  locales; the choice persists per browser, sets `lang` and `dir` on `<html>` (right-to-left for
+  Arabic, Hebrew, Persian and Urdu), translates the sidebar place names, and uses the chosen locale
+  for dates and numbers. Unknown or region-qualified stored tags are normalised. Page copy outside
+  navigation is still English (capability `platform.i18n`).
 - **The worker's mutation score is measured and ratcheted.** A clean-checkout run recorded 76.96
   (1,385 valid mutants: 1,033 killed, 33 timeout, 287 survived, 32 with no coverage) in
   `docs/quality/mutation-baseline.json`; `apps/worker` joined the nightly mutation job and the

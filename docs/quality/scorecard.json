@@ -859,6 +859,16 @@
         "path": "site/guide/cli.md",
         "pattern": "lupin recipe verify[\\s\\S]*lupin recipe add"
       }
+    },
+    {
+      "id": "platform.i18n-control",
+      "area": "platform",
+      "statement": "A reader chooses a language in Appearance, and the choice sets the document language and direction and translates the navigation labels.",
+      "check": {
+        "probe": "contains",
+        "path": "apps/web/src/components/Settings.tsx",
+        "pattern": "language-select[\\s\\S]*LOCALE_IDS"
+      }
     }
   ]
 }

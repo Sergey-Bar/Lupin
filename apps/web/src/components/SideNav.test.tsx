@@ -18,6 +18,7 @@ import { ThemeProvider } from '../theme/ThemeProvider';
 import { PreferencesProvider } from '../theme/preferences';
 import { resetViewerRoleCache } from '../hooks/useViewerRole';
 import { publishRuns, resetLatestRuns } from '../hooks/useRuns';
+import { translate } from '../lib/i18n.js';
 import { expectNoBlockingAxeViolations } from '../test-axe';
 import { makeApi, makeRun } from '../test-utils';
 import type { Onboarding } from '@lupin/shared-contracts';
@@ -74,6 +75,18 @@ describe('SideNav, app mode', () => {
     );
   });
   afterEach(() => vi.unstubAllGlobals());
+
+  it('translates the place names and flips the document direction for a right-to-left locale', async () => {
+    localStorage.setItem('lupin-preferences', JSON.stringify({ locale: 'he' }));
+    renderAt('/dashboard/runs');
+    const nav = await screen.findByRole('navigation', { name: 'Sidebar' });
+    expect(document.documentElement.lang).toBe('he');
+    expect(document.documentElement.dir).toBe('rtl');
+    expect(within(nav).getByRole('link', { name: translate('he', 'nav.home') })).toHaveAttribute(
+      'data-place',
+      'now',
+    );
+  });
 
   it('lists the four places, and keeps Settings out of the list, pinned below it', async () => {
     renderAt('/dashboard/runs');

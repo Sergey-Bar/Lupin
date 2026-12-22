@@ -5,6 +5,7 @@ import { PALETTE_OPTIONS, Select, isPalette } from '@lupin/ui';
 import { PageBody, PageFrame, PageHeader, Panel, Segmented } from './kit.js';
 import { useTheme } from '../theme/ThemeProvider.js';
 import { usePreferences } from '../theme/preferences.js';
+import { LOCALE_IDS, localeDocument } from '../lib/i18n.js';
 import { SetupChecklist, type SetupChecklistSource } from './SetupChecklist.js';
 
 /**
@@ -110,6 +111,28 @@ export function SettingsAppearancePage({
         >
           <p className="max-w-measure text-sm text-fg-muted">
             Reduced keeps animation to a minimum. It starts from your device setting.
+          </p>
+        </Panel>
+
+        <Panel
+          title="Language"
+          action={
+            <Select
+              data-testid="language-select"
+              aria-label="Language"
+              containerClassName="w-48"
+              value={preferences.locale}
+              onChange={(event) => update({ locale: event.target.value })}
+              options={LOCALE_IDS.map((locale) => ({
+                value: locale,
+                label: localeDocument(locale).name,
+              }))}
+            />
+          }
+        >
+          <p className="max-w-measure text-sm text-fg-muted">
+            Sets the language of the navigation and the page direction; dates and numbers use the
+            chosen locale too.
           </p>
         </Panel>
       </PageBody>

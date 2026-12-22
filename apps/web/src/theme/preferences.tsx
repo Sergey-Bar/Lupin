@@ -1,4 +1,5 @@
 import React from 'react';
+import { localeDocument, normalizeLocale } from '../lib/i18n.js';
 import { personaById, type PersonaId } from '../lib/personas.js';
 
 /**
@@ -22,11 +23,17 @@ export interface Preferences {
   focus: boolean;
   density: 'comfortable' | 'compact';
   motion: 'full' | 'reduced';
+  /** The interface language and text direction, from the shipped locale set. */
+  locale: string;
   /** The reader's QA role, which decides what Now leads with; `null` until chosen. */
   persona: PersonaId | null;
 }
 
 export const PREFERENCES_KEY = 'lupin-preferences';
+
+function systemLocale(): string {
+  return normalizeLocale(typeof navigator === 'undefined' ? null : navigator.language);
+}
 
 function systemMotion(): Preferences['motion'] {
   return typeof window !== 'undefined' &&
@@ -41,6 +48,7 @@ export function readPreferences(raw: string | null): Preferences {
     focus: false,
     density: 'comfortable',
     motion: systemMotion(),
+    locale: systemLocale(),
     persona: null,
   };
   if (raw === null) return defaults;
@@ -53,6 +61,8 @@ export function readPreferences(raw: string | null): Preferences {
         parsed['motion'] === 'reduced' || parsed['motion'] === 'full'
           ? parsed['motion']
           : defaults.motion,
+      locale:
+        typeof parsed['locale'] === 'string' ? normalizeLocale(parsed['locale']) : defaults.locale,
       // A stored role is accepted only when this build still names it; a value from an
       // older build is ignored rather than drawn as a persona that no longer exists.
       persona:
@@ -71,7 +81,13 @@ interface PreferencesState {
 }
 
 const PreferencesContext = React.createContext<PreferencesState>({
-  preferences: { focus: false, density: 'comfortable', motion: 'full', persona: null },
+  preferences: {
+    focus: false,
+    density: 'comfortable',
+    motion: 'full',
+    locale: 'en',
+    persona: null,
+  },
   update: () => undefined,
 });
 
@@ -88,6 +104,8 @@ export function PreferencesProvider({
     root.dataset['focus'] = preferences.focus ? 'on' : 'off';
     root.dataset['density'] = preferences.density;
     root.dataset['motion'] = preferences.motion;
+    root.lang = preferences.locale;
+    root.dir = localeDocument(preferences.locale).dir;
   }, [preferences]);
   const update = React.useCallback((change: Partial<Preferences>) => {
     setPreferences((current) => {
