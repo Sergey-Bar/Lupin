@@ -381,6 +381,14 @@ the repository gate, the tests a change needs and the flakiness of the head.
   Arabic, Hebrew, Persian and Urdu), translates the sidebar place names, and uses the chosen locale
   for dates and numbers. Unknown or region-qualified stored tags are normalised. Page copy outside
   navigation is still English (capability `platform.i18n`).
+- **OCI layout distribution and the marketplace screen.** `lupin recipe export --out <dir>`
+  writes the verified signed catalog as an OCI Image Layout 1.0.0 artifact (a manifest, an empty
+  config and one canonical-JSON catalog bundle layer, every blob content-addressed), and
+  `lupin recipe verify|add --layout <dir>` verifies and installs from that layout, refusing a
+  tampered blob, a re-digested catalog whose signature fails, or a mismatched descriptor size.
+  `GET /api/v1/marketplace/catalog` (viewer) and Settings â†’ Marketplace show the verified
+  plugins, their permission badges, the catalog digest and each recipe's install command; the
+  screen only reads, and installation stays in the CLI (capability `platform.marketplace`).
 - **TCO calculator.** `computeTco()` compares self-hosted and managed monthly cost from the
   operator's own execution, runner, storage, seat and AI-token prices; it returns per-line USD,
   monthly/annual difference and the cheaper option, rejects negative/non-finite inputs and ships

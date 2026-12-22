@@ -3,9 +3,9 @@
   "what": "Every API route with the CLI command that calls it and the CI test that exercises it. A row with neither is a gap.",
   "sources": ["docs/quality/authz-matrix.json", "tools/lupin-cli/src/cli.ts"],
   "summary": {
-    "routes": 328,
+    "routes": 329,
     "withCli": 20,
-    "withCi": 328,
+    "withCi": 329,
     "gaps": 0
   },
   "commands": [
@@ -713,6 +713,14 @@
       "access": "viewer",
       "cli": [],
       "ci": "apps/api/src/routes/quality-desk.test.ts",
+      "parity": "ci"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/marketplace/catalog",
+      "access": "viewer",
+      "cli": [],
+      "ci": "apps/api/src/routes/marketplace.test.ts",
       "parity": "ci"
     },
     {

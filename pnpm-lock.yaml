@@ -282,6 +282,9 @@ importers:
       '@lupin/orchestration':
         specifier: workspace:*
         version: link:../../packages/orchestration
+      '@lupin/plugin-sdk':
+        specifier: workspace:*
+        version: link:../../packages/plugin-sdk
       '@lupin/projects':
         specifier: workspace:*
         version: link:../../packages/projects

@@ -36,8 +36,9 @@ Usage:
   lupin quality [--window 7d|30d] [--project <id>] [--json]
   lupin report --out <path> [--window 7d|release] [--branch <b>]
   lupin proof verify --file <proof.json> [--revoked <list.json>] [--now <iso>]
-  lupin recipe verify [--catalog <file>] [--signature <file>] [--public-key <file>] [--json]
-  lupin recipe add <recipe-id> [--catalog <file>] [--signature <file>] [--public-key <file>] [--out <file>] [--json]
+  lupin recipe verify [--catalog <file>] [--signature <file>] [--public-key <file>] [--layout <dir>] [--json]
+  lupin recipe add <recipe-id> [--catalog <file>] [--signature <file>] [--public-key <file>] [--layout <dir>] [--out <file>] [--json]
+  lupin recipe export --out <dir> [--catalog <file>] [--signature <file>] [--public-key <file>] [--layout <dir>] [--json]
 
 \`test\` runs the command, sends its report, and exits with the command's own code, or 0 when
 every failure is an approved quarantined test. The command runs without a shell; on Windows,
@@ -63,6 +64,8 @@ proof is tampered, expired or revoked.
 refusing a tampered catalog, an unknown permission or a recipe naming a plugin the catalog
 does not carry. \`recipe add <id>\` verifies the catalog and writes the recipe, its plugin
 permissions and the catalog digest into \`.lupin/recipes.json\` (or \`--out\`), merging by id.
+\`recipe export --out <dir>\` writes the verified catalog as an OCI image layout for registry
+or air-gap distribution, and \`--layout <dir>\` reads that same layout for verify and add.
 
 \`quality\` prints the Quality Index: the composite, all six dimensions with the ones this
 install could not measure marked \`unknown\`, the drivers that moved them, and the one action

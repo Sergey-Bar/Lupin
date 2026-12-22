@@ -34,6 +34,14 @@ const ANSWERS: ReadonlyArray<readonly [(url: string) => boolean, unknown]> = [
   [(url) => url.includes('/api/v1/audit/verify'), { intact: true, breaks: [], head: null }],
   [(url) => url.includes('/api/v1/audit'), { events: [], next: null }],
   [(url) => url.includes('/api/v1/workspaces'), { current: 'w', workspaces: [], canCreate: false }],
+  [
+    (url) => url.endsWith('/api/v1/marketplace/catalog'),
+    {
+      verified: true,
+      digest: `sha256:${'d'.repeat(64)}`,
+      catalog: { version: 1, plugins: [], recipes: [] },
+    },
+  ],
   [(url) => url.includes('/api/v1/settings'), { settings: [] }],
   [(url) => url.includes('/api/v1/onboarding'), { steps: [], done: 1, total: 6, dismissed: false }],
   [(url) => url.includes('/api/v1/dashboard/quality-gates'), []],
@@ -67,6 +75,14 @@ describe('the settings routes', () => {
     render(<MemoryRouter initialEntries={['/dashboard/settings/reports']} />);
     expect(
       await screen.findByTestId('notifications-page', {}, { timeout: 10_000 }),
+    ).toBeInTheDocument();
+  });
+
+  it('opens Marketplace under settings', async () => {
+    stubAdminApi();
+    render(<MemoryRouter initialEntries={['/dashboard/settings/marketplace']} />);
+    expect(
+      await screen.findByTestId('marketplace-page', {}, { timeout: 10_000 }),
     ).toBeInTheDocument();
   });
 

@@ -143,7 +143,7 @@ its source, then run `pnpm site:generate`.
 | Alert rules and their fired and resolved events                                                             | `real`     |
 | Visual review of Playwright snapshot and diff artifacts                                                     | `real`     |
 | Signed, expiring, read-only share links for one dashboard or report                                         | `real`     |
-| Signed plugin and recipe catalog verification and sandboxed installation                                    | `real`     |
+| Signed plugin and recipe catalog with OCI distribution, verification and a marketplace screen               | `real`     |
 | Twenty interface locales with a language preference and right-to-left direction                             | `real`     |
 | Typed SDKs (TypeScript, Python, Go, Java) with a read-from-descriptors conformance gate                     | `real`     |
 | Self-hosted versus managed TCO calculator from operator inputs                                              | `real`     |

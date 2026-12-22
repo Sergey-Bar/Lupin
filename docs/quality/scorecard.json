@@ -782,15 +782,19 @@
     {
       "id": "platform.marketplace",
       "area": "platform",
-      "statement": "A signed plugin and recipe catalog ships with a conformance suite and sandboxed runtime.",
+      "statement": "A signed plugin and recipe catalog ships with a conformance suite, OCI layout distribution, a sandboxed runtime and a marketplace screen.",
       "check": {
         "probe": "exists",
         "paths": [
           "packages/plugin-sdk/package.json",
           "packages/plugin-sdk/src/catalog.mjs",
+          "packages/plugin-sdk/src/oci-layout.mjs",
           "packages/plugin-sdk/src/sandbox.mjs",
           "packages/plugin-sdk/src/conformance.test.mjs",
-          "tools/lupin-cli/src/recipe-command.ts"
+          "tools/lupin-cli/src/recipe-command.ts",
+          "tools/lupin-cli/src/recipe-layout.ts",
+          "apps/api/src/routes/marketplace.ts",
+          "apps/web/src/components/Marketplace.tsx"
         ]
       }
     },

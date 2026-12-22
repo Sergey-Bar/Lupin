@@ -4,9 +4,9 @@
   "generatedBy": "scripts/isolation-matrix.mjs",
   "sources": ["docs/quality/authz-matrix.json", "apps/api/src/routes/workspace-isolation.test.ts"],
   "totals": {
-    "routes": 328,
+    "routes": 329,
     "workspace": 279,
-    "installation": 48,
+    "installation": 49,
     "public": 1
   },
   "routes": [
@@ -841,6 +841,14 @@
       "scope": "workspace",
       "evidenceTest": "apps/api/src/routes/quality-desk.test.ts",
       "isolationTest": "apps/api/src/routes/workspace-isolation.test.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/marketplace/catalog",
+      "access": "viewer",
+      "scope": "installation",
+      "evidenceTest": "apps/api/src/routes/marketplace.test.ts",
+      "isolationTest": null
     },
     {
       "method": "GET",

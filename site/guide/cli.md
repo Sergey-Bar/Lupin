@@ -103,6 +103,12 @@ lupin proof verify --file proof.json
 lupin recipe verify --catalog catalog.json --signature catalog.sig --public-key public-key.pem
 lupin recipe add recipe.smoke-before-merge --catalog catalog.json
 
+# Export a verified catalog as an OCI image layout, then verify and install from that layout
+# offline or from an air-gapped copy (tampered blobs and bad signatures are refused).
+lupin recipe export --catalog catalog.json --signature catalog.sig --public-key public-key.pem --out catalog-oci
+lupin recipe verify --layout catalog-oci
+lupin recipe add recipe.smoke-before-merge --layout catalog-oci
+
 # The dashboard as one HTML file that fetches nothing: attach it, or publish it as a CI artifact.
 # Reads the project's default branch unless --branch names another; --window 7d|release.
 lupin report --out artifacts/dashboard.html

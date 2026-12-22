@@ -126,6 +126,7 @@ import { getCookie } from 'hono/cookie';
 import { DEFAULT_IGNORED, fileSystemView, ownerOf, parseCodeowners } from '@lupin/projects';
 import { createRepoScanner } from './services/repo-scan-service.js';
 import { createProjectsRoutes } from './routes/projects.js';
+import { createMarketplaceRoutes } from './routes/marketplace.js';
 import {
   discoverProjectAtBoot,
   ensureWorkspace,
@@ -1115,6 +1116,7 @@ function buildWorkspace(workspaceId: string) {
 
   function mount(target: Hono): void {
     applyRouteAccess(target, access);
+    target.route('/', createMarketplaceRoutes({ access }));
     target.route(
       '/',
       createReporterRoutes(runtimeConfig.reporterSecret, {

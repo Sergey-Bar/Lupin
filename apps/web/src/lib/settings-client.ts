@@ -1,11 +1,13 @@
 import { z } from 'zod/v4';
 import {
+  MarketplaceCatalogResponseSchema,
   ModelProfileListSchema,
   ModelProfileSchema,
   OnboardingSchema,
   SettingReadSchema,
   SettingsListSchema,
   SettingTestResultSchema,
+  type MarketplaceCatalogResponse,
   type ModelProfile,
   type ModelProfileBody,
   type ModelProfilePatch,
@@ -119,6 +121,8 @@ export interface SettingsClient {
   approveModelProfile(id: string, note?: string): Promise<ModelProfile>;
   rejectModelProfile(id: string, reason: string): Promise<ModelProfile>;
   activateModelProfile(id: string): Promise<ModelProfile>;
+  /** The shipped plugin and recipe catalog, returned only after its signature verified. */
+  getMarketplaceCatalog(): Promise<MarketplaceCatalogResponse>;
 }
 
 /** `GET /api/v1/chat/models`: only the id is read, so a provider's extra fields are its own. */
@@ -278,6 +282,8 @@ export function createSettingsClient(
     },
     listModelProfiles: async () =>
       (await call('GET', '/api/v1/ai/model-profiles', ModelProfileListSchema)).profiles,
+    getMarketplaceCatalog: () =>
+      call('GET', '/api/v1/marketplace/catalog', MarketplaceCatalogResponseSchema),
     createModelProfile: (body) =>
       call('POST', '/api/v1/ai/model-profiles', ModelProfileSchema, body),
     updateModelProfile: (id, body) => call('PATCH', modelProfile(id), ModelProfileSchema, body),

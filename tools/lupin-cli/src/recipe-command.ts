@@ -2,8 +2,12 @@ import { createHash, createPublicKey, verify } from 'node:crypto';
 import { mkdir, readFile, rename, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { parseOptions } from './args.js';
+import { canonicalJson } from './canonical-json.js';
 import type { Io } from './commands.js';
 import { CliError, EXIT, usage, type ExitCode } from './errors.js';
+import { readRecipeLayout, writeRecipeLayout } from './recipe-layout.js';
+
+export { canonicalJson };
 
 /**
  * `lupin recipe verify` and `lupin recipe add` — signed plugin/recipe catalog verification
@@ -65,18 +69,6 @@ interface InstallFile {
 }
 
 /** Canonical JSON: sorted object keys, array order kept, no whitespace. */
-export function canonicalJson(value: unknown): string {
-  if (Array.isArray(value)) return `[${value.map(canonicalJson).join(',')}]`;
-  if (value !== null && typeof value === 'object') {
-    const record = value as Record<string, unknown>;
-    return `{${Object.keys(record)
-      .sort()
-      .map((key) => `${JSON.stringify(key)}:${canonicalJson(record[key])}`)
-      .join(',')}}`;
-  }
-  return JSON.stringify(value) ?? 'null';
-}
-
 export function verifyCatalogSignature(
   catalog: unknown,
   signature: string,
@@ -211,9 +203,31 @@ async function readText(file: string, what: string): Promise<string> {
 interface VerifiedCatalog {
   catalog: PluginCatalog;
   digest: string;
+  raw: unknown;
+  signature: string;
+  publicKeyPem: string;
+}
+
+function verifiedFromParts(raw: unknown, signature: string, publicKeyPem: string): VerifiedCatalog {
+  if (!verifyCatalogSignature(raw, signature, publicKeyPem)) {
+    throw new CliError('The catalog signature did not verify', EXIT.gateFailed);
+  }
+  const catalog = validateCatalog(raw);
+  return { catalog, digest: digestOfCatalog(catalog), raw, signature, publicKeyPem };
 }
 
 async function loadVerified(io: Io, values: ReadonlyMap<string, string>): Promise<VerifiedCatalog> {
+  const layout = values.get('layout');
+  if (layout !== undefined) {
+    const fileOption = ['catalog', 'signature', 'public-key'].find((name) => values.has(name));
+    if (fileOption !== undefined) {
+      throw usage(
+        `Use --layout or --${fileOption}, not both: a layout already carries the catalog, its signature and its key`,
+      );
+    }
+    const fromLayout = await readRecipeLayout(path.resolve(io.cwd, layout));
+    return verifiedFromParts(fromLayout.catalog, fromLayout.signature, fromLayout.publicKeyPem);
+  }
   const catalogPath = path.resolve(io.cwd, values.get('catalog') ?? 'catalog.json');
   const signaturePath = path.resolve(io.cwd, values.get('signature') ?? 'catalog.sig');
   const publicKeyPath = path.resolve(io.cwd, values.get('public-key') ?? 'public-key.pem');
@@ -226,12 +240,8 @@ async function loadVerified(io: Io, values: ReadonlyMap<string, string>): Promis
     throw new CliError(`The catalog is not valid JSON: ${detail}`, EXIT.gateFailed);
   }
   const signature = await readText(signaturePath, 'signature');
-  const publicKey = await readText(publicKeyPath, 'public key');
-  if (!verifyCatalogSignature(parsed, signature, publicKey)) {
-    throw new CliError('The catalog signature did not verify', EXIT.gateFailed);
-  }
-  const catalog = validateCatalog(parsed);
-  return { catalog, digest: digestOfCatalog(catalog) };
+  const publicKeyPem = await readText(publicKeyPath, 'public key');
+  return verifiedFromParts(parsed, signature, publicKeyPem);
 }
 
 function jsonOut(io: Io, value: unknown): void {
@@ -240,7 +250,7 @@ function jsonOut(io: Io, value: unknown): void {
 
 async function verifyCommand(argv: readonly string[], io: Io): Promise<ExitCode> {
   const parsed = parseOptions(argv, {
-    values: ['catalog', 'signature', 'public-key'],
+    values: ['catalog', 'signature', 'public-key', 'layout'],
     switches: ['json'],
   });
   const { catalog, digest } = await loadVerified(io, parsed.values);
@@ -305,7 +315,7 @@ async function readInstallFile(file: string, what: string): Promise<InstallFile>
 async function addCommand(argv: readonly string[], io: Io): Promise<ExitCode> {
   const { id: positional, rest } = recipeIdOf(argv);
   const parsed = parseOptions(rest, {
-    values: ['recipe', 'catalog', 'signature', 'public-key', 'out'],
+    values: ['recipe', 'catalog', 'signature', 'public-key', 'layout', 'out'],
     switches: ['json'],
   });
   const id = positional ?? parsed.values.get('recipe');
@@ -355,12 +365,43 @@ async function addCommand(argv: readonly string[], io: Io): Promise<ExitCode> {
 }
 
 /** `lupin recipe verify|add` — verify a signed catalog offline and install one recipe. */
+async function exportCommand(argv: readonly string[], io: Io): Promise<ExitCode> {
+  const parsed = parseOptions(argv, {
+    values: ['catalog', 'signature', 'public-key', 'layout', 'out'],
+    switches: ['json'],
+  });
+  const out = parsed.values.get('out');
+  if (out === undefined || out.trim() === '') throw usage('recipe export needs --out <layout-dir>');
+  const verified = await loadVerified(io, parsed.values);
+  const layoutDirectory = path.resolve(io.cwd, out);
+  const written = await writeRecipeLayout(layoutDirectory, {
+    catalog: verified.raw,
+    signature: verified.signature,
+    publicKeyPem: verified.publicKeyPem,
+  });
+  const relative = path.relative(io.cwd, layoutDirectory).replace(/\\/gu, '/');
+  if (parsed.switches.has('json')) {
+    jsonOut(io, {
+      layout: relative === '' ? '.' : relative,
+      manifestDigest: written.manifestDigest,
+      layerDigest: written.layerDigest,
+      catalogDigest: verified.digest,
+    });
+  } else {
+    io.out(
+      `Exported catalog layout to ${relative === '' ? '.' : relative} (${written.manifestDigest})`,
+    );
+  }
+  return EXIT.ok;
+}
+
 export async function recipe(argv: readonly string[], io: Io): Promise<ExitCode> {
   const [subcommand, ...rest] = argv;
   if (subcommand === 'verify') return verifyCommand(rest, io);
   if (subcommand === 'add') return addCommand(rest, io);
+  if (subcommand === 'export') return exportCommand(rest, io);
   if (subcommand === undefined) {
-    throw usage('recipe needs a subcommand: verify or add');
+    throw usage('recipe needs a subcommand: verify, add or export');
   }
   throw usage(`Unknown recipe subcommand: ${subcommand}`);
 }

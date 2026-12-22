@@ -9,7 +9,7 @@
   ],
   "summary": {
     "admin": 49,
-    "viewer": 158,
+    "viewer": 159,
     "operator": 71,
     "open": 17,
     "runner-credential": 7,
@@ -745,6 +745,13 @@
       "access": "operator",
       "evidenceTest": "apps/api/src/routes/quality-desk.test.ts",
       "composition": "database"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/marketplace/catalog",
+      "access": "viewer",
+      "evidenceTest": "apps/api/src/routes/marketplace.test.ts",
+      "composition": "always"
     },
     {
       "method": "GET",
