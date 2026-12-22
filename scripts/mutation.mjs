@@ -18,14 +18,23 @@
  * is manual until the split-by-directory job fixes both.
  */
 import { spawnSync } from 'node:child_process';
-import { existsSync } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { MUTATION_APP_PACKAGES, MUTATION_PACKAGES } from './lib/mutation-ratchet.mjs';
+import { parseShardArguments, shardFiles } from './lib/mutation-shards.mjs';
 import { strykerEnvironment } from './lib/mutation-environment.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const requested = process.argv.slice(2);
+let parsedArguments;
+try {
+  parsedArguments = parseShardArguments(process.argv.slice(2));
+} catch (failure) {
+  console.error(failure instanceof Error ? failure.message : String(failure));
+  process.exit(2);
+}
+const requested = parsedArguments.rest;
+const shard = parsedArguments.shard;
 const known = [...MUTATION_PACKAGES, ...MUTATION_APP_PACKAGES];
 const unknown = requested.filter((name) => !known.includes(name));
 if (unknown.length > 0) {
@@ -46,13 +55,61 @@ if (!existsSync(builtEntry)) {
 }
 const config = path.join(root, '.config', 'stryker.config.mjs');
 
+/**
+ * Every `.ts` source file a package's mutation config targets, relative to that package.
+ *
+ * @param {string} packageRoot
+ * @returns {string[]}
+ */
+function sourceFiles(packageRoot) {
+  const sourceRoot = path.join(packageRoot, 'src');
+  const files = [];
+  if (!existsSync(sourceRoot)) return files;
+  const walk = (directory) => {
+    for (const entry of readdirSync(directory, { withFileTypes: true })) {
+      const full = path.join(directory, entry.name);
+      if (entry.isDirectory()) {
+        if (entry.name === 'test-support' || entry.name === '__tests__') continue;
+        walk(full);
+      } else if (
+        entry.name.endsWith('.ts') &&
+        !entry.name.endsWith('.test.ts') &&
+        !entry.name.endsWith('.d.ts')
+      ) {
+        files.push(path.relative(packageRoot, full).replaceAll('\\', '/'));
+      }
+    }
+  };
+  walk(sourceRoot);
+  return files;
+}
+
 let failed = false;
 for (const name of targets) {
   console.log(`\n=== mutation: ${name} ===`);
+  const packageRoot = path.join(root, name);
+  const env = { ...process.env };
+  if (shard !== null) {
+    const files = shardFiles(sourceFiles(packageRoot), shard);
+    if (files.length === 0) {
+      console.error(
+        `No source files assigned to shard ${String(shard.index)}/${String(shard.count)} of ${name}`,
+      );
+      failed = true;
+      continue;
+    }
+    mkdirSync(path.join(packageRoot, 'reports', 'mutation', 'shards'), { recursive: true });
+    env['LUPIN_MUTATION_MUTATE'] = files.join('\n');
+    env['LUPIN_MUTATION_REPORT'] =
+      `reports/mutation/shards/shard-${String(shard.index)}-of-${String(shard.count)}.json`;
+    console.log(
+      `shard ${String(shard.index)}/${String(shard.count)}: ${String(files.length)} source file(s)`,
+    );
+  }
   const result = spawnSync(process.execPath, [stryker, 'run', config], {
-    cwd: path.join(root, name),
+    cwd: packageRoot,
     stdio: 'inherit',
-    env: strykerEnvironment(process.env),
+    env: strykerEnvironment(env),
   });
   if (result.status !== 0) {
     console.error(`stryker exited ${String(result.status)} for ${name}`);

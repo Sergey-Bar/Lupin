@@ -358,14 +358,15 @@ jobs:
   #   - Stryker finds 37,241 mutants in 246 files of `apps/api/src`. Even at the packages'
   #     rate that is days of compute, not a nightly job; the plan's split-by-directory
   #     applies, and the split needs a measured run to choose its boundary.
-  #   - The dry run does not finish before any mutant runs: tests that read the migration
-  #     journal through `import.meta.url` resolve against `apps/api` under the Vitest
-  #     runner's environment, and one worker then spins; the same tests pass under
-  #     `vitest --coverage`.
+  #   - Its dry run completes in 11 minutes 15 seconds with 8 Vitest workers in a local
+  #     experiment, but Stryker instruments 37,377 mutants in 246 files; a full run with 16
+  #     workers tested 2,849 mutants in two minutes and projected about 18 hours. A 150-minute
+  #     matrix needs a measured per-shard budget, and `--shard` plus `mutation:merge` are in
+  #     the tree for that measurement.
   #
   # A job that fails every night is not a lane; it is a light people learn to ignore. The
-  # API stays available as `pnpm mutation apps/api` for the change that fixes the two points
-  # and joins `MUTATION_PACKAGES` only after its score is recorded.
+  # API stays available as `pnpm mutation apps/api` and joins `MUTATION_PACKAGES` only after
+  # its sharded score is recorded.
 
   performance:
     name: Performance thresholds

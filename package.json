@@ -17,6 +17,7 @@
     "test": "turbo run test --concurrency=4",
     "coverage:ratchet": "node ./scripts/coverage-ratchet.mjs",
     "mutation": "node ./scripts/mutation.mjs",
+    "mutation:merge": "node ./scripts/mutation-merge.mjs",
     "mutation:ratchet": "node ./scripts/mutation-ratchet.mjs",
     "test:contract": "turbo run test --filter=@lupin/contract-tests",
     "sdk:conformance": "node scripts/sdk-conformance.mjs",

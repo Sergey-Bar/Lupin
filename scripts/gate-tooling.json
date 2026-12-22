@@ -95,6 +95,7 @@
     "quality:baseline": "nightly",
     "janitor": "nightly",
     "mutation": "nightly",
+    "mutation:merge": "nightly",
     "mutation:ratchet": "nightly",
     "smoke:local": "nightly",
     "cli:parity": "pr-reporting",
@@ -273,6 +274,10 @@
       "requires": [],
       "tier": 2,
       "why": "StrykerJS is a devDependency, not a binary. It needs `pnpm build` first (the packages import shared-contracts through dist/) and takes about fifteen minutes on five packages, which is why it is nightly and not a pull-request step. Patched through `patches/` for Vitest 5 until stryker-js#6210 is released. The same script also accepts an application by name (`pnpm mutation apps/api`), which is how the `mutation-worker` job measures the worker for ledger MNT-205 (the API run is blocked in its dry run and is 36,080 mutants, so it has no job yet); the default target stays the five packages so those jobs cannot start by accident, and an application enters `MUTATION_PACKAGES` only after its first score is recorded."
+    },
+    "mutation:merge": {
+      "requires": [],
+      "why": "Merges the per-shard Stryker reports of an application into the one report path the mutation ratchet reads; refuses overlapping or empty shard sets. Dependency-free Node."
     },
     "mutation:ratchet": {
       "requires": [],

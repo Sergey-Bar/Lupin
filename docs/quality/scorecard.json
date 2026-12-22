@@ -303,7 +303,7 @@
         "packages": ["apps/api", "apps/worker"]
       },
       "blockedExternal": {
-        "reason": "The API's 37,241 mutants need a split-by-directory nightly lane and a journal-path fix before a score can be measured; the worker's measured 76.96 is recorded and ratcheted.",
+        "reason": "The API has 37,377 mutants across 246 files and a full run projects about 18 hours on the development host; split-by-directory and merge tooling is in the tree but no measured API baseline is recorded yet. The worker score (76.96) is recorded and ratcheted.",
         "ledger": "MNT-205"
       }
     },
