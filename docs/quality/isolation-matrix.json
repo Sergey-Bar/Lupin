@@ -4,8 +4,8 @@
   "generatedBy": "scripts/isolation-matrix.mjs",
   "sources": ["docs/quality/authz-matrix.json", "apps/api/src/routes/workspace-isolation.test.ts"],
   "totals": {
-    "routes": 319,
-    "workspace": 270,
+    "routes": 328,
+    "workspace": 279,
     "installation": 48,
     "public": 1
   },
@@ -64,6 +64,78 @@
       "access": "operator",
       "scope": "workspace",
       "evidenceTest": "apps/api/src/routes/agents-browser.test.ts",
+      "isolationTest": "apps/api/src/routes/workspace-isolation.test.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/ai/model-profiles",
+      "access": "viewer",
+      "scope": "workspace",
+      "evidenceTest": "apps/api/src/routes/model-profiles.test.ts",
+      "isolationTest": "apps/api/src/routes/workspace-isolation.test.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/ai/model-profiles",
+      "access": "operator",
+      "scope": "workspace",
+      "evidenceTest": "apps/api/src/routes/model-profiles.test.ts",
+      "isolationTest": "apps/api/src/routes/workspace-isolation.test.ts"
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/v1/ai/model-profiles/:id",
+      "access": "admin",
+      "scope": "workspace",
+      "evidenceTest": "apps/api/src/routes/model-profiles.test.ts",
+      "isolationTest": "apps/api/src/routes/workspace-isolation.test.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/ai/model-profiles/:id",
+      "access": "viewer",
+      "scope": "workspace",
+      "evidenceTest": "apps/api/src/routes/model-profiles.test.ts",
+      "isolationTest": "apps/api/src/routes/workspace-isolation.test.ts"
+    },
+    {
+      "method": "PATCH",
+      "path": "/api/v1/ai/model-profiles/:id",
+      "access": "operator",
+      "scope": "workspace",
+      "evidenceTest": "apps/api/src/routes/model-profiles.test.ts",
+      "isolationTest": "apps/api/src/routes/workspace-isolation.test.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/ai/model-profiles/:id/activate",
+      "access": "admin",
+      "scope": "workspace",
+      "evidenceTest": "apps/api/src/routes/model-profiles.test.ts",
+      "isolationTest": "apps/api/src/routes/workspace-isolation.test.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/ai/model-profiles/:id/approve",
+      "access": "admin",
+      "scope": "workspace",
+      "evidenceTest": "apps/api/src/routes/model-profiles.test.ts",
+      "isolationTest": "apps/api/src/routes/workspace-isolation.test.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/ai/model-profiles/:id/reject",
+      "access": "admin",
+      "scope": "workspace",
+      "evidenceTest": "apps/api/src/routes/model-profiles.test.ts",
+      "isolationTest": "apps/api/src/routes/workspace-isolation.test.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/ai/model-profiles/active",
+      "access": "viewer",
+      "scope": "workspace",
+      "evidenceTest": "apps/api/src/routes/model-profiles.test.ts",
       "isolationTest": "apps/api/src/routes/workspace-isolation.test.ts"
     },
     {
