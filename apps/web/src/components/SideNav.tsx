@@ -21,7 +21,6 @@ import {
 import { defaultApiClient, type ApiClient } from '../lib/api.js';
 import { runsNeedingYou } from '../lib/attention.js';
 import {
-  navTree,
   routeFor,
   sectionOf,
   type NavGroup,
@@ -35,8 +34,7 @@ import { useScope } from '../hooks/useScope.js';
 import { scopeSearch } from '../lib/scope.js';
 import { createQaClient } from '../lib/qa-client.js';
 import { createSettingsClient } from '../lib/settings-client.js';
-import { translate } from '../lib/i18n.js';
-import { usePreferences } from '../theme/preferences.js';
+import { useLocalizedNavTree } from '../hooks/useLocalizedNavTree.js';
 import type { Onboarding } from '@lupin/shared-contracts';
 
 /** The projects the scope switcher offers. */
@@ -62,14 +60,6 @@ const SECTION_ICONS: Record<SectionId, typeof LayoutGrid> = {
   tests: FlaskConical,
   health: ShieldCheck,
   settings: Settings,
-};
-
-const SECTION_LABEL_KEYS: Record<SectionId, string> = {
-  now: 'nav.home',
-  runs: 'nav.runs',
-  tests: 'nav.tests',
-  health: 'nav.health',
-  settings: 'nav.settings',
 };
 
 type PlaceCounts = Partial<Record<SectionId, number>>;
@@ -392,12 +382,7 @@ export function SidebarList({
   const role = viewer.role;
   const counts = usePlaceCounts(api, section);
   const scope = useScope();
-  const { preferences } = usePreferences();
-  const tree = navTree(role, viewer.localOnly).map((group) => {
-    const key = SECTION_LABEL_KEYS[group.id];
-    const label = translate(preferences.locale, key);
-    return label === key ? group : { ...group, label };
-  });
+  const tree = useLocalizedNavTree(role, viewer.localOnly);
   const roleNotice =
     viewer.failed && section === 'settings' ? (
       <RoleReadFailed collapsed={collapsed} onRetry={viewer.retry} className={className} />
