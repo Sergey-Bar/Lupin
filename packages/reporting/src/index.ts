@@ -48,3 +48,4 @@ export * from './accessibility-report.js';
 export * from './proof.js';
 export * from './diagnosis.js';
 export * from './tms-import.js';
+export * from './tco.js';

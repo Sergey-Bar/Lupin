@@ -890,6 +890,15 @@
         "path": "package.json",
         "pattern": "sdk:conformance[\\s\\S]*sdk-conformance\\.mjs"
       }
+    },
+    {
+      "id": "evidence.tco-calculator",
+      "area": "evidence",
+      "statement": "A pure TCO calculator compares self-hosted and managed monthly cost from operator-supplied prices and refuses impossible inputs.",
+      "check": {
+        "probe": "exists",
+        "paths": ["packages/reporting/src/tco.ts", "packages/reporting/src/tco.test.ts"]
+      }
     }
   ]
 }

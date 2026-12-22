@@ -381,6 +381,10 @@ the repository gate, the tests a change needs and the flakiness of the head.
   Arabic, Hebrew, Persian and Urdu), translates the sidebar place names, and uses the chosen locale
   for dates and numbers. Unknown or region-qualified stored tags are normalised. Page copy outside
   navigation is still English (capability `platform.i18n`).
+- **TCO calculator.** `computeTco()` compares self-hosted and managed monthly cost from the
+  operator's own execution, runner, storage, seat and AI-token prices; it returns per-line USD,
+  monthly/annual difference and the cheaper option, rejects negative/non-finite inputs and ships
+  with arithmetic and crossover tests (capability `platform.tco`).
 - **Azure Test Plans round-trip.** The TMS importer/exporter now covers a fifth incumbent alongside
   TestRail, Xray, QTest and Zephyr, reading Azure work-item fields and Test Steps XML and writing
   the same supported subset back (fixture and tests included; capability `quality.desk`).

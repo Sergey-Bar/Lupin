@@ -9,7 +9,7 @@ truth for this page. A capability is not promoted because a page says it is.
 
 | Status       | Count | Meaning                                                                 |
 | ------------ | ----- | ----------------------------------------------------------------------- |
-| **real**     | 116   | implemented and exercised, with the stated qualification.               |
+| **real**     | 117   | implemented and exercised, with the stated qualification.               |
 | **missing**  | 1     | no usable implementation exists in the target.                          |
 | **deferred** | 2     | intentionally outside the launch scope pending a separate decision.     |
 | **obsolete** | 6     | retained only as historical residue and not part of the target product. |
@@ -146,5 +146,6 @@ its source, then run `pnpm site:generate`.
 | Signed plugin and recipe catalog verification and sandboxed installation                                    | `real`     |
 | Twenty interface locales with a language preference and right-to-left direction                             | `real`     |
 | Typed SDKs (TypeScript, Python, Go, Java) with a read-from-descriptors conformance gate                     | `real`     |
+| Self-hosted versus managed TCO calculator from operator inputs                                              | `real`     |
 
 <!-- /generated -->
