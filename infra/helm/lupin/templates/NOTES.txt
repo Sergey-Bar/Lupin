@@ -1,0 +1,23 @@
+Lupin is installed as the opt-in Kubernetes/HA profile.
+
+  Release:   {{ .Release.Name }} in namespace {{ .Release.Namespace }}
+  Profile:   {{ .Values.profile }}
+  Public URL: {{ .Values.publicAppUrl }}
+
+{{- if .Values.ingress.enabled }}
+The web console is at http{{ if .Values.ingress.tls }}s{{ end }}://{{ (index .Values.ingress.hosts 0).host }}; it proxies
+`/api/` to the API Service named `{{ .Values.apiService.name }}` (one release per namespace,
+because the web image's nginx config names that host). The migration Job ran as a
+pre-install/pre-upgrade hook before these Deployments started.
+{{- else }}
+The Ingress is disabled; reach the web Service `{{ include "lupin.fullname" . }}-web` and the
+API Service `{{ .Values.apiService.name }}` in-cluster. The migration Job ran as a
+pre-install/pre-upgrade hook before these Deployments started.
+{{- end }}
+
+Next steps:
+  1. Confirm the Ingress, TLS secret and DNS resolve to this cluster.
+  2. Sign in through SSO or create the first token, then point runner agents at
+     LUPIN_API_URL={{ .Values.publicAppUrl }} with the installation's registration secret.
+  3. Verify the backup CronJob writes to its PVC, copy those dumps off-cluster or snapshot
+     the volume, and rehearse a restore (docs/operations/ha.md).

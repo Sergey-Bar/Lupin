@@ -903,6 +903,28 @@
         "probe": "exists",
         "paths": ["packages/reporting/src/tco.ts", "packages/reporting/src/tco.test.ts"]
       }
+    },
+    {
+      "id": "scale.kubernetes-ha",
+      "area": "scale",
+      "statement": "An opt-in Helm chart deploys multi-node API, worker and web replicas with autoscaling, disruption budgets, a pre-upgrade migration hook, a backup CronJob and secrets by reference, and a gate lints and renders it.",
+      "check": {
+        "probe": "exists",
+        "paths": [
+          "infra/helm/lupin/Chart.yaml",
+          "infra/helm/lupin/values.yaml",
+          "infra/helm/lupin/values.schema.json",
+          "infra/helm/lupin/templates/api-deployment.yaml",
+          "infra/helm/lupin/templates/worker-deployment.yaml",
+          "infra/helm/lupin/templates/web-deployment.yaml",
+          "infra/helm/lupin/templates/hpa.yaml",
+          "infra/helm/lupin/templates/pdb.yaml",
+          "infra/helm/lupin/templates/migrate-job.yaml",
+          "infra/helm/lupin/templates/backup-cronjob.yaml",
+          "scripts/helm-verify.mjs",
+          "docs/operations/ha.md"
+        ]
+      }
     }
   ]
 }

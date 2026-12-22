@@ -1,0 +1,119 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Lupin Helm chart values",
+  "type": "object",
+  "required": ["profile", "publicAppUrl", "existingSecret", "images", "api", "worker", "web"],
+  "properties": {
+    "profile": {
+      "type": "string",
+      "enum": ["startup", "team", "enterprise"]
+    },
+    "publicAppUrl": {
+      "type": "string",
+      "pattern": "^https?://"
+    },
+    "workspaceId": {
+      "type": "string",
+      "minLength": 1
+    },
+    "accessControl": {
+      "type": "string",
+      "enum": ["enforced", "open"]
+    },
+    "existingSecret": {
+      "type": "string",
+      "minLength": 1
+    },
+    "env": {
+      "type": "object",
+      "additionalProperties": {
+        "type": ["string", "number", "boolean"]
+      }
+    },
+    "objectStore": {
+      "type": "object",
+      "properties": {
+        "forcePathStyle": {
+          "type": "boolean"
+        }
+      }
+    },
+    "images": {
+      "type": "object",
+      "required": ["api", "worker", "web", "migrate"],
+      "additionalProperties": {
+        "type": "object",
+        "required": ["repository", "tag"],
+        "properties": {
+          "repository": {
+            "type": "string",
+            "minLength": 1
+          },
+          "tag": {
+            "type": "string",
+            "minLength": 1
+          },
+          "digest": {
+            "type": "string",
+            "pattern": "^(sha256:[a-f0-9]{64})?$"
+          },
+          "pullPolicy": {
+            "type": "string",
+            "enum": ["Always", "IfNotPresent", "Never"]
+          }
+        }
+      }
+    },
+    "api": {
+      "type": "object",
+      "required": ["replicas"],
+      "properties": {
+        "replicas": {
+          "type": "integer",
+          "minimum": 1
+        }
+      }
+    },
+    "worker": {
+      "type": "object",
+      "required": ["replicas"],
+      "properties": {
+        "replicas": {
+          "type": "integer",
+          "minimum": 1
+        }
+      }
+    },
+    "web": {
+      "type": "object",
+      "required": ["replicas"],
+      "properties": {
+        "replicas": {
+          "type": "integer",
+          "minimum": 1
+        }
+      }
+    },
+    "ingress": {
+      "type": "object",
+      "properties": {
+        "enabled": {
+          "type": "boolean"
+        }
+      }
+    },
+    "backup": {
+      "type": "object",
+      "properties": {
+        "schedule": {
+          "type": "string",
+          "minLength": 1
+        },
+        "retentionDays": {
+          "type": "integer",
+          "minimum": 1
+        }
+      }
+    }
+  }
+}

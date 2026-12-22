@@ -44,6 +44,7 @@
     "audit:verify": "pnpm --filter @lupin/db audit:verify",
     "db:check": "pnpm --filter @lupin/db exec drizzle-kit check",
     "compose:config": "docker compose -f infra/compose/docker-compose.unified.yml config",
+    "helm:verify": "node ./scripts/helm-verify.mjs",
     "compose:boot": "node ./scripts/compose-boot.mjs",
     "build:release": "pnpm build && pnpm release:compose && pnpm release:bundle",
     "release:compose": "node ./scripts/release-compose.mjs",

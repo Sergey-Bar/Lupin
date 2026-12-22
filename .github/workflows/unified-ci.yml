@@ -82,6 +82,12 @@ jobs:
           OBJECT_STORE_BUCKET: ci-config-validation-32-characters
           OBJECT_STORE_REGION: ci-config-validation-32-characters
         run: pnpm compose:config
+      - name: Helm chart
+        # Lints the opt-in Kubernetes/HA chart and renders it four ways (defaults, all
+        # digests pinned, a 5-minute backup schedule, and every optional resource off),
+        # checking the rendered manifests rather than the template text. Helm ships
+        # preinstalled on the ubuntu runner image (scripts/gate-tooling.json).
+        run: pnpm helm:verify
       - name: Formatting
         run: pnpm format:check
       - name: Lint

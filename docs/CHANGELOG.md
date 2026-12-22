@@ -381,6 +381,18 @@ the repository gate, the tests a change needs and the flakiness of the head.
   Arabic, Hebrew, Persian and Urdu), translates the sidebar place names, and uses the chosen locale
   for dates and numbers. Unknown or region-qualified stored tags are normalised. Page copy outside
   navigation is still English (capability `platform.i18n`).
+- **Opt-in Kubernetes/HA Helm chart.** `infra/helm/lupin` deploys the API, worker and web
+  as multi-replica Deployments with readiness/liveness probes, rolling updates with
+  `maxUnavailable: 0`, zone and host spread, resource limits, non-root read-only containers
+  and no service-account token; CPU HPAs and disruption budgets for API and worker (plus a
+  web PDB); a pre-install/pre-upgrade migration Job; a backup CronJob that dumps with
+  `pg_dump -Fc` to a PVC and prunes by retention; and one existing Secret referenced by
+  `secretKeyRef` for every credential. Image digests render as `repository@digest` and
+  `values.schema.json` refuses unknown values. `pnpm helm:verify` lints the chart and checks
+  four renders in CI (`deploy.kubernetes-ha`, ADR-019 accepted). The runner, PostgreSQL and
+  the object store stay outside the chart; `docs/operations/ha.md` documents install,
+  autoscaling, restore and the multi-region procedure, and states that a live cluster and
+  multi-region drill are not yet recorded.
 - **OCI layout distribution and the marketplace screen.** `lupin recipe export --out <dir>`
   writes the verified signed catalog as an OCI Image Layout 1.0.0 artifact (a manifest, an empty
   config and one canonical-JSON catalog bundle layer, every blob content-addressed), and

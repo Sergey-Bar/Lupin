@@ -1,10 +1,12 @@
 # Run it for an organisation
 
 This page is for the person who runs Lupin for several teams: the `team` and `enterprise`
-[profiles](/guide/profiles). Lupin is one server on one host, by design
+[profiles](/guide/profiles). The default is one server on one host, by design
 ([ADR-006](https://github.com/Sergey-Bar/Lupin/blob/main/docs/adr/006-single-node-single-tenant-self-hosted.md)).
-There is no cluster and no failover. What this page gives you is a single node that is
-backed up, watched and auditable, and that you can rebuild from a backup.
+What this page gives you is a single node that is backed up, watched and auditable, and that
+you can rebuild from a backup. For an opt-in Kubernetes/HA profile with multiple API, worker
+and web replicas, autoscaling, a pre-upgrade migration hook and a backup CronJob, see
+[Kubernetes and HA](#kubernetes-and-ha) below.
 
 ## The host
 
@@ -35,6 +37,20 @@ backed up, watched and auditable, and that you can rebuild from a backup.
 run `./start.sh` again. The installation key then signs a browser in, and every use is
 logged and written to the audit trail. Remove the setting and restart once single sign-on
 is back. Keep the installation key somewhere that does not depend on the identity provider.
+
+## Kubernetes and HA
+
+The chart at `infra/helm/lupin` is the opt-in profile from ADR-019: it runs API, worker and
+web replicas against an external HA PostgreSQL and an S3-compatible object store, with CPU
+autoscaling, disruption budgets, a pre-install/pre-upgrade migration Job and a scheduled
+`pg_dump` CronJob. It does not schedule the runner: runner agents register from the hosts
+that hold their browsers and Docker. The API Service is named `api` because the web image's
+nginx proxies to it, so run one release per namespace. All credentials come from one existing
+Secret by `secretKeyRef`; pin each image with `images.*.digest`. The full procedure, restore
+steps, RPO/RTO design targets and the multi-region notes are in
+[the HA operations page](https://github.com/Sergey-Bar/Lupin/blob/main/docs/operations/ha.md).
+No live cluster or multi-region drill is recorded yet, so treat those numbers as targets to
+verify on your cluster.
 
 ## Backups on a schedule
 

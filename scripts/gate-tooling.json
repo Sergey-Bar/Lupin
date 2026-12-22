@@ -90,6 +90,7 @@
     "review:pr": "pr-reporting",
     "site:doctor": "pr-reporting",
     "compose:config": "pr-blocking",
+    "helm:verify": "pr-blocking",
     "migrate:plan": "pr-reporting",
     "migrate:validate": "pr-reporting",
     "quality:baseline": "nightly",
@@ -259,6 +260,11 @@
       "preinstalledInJobImage": true,
       "tier": 2,
       "why": "`docker compose config` resolves the canonical production file. The `quality` job used to spell the raw command inline, so the script and the job were two copies that could drift."
+    },
+    "helm:verify": {
+      "requires": ["helm"],
+      "preinstalledInJobImage": true,
+      "why": "Lints `infra/helm/lupin` and renders it four ways, checking the rendered manifests for the multi-replica Deployments, probes, HPA/PDB, migration hook, backup CronJob, secret refs and digest-pinned images. It exits non-zero when helm is absent, so the workflow installs nothing because the ubuntu runner image already ships helm."
     },
     "migrate:plan": {
       "requires": [],

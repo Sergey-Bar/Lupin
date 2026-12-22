@@ -9,7 +9,7 @@ truth for this page. A capability is not promoted because a page says it is.
 
 | Status       | Count | Meaning                                                                 |
 | ------------ | ----- | ----------------------------------------------------------------------- |
-| **real**     | 117   | implemented and exercised, with the stated qualification.               |
+| **real**     | 118   | implemented and exercised, with the stated qualification.               |
 | **missing**  | 1     | no usable implementation exists in the target.                          |
 | **deferred** | 2     | intentionally outside the launch scope pending a separate decision.     |
 | **obsolete** | 6     | retained only as historical residue and not part of the target product. |
@@ -129,6 +129,7 @@ its source, then run `pnpm site:generate`.
 | One root governance command surface                                                                         | `real`     |
 | Automated repository-boundary validation                                                                    | `real`     |
 | Deployment profiles: solo, startup, team, enterprise (ADR-014)                                              | `real`     |
+| Opt-in Kubernetes/Helm HA deployment profile                                                                | `real`     |
 | Backup and restore of a local install                                                                       | `real`     |
 | Remote access through Cloudflare Tunnel and Cloudflare Access                                               | `real`     |
 | People, OIDC sign-in and per-workspace roles (team profile)                                                 | `real`     |
