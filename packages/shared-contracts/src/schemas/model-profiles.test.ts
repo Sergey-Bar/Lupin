@@ -37,6 +37,10 @@ describe('model profile contracts', () => {
       endpoint: 'http://localhost:11434',
     });
     expect(minimal.provider).toBe('ollama');
+    expect(minimal.zeroDataRetention).toBe(false);
+    expect(
+      ModelProfileBodySchema.parse({ ...body, zeroDataRetention: true }).zeroDataRetention,
+    ).toBe(true);
   });
 
   it('refuses an endpoint that is not http or https, and a blank name', () => {
@@ -78,6 +82,7 @@ describe('model profile contracts', () => {
       systemPrompt: body.systemPrompt,
       status: 'approved',
       active: true,
+      zeroDataRetention: true,
       approvedBy: 'user:admin',
       approvedAt: '2026-12-21T00:00:00.000Z',
       reviewNote: 'Reviewed',

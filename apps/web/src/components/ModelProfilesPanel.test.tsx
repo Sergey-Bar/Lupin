@@ -20,6 +20,7 @@ const base: ModelProfile = {
   systemPrompt: null,
   status: 'pending',
   active: false,
+  zeroDataRetention: false,
   approvedBy: null,
   approvedAt: null,
   reviewNote: null,
@@ -200,6 +201,7 @@ describe('Settings → AI → model profiles', () => {
     await user.clear(screen.getByLabelText('Max tokens (optional)'));
     await user.type(screen.getByLabelText('Max tokens (optional)'), '2048');
     await user.type(screen.getByLabelText('System prompt (optional)'), 'Be brief.');
+    await user.click(screen.getByLabelText('Zero data retention'));
     await user.click(screen.getByRole('button', { name: 'Save profile' }));
     await waitFor(() =>
       expect(client.createModelProfile).toHaveBeenCalledWith(
@@ -209,6 +211,7 @@ describe('Settings → AI → model profiles', () => {
           temperature: 0.3,
           maxTokens: 2048,
           systemPrompt: 'Be brief.',
+          zeroDataRetention: true,
         }),
       ),
     );

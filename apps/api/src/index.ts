@@ -492,6 +492,20 @@ function selfGateways(workspaceId: string): {
   const instrumented = (agent: string, what: string) =>
     createLiveAiGateway(settingsService, {
       activeProfile,
+      onFallback: (from, to) => {
+        logger.warn('AI provider fallback used', { from, to, workspaceId });
+        void recordAudit(spans, {
+          actor: 'system',
+          action: 'ai.provider-fallback',
+          resourceType: 'workspace',
+          resourceId: workspaceId,
+          details: { from, to },
+        }).catch((error: unknown) =>
+          logger.warn('AI fallback audit row could not be recorded', {
+            error: String(error),
+          }),
+        );
+      },
       decorate: (gateway, provider) =>
         budgetedGateway(
           spans,

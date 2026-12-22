@@ -93,10 +93,16 @@ describe('model profiles', () => {
         reviewNote: 'Reviewed by admin',
       });
 
-      const active = await json<{ active: boolean; id: string }>(
-        await post(routes, `/api/v1/ai/model-profiles/${created.id}/activate`),
-      );
-      expect(active).toMatchObject({ id: created.id, active: true });
+      const active = await json<{
+        active: boolean;
+        id: string;
+        zeroDataRetention: boolean;
+      }>(await post(routes, `/api/v1/ai/model-profiles/${created.id}/activate`));
+      expect(active).toMatchObject({
+        id: created.id,
+        active: true,
+        zeroDataRetention: false,
+      });
 
       const reader = await activeModelProfile(db as never, 'ws-1');
       expect(reader).toMatchObject({
@@ -121,6 +127,35 @@ describe('model profiles', () => {
         'model-profile.approve',
         'model-profile.create',
       ]);
+    } finally {
+      await close();
+    }
+  });
+
+  it('records a zero-data-retention approval and activation in the audit trail', async () => {
+    const { db, close } = await migratedDatabase();
+    try {
+      const routes = profileApp(db);
+      const created = await json<{ id: string; zeroDataRetention: boolean }>(
+        await post(routes, '/api/v1/ai/model-profiles', { ...body, zeroDataRetention: true }),
+      );
+      expect(created.zeroDataRetention).toBe(true);
+      await post(routes, `/api/v1/ai/model-profiles/${created.id}/approve`);
+      const active = await json<{ zeroDataRetention: boolean }>(
+        await post(routes, `/api/v1/ai/model-profiles/${created.id}/activate`),
+      );
+      expect(active.zeroDataRetention).toBe(true);
+      const audits = await db
+        .select()
+        .from(schema.auditEvents)
+        .where(
+          and(
+            eq(schema.auditEvents.workspaceId, 'ws-1'),
+            eq(schema.auditEvents.resourceId, created.id),
+            eq(schema.auditEvents.action, 'model-profile.activate'),
+          ),
+        );
+      expect(audits[0]?.details).toMatchObject({ zeroDataRetention: true });
     } finally {
       await close();
     }

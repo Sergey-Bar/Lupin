@@ -869,6 +869,16 @@
         "path": "apps/web/src/components/Settings.tsx",
         "pattern": "language-select[\\s\\S]*LOCALE_IDS"
       }
+    },
+    {
+      "id": "intelligence.ai-governance",
+      "area": "intelligence",
+      "statement": "Outbound model prompts are redacted, a failed active profile can fall back to the installation provider, and a zero-data-retention profile never falls back.",
+      "check": {
+        "probe": "contains",
+        "path": "apps/api/src/observability/live-ai-gateway.ts",
+        "pattern": "redactSecrets[\\s\\S]*zeroDataRetention[\\s\\S]*onFallback"
+      }
     }
   ]
 }

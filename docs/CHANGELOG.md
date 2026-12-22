@@ -381,6 +381,11 @@ the repository gate, the tests a change needs and the flakiness of the head.
   Arabic, Hebrew, Persian and Urdu), translates the sidebar place names, and uses the chosen locale
   for dates and numbers. Unknown or region-qualified stored tags are normalised. Page copy outside
   navigation is still English (capability `platform.i18n`).
+- **AI provider governance.** A model profile carries a zero-data-retention flag (migration 0080);
+  an active profile that fails before its first streamed chunk falls back once to the installation
+  provider and records/audits `ai.provider-fallback`, while a ZDR profile never falls back.
+  Outbound prompts and the profile system prompt are redacted through `redactSecrets` before any
+  provider receives them. The settings panel exposes the ZDR flag.
 - **The worker's mutation score is measured and ratcheted.** A clean-checkout run recorded 76.96
   (1,385 valid mutants: 1,033 killed, 33 timeout, 287 survived, 32 with no coverage) in
   `docs/quality/mutation-baseline.json`; `apps/worker` joined the nightly mutation job and the
