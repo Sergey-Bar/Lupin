@@ -393,6 +393,15 @@ the repository gate, the tests a change needs and the flakiness of the head.
   the object store stay outside the chart; `docs/operations/ha.md` documents install,
   autoscaling, restore and the multi-region procedure, and states that a live cluster and
   multi-region drill are not yet recorded.
+- **Mobile device matrix and device-cloud contracts.** The device matrix (version 1,
+  Appium/Maestro/Detox, app, devices naming BrowserStack, Sauce Labs, LambdaTest or Kobiton,
+  shards) is a shared contract validated offline by `lupin mobile verify --matrix <file>`
+  and by `POST /api/v1/mobile/matrix/validate` (viewer); `GET /api/v1/mobile/providers`
+  (viewer) lists the four Appium hubs and vendor-options namespaces, and the API previews W3C
+  `alwaysMatch` capabilities for Appium devices (Maestro and Detox report `vendor-api`).
+  The `appium`, `maestro` and `detox` recipes are catalogued as `deferred`; no live
+  provider session is recorded and the mobile agent still answers `501`
+  (`platform.mobile-devices` real; `quality.mobile` deferred).
 - **OCI layout distribution and the marketplace screen.** `lupin recipe export --out <dir>`
   writes the verified signed catalog as an OCI Image Layout 1.0.0 artifact (a manifest, an empty
   config and one canonical-JSON catalog bundle layer, every blob content-addressed), and

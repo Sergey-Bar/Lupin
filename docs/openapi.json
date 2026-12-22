@@ -986,6 +986,22 @@
         "responses": { "default": { "description": "Defined by the route handler." } }
       }
     },
+    "/api/v1/mobile/matrix/validate": {
+      "post": {
+        "operationId": "postApiV1MobileMatrixValidate",
+        "tags": ["mobile"],
+        "x-source": "apps/api/src/routes/mobile.ts",
+        "responses": { "default": { "description": "Defined by the route handler." } }
+      }
+    },
+    "/api/v1/mobile/providers": {
+      "get": {
+        "operationId": "getApiV1MobileProviders",
+        "tags": ["mobile"],
+        "x-source": "apps/api/src/routes/mobile.ts",
+        "responses": { "default": { "description": "Defined by the route handler." } }
+      }
+    },
     "/api/v1/notification-channels": {
       "get": {
         "operationId": "getApiV1NotificationChannels",
@@ -18034,6 +18050,50 @@
         "required": ["id", "name", "capability", "evidence"],
         "additionalProperties": false
       },
+      "DeviceCloudProviderSchema": {
+        "type": "string",
+        "enum": ["browserstack", "saucelabs", "lambdatest", "kobiton"]
+      },
+      "DeviceMatrixSchema": {
+        "type": "object",
+        "properties": {
+          "version": { "type": "number", "const": 1 },
+          "framework": { "type": "string", "enum": ["appium", "maestro", "detox"] },
+          "app": {
+            "type": "object",
+            "properties": {
+              "id": { "type": "string", "minLength": 1, "maxLength": 200 },
+              "url": { "type": "string", "format": "uri" }
+            },
+            "required": ["id"],
+            "additionalProperties": false
+          },
+          "devices": {
+            "minItems": 1,
+            "maxItems": 100,
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": { "type": "string", "minLength": 1, "maxLength": 120 },
+                "platform": { "type": "string", "enum": ["android", "ios"] },
+                "osVersion": { "type": "string", "minLength": 1, "maxLength": 40 },
+                "name": { "type": "string", "minLength": 1, "maxLength": 120 },
+                "realDevice": { "default": false, "type": "boolean" },
+                "provider": {
+                  "type": "string",
+                  "enum": ["browserstack", "saucelabs", "lambdatest", "kobiton"]
+                }
+              },
+              "required": ["id", "platform", "realDevice", "provider"],
+              "additionalProperties": false
+            }
+          },
+          "shards": { "default": 1, "type": "integer", "minimum": 1, "maximum": 100 }
+        },
+        "required": ["version", "framework", "app", "devices", "shards"],
+        "additionalProperties": false
+      },
       "DiffCoverageRecordSchema": {
         "type": "object",
         "properties": {
@@ -25917,6 +25977,171 @@
           "tokens",
           "score"
         ]
+      },
+      "MobileAppSchema": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "string", "minLength": 1, "maxLength": 200 },
+          "url": { "type": "string", "format": "uri" }
+        },
+        "required": ["id"],
+        "additionalProperties": false
+      },
+      "MobileDeviceSchema": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "string", "minLength": 1, "maxLength": 120 },
+          "platform": { "type": "string", "enum": ["android", "ios"] },
+          "osVersion": { "type": "string", "minLength": 1, "maxLength": 40 },
+          "name": { "type": "string", "minLength": 1, "maxLength": 120 },
+          "realDevice": { "default": false, "type": "boolean" },
+          "provider": {
+            "type": "string",
+            "enum": ["browserstack", "saucelabs", "lambdatest", "kobiton"]
+          }
+        },
+        "required": ["id", "platform", "realDevice", "provider"],
+        "additionalProperties": false
+      },
+      "MobileFrameworkSchema": { "type": "string", "enum": ["appium", "maestro", "detox"] },
+      "MobileMatrixPreviewSchema": {
+        "type": "object",
+        "properties": {
+          "deviceId": { "type": "string", "minLength": 1 },
+          "provider": {
+            "type": "string",
+            "enum": ["browserstack", "saucelabs", "lambdatest", "kobiton"]
+          },
+          "hubUrl": { "type": "string", "format": "uri" },
+          "transport": { "type": "string", "enum": ["w3c-webdriver", "vendor-api"] },
+          "capabilities": {
+            "anyOf": [
+              {
+                "type": "object",
+                "propertyNames": { "type": "string" },
+                "additionalProperties": {}
+              },
+              { "type": "null" }
+            ]
+          }
+        },
+        "required": ["deviceId", "provider", "hubUrl", "transport", "capabilities"],
+        "additionalProperties": false
+      },
+      "MobileMatrixValidationResponseSchema": {
+        "type": "object",
+        "properties": {
+          "matrix": {
+            "type": "object",
+            "properties": {
+              "version": { "type": "number", "const": 1 },
+              "framework": { "type": "string", "enum": ["appium", "maestro", "detox"] },
+              "app": {
+                "type": "object",
+                "properties": {
+                  "id": { "type": "string", "minLength": 1, "maxLength": 200 },
+                  "url": { "type": "string", "format": "uri" }
+                },
+                "required": ["id"],
+                "additionalProperties": false
+              },
+              "devices": {
+                "minItems": 1,
+                "maxItems": 100,
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "id": { "type": "string", "minLength": 1, "maxLength": 120 },
+                    "platform": { "type": "string", "enum": ["android", "ios"] },
+                    "osVersion": { "type": "string", "minLength": 1, "maxLength": 40 },
+                    "name": { "type": "string", "minLength": 1, "maxLength": 120 },
+                    "realDevice": { "default": false, "type": "boolean" },
+                    "provider": {
+                      "type": "string",
+                      "enum": ["browserstack", "saucelabs", "lambdatest", "kobiton"]
+                    }
+                  },
+                  "required": ["id", "platform", "realDevice", "provider"],
+                  "additionalProperties": false
+                }
+              },
+              "shards": { "default": 1, "type": "integer", "minimum": 1, "maximum": 100 }
+            },
+            "required": ["version", "framework", "app", "devices", "shards"],
+            "additionalProperties": false
+          },
+          "previews": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "deviceId": { "type": "string", "minLength": 1 },
+                "provider": {
+                  "type": "string",
+                  "enum": ["browserstack", "saucelabs", "lambdatest", "kobiton"]
+                },
+                "hubUrl": { "type": "string", "format": "uri" },
+                "transport": { "type": "string", "enum": ["w3c-webdriver", "vendor-api"] },
+                "capabilities": {
+                  "anyOf": [
+                    {
+                      "type": "object",
+                      "propertyNames": { "type": "string" },
+                      "additionalProperties": {}
+                    },
+                    { "type": "null" }
+                  ]
+                }
+              },
+              "required": ["deviceId", "provider", "hubUrl", "transport", "capabilities"],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": ["matrix", "previews"],
+        "additionalProperties": false
+      },
+      "MobilePlatformSchema": { "type": "string", "enum": ["android", "ios"] },
+      "MobileProviderSchema": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "enum": ["browserstack", "saucelabs", "lambdatest", "kobiton"]
+          },
+          "name": { "type": "string", "minLength": 1 },
+          "hubUrl": { "type": "string", "format": "uri" },
+          "optionsKey": { "type": "string", "minLength": 1 },
+          "transport": { "type": "string", "enum": ["w3c-webdriver", "vendor-api"] }
+        },
+        "required": ["id", "name", "hubUrl", "optionsKey", "transport"],
+        "additionalProperties": false
+      },
+      "MobileProvidersResponseSchema": {
+        "type": "object",
+        "properties": {
+          "providers": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "enum": ["browserstack", "saucelabs", "lambdatest", "kobiton"]
+                },
+                "name": { "type": "string", "minLength": 1 },
+                "hubUrl": { "type": "string", "format": "uri" },
+                "optionsKey": { "type": "string", "minLength": 1 },
+                "transport": { "type": "string", "enum": ["w3c-webdriver", "vendor-api"] }
+              },
+              "required": ["id", "name", "hubUrl", "optionsKey", "transport"],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": ["providers"],
+        "additionalProperties": false
       },
       "ModelPriceSchema": {
         "type": "object",

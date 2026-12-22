@@ -925,6 +925,21 @@
           "docs/operations/ha.md"
         ]
       }
+    },
+    {
+      "id": "platform.mobile-devices",
+      "area": "platform",
+      "statement": "A device matrix contract validates offline and through the API, names the four device-cloud hubs, and previews W3C capabilities for Appium devices.",
+      "check": {
+        "probe": "exists",
+        "paths": [
+          "packages/shared-contracts/src/schemas/mobile.ts",
+          "apps/api/src/services/device-clouds.ts",
+          "apps/api/src/routes/mobile.ts",
+          "tools/lupin-cli/src/mobile-command.ts",
+          "site/guide/mobile.md"
+        ]
+      }
     }
   ]
 }

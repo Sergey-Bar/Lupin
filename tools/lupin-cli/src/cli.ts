@@ -12,6 +12,7 @@ import { quality } from './quality-command.js';
 import { verdict } from './verdict-command.js';
 import { proof } from './proof-verify.js';
 import { recipe } from './recipe-command.js';
+import { mobile } from './mobile-command.js';
 
 export const HELP = `lupin — send CI evidence to a Lupin install.
 
@@ -39,6 +40,7 @@ Usage:
   lupin recipe verify [--catalog <file>] [--signature <file>] [--public-key <file>] [--layout <dir>] [--json]
   lupin recipe add <recipe-id> [--catalog <file>] [--signature <file>] [--public-key <file>] [--layout <dir>] [--out <file>] [--json]
   lupin recipe export --out <dir> [--catalog <file>] [--signature <file>] [--public-key <file>] [--layout <dir>] [--json]
+  lupin mobile verify --matrix <file> [--json]
 
 \`test\` runs the command, sends its report, and exits with the command's own code, or 0 when
 every failure is an approved quarantined test. The command runs without a shell; on Windows,
@@ -66,6 +68,9 @@ does not carry. \`recipe add <id>\` verifies the catalog and writes the recipe, 
 permissions and the catalog digest into \`.lupin/recipes.json\` (or \`--out\`), merging by id.
 \`recipe export --out <dir>\` writes the verified catalog as an OCI image layout for registry
 or air-gap distribution, and \`--layout <dir>\` reads that same layout for verify and add.
+\`mobile verify --matrix <file>\` validates a device matrix offline (version 1, one of Appium,
+Maestro or Detox, the app and the provider for each device) and prints the W3C capabilities an
+Appium provider hub expects; it makes no network call and needs no provider credential.
 
 \`quality\` prints the Quality Index: the composite, all six dimensions with the ones this
 install could not measure marked \`unknown\`, the drivers that moved them, and the one action
@@ -119,6 +124,7 @@ const COMMANDS: Readonly<Record<string, Command>> = {
   quality,
   proof,
   recipe,
+  mobile,
   doctor,
 };
 

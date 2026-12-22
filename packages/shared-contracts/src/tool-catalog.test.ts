@@ -89,6 +89,17 @@ describe('the tool recipe catalog', () => {
     for (const recipe of browser) expect(recipe.reportFormat).not.toBeNull();
   });
 
+  it('catalogues the three mobile recipes as deferred until a device-farm run is recorded', () => {
+    const mobile = TOOL_RECIPES.filter((recipe) => recipe.category === 'mobile');
+    expect(mobile.map((recipe) => recipe.id)).toEqual(['appium', 'maestro', 'detox']);
+    for (const recipe of mobile) {
+      expect(recipe.support).toBe('deferred');
+      expect(recipe.evidence).toBe('quality.mobile');
+    }
+    const appium = recipeById('appium');
+    expect(appium?.image).toContain('@sha256:');
+  });
+
   it('finds a recipe by id, and returns undefined for a tool that would need 501', () => {
     expect(recipeById('k6-load')?.category).toBe('performance');
     expect(recipeById('not-a-real-tool')).toBeUndefined();

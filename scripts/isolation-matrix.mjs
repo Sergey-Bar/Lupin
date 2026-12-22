@@ -28,6 +28,7 @@ const INSTALLATION_PREFIXES = [
   '/api/v1/members',
   '/api/v1/settings',
   '/api/v1/marketplace',
+  '/api/v1/mobile',
   '/api/v1/scim-tokens',
   '/scim/',
 ];

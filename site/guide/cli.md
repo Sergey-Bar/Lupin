@@ -109,6 +109,10 @@ lupin recipe export --catalog catalog.json --signature catalog.sig --public-key 
 lupin recipe verify --layout catalog-oci
 lupin recipe add recipe.smoke-before-merge --layout catalog-oci
 
+# Validate a mobile device matrix offline (version 1, Appium/Maestro/Detox, the app and the
+# provider for each device) and print the W3C capabilities an Appium hub expects.
+lupin mobile verify --matrix .lupin/devices.json --json
+
 # The dashboard as one HTML file that fetches nothing: attach it, or publish it as a CI artifact.
 # Reads the project's default branch unless --branch names another; --window 7d|release.
 lupin report --out artifacts/dashboard.html
