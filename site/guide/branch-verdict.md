@@ -42,7 +42,7 @@ second allowance in this block.
   with:
     fetch-depth: 0 # the diff needs the base
 
-- uses: Sergey-Bar/Lupin/actions/verdict@v5.2.0
+- uses: Sergey-Bar/Lupin/actions/verdict@v7.0.0
   with:
     url: ${{ vars.LUPIN_URL }}
     token: ${{ secrets.LUPIN_TOKEN }}

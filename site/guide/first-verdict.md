@@ -32,7 +32,7 @@ The CLI has no runtime dependencies and needs Node 26. It is not on npm yet: eac
 attaches it as a tarball, and `npx` runs it from there. Pin the release you tested:
 
 ```sh
-npx --yes -p https://github.com/Sergey-Bar/Lupin/releases/download/v5.2.0/lupin-cli-5.2.0.tgz lupin --help
+npx --yes -p https://github.com/Sergey-Bar/Lupin/releases/download/v7.0.0/lupin-cli-7.0.0.tgz lupin --help
 ```
 
 The snippets below write that URL as `$LUPIN_CLI`. Set it once in the job, as shown.
@@ -50,7 +50,7 @@ upload form field says `playwright`. JUnit is `junit` in both.
 ```yaml
 - name: Tests, recorded in Lupin
   env:
-    LUPIN_CLI: https://github.com/Sergey-Bar/Lupin/releases/download/v5.2.0/lupin-cli-5.2.0.tgz
+    LUPIN_CLI: https://github.com/Sergey-Bar/Lupin/releases/download/v7.0.0/lupin-cli-7.0.0.tgz
     LUPIN_URL: https://lupin.example.com
     LUPIN_TOKEN: ${{ secrets.LUPIN_TOKEN }}
     LUPIN_PROJECT: 00000000-0000-4000-8000-000000000000
@@ -58,7 +58,7 @@ upload form field says `playwright`. JUnit is `junit` in both.
 - name: Release gate
   if: always()
   env:
-    LUPIN_CLI: https://github.com/Sergey-Bar/Lupin/releases/download/v5.2.0/lupin-cli-5.2.0.tgz
+    LUPIN_CLI: https://github.com/Sergey-Bar/Lupin/releases/download/v7.0.0/lupin-cli-7.0.0.tgz
     LUPIN_URL: https://lupin.example.com
     LUPIN_TOKEN: ${{ secrets.LUPIN_TOKEN }}
     LUPIN_PROJECT: 00000000-0000-4000-8000-000000000000
@@ -71,7 +71,7 @@ upload form field says `playwright`. JUnit is `junit` in both.
 test:
   image: node:26
   variables:
-    LUPIN_CLI: https://github.com/Sergey-Bar/Lupin/releases/download/v5.2.0/lupin-cli-5.2.0.tgz
+    LUPIN_CLI: https://github.com/Sergey-Bar/Lupin/releases/download/v7.0.0/lupin-cli-7.0.0.tgz
     LUPIN_URL: https://lupin.example.com
     LUPIN_PROJECT: 00000000-0000-4000-8000-000000000000
   script:
@@ -85,7 +85,7 @@ test:
 ```groovy
 stage('Test') {
   environment {
-    LUPIN_CLI = 'https://github.com/Sergey-Bar/Lupin/releases/download/v5.2.0/lupin-cli-5.2.0.tgz'
+    LUPIN_CLI = 'https://github.com/Sergey-Bar/Lupin/releases/download/v7.0.0/lupin-cli-7.0.0.tgz'
     LUPIN_URL = 'https://lupin.example.com'
     LUPIN_TOKEN = credentials('lupin-uploader-token')
     LUPIN_PROJECT = '00000000-0000-4000-8000-000000000000'
@@ -107,7 +107,7 @@ export default defineConfig({
 });
 ```
 
-Install it from the release: `npm install --save-dev https://github.com/Sergey-Bar/Lupin/releases/download/v5.0.0/lupin-playwright-reporter-5.0.0.tgz`.
+Install it from the release: `npm install --save-dev https://github.com/Sergey-Bar/Lupin/releases/download/v7.0.0/lupin-playwright-reporter-7.0.0.tgz`.
 
 Set `LUPIN_URL`, `LUPIN_REPORTER_SECRET` and `LUPIN_PROJECT` in the job. Without
 `LUPIN_PROJECT` the streamed run belongs to no project, and the gate never sees it. The secret is the install's own

@@ -22,15 +22,16 @@ The documentation lives in two places, and they do different jobs:
 
 ## Records (docs/)
 
-| Path                                                                                             | What it holds                                      | Checked by                      |
-| ------------------------------------------------------------------------------------------------ | -------------------------------------------------- | ------------------------------- |
-| [`quality/findings-ledger.json`](quality/findings-ledger.json)                                   | Every confirmed defect, with evidence              | `pnpm findings:check`           |
-| [`quality/tenancy-scope.json`](quality/tenancy-scope.json)                                       | Which tables carry the workspace boundary          | `pnpm tenancy:check`            |
-| [`quality/dependency-baseline.json`](quality/dependency-baseline.json)                           | Reviewed version of each direct dependency         | `pnpm deps:policy`              |
-| [`quality/complexity-baseline.json`](quality/complexity-baseline.json)                           | The complexity ratchet                             | `pnpm complexity`               |
-| [`quality/coverage-exclusions.md`](quality/coverage-exclusions.md)                               | Every coverage exclusion and its removal condition | `pnpm test:integration`         |
-| [`migration/capability-register.md`](migration/capability-register.md)                           | What is real, partial, missing or deferred         | `pnpm docs:capability-register` |
-| [`openapi.json`](openapi.json)                                                                   | The API surface, generated from the routes         | `pnpm docs:check`               |
-| [`adr/`](adr/README.md)                                                                          | Architecture decision records                      | `pnpm docs:check`               |
-| [`architecture/`](architecture/), [`operations/`](operations/), [`deployment.md`](deployment.md) | Design, runbooks and the deployment boundary       | `pnpm docs:check` (links)       |
-| [`migration/`](migration/)                                                                       | How the unified repository was assembled           | historical                      |
+| Path                                                                                             | What it holds                                        | Checked by                            |
+| ------------------------------------------------------------------------------------------------ | ---------------------------------------------------- | ------------------------------------- |
+| [`quality/findings-ledger.json`](quality/findings-ledger.json)                                   | Every confirmed defect, with evidence                | `pnpm findings:check`                 |
+| [`quality/tenancy-scope.json`](quality/tenancy-scope.json)                                       | Which tables carry the workspace boundary            | `pnpm tenancy:check`                  |
+| [`quality/dependency-baseline.json`](quality/dependency-baseline.json)                           | Reviewed version of each direct dependency           | `pnpm deps:policy`                    |
+| [`quality/complexity-baseline.json`](quality/complexity-baseline.json)                           | The complexity ratchet                               | `pnpm complexity`                     |
+| [`quality/coverage-exclusions.md`](quality/coverage-exclusions.md)                               | Every coverage exclusion and its removal condition   | `pnpm test:integration`               |
+| [`migration/capability-register.md`](migration/capability-register.md)                           | What is real, partial, missing or deferred           | `pnpm docs:capability-register`       |
+| [`openapi.json`](openapi.json)                                                                   | The API surface, generated from the routes           | `pnpm docs:check`                     |
+| [`operations/verification-ledger.md`](operations/verification-ledger.md)                         | Which capabilities are verified against real systems | reviewed with `site/guide/compare.md` |
+| [`adr/`](adr/README.md)                                                                          | Architecture decision records                        | `pnpm docs:check`                     |
+| [`architecture/`](architecture/), [`operations/`](operations/), [`deployment.md`](deployment.md) | Design, runbooks and the deployment boundary         | `pnpm docs:check` (links)             |
+| [`migration/`](migration/)                                                                       | How the unified repository was assembled             | historical                            |

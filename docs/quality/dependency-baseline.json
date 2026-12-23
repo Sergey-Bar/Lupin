@@ -28,26 +28,26 @@
     "unused dependency would otherwise hide. Each entry is named rather than matched by",
     "pattern, because a list of exemptions that grows by pattern stops being reviewed."
   ],
-  "reviewedOn": "2026-11-18",
+  "reviewedOn": "2026-12-23",
   "entries": [
     {
       "name": "@axe-core/playwright",
-      "version": "4.14.0",
+      "version": "4.14.1",
       "declaredIn": ["."]
     },
     {
       "name": "@commitlint/cli",
-      "version": "21.2.4",
+      "version": "21.3.0",
       "declaredIn": ["."]
     },
     {
       "name": "@commitlint/config-conventional",
-      "version": "21.2.4",
+      "version": "21.3.0",
       "declaredIn": ["."]
     },
     {
       "name": "@electric-sql/pglite",
-      "version": "0.5.17",
+      "version": "0.6.3",
       "declaredIn": ["apps/api", "apps/worker", "packages/db", "tests/integration"]
     },
     {
@@ -88,32 +88,32 @@
     },
     {
       "name": "@hono/node-server",
-      "version": "2.1.11",
+      "version": "2.1.13",
       "declaredIn": ["apps/api"]
     },
     {
       "name": "@modelcontextprotocol/sdk",
-      "version": "1.32.2",
+      "version": "1.32.3",
       "declaredIn": ["apps/api"]
     },
     {
       "name": "@playwright/test",
-      "version": "1.65.1",
+      "version": "1.66.1",
       "declaredIn": [".", "apps/runner", "tools/playwright-reporter"]
     },
     {
       "name": "@sentry/node",
-      "version": "11.16.0",
+      "version": "11.28.0",
       "declaredIn": ["apps/api"]
     },
     {
       "name": "@sentry/react",
-      "version": "11.16.0",
+      "version": "11.28.0",
       "declaredIn": ["apps/web"]
     },
     {
       "name": "@sentry/vite-plugin",
-      "version": "11.16.0",
+      "version": "11.28.0",
       "declaredIn": ["apps/web"]
     },
     {
@@ -148,7 +148,7 @@
     },
     {
       "name": "@tanstack/react-router",
-      "version": "1.170.46",
+      "version": "1.171.0",
       "declaredIn": ["apps/web"]
     },
     {
@@ -168,7 +168,7 @@
     },
     {
       "name": "@testing-library/user-event",
-      "version": "14.6.13",
+      "version": "14.6.15",
       "declaredIn": ["apps/web", "packages/ui"]
     },
     {
@@ -178,7 +178,7 @@
     },
     {
       "name": "@types/node",
-      "version": "24.19.2",
+      "version": "24.19.5",
       "declaredIn": [
         ".",
         "apps/api",
@@ -221,7 +221,7 @@
     },
     {
       "name": "@types/react",
-      "version": "19.3.0",
+      "version": "19.3.4",
       "declaredIn": ["apps/web", "packages/ui"]
     },
     {
@@ -231,12 +231,12 @@
     },
     {
       "name": "@usebruno/cli",
-      "version": "4.3.0",
+      "version": "4.4.0",
       "declaredIn": ["apps/runner"]
     },
     {
       "name": "@vitejs/plugin-react",
-      "version": "6.3.0",
+      "version": "6.3.1",
       "declaredIn": ["apps/web"]
     },
     {
@@ -285,7 +285,7 @@
     },
     {
       "name": "croner",
-      "version": "11.0.1",
+      "version": "11.2.0",
       "declaredIn": ["apps/api", "apps/worker"]
     },
     {
@@ -300,12 +300,12 @@
     },
     {
       "name": "effect",
-      "version": "4.1.5",
+      "version": "4.2.1",
       "declaredIn": ["apps/api"]
     },
     {
       "name": "eslint",
-      "version": "10.15.0",
+      "version": "10.17.0",
       "declaredIn": [
         ".",
         "apps/api",
@@ -351,7 +351,7 @@
     },
     {
       "name": "eslint-plugin-sonarjs",
-      "version": "4.2.2",
+      "version": "4.2.3",
       "declaredIn": ["."]
     },
     {
@@ -370,7 +370,7 @@
     },
     {
       "name": "hono",
-      "version": "4.13.19",
+      "version": "5.0.4",
       "declaredIn": ["apps/api"]
     },
     {
@@ -380,12 +380,12 @@
     },
     {
       "name": "jscpd",
-      "version": "5.4.3",
+      "version": "5.4.4",
       "declaredIn": ["."]
     },
     {
       "name": "jsdom",
-      "version": "31.0.1",
+      "version": "31.3.0",
       "declaredIn": ["apps/web", "packages/ui"]
     },
     {
@@ -395,7 +395,7 @@
     },
     {
       "name": "lucide-react",
-      "version": "1.77.0",
+      "version": "1.94.0",
       "declaredIn": ["packages/ui"]
     },
     {
@@ -410,7 +410,7 @@
     },
     {
       "name": "prettier",
-      "version": "3.10.1",
+      "version": "3.10.3",
       "declaredIn": ["."]
     },
     {
@@ -430,7 +430,7 @@
     },
     {
       "name": "simple-icons",
-      "version": "16.38.0",
+      "version": "16.41.0",
       "declaredIn": ["packages/ui"]
     },
     {
@@ -440,7 +440,7 @@
     },
     {
       "name": "tailwind-merge",
-      "version": "3.7.1",
+      "version": "3.7.3",
       "declaredIn": ["packages/ui"]
     },
     {
@@ -450,12 +450,12 @@
     },
     {
       "name": "tsx",
-      "version": "4.23.15",
+      "version": "4.23.16",
       "declaredIn": ["apps/api", "apps/runner", "apps/worker"]
     },
     {
       "name": "turbo",
-      "version": "2.11.13",
+      "version": "2.11.17",
       "declaredIn": ["."]
     },
     {
@@ -500,7 +500,7 @@
     },
     {
       "name": "typescript-eslint",
-      "version": "8.73.0",
+      "version": "8.76.0",
       "declaredIn": [
         ".",
         "apps/api",
@@ -541,7 +541,7 @@
     },
     {
       "name": "vite",
-      "version": "8.3.8",
+      "version": "8.4.4",
       "declaredIn": [".", "apps/web", "packages/ui"]
     },
     {
@@ -595,7 +595,7 @@
     },
     {
       "name": "vue",
-      "version": "3.5.46",
+      "version": "3.5.48",
       "declaredIn": ["site"]
     },
     {

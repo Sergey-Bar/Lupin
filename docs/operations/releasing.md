@@ -7,9 +7,14 @@ installs that bundle on a clean runner to prove it works. The decision is
 
 ## Steps
 
-1. **Release PR.** Bump `version` in the root `package.json` and add a
-   `## X.Y.Z — <date> — <title>` section to `docs/CHANGELOG.md`. That section is the
-   release notes, word for word. Merge it like any other PR.
+1. **Release PR.** Bump `version` in the root `package.json` **and every workspace package
+   under `apps/`, `packages/` and `tools/`** (the CLI and reporter tarballs are packed from
+   their own manifests), update the default `version` input in `actions/check/action.yml`
+   and `actions/verdict/action.yml`, bring the release download/action links in `README.md`
+   and `site/guide/*.md` to the new tag, and add a
+   `## X.Y.Z - <date> - <title>` section to `docs/CHANGELOG.md`. That section is the release
+   notes, word for word. Merge it like any other PR. `scripts/lib/release-truth.test.mjs`
+   fails until these agree.
 2. **Tag the merge commit** and push the tag:
 
    ```bash
