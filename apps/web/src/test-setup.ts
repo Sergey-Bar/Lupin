@@ -10,6 +10,21 @@ import '@testing-library/jest-dom/vitest';
 import { configure } from '@testing-library/react';
 
 /**
+ * jsdom 31.3 implements `matchMedia` and answers every CSS media query false at its 1024px
+ * default width. This suite was written against the older contract where a test environment
+ * has no `matchMedia` (see `Responsive` and `responsive.test.tsx`), so components rendered
+ * the fitted desktop layout. Restore that contract; a test that needs a specific width stubs
+ * `matchMedia` itself.
+ */
+if (typeof window.matchMedia === 'function') {
+  Object.defineProperty(window, 'matchMedia', {
+    value: undefined,
+    configurable: true,
+    writable: true,
+  });
+}
+
+/**
  * How long `waitFor` waits before it reports a failure.
  *
  * Testing-library defaults this to 1000 ms, and it is a **separate clock** from

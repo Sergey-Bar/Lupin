@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
 import { createRoute } from '@tanstack/react-router';
 import { ArrowRight, Badge, Button, ChevronLeft, EmptyState, LiveDot, Status } from '@lupin/ui';
 import type { CockpitWindow } from '@lupin/shared-contracts';

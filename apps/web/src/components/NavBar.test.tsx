@@ -1,4 +1,3 @@
-import React from 'react';
 import { render, screen, fireEvent, waitFor, within } from '@testing-library/react';
 import { NavBar, BottomTabBar } from './NavBar';
 import { ThemeProvider } from '../theme/ThemeProvider';

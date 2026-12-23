@@ -1,4 +1,3 @@
-import React from 'react';
 import { createRoute } from '@tanstack/react-router';
 import { Route as dashboardRoute } from '../dashboard.js';
 import { lazyPage } from '../../components/lazy-page.js';

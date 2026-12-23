@@ -28,6 +28,23 @@ export default defineConfig(({ mode }) => {
       react(),
       tailwindcss(),
     ],
+    build: {
+      rolldownOptions: {
+        output: {
+          // Vite 8.4's default chunking folds shared dependencies into the entry script,
+          // putting the single index script over the per-script budget. Keep the heavy
+          // vendors in their own chunks; the total stays the same and every script fits.
+          manualChunks(id: string): string | undefined {
+            if (!id.includes('node_modules')) return undefined;
+            if (id.includes('@sentry/')) return 'vendor-sentry';
+            if (id.includes('lucide-react') || id.includes('simple-icons')) return 'vendor-icons';
+            if (id.includes('@tanstack/')) return 'vendor-tanstack';
+            if (id.includes('react-dom') || id.includes('/react/')) return 'vendor-react';
+            return undefined;
+          },
+        },
+      },
+    },
     server: {
       proxy: {
         '/api': {

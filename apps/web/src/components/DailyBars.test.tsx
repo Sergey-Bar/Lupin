@@ -1,5 +1,4 @@
 /// <reference types="vitest/globals" />
-import React from 'react';
 import { render, screen, within } from '@testing-library/react';
 import { DailyBars } from './DailyBars';
 import { shortDate } from '../lib/insights';
