@@ -1,5 +1,4 @@
 /// <reference types="vitest/globals" />
-import React from 'react';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { settingsClient } from '../test-utils.js';
 import { MarketplacePage } from './Marketplace.js';
