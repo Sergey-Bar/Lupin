@@ -66,7 +66,8 @@ S3-compatible bucket, a TLS secret and DNS for the host in `ingress.hosts`.
 ```sh
 kubectl create namespace lupin
 kubectl -n lupin create secret generic lupin-secrets \
-  --from-literal=DATABASE_URL='postgresql://lupin:...@db.example.com:5432/lupin?sslmode=require' \
+  # The example URL omits the password; take the full URL from your secret manager.
+  --from-literal=DATABASE_URL='postgresql://lupin@db.example.com:5432/lupin?sslmode=require' \
   --from-literal=COOKIE_SECRET="$(openssl rand -hex 32)" \
   --from-literal=LUPIN_API_KEY="$(openssl rand -hex 32)" \
   --from-literal=REPORTER_SECRET="$(openssl rand -hex 32)" \
