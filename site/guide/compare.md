@@ -53,6 +53,9 @@ of integrations or the polish of products that have had a team on them for a dec
   checked), a Docker plus PostgreSQL end-to-end run, and sign-in through a real Cloudflare account
   or identity provider (OIDC, SAML and SCIM ran against in-process stand-ins written to the
   specifications).
+- **Per surface and how to raise it:** the dated status, the evidence and the promotion step
+  for each item above are in the
+  [verification ledger](https://github.com/Sergey-Bar/Lupin/blob/main/docs/operations/verification-ledger.md).
 - **Not benchmarked:** there is no head-to-head performance comparison on this page, and none is claimed.
 
 ## Choosing

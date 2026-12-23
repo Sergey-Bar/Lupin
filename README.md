@@ -27,7 +27,7 @@ passed, what needs attention and what was never measured.
 See what it finds on three built-in CI runs:
 
 ```sh
-npx -p https://github.com/Sergey-Bar/Lupin/releases/download/v5.2.0/lupin-cli-5.2.0.tgz lupin check --demo
+npx -p https://github.com/Sergey-Bar/Lupin/releases/download/v7.0.0/lupin-cli-7.0.0.tgz lupin check --demo
 ```
 
 ```text
@@ -47,7 +47,7 @@ Flaky tests (2) - fix or quarantine, do not just re-run:
 Four red tests, one bug. Then point it at your own JUnit XML, or Playwright, Jest, Vitest, CTRF, Mochawesome or pytest-json-report JSON reports:
 
 ```sh
-npx -p https://github.com/Sergey-Bar/Lupin/releases/download/v5.2.0/lupin-cli-5.2.0.tgz lupin check -- junit.xml
+npx -p https://github.com/Sergey-Bar/Lupin/releases/download/v7.0.0/lupin-cli-7.0.0.tgz lupin check -- junit.xml
 ```
 
 A test that started failing is a regression, not a flake: only a test that changes back again is
@@ -57,7 +57,7 @@ called flaky. `--html report.html` writes a page to attach to a pull request, an
 ### In GitHub Actions
 
 ```yaml
-- uses: Sergey-Bar/Lupin/actions/check@v5.2.0
+- uses: Sergey-Bar/Lupin/actions/check@v7.0.0
   if: always()
   with:
     reports: test-results/**/*.xml
@@ -71,7 +71,7 @@ run the [server](site/guide/install.md).
 
 ## See it in five minutes
 
-Running from source with Node 24 and pnpm:
+Running from source with Node 26 and pnpm:
 
 ```sh
 pnpm install
@@ -149,12 +149,22 @@ PostgreSQL stack, and [sending results](site/guide/sending-results.md) shows the
 
 ## Project status
 
-Lupin is pre-1.0 and built for a single self-hosted install. What works and what doesn't
-is tracked in the [capability register](docs/migration/capability-register.md) and the
-[findings ledger](docs/quality/findings-ledger.json). Open gaps today:
+Lupin is at **7.0.0**, built for a single self-hosted install. What works and what does not
+is tracked in the [capability register](docs/migration/capability-register.md), the
+[findings ledger](docs/quality/findings-ledger.json), and the
+[verification ledger](docs/operations/verification-ledger.md). Open gaps today:
 
-- **Mobile agent domain:** not built. Its routes answer `501 AGENT_NOT_CONFIGURED`.
-- **Security agent domain:** a ZAP baseline adapter exists but has no recorded run yet.
+- **Mobile agent domain:** the device matrix and the four device-cloud hub contracts are
+  available, but no device-farm run is recorded; mobile agent routes still answer
+  `501 AGENT_NOT_CONFIGURED` and the Appium/Maestro/Detox recipes are `deferred`.
+- **Security agent domain:** `security.scan` runs the passive ZAP baseline through the
+  runner; `security.run` (active scanning) and `security.generate` answer `501` by design.
+- **Real-world verification:** connectors, GitHub/GitLab delivery and identity providers
+  are tested against fakes and in-process providers, not against live accounts. The
+  [verification ledger](docs/operations/verification-ledger.md) lists each surface and how to
+  raise it to live-verified.
+- **Recorded operations drills:** the N-1 upgrade and backup/restore drills have harnesses
+  and nightly jobs but no recorded run yet (`SCALE-2`, `SCALE-3`).
 - **Agent-config skill scan:** reported in CI, not yet blocking.
 
 `/api/v1/features` reports which domains are available on your install.

@@ -1,12 +1,9 @@
----
-title: What is not covered
-description: 'The honest gap list: what Lupin does not do, what is deferred, and what needs a recorded reference run before it may be claimed.'
----
-
 # What is not covered
 
 This page exists so a gap is a recorded decision rather than something a reader discovers after
-trusting a number.
+trusting a number. The machine-checked ledger is `docs/quality/findings-ledger.json`; the
+real-world verification status of each integration is in the
+[verification ledger](https://github.com/Sergey-Bar/Lupin/blob/main/docs/operations/verification-ledger.md).
 
 ## Deferred
 
@@ -28,23 +25,35 @@ trusting a number.
 
 ## Needs the reference install
 
-These are `blockedExternal`; they are not passes:
+These have a harness or a nightly job but no recorded run, so they are not passes:
 
-- the 24-hour soak against a released image (`SCALE-1`);
-- app mutation (`MNT-205`);
-- the full acceptance run that closes Wave 7.
+- the N-1 upgrade rehearsal (`SCALE-2`);
+- the backup and restore drill on a released image (`SCALE-3`);
+- the API mutation baseline (`MNT-205`);
+- the Quality Index rendering ceiling (`MNT-214`).
 
-## Open defects
+## Open and carried limitations
 
-- `MNT-207`: live log streaming. Logs are redacted and collected; they are not streamed live.
-- `MNT-210`: the mutation ratchet is below its floor for `packages/shared-contracts`.
-- `MNT-211`: dependency policy has resolved-version drift and overrides past their review date.
+- **Mobile and security agent domains (`BK-2`):** mobile agent runs answer `501`;
+  `security.scan` runs the recorded passive ZAP baseline, while `security.run` (active scan)
+  and `security.generate` answer `501` by design.
+- **Static mutants (`MNT-216`):** the Vitest mutation runner does not execute static mutants;
+  the reported score excludes them until that lane is fixed.
+- **Picomatch advisory (`REL-6`):** GHSA-fc5q-39xc-vjpf has no patched release yet; the
+  exemption in `pnpm-workspace.yaml` carries a review date.
+- **Full-tree test timing (`MNT-215`):** the real-k6 cases can exhaust their per-test budget
+  when every package runs concurrently; the suite passes alone.
+- **Eval significance (`W7-22`):** pooled eval attempts can overstate the significance of an
+  overall comparison.
+- **Measured quality (`Q-1`):** the complexity ceiling is ratcheted at 12 rather than 10; the
+  remaining measured-quality debt is recorded in the ledger.
 
-A green page is not a claim about any item above. `docs/quality/findings-ledger.json` is the
-machine-checked record, and `pnpm findings:check` is what keeps this list honest.
+A green page is not a claim about any item above. `pnpm findings:check` and `pnpm docs:check`
+keep this page and the ledger honest.
 
 ## Related
 
 - [Tools and support levels](tools.md)
 - [Runner and recipes](runner.md)
 - [Upgrading](upgrading.md)
+- [Known limitations](known-limitations.md)

@@ -76,7 +76,7 @@ if (databaseUrl === '' && !allowInMemory) {
  * crash; it is deleted, and this is the one spelling.
  *
  * `import.meta.dirname` rather than `fileURLToPath(import.meta.url)`: the repo
- * already requires Node 24, and `eslint.config.js` uses the same property.
+ * already requires Node 26, and `eslint.config.js` uses the same property.
  */
 const configDir = import.meta.dirname;
 

@@ -198,7 +198,7 @@ export default defineConfig({
         items: [
           { text: 'How this repository tests itself', link: '/guide/testing-strategy' },
           { text: 'Upgrade from 4.x to 5.0', link: '/guide/upgrade-5' },
-          { text: 'What 5.0.0 does not do yet', link: '/guide/known-limitations' },
+          { text: 'Known limitations', link: '/guide/known-limitations' },
           { text: 'How this project is maintained', link: '/guide/maintenance' },
           { text: 'The design language', link: '/guide/design-language' },
           { text: 'Quality', link: '/pages/quality/' },
