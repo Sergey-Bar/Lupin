@@ -289,7 +289,7 @@ catalog:
   drizzle-kit: ^0.31.11
   drizzle-orm: ^0.45.4
   eslint: ^10.17.0
-  fast-check: ^4.10.3
+  fast-check: ^5.0.1
   jsdom: ^31.3.0
   lucide-react: ^1.94.0
   simple-icons: 16.41.0
