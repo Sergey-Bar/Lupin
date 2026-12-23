@@ -125,9 +125,9 @@ describe('the quality routes', () => {
     fireEvent.click(screen.getByTestId('quality-dimension-stability'));
 
     expect(
-      await screen.findByTestId('quality-dimension-page', {}, { timeout: 15_000 }),
+      await screen.findByRole('heading', { level: 1, name: 'Stability' }, { timeout: 15_000 }),
     ).toBeInTheDocument();
-    expect(screen.getByRole('heading', { level: 1, name: 'Stability' })).toBeInTheDocument();
+    expect(screen.getByTestId('quality-dimension-page')).toBeInTheDocument();
   });
 
   it('uses the first project when the address names none', async () => {

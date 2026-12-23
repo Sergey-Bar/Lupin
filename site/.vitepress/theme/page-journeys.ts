@@ -52,6 +52,25 @@ export const pageJourneys: Record<string, Journey> = {
     ],
     takeaway: 'When a gate is red, the record it names is the place to look first.',
   },
+  'guide/mobile.md': {
+    audience: 'Teams approving releases from a phone and planning mobile test runs',
+    goal: 'Use the offline approvals shell, validate a device matrix and know what a device farm still needs.',
+    stages: [
+      [
+        'Approve from a phone',
+        'The installable shell queues offline approvals and flushes them when reachable.',
+      ],
+      [
+        'Validate the matrix',
+        'lupin mobile verify and the validate route check devices, providers and Appium capabilities.',
+      ],
+      [
+        'Know the gap',
+        'Appium, Maestro and Detox recipes are deferred until one recorded device-farm run exists.',
+      ],
+    ],
+    takeaway: 'A matrix preview is preparation, not a recorded device run.',
+  },
   'guide/not-covered.md': {
     audience: 'Anyone deciding how far to trust a result',
     goal: 'See what Lupin does not do yet before you rely on a number.',

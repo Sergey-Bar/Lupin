@@ -1,6 +1,7 @@
 # ADR-019: Hosted and HA as an opt-in profile
 
-**Status:** proposed
+**Status:** accepted (2026-12-22: the chart, migration hook, autoscaling, disruption budgets and
+backup CronJob shipped; no live cluster or multi-region drill is recorded yet)
 **Date:** 2026-12-19
 **Supersedes:** — (reverses the plan E §10 deferral of hosted SaaS and Kubernetes/HA)
 
@@ -14,8 +15,11 @@ install with external managed Postgres and object store.
 
 The Lupin 7.0 programme (§1.2, §1.3, §1.7 and §11 P6 of
 `.kilo/plans/1797406650327-lupin-7-five-ga-10-10-plan.md`) brings an optional hosted and HA
-profile into scope at 11.0. This record is `proposed`: the decision is locked by the programme, and
-the code does not yet ship a Helm chart or multi-node profile.
+profile into scope at 11.0. This record is `accepted`: the opt-in chart ships in
+`infra/helm/lupin`, `pnpm helm:verify` lints and renders it in CI, and
+`docs/operations/ha.md` states what the profile runs and the RPO/RTO design targets. What
+is **not** recorded is a live deployment on a Kubernetes cluster or a multi-region drill;
+availability claims wait for that record, as the consequences below require.
 
 ## Decision
 
@@ -62,3 +66,11 @@ A profile is a deployment default; it is never an edition that hides a feature o
   the API's own entry point.
 - The programme plan: `.kilo/plans/1797406650327-lupin-7-five-ga-10-10-plan.md`, §1.2, §1.3,
   §1.7 and §11 (P6).
+
+- `infra/helm/lupin/` — the chart: multi-replica API, worker and web Deployments, services,
+  Ingress, HPAs, disruption budgets, the pre-install/pre-upgrade migration Job and the backup
+  CronJob and PVC.
+- `scripts/helm-verify.mjs` and `scripts/lib/helm-verify.test.mjs` — the lint/render gate that
+  checks the rendered manifests and the properties it refuses.
+- `docs/operations/ha.md` — install, upgrade, autoscaling, backups, RPO/RTO targets and the
+  multi-region procedure, with the unrecorded-drill boundary stated.

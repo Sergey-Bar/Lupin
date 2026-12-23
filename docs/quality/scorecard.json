@@ -782,15 +782,19 @@
     {
       "id": "platform.marketplace",
       "area": "platform",
-      "statement": "A signed plugin and recipe catalog ships with a conformance suite and sandboxed runtime.",
+      "statement": "A signed plugin and recipe catalog ships with a conformance suite, OCI layout distribution, a sandboxed runtime and a marketplace screen.",
       "check": {
         "probe": "exists",
         "paths": [
           "packages/plugin-sdk/package.json",
           "packages/plugin-sdk/src/catalog.mjs",
+          "packages/plugin-sdk/src/oci-layout.mjs",
           "packages/plugin-sdk/src/sandbox.mjs",
           "packages/plugin-sdk/src/conformance.test.mjs",
-          "tools/lupin-cli/src/recipe-command.ts"
+          "tools/lupin-cli/src/recipe-command.ts",
+          "tools/lupin-cli/src/recipe-layout.ts",
+          "apps/api/src/routes/marketplace.ts",
+          "apps/web/src/components/Marketplace.tsx"
         ]
       }
     },
@@ -835,7 +839,7 @@
     {
       "id": "platform.mobile",
       "area": "platform",
-      "statement": "An installable mobile shell carries push notifications and offline approvals.",
+      "statement": "The mobile shell module carries an offline approvals queue and push-subscription helpers alongside a web app manifest.",
       "check": {
         "probe": "exists",
         "paths": ["apps/mobile/package.json"]
@@ -898,6 +902,43 @@
       "check": {
         "probe": "exists",
         "paths": ["packages/reporting/src/tco.ts", "packages/reporting/src/tco.test.ts"]
+      }
+    },
+    {
+      "id": "scale.kubernetes-ha",
+      "area": "scale",
+      "statement": "An opt-in Helm chart deploys multi-node API, worker and web replicas with autoscaling, disruption budgets, a pre-upgrade migration hook, a backup CronJob and secrets by reference, and a gate lints and renders it.",
+      "check": {
+        "probe": "exists",
+        "paths": [
+          "infra/helm/lupin/Chart.yaml",
+          "infra/helm/lupin/values.yaml",
+          "infra/helm/lupin/values.schema.json",
+          "infra/helm/lupin/templates/api-deployment.yaml",
+          "infra/helm/lupin/templates/worker-deployment.yaml",
+          "infra/helm/lupin/templates/web-deployment.yaml",
+          "infra/helm/lupin/templates/hpa.yaml",
+          "infra/helm/lupin/templates/pdb.yaml",
+          "infra/helm/lupin/templates/migrate-job.yaml",
+          "infra/helm/lupin/templates/backup-cronjob.yaml",
+          "scripts/helm-verify.mjs",
+          "docs/operations/ha.md"
+        ]
+      }
+    },
+    {
+      "id": "platform.mobile-devices",
+      "area": "platform",
+      "statement": "A device matrix contract validates offline and through the API, names the four device-cloud hubs, and previews W3C capabilities for Appium devices.",
+      "check": {
+        "probe": "exists",
+        "paths": [
+          "packages/shared-contracts/src/schemas/mobile.ts",
+          "apps/api/src/services/device-clouds.ts",
+          "apps/api/src/routes/mobile.ts",
+          "tools/lupin-cli/src/mobile-command.ts",
+          "site/guide/mobile.md"
+        ]
       }
     }
   ]

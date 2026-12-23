@@ -1,4 +1,4 @@
-import { createPublicKey, sign, verify } from 'node:crypto';
+import { createHash, createPublicKey, sign, verify } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -24,6 +24,10 @@ export const ALLOWED_PERMISSIONS = new Set([
   'github:checks:write',
   'metrics:write',
 ]);
+
+export function catalogDigest(catalog) {
+  return `sha256:${createHash('sha256').update(canonicalJson(catalog), 'utf8').digest('hex')}`;
+}
 
 export function signCatalog(catalog, privateKeyPem) {
   return sign(null, Buffer.from(canonicalJson(catalog), 'utf8'), privateKeyPem).toString('base64');

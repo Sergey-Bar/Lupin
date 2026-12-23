@@ -56,6 +56,7 @@ export const NAVIGATION_ICONS = {
   'settings-ai': Sparkles,
   'settings-integrations': Webhook,
   'settings-identity': KeyRound,
+  'settings-marketplace': Package,
   'settings-sessions': Timer,
   'settings-access': Lock,
   'settings-audit': ListChecks,

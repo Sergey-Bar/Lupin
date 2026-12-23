@@ -164,6 +164,7 @@ describe('NavBar, the phone top bar', () => {
         'AI provider',
         'Integrations',
         'Identity',
+        'Marketplace',
         'Sessions & retention',
         'Access',
         'Audit',

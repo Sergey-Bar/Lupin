@@ -4,9 +4,9 @@
   "generatedBy": "scripts/isolation-matrix.mjs",
   "sources": ["docs/quality/authz-matrix.json", "apps/api/src/routes/workspace-isolation.test.ts"],
   "totals": {
-    "routes": 328,
+    "routes": 331,
     "workspace": 279,
-    "installation": 48,
+    "installation": 51,
     "public": 1
   },
   "routes": [
@@ -844,6 +844,14 @@
     },
     {
       "method": "GET",
+      "path": "/api/v1/marketplace/catalog",
+      "access": "viewer",
+      "scope": "installation",
+      "evidenceTest": "apps/api/src/routes/marketplace.test.ts",
+      "isolationTest": null
+    },
+    {
+      "method": "GET",
       "path": "/api/v1/mcp",
       "access": "viewer",
       "scope": "workspace",
@@ -888,6 +896,22 @@
       "access": "admin",
       "scope": "installation",
       "evidenceTest": "apps/api/src/routes/members.test.ts",
+      "isolationTest": null
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/mobile/matrix/validate",
+      "access": "viewer",
+      "scope": "installation",
+      "evidenceTest": "apps/api/src/routes/mobile.test.ts",
+      "isolationTest": null
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/mobile/providers",
+      "access": "viewer",
+      "scope": "installation",
+      "evidenceTest": "apps/api/src/routes/mobile.test.ts",
       "isolationTest": null
     },
     {

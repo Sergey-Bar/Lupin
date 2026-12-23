@@ -1758,6 +1758,11 @@ export function settingsClient(overrides: Partial<SettingsClient> = {}): Setting
     identityDraftStatus: unused,
     identityApply: unused,
     listModelProfiles: vi.fn(async () => []),
+    getMarketplaceCatalog: vi.fn(async () => ({
+      verified: true as const,
+      digest: `sha256:${'a'.repeat(64)}`,
+      catalog: { version: 1, plugins: [], recipes: [] },
+    })),
     createModelProfile: unused,
     updateModelProfile: unused,
     deleteModelProfile: unused,

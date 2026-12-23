@@ -27,6 +27,7 @@
     "@lupin/connectors-whatsapp": "workspace:*",
     "@lupin/db": "workspace:*",
     "@lupin/orchestration": "workspace:*",
+    "@lupin/plugin-sdk": "workspace:*",
     "@lupin/projects": "workspace:*",
     "@lupin/realtime": "workspace:*",
     "@lupin/reporter": "workspace:*",

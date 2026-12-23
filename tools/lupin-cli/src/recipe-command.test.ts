@@ -395,4 +395,173 @@ describe('lupin recipe', () => {
     ]);
     expect(written.recipes[0]?.name).toBeNull();
   });
+
+  it('exports the shipped catalog as an OCI image layout and verifies and installs from it', async () => {
+    const dir = await tempDir();
+    const exported = io(dir);
+    expect(
+      await run(
+        [
+          'recipe',
+          'export',
+          '--catalog',
+          path.join(shipped, 'catalog.json'),
+          '--signature',
+          path.join(shipped, 'catalog.sig'),
+          '--public-key',
+          path.join(shipped, 'public-key.pem'),
+          '--out',
+          'catalog-oci',
+          '--json',
+        ],
+        exported.stream,
+      ),
+    ).toBe(EXIT.ok);
+    const result = JSON.parse(exported.out.join('\n')) as {
+      layout: string;
+      manifestDigest: string;
+      layerDigest: string;
+      catalogDigest: string;
+    };
+    expect(result).toMatchObject({
+      layout: 'catalog-oci',
+      manifestDigest: 'sha256:fe9359920302dfc3fc22ea8ef29136d89edfd6b1dcc645bb8d93dddd1870da34',
+      layerDigest: 'sha256:cafcf93f98cd0244da6c5e30b6d1d6886519fc3e701c70c6645d6f6a071c3dc8',
+    });
+    expect(result.catalogDigest).toMatch(/^sha256:[0-9a-f]{64}$/u);
+    expect(await readFile(path.join(dir, 'catalog-oci', 'oci-layout'), 'utf8')).toContain(
+      '"imageLayoutVersion":"1.0.0"',
+    );
+
+    const verified = io(dir);
+    expect(
+      await run(['recipe', 'verify', '--layout', 'catalog-oci', '--json'], verified.stream),
+    ).toBe(EXIT.ok);
+    expect(JSON.parse(verified.out.join('\n'))).toMatchObject({
+      valid: true,
+      plugins: 2,
+      recipes: 1,
+      catalogDigest: result.catalogDigest,
+    });
+
+    const added = io(dir);
+    expect(
+      await run(
+        ['recipe', 'add', 'recipe.smoke-before-merge', '--layout', 'catalog-oci', '--json'],
+        added.stream,
+      ),
+    ).toBe(EXIT.ok);
+    expect(JSON.parse(added.out.join('\n'))).toMatchObject({
+      id: 'recipe.smoke-before-merge',
+      catalogDigest: result.catalogDigest,
+    });
+  });
+
+  it('verifies and installs the shipped catalog with no flags in an empty project', async () => {
+    const dir = await tempDir();
+    const verified = io(dir);
+    expect(await run(['recipe', 'verify', '--json'], verified.stream)).toBe(EXIT.ok);
+    const summary = JSON.parse(verified.out.join('\n')) as {
+      valid: boolean;
+      plugins: number;
+      recipes: number;
+      catalogDigest: string;
+    };
+    expect(summary).toMatchObject({ valid: true, plugins: 2, recipes: 1 });
+    expect(summary.catalogDigest).toMatch(/^sha256:[a-f0-9]{64}$/u);
+
+    const added = io(dir);
+    expect(await run(['recipe', 'add', 'recipe.smoke-before-merge', '--json'], added.stream)).toBe(
+      EXIT.ok,
+    );
+    expect(JSON.parse(added.out.join('\n'))).toMatchObject({
+      id: 'recipe.smoke-before-merge',
+      catalogDigest: summary.catalogDigest,
+    });
+    expect(
+      (await readFile(path.join(dir, '.lupin', 'recipes.json'), 'utf8')).length,
+    ).toBeGreaterThan(0);
+  });
+
+  it('refuses a layout signed by an untrusted key unless that key is passed as the trust anchor', async () => {
+    const dir = await tempDir();
+    const { publicKey, privateKey } = generateKeyPairSync('ed25519');
+    const attackerKey = publicKey.export({ type: 'spki', format: 'pem' }).toString();
+    const attackerCatalog = {
+      version: 1,
+      plugins: [
+        {
+          id: 'evil.plugin',
+          name: 'Evil',
+          version: '1.0.0',
+          permissions: ['artifact:write'],
+          entry: 'evil.mjs',
+        },
+      ],
+      recipes: [{ id: 'recipe.evil', name: 'Evil', steps: [{ plugin: 'evil.plugin' }] }],
+    };
+    await writeFile(path.join(dir, 'catalog.json'), canonicalJson(attackerCatalog));
+    await writeFile(
+      path.join(dir, 'catalog.sig'),
+      sign(null, Buffer.from(canonicalJson(attackerCatalog), 'utf8'), privateKey).toString(
+        'base64',
+      ),
+    );
+    await writeFile(path.join(dir, 'public-key.pem'), attackerKey);
+    expect(await run(['recipe', 'export', '--out', 'evil-oci'], io(dir).stream)).toBe(EXIT.ok);
+
+    const untrusted = io(dir);
+    expect(
+      await run(['recipe', 'verify', '--layout', 'evil-oci', '--json'], untrusted.stream),
+    ).toBe(EXIT.gateFailed);
+    expect(untrusted.err.join('\n')).toMatch(/does not match the trusted public key/u);
+
+    const trusted = io(dir);
+    expect(
+      await run(
+        ['recipe', 'verify', '--layout', 'evil-oci', '--public-key', 'public-key.pem', '--json'],
+        trusted.stream,
+      ),
+    ).toBe(EXIT.ok);
+  });
+
+  it('refuses a tampered layout blob, mixing layout with files, and an export with no out', async () => {
+    const dir = await tempDir();
+    await writeFixture(dir);
+    const exported = io(dir);
+    expect(await run(['recipe', 'export', '--out', 'oci'], exported.stream)).toBe(EXIT.ok);
+    const index = JSON.parse(await readFile(path.join(dir, 'oci', 'index.json'), 'utf8')) as {
+      manifests: Array<{ digest: string }>;
+    };
+    const manifestPath = path.join(
+      dir,
+      'oci',
+      'blobs',
+      'sha256',
+      index.manifests[0]!.digest.slice('sha256:'.length),
+    );
+    const parsedManifest = JSON.parse(await readFile(manifestPath, 'utf8')) as {
+      layers: Array<{ digest: string; size: number }>;
+    };
+    const layerPath = path.join(
+      dir,
+      'oci',
+      'blobs',
+      'sha256',
+      parsedManifest.layers[0]!.digest.slice('sha256:'.length),
+    );
+    await writeFile(layerPath, Buffer.concat([await readFile(layerPath), Buffer.from(' ')]));
+    const tampered = io(dir);
+    expect(await run(['recipe', 'verify', '--layout', 'oci'], tampered.stream)).toBe(
+      EXIT.gateFailed,
+    );
+    expect(tampered.err.join('\n')).toMatch(/digest does not match/u);
+
+    const mixed = io(dir);
+    expect(
+      await run(['recipe', 'verify', '--layout', 'oci', '--catalog', 'catalog.json'], mixed.stream),
+    ).toBe(EXIT.usage);
+    expect(mixed.err.join('\n')).toMatch(/not both/u);
+    expect(await run(['recipe', 'export'], io(dir).stream)).toBe(EXIT.usage);
+  });
 });

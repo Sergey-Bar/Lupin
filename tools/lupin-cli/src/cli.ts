@@ -12,6 +12,7 @@ import { quality } from './quality-command.js';
 import { verdict } from './verdict-command.js';
 import { proof } from './proof-verify.js';
 import { recipe } from './recipe-command.js';
+import { mobile } from './mobile-command.js';
 
 export const HELP = `lupin — send CI evidence to a Lupin install.
 
@@ -36,8 +37,10 @@ Usage:
   lupin quality [--window 7d|30d] [--project <id>] [--json]
   lupin report --out <path> [--window 7d|release] [--branch <b>]
   lupin proof verify --file <proof.json> [--revoked <list.json>] [--now <iso>]
-  lupin recipe verify [--catalog <file>] [--signature <file>] [--public-key <file>] [--json]
-  lupin recipe add <recipe-id> [--catalog <file>] [--signature <file>] [--public-key <file>] [--out <file>] [--json]
+  lupin recipe verify [--catalog <file>] [--signature <file>] [--public-key <file>] [--layout <dir>] [--json]
+  lupin recipe add <recipe-id> [--catalog <file>] [--signature <file>] [--public-key <file>] [--layout <dir>] [--out <file>] [--json]
+  lupin recipe export --out <dir> [--catalog <file>] [--signature <file>] [--public-key <file>] [--layout <dir>] [--json]
+  lupin mobile verify --matrix <file> [--json]
 
 \`test\` runs the command, sends its report, and exits with the command's own code, or 0 when
 every failure is an approved quarantined test. The command runs without a shell; on Windows,
@@ -59,10 +62,18 @@ publish as a CI artifact. It writes the file only if the server answered with a 
 an optional revocation list. It needs no Lupin connection and no token; it exits 1 when the
 proof is tampered, expired or revoked.
 
-\`recipe verify\` verifies a signed plugin and recipe catalog offline against its public key,
-refusing a tampered catalog, an unknown permission or a recipe naming a plugin the catalog
-does not carry. \`recipe add <id>\` verifies the catalog and writes the recipe, its plugin
-permissions and the catalog digest into \`.lupin/recipes.json\` (or \`--out\`), merging by id.
+\`recipe verify\` and \`recipe add\` default to the catalog shipped with the CLI when the working
+directory carries no catalog files; \`--catalog\`, \`--signature\` and \`--public-key\` override it.
+The public key is the trust anchor: \`--layout <dir>\` is verified against \`--public-key\` (the
+shipped key when omitted) and a layout whose embedded key differs is refused. \`recipe export
+--out <dir>\` writes the verified catalog as an OCI image layout for registry or air-gap
+distribution. \`recipe verify\` refuses a tampered catalog, an unknown permission or a recipe
+naming a plugin the catalog does not carry, and \`recipe add <id>\` writes the recipe, its
+plugin permissions and the catalog digest into \`.lupin/recipes.json\` (or \`--out\`), merging
+by id.
+\`mobile verify --matrix <file>\` validates a device matrix offline (version 1, one of Appium,
+Maestro or Detox, the app and the provider for each device) and prints the W3C capabilities an
+Appium provider hub expects; it makes no network call and needs no provider credential.
 
 \`quality\` prints the Quality Index: the composite, all six dimensions with the ones this
 install could not measure marked \`unknown\`, the drivers that moved them, and the one action
@@ -116,6 +127,7 @@ const COMMANDS: Readonly<Record<string, Command>> = {
   quality,
   proof,
   recipe,
+  mobile,
   doctor,
 };
 

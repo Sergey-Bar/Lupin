@@ -237,6 +237,36 @@ describe('the settings client', () => {
     });
   });
 
+  it('reads the verified marketplace catalog through its schema', async () => {
+    const catalog = {
+      verified: true,
+      digest: `sha256:${'c'.repeat(64)}`,
+      catalog: {
+        version: 1,
+        plugins: [
+          {
+            id: 'p',
+            name: 'P',
+            version: '1.0.0',
+            permissions: ['artifact:read'],
+            entry: 'p.mjs',
+          },
+        ],
+        recipes: [{ id: 'r', steps: [{ plugin: 'p' }] }],
+      },
+    };
+    const calls: string[] = [];
+    const client = createSettingsClient(
+      '',
+      vi.fn<typeof fetch>(async (url, init = {}) => {
+        calls.push(`${init.method ?? 'GET'} ${String(url)}`);
+        return json(catalog);
+      }),
+    );
+    expect(await client.getMarketplaceCatalog()).toEqual(catalog);
+    expect(calls).toEqual(['GET /api/v1/marketplace/catalog']);
+  });
+
   it('turns a name into a slug the API accepts, and a path or URL into a name', () => {
     expect(slugFor('My Shop!')).toBe('my-shop');
     expect(slugFor('---')).toBe('project-');
