@@ -1,5 +1,4 @@
 /// <reference types="vitest/globals" />
-import React from 'react';
 import { render, screen } from '@testing-library/react';
 import type { BranchVerdictPortfolio } from '@lupin/shared-contracts';
 import { makeBranchPortfolio, makeBranchVerdict, makeQa, pending } from '../../test-utils.js';

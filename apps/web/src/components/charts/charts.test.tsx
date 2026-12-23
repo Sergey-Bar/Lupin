@@ -1,5 +1,4 @@
 /// <reference types="vitest/globals" />
-import React from 'react';
 import { fireEvent, render, screen } from '@testing-library/react';
 import { FailureHeatmap, HEAT_STEPS, heatStep } from './FailureHeatmap';
 import { HISTORY_SERIES, HistoryChart, historySegments } from './HistoryChart';
