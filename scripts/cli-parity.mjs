@@ -69,6 +69,8 @@ export const OFFLINE_COMMANDS = {
   check_demo: 'tools/lupin-cli/src/cli.test.ts',
   impact: 'tools/lupin-cli/src/impact.test.ts',
   proof: 'tools/lupin-cli/src/proof-verify.test.ts',
+  recipe: 'tools/lupin-cli/src/recipe-command.test.ts',
+  mobile: 'tools/lupin-cli/src/mobile-command.test.ts',
 };
 
 /** A route whose evidence test the authz scan could not name from the path alone. */

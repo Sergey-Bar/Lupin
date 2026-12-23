@@ -1,0 +1,25 @@
+{
+  "testPlan": { "name": "Checkout" },
+  "workItems": [
+    {
+      "id": 101,
+      "fields": {
+        "System.Title": "Valid card completes an order",
+        "System.AreaPath": "Project\\Checkout",
+        "Microsoft.VSTS.Common.Priority": 2,
+        "System.Tags": "smoke; REQ-1",
+        "Microsoft.VSTS.TCM.Steps": "<steps id=\"0\" last=\"2\"><step id=\"1\" type=\"ValidateStep\"><parameterizedString isformatted=\"true\">Open checkout</parameterizedString><parameterizedString isformatted=\"true\">Form is shown</parameterizedString></step><step id=\"2\" type=\"ValidateStep\"><parameterizedString isformatted=\"true\">Pay with a valid card</parameterizedString><parameterizedString isformatted=\"true\">Order is confirmed</parameterizedString></step></steps>"
+      }
+    },
+    {
+      "id": 102,
+      "fields": {
+        "System.Title": "Expired card is refused",
+        "System.AreaPath": "Project\\Checkout",
+        "Microsoft.VSTS.Common.Priority": 3,
+        "System.Tags": "REQ-2",
+        "Microsoft.VSTS.TCM.Steps": "<steps id=\"0\" last=\"1\"><step id=\"1\" type=\"ValidateStep\"><parameterizedString isformatted=\"true\">Pay with an expired card</parameterizedString><parameterizedString isformatted=\"true\">An error is shown</parameterizedString></step></steps>"
+      }
+    }
+  ]
+}

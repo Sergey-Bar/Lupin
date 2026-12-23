@@ -13,7 +13,8 @@ test('Stryker runs without a job-summary path, and keeps everything else', () =>
   assert.equal(env.GITHUB_STEP_SUMMARY, '/tmp/summary', 'the caller environment is not changed');
 });
 
-test('pnpm mutation passes that environment to Stryker', () => {
+test('pnpm mutation passes an environment derived from process.env to Stryker', () => {
   const source = readFileSync(path.join(root, 'scripts', 'mutation.mjs'), 'utf8');
-  assert.match(source, /env:\s*strykerEnvironment\(process\.env\)/u);
+  assert.match(source, /const env = \{ \.\.\.process\.env \};/u);
+  assert.match(source, /env:\s*strykerEnvironment\(env\)/u);
 });

@@ -35,7 +35,7 @@ jobs:
         with:
           run_install: false
       - name: Set up Node
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
         with:
           node-version: ${{ env.NODE_VERSION }}
           cache: pnpm
@@ -82,6 +82,12 @@ jobs:
           OBJECT_STORE_BUCKET: ci-config-validation-32-characters
           OBJECT_STORE_REGION: ci-config-validation-32-characters
         run: pnpm compose:config
+      - name: Helm chart
+        # Lints the opt-in Kubernetes/HA chart and renders it four ways (defaults, all
+        # digests pinned, a 5-minute backup schedule, and every optional resource off),
+        # checking the rendered manifests rather than the template text. Helm ships
+        # preinstalled on the ubuntu runner image (scripts/gate-tooling.json).
+        run: pnpm helm:verify
       - name: Formatting
         run: pnpm format:check
       - name: Lint
@@ -123,7 +129,7 @@ jobs:
       - name: Check out source
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
       - name: Set up Node
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
         with:
           node-version: ${{ env.NODE_VERSION }}
       - name: Boot the production stack
@@ -146,7 +152,7 @@ jobs:
         with:
           run_install: false
       - name: Set up Node
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
         with:
           node-version: ${{ env.NODE_VERSION }}
       - name: Build the runner images
@@ -169,7 +175,7 @@ jobs:
       - name: Check out source
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
       - name: Set up Node
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
         with:
           node-version: ${{ env.NODE_VERSION }}
       - name: Start scripts under PowerShell 7 and sh
@@ -195,7 +201,7 @@ jobs:
         with:
           run_install: false
       - name: Set up Node
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
         with:
           node-version: ${{ env.NODE_VERSION }}
           cache: pnpm
@@ -260,7 +266,7 @@ jobs:
         with:
           run_install: false
       - name: Set up Node
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
         with:
           node-version: ${{ env.NODE_VERSION }}
           cache: pnpm
@@ -301,7 +307,7 @@ jobs:
         with:
           run_install: false
       - name: Set up Node
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
         with:
           node-version: ${{ env.NODE_VERSION }}
           cache: pnpm
@@ -346,7 +352,7 @@ jobs:
         with:
           run_install: false
       - name: Set up Node
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
         with:
           node-version: ${{ env.NODE_VERSION }}
           cache: pnpm
@@ -416,7 +422,7 @@ jobs:
         with:
           run_install: false
       - name: Set up Node
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
         with:
           node-version: ${{ env.NODE_VERSION }}
           cache: pnpm
@@ -503,7 +509,7 @@ jobs:
         with:
           run_install: false
       - name: Set up Node
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
         with:
           node-version: ${{ env.NODE_VERSION }}
           cache: pnpm
@@ -552,7 +558,7 @@ jobs:
         with:
           run_install: false
       - name: Set up Node
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
         with:
           node-version: ${{ env.NODE_VERSION }}
           cache: pnpm
@@ -616,7 +622,7 @@ jobs:
         with:
           run_install: false
       - name: Set up Node
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
         with:
           node-version: ${{ env.NODE_VERSION }}
           cache: pnpm
@@ -676,7 +682,7 @@ jobs:
         with:
           run_install: false
       - name: Set up Node
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
         with:
           node-version: ${{ env.NODE_VERSION }}
           cache: pnpm
@@ -706,7 +712,7 @@ jobs:
         with:
           run_install: false
       - name: Set up Node
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
         with:
           node-version: ${{ env.NODE_VERSION }}
           cache: pnpm
@@ -719,6 +725,40 @@ jobs:
       # a second time here measured nothing new (`scripts/lib/gate-duplication.mjs`).
       - name: Local integration checks
         run: pnpm test:integration
+
+  sdk-conformance:
+    name: SDK conformance
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - name: Check out source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - name: Set up pnpm
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115
+        with:
+          run_install: false
+      - name: Set up Node
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: pnpm
+      - name: Set up Go
+        uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff
+        with:
+          go-version: '1.25'
+      - name: Set up Python
+        uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: '3.13'
+      - name: Set up Java
+        uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Install frozen dependencies
+        run: pnpm install --frozen-lockfile
+      - name: SDK conformance for every typed client
+        run: pnpm sdk:conformance
 
   vertical-slice:
     name: Universal QA vertical slice
@@ -753,7 +793,7 @@ jobs:
         with:
           run_install: false
       - name: Set up Node
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
         with:
           node-version: ${{ env.NODE_VERSION }}
           cache: pnpm

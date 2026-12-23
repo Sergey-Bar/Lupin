@@ -60,6 +60,39 @@ describe('resolveAiGateway', () => {
     expect(resolution.kind).toBe('none');
     if (resolution.kind === 'none') expect(resolution.reason).toMatch(/no model provider/i);
   });
+
+  it('selects the cloud and local providers from their environment pairs', () => {
+    expect(
+      resolveAiGateway({
+        ANTHROPIC_BASE_URL: 'https://anthropic.example',
+        ANTHROPIC_API_KEY: 'key',
+      }).kind,
+    ).toBe('anthropic');
+    expect(
+      resolveAiGateway({
+        GEMINI_BASE_URL: 'https://gemini.example',
+        GEMINI_API_KEY: 'key',
+      }).kind,
+    ).toBe('google');
+    expect(
+      resolveAiGateway({
+        OPENAI_BASE_URL: 'https://openai.example',
+        OPENAI_API_KEY: 'key',
+      }).kind,
+    ).toBe('openai-compatible');
+    expect(resolveAiGateway({ VLLM_BASE_URL: 'http://127.0.0.1:8000' }).kind).toBe('vllm');
+    const halfAnthropic = resolveAiGateway({ ANTHROPIC_BASE_URL: 'https://anthropic.example' });
+    expect(halfAnthropic.kind).toBe('none');
+    if (halfAnthropic.kind === 'none') {
+      expect(halfAnthropic.reason).toMatch(/ANTHROPIC_API_KEY/);
+    }
+    const halfGoogle = resolveAiGateway({ GEMINI_API_KEY: 'key' });
+    expect(halfGoogle.kind).toBe('none');
+    if (halfGoogle.kind === 'none') expect(halfGoogle.reason).toMatch(/GEMINI_BASE_URL/);
+    const halfOpenAi = resolveAiGateway({ OPENAI_BASE_URL: 'https://openai.example' });
+    expect(halfOpenAi.kind).toBe('none');
+    if (halfOpenAi.kind === 'none') expect(halfOpenAi.reason).toMatch(/OPENAI_API_KEY/);
+  });
 });
 
 describe('aiGatewayOrUnconfigured', () => {

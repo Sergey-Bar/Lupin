@@ -547,6 +547,15 @@ export const routeManifest = [
     localHidden: true,
   },
   {
+    id: 'settings-marketplace',
+    path: '/dashboard/settings/marketplace',
+    label: 'Marketplace',
+    visible: true,
+    section: 'settings',
+    tab: 'Marketplace',
+    group: 'Install',
+  },
+  {
     id: 'settings-sessions',
     path: '/dashboard/settings/sessions',
     label: 'Session and retention settings',

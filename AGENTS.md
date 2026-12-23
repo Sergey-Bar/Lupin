@@ -64,7 +64,7 @@ pnpm dev                  # Dev servers: API :3000, Web :5173
 pnpm lint                 # ESLint across all packages
 pnpm typecheck            # tsc --noEmit across all packages
 pnpm test                 # Vitest run across all packages
-pnpm verify               # Full gate, 13 steps, each unit of work once: preflight + review rules + format + lint + typecheck + test (every package) + gate meta-tests + coverage ratchet + build + authz matrix + db check + tenancy + security
+pnpm verify               # Full gate, 14 steps, each unit of work once: preflight + review rules + format + lint + typecheck + test (every package) + gate meta-tests + coverage ratchet + build + helm chart + authz matrix + db check + tenancy + security
 pnpm verify:release       # pnpm verify + oci:verify
 pnpm verify:local         # The same chain, on a host with no semgrep/gitleaks. Never in CI
 pnpm unify:preflight      # Pre-unification safety check

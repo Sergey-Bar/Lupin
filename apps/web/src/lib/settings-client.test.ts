@@ -158,6 +158,115 @@ describe('the settings client', () => {
     await expect(noMessage.listSettings()).rejects.toMatchObject({ detail: 'HTTP 400', code: 'X' });
   });
 
+  it('sends model profile calls with the right method, path and body, and surfaces delete failures', async () => {
+    const profile = {
+      id: 'id/1',
+      workspaceId: 'ws-1',
+      name: 'Local coding',
+      provider: 'ollama',
+      model: 'qwen2.5-coder:7b',
+      endpoint: 'http://localhost:11434',
+      temperature: 0.7,
+      maxTokens: 4096,
+      systemPrompt: null,
+      status: 'pending',
+      active: false,
+      zeroDataRetention: false,
+      approvedBy: null,
+      approvedAt: null,
+      reviewNote: null,
+      createdBy: 'user:operator',
+      createdAt: '2026-12-21T00:00:00.000Z',
+      updatedAt: '2026-12-21T00:00:00.000Z',
+      updatedBy: null,
+    };
+    const calls: Array<[string, RequestInit]> = [];
+    const fetchImpl = vi.fn<typeof fetch>(async (url, init = {}) => {
+      calls.push([String(url), init]);
+      if (init.method === 'DELETE') return new Response(null, { status: 204 });
+      const key = `${init.method ?? 'GET'} ${String(url)}`;
+      if (key === 'GET /api/v1/ai/model-profiles') return json({ profiles: [profile] });
+      return json(key.includes('/approve') ? { ...profile, status: 'approved' } : profile);
+    });
+    const client = createSettingsClient('', fetchImpl);
+    expect(await client.listModelProfiles()).toEqual([profile]);
+    await client.createModelProfile({
+      name: 'Local coding',
+      provider: 'ollama',
+      model: 'qwen2.5-coder:7b',
+      endpoint: 'http://localhost:11434',
+      zeroDataRetention: false,
+    });
+    await client.updateModelProfile('id/1', { name: 'Renamed' });
+    await client.deleteModelProfile('id/1');
+    await client.approveModelProfile('id/1');
+    await client.approveModelProfile('id/1', 'Reviewed');
+    await client.rejectModelProfile('id/1', 'Endpoint unreachable');
+    await client.activateModelProfile('id/1');
+    expect(calls.map(([url, init]) => `${init.method ?? 'GET'} ${url}`)).toEqual([
+      'GET /api/v1/ai/model-profiles',
+      'POST /api/v1/ai/model-profiles',
+      'PATCH /api/v1/ai/model-profiles/id%2F1',
+      'DELETE /api/v1/ai/model-profiles/id%2F1',
+      'POST /api/v1/ai/model-profiles/id%2F1/approve',
+      'POST /api/v1/ai/model-profiles/id%2F1/approve',
+      'POST /api/v1/ai/model-profiles/id%2F1/reject',
+      'POST /api/v1/ai/model-profiles/id%2F1/activate',
+    ]);
+    expect(calls[4]?.[1].body).toBe('{}');
+    expect(calls[5]?.[1].body).toBe(JSON.stringify({ reason: 'Reviewed' }));
+    expect(calls[6]?.[1].body).toBe(JSON.stringify({ reason: 'Endpoint unreachable' }));
+    expect(calls[7]?.[1].body).toBe('{}');
+
+    const failing = createSettingsClient(
+      '',
+      vi.fn<typeof fetch>(async () =>
+        json({ error: { code: 'CONFLICT', message: 'Active profile refused' } }, 409),
+      ),
+    );
+    await expect(failing.deleteModelProfile('missing')).rejects.toMatchObject({
+      code: 'CONFLICT',
+      detail: 'Active profile refused',
+    });
+    const broken = createSettingsClient(
+      '',
+      vi.fn<typeof fetch>(async () => new Response('<html>', { status: 502 })),
+    );
+    await expect(broken.deleteModelProfile('missing')).rejects.toMatchObject({
+      detail: 'HTTP 502',
+    });
+  });
+
+  it('reads the verified marketplace catalog through its schema', async () => {
+    const catalog = {
+      verified: true,
+      digest: `sha256:${'c'.repeat(64)}`,
+      catalog: {
+        version: 1,
+        plugins: [
+          {
+            id: 'p',
+            name: 'P',
+            version: '1.0.0',
+            permissions: ['artifact:read'],
+            entry: 'p.mjs',
+          },
+        ],
+        recipes: [{ id: 'r', steps: [{ plugin: 'p' }] }],
+      },
+    };
+    const calls: string[] = [];
+    const client = createSettingsClient(
+      '',
+      vi.fn<typeof fetch>(async (url, init = {}) => {
+        calls.push(`${init.method ?? 'GET'} ${String(url)}`);
+        return json(catalog);
+      }),
+    );
+    expect(await client.getMarketplaceCatalog()).toEqual(catalog);
+    expect(calls).toEqual(['GET /api/v1/marketplace/catalog']);
+  });
+
   it('turns a name into a slug the API accepts, and a path or URL into a name', () => {
     expect(slugFor('My Shop!')).toBe('my-shop');
     expect(slugFor('---')).toBe('project-');

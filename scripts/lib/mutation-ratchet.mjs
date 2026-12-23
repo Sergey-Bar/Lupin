@@ -17,34 +17,31 @@
  * Dependency-free and pure: the script owns the filesystem and git.
  */
 
-/** The five packages roadmap section 17 point 5 names. */
+/** The five core packages roadmap section 17 point 5 names, plus the worker whose first
+ * measured score (76.96 on 2026-12-22, from a clean checkout) cleared the 75 target and is
+ * now ratcheted like the rest (ledger `MNT-205`). */
 export const MUTATION_PACKAGES = Object.freeze([
   'packages/shared-contracts',
   'packages/reporting',
   'packages/auth',
   'packages/orchestration',
   'packages/runner-sdk',
+  'apps/worker',
 ]);
 
 /**
- * The applications the nightly lane measures, and deliberately not part of
+ * The applications whose mutation runs are still manual, and deliberately not part of
  * `MUTATION_PACKAGES` (ledger `MNT-205`).
  *
  * The ratchet fails when a package in `MUTATION_PACKAGES` has no report, so adding an
  * application before its first score is recorded would turn `pnpm mutation:ratchet` red
- * on every run and teach the next reader to ignore it. The worker is measured by its
- * own job, which is `continue-on-error` and uploads the report; the day one job
- * completes, its score is recorded with `pnpm mutation:ratchet --record` and the package
- * joins this list in a deliberate commit. The list is what `scripts/mutation.mjs` accepts
- * by name, so a run can measure one application without waiting for the other.
- *
- * `apps/api`'s unit suite took 249 s on the development host on 2026-11-26 (2,894
- * tests) and Stryker finds 36,080 mutants in it, so the API has no nightly job of its
- * own yet: its dry run fails on a runner-relative path and the split by directory needs a
- * measured boundary. `pnpm mutation apps/api` accepts it by name for the change that
- * fixes those two points.
+ * on every run and teach the next reader to ignore it. The worker's score is recorded and
+ * it joined `MUTATION_PACKAGES`; the API's dry run still fails on a runner-relative path
+ * and its 37,241 mutants in 246 files need the split-by-directory lane the ledger names.
+ * The list is what `scripts/mutation.mjs` accepts by name, so a run can measure the API
+ * without waiting for a split.
  */
-export const MUTATION_APP_PACKAGES = Object.freeze(['apps/api', 'apps/worker']);
+export const MUTATION_APP_PACKAGES = Object.freeze(['apps/api']);
 
 /** Roadmap section 17 point 5. */
 export const MUTATION_TARGET = 75;

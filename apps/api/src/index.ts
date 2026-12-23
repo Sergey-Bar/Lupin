@@ -73,6 +73,7 @@ import { createChatRoutes } from './routes/chat.js';
 import { appendMessage } from './services/conversation-service.js';
 import { createCopilotRoutes } from './copilot/routes.js';
 import { createLiveAiGateway } from './observability/live-ai-gateway.js';
+import { activeModelProfile } from './services/model-profile-service.js';
 import { createSettingsService } from './services/settings-service.js';
 import { createSettingTesters } from './services/settings-testers.js';
 import { createSettingsRoutes, mayChangeInstallation } from './routes/settings.js';
@@ -125,6 +126,8 @@ import { getCookie } from 'hono/cookie';
 import { DEFAULT_IGNORED, fileSystemView, ownerOf, parseCodeowners } from '@lupin/projects';
 import { createRepoScanner } from './services/repo-scan-service.js';
 import { createProjectsRoutes } from './routes/projects.js';
+import { createMarketplaceRoutes } from './routes/marketplace.js';
+import { createMobileRoutes } from './routes/mobile.js';
 import {
   discoverProjectAtBoot,
   ensureWorkspace,
@@ -487,8 +490,24 @@ function selfGateways(workspaceId: string): {
   if (databaseResources === undefined)
     return { chat: aiGateway, testProposals: aiGateway, briefing: aiGateway };
   const spans = { db: databaseResources.db as never, workspaceId };
+  const activeProfile = () => activeModelProfile(databaseResources.db as never, workspaceId);
   const instrumented = (agent: string, what: string) =>
     createLiveAiGateway(settingsService, {
+      activeProfile,
+      onFallback: (from, to) => {
+        logger.warn('AI provider fallback used', { from, to, workspaceId });
+        void recordAudit(spans, {
+          actor: 'system',
+          action: 'ai.provider-fallback',
+          resourceType: 'workspace',
+          resourceId: workspaceId,
+          details: { from, to },
+        }).catch((error: unknown) =>
+          logger.warn('AI fallback audit row could not be recorded', {
+            error: String(error),
+          }),
+        );
+      },
       decorate: (gateway, provider) =>
         budgetedGateway(
           spans,
@@ -1098,6 +1117,8 @@ function buildWorkspace(workspaceId: string) {
 
   function mount(target: Hono): void {
     applyRouteAccess(target, access);
+    target.route('/', createMarketplaceRoutes({ access }));
+    target.route('/', createMobileRoutes({ access }));
     target.route(
       '/',
       createReporterRoutes(runtimeConfig.reporterSecret, {

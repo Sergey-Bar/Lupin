@@ -286,6 +286,18 @@ The shell frame is `relative` on purpose. Screen-reader-only text is `position: 
 clipped only by the frame that contains it; without `relative` it stretched the document past the
 viewport while every visible thing fit.
 
+## Language and direction
+
+Settings → Appearance carries a **Language** selector over the twenty shipped locale files. The
+choice is stored in the same per-browser preferences object as density and motion
+(`lupin-preferences`), and `PreferencesProvider` writes `lang` and `dir` on `<html>` alongside the
+`data-*` attributes, so a right-to-left locale (Arabic, Hebrew, Persian, Urdu) flips the layout
+through the logical utilities the interface already uses. The sidebar place names (Home, Runs,
+Tests, Health, Settings) come from each locale's `nav.*` keys, and dates and numbers follow the
+chosen locale and a requested time zone through `formatDateTime` and `formatNumber`. An unknown or
+region-qualified stored value is normalised (`he-IL` → `he`, `xx` → `en`) rather than written to the
+document. Page copy outside the navigation is still English; translating it is tracked separately.
+
 ## The theme is chosen before the first paint
 
 `apps/web/index.html` carries a small inline script that sets `data-theme` from the stored

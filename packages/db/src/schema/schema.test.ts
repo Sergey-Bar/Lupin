@@ -357,6 +357,33 @@ describe('lupin schema — modelConfig', () => {
     expect(cols(modelConfig)).toContain('model');
     expect(cols(modelConfig)).toContain('endpoint');
   });
+
+  it('stores several named, approved profiles per workspace with one active', () => {
+    for (const column of [
+      'name',
+      'status',
+      'active',
+      'approvedBy',
+      'approvedAt',
+      'reviewNote',
+      'createdBy',
+      'createdAt',
+      'updatedBy',
+    ]) {
+      expect(cols(modelConfig)).toContain(column);
+    }
+    const config = getTableConfig(modelConfig);
+    expect(config.indexes.map((row) => row.config.name)).toEqual(
+      expect.arrayContaining([
+        'model_config_workspace_idx',
+        'model_config_workspace_name_idx',
+        'model_config_one_active_idx',
+      ]),
+    );
+    expect(config.checks.map((row) => row.name)).toEqual(
+      expect.arrayContaining(['model_config_status_check', 'model_config_provider_check']),
+    );
+  });
 });
 
 describe('lupin schema — traceLinks', () => {

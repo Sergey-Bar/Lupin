@@ -35,7 +35,7 @@ jobs:
         with:
           run_install: false
       - name: Set up Node
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
         with:
           node-version: ${{ env.NODE_VERSION }}
           cache: pnpm
@@ -104,7 +104,7 @@ jobs:
         with:
           run_install: false
       - name: Set up Node
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
         with:
           node-version: ${{ env.NODE_VERSION }}
           cache: pnpm
@@ -261,7 +261,7 @@ jobs:
         with:
           run_install: false
       - name: Set up Node
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
         with:
           node-version: ${{ env.NODE_VERSION }}
           cache: pnpm
@@ -298,11 +298,14 @@ jobs:
   mutation:
     name: Mutation testing
     runs-on: ubuntu-24.04
-    # Five packages, one Stryker run each, `coverageAnalysis: perTest`. 150, not 90: on the
-    # two-core runner the five took 82 and 85 minutes on 2026-10-28, `reporting` alone about
-    # 70 of them (5,642 mutants), and a third run was cancelled at 90 minutes with `reporting`
-    # 94% done, so its report and the ratchet never ran (MNT-154). 150 leaves the room the
-    # suite's growth needs without letting a hung Vitest worker hold the runner for 6 hours.
+    # Six targets, one Stryker run each, `coverageAnalysis: perTest`: the five core packages
+    # and the worker, whose measured 76.96 on 2026-12-22 is recorded and ratcheted. 150, not
+    # 90: on the two-core runner the five took 82 and 85 minutes on 2026-10-28, `reporting`
+    # alone about 70 of them (5,642 mutants), and a third run was cancelled at 90 minutes
+    # with `reporting` 94% done, so its report and the ratchet never ran (MNT-154). The
+    # worker finished in 6 minutes 32 seconds against 8 workers on the development host.
+    # 150 leaves the room the suite's growth needs without letting a hung worker hold the
+    # runner for 6 hours.
     timeout-minutes: 150
     # `continue-on-error` until this job has run once on a GitHub runner: the floors in
     # `docs/quality/mutation-baseline.json` were measured on Windows, and a first run that
@@ -321,7 +324,7 @@ jobs:
         with:
           run_install: false
       - name: Set up Node
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
         with:
           node-version: ${{ env.NODE_VERSION }}
           cache: pnpm
@@ -342,60 +345,28 @@ jobs:
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
           name: mutation-reports
-          path: packages/*/reports/mutation/mutation.json
+          path: |
+            packages/*/reports/mutation/mutation.json
+            apps/worker/reports/mutation/mutation.json
           if-no-files-found: ignore
           retention-days: 30
 
-  # Ledger MNT-205: the five packages above have scores; the worker now has a measured one
-  # (77.24 on 2026-12-16). The API does not, and the first attempt to measure it is the
-  # evidence for why there is no `mutation-api` job yet:
+  # Ledger MNT-205: the five core packages and the worker have recorded scores; the worker
+  # measured 76.96 on 2026-12-22 and joined MUTATION_PACKAGES, so the mutation job above
+  # runs it too and the separate worker job is gone. The API has not been measured:
   #
-  #   - Stryker finds 36,080 mutants in 239 files of `apps/api/src`. Even at the packages'
+  #   - Stryker finds 37,241 mutants in 246 files of `apps/api/src`. Even at the packages'
   #     rate that is days of compute, not a nightly job; the plan's split-by-directory
   #     applies, and the split needs a measured run to choose its boundary.
-  #   - The dry run fails before the first mutant: a test that reads the migration journal
-  #     through `import.meta.url` resolves it against `apps/api` under the Vitest runner's
-  #     environment and throws ENOENT. The same test passes under `vitest --coverage`, so
-  #     the runner's environment is the difference, not the test.
+  #   - Its dry run completes in 11 minutes 15 seconds with 8 Vitest workers in a local
+  #     experiment, but Stryker instruments 37,377 mutants in 246 files; a full run with 16
+  #     workers tested 2,849 mutants in two minutes and projected about 18 hours. A 150-minute
+  #     matrix needs a measured per-shard budget, and `--shard` plus `mutation:merge` are in
+  #     the tree for that measurement.
   #
   # A job that fails every night is not a lane; it is a light people learn to ignore. The
-  # worker job stays (`continue-on-error`, no ratchet step) because it measures, and an
-  # application joins `MUTATION_PACKAGES` only after its score is recorded. The API run
-  # stays available as `pnpm mutation apps/api` for the change that fixes the two points.
-
-  mutation-worker:
-    name: Mutation testing, worker
-    runs-on: ubuntu-24.04
-    # The worker's suite is a fraction of the API's; 120 gives its first measurement the
-    # same room the packages get without inheriting the API's ceiling.
-    timeout-minutes: 120
-    continue-on-error: true
-    steps:
-      - name: Check out source
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
-      - name: Set up pnpm
-        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115
-        with:
-          run_install: false
-      - name: Set up Node
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
-        with:
-          node-version: ${{ env.NODE_VERSION }}
-          cache: pnpm
-      - name: Install frozen dependencies
-        run: pnpm install --frozen-lockfile
-      - name: Build the workspace
-        run: pnpm build
-      - name: Mutation testing
-        run: pnpm mutation apps/worker
-      - name: Upload the mutation report
-        if: always()
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
-        with:
-          name: mutation-report-worker
-          path: apps/worker/reports/mutation/mutation.json
-          if-no-files-found: ignore
-          retention-days: 30
+  # API stays available as `pnpm mutation apps/api` and joins `MUTATION_PACKAGES` only after
+  # its sharded score is recorded.
 
   performance:
     name: Performance thresholds
@@ -433,7 +404,7 @@ jobs:
         with:
           run_install: false
       - name: Set up Node
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
         with:
           node-version: ${{ env.NODE_VERSION }}
           cache: pnpm
@@ -495,7 +466,7 @@ jobs:
         with:
           run_install: false
       - name: Set up Node
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
         with:
           node-version: ${{ env.NODE_VERSION }}
           cache: pnpm

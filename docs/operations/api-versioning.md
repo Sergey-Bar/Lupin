@@ -3,6 +3,17 @@
 The public API is described by one OpenAPI 3.1 document, generated from the routes the composed
 server registers. This page is the policy a client can rely on when that document changes.
 
+## SDK conformance
+
+Four typed clients ship in `packages/sdk/` — TypeScript, Python, Go and Java — and each descriptor
+(`packages/sdk/*-package.json`) owns its package directory, test command and required toolchains.
+`pnpm sdk:conformance` reads those descriptors and runs every suite against the same contract
+(list runs with a limit and bearer token, typed error mapping and the question endpoint); a
+missing toolchain fails the run rather than being skipped, and `--list` prints the plan without
+executing it. The `sdk-conformance` CI job installs Node, Python, Go and Java and runs the gate on
+every pull request. A client change that adds an endpoint updates all four suites in the same
+commit.
+
 ## Versioning
 
 - **The version is in the path.** Every route lives under `/api/v1`; the decision is

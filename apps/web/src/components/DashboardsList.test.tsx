@@ -23,8 +23,8 @@ const DASHBOARD: DashboardView = {
 describe('the dashboards list', () => {
   it('lists each dashboard with its slug and widget count', async () => {
     render(<DashboardsList load={async () => [DASHBOARD]} />);
-    expect(await screen.findByTestId('dashboards-page')).toBeTruthy();
-    const list = screen.getByTestId('dashboards-list').textContent ?? '';
+    const list = (await screen.findByTestId('dashboards-list')).textContent ?? '';
+    expect(screen.getByTestId('dashboards-page')).toBeTruthy();
     expect(list).toContain('Release');
     expect(list).toContain('release');
     expect(list).toContain('2 widget(s)');

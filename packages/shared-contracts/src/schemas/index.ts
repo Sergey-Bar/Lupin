@@ -4,6 +4,7 @@ export * from './zod.js';
 // Domain schemas — expanded Lupin contract surface
 export * from './auth.js';
 export * from './ai.js';
+export * from './model-profiles.js';
 export * from './conversations.js';
 export * from './connectors.js';
 export * from './test-results.js';
@@ -100,3 +101,5 @@ export * from './dashboard.js';
 export * from './alerts.js';
 export * from './conversations.js';
 export * from './recipe-recording.js';
+export * from './marketplace.js';
+export * from './mobile.js';

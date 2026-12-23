@@ -597,6 +597,16 @@ export const pageGuidance = {
     ],
     remember: 'A change that would remove your own admin access is refused.',
   },
+  'settings-marketplace': {
+    purpose: 'Read the signed plugin and recipe catalog this install carries.',
+    steps: [
+      'Check the signature badge and catalog digest: both say which catalog this is.',
+      'Read each plugin permission before installing a recipe that uses it.',
+      'Copy the install command and run it in the project; it verifies the same signature.',
+    ],
+    remember:
+      'The screen only reads the catalog; installing is the CLI command, which records the catalog digest.',
+  },
   'settings-sessions': {
     purpose: 'Decide how long people stay signed in and how long records are kept.',
     steps: [

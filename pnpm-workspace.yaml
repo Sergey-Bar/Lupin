@@ -172,6 +172,11 @@ overrides:
   # Removed 2026-10-21: `esbuild@>=0.27.3 <0.28.1: ^0.28.1`, through vitest. With vitest at
   # 4.1.12 the install resolves and `pnpm audit` reports nothing without it.
   esbuild@<=0.24.2: ^0.25.0
+  # GHSA-42h4-gpjh-8xhf and GHSA-67qx-9g9r-35qr (high): domutils excessive CPU and feed
+  # amplification in removeSubsets/getFeed, fixed in 4.1.0. Reached through
+  # @usebruno/cli > cheerio (runner API domain). Forced to 4.1.2; api-run tests exercise
+  # the real CLI. Review by 2027-01-10.
+  domutils@<4.1.0: ^4.1.2
   # **Four high advisories reached through `@usebruno/cli`** (4.3.0, the latest; the runner's API
   # domain): axios <1.20 (also under `vitepress`), form-data <4.0.6, js-yaml <4.3.2 and
   # `@faker-js/faker` <=10.4. Each is forced to its patched release, and `api-run.test.ts` runs the
@@ -265,7 +270,7 @@ catalog:
   axe-core: ^4.14.1
   tsx: ^4.23.15
   vitest-axe: ^0.1.0
-  '@playwright/test': ^1.65.1
+  '@playwright/test': ^1.66.1
   '@sentry/node': ^11.16.0
   '@sentry/react': ^11.16.0
   '@sentry/vite-plugin': ^11.16.0

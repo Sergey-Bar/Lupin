@@ -222,6 +222,9 @@ describe('migration graph', () => {
       '0075_case_workflow_collaboration',
       '0076_scale_lifecycle',
       '0077_evidence_collaboration',
+      '0078_model_profiles',
+      '0079_model_profile_providers',
+      '0080_model_profile_zero_data_retention',
     ]);
   });
 

@@ -60,6 +60,14 @@ export class OllamaGateway implements AiGateway {
         // Kilo adapter has always forwarded it, which is what made the omission here
         // invisible rather than a deliberate difference between the two.
         tools: input.tools,
+        ...(input.temperature === undefined && input.maxTokens === undefined
+          ? {}
+          : {
+              options: {
+                ...(input.temperature === undefined ? {} : { temperature: input.temperature }),
+                ...(input.maxTokens === undefined ? {} : { num_predict: input.maxTokens }),
+              },
+            }),
         stream: true,
       }),
       signal: withTimeout(input.signal, this.requestTimeoutMs),

@@ -73,6 +73,90 @@
         "responses": { "default": { "description": "Defined by the route handler." } }
       }
     },
+    "/api/v1/ai/model-profiles": {
+      "get": {
+        "operationId": "getApiV1AiModelProfiles",
+        "tags": ["ai"],
+        "x-source": "apps/api/src/routes/model-profiles.ts",
+        "responses": { "default": { "description": "Defined by the route handler." } }
+      },
+      "post": {
+        "operationId": "postApiV1AiModelProfiles",
+        "tags": ["ai"],
+        "x-source": "apps/api/src/routes/model-profiles.ts",
+        "responses": { "default": { "description": "Defined by the route handler." } }
+      }
+    },
+    "/api/v1/ai/model-profiles/{id}": {
+      "delete": {
+        "operationId": "deleteApiV1AiModelProfilesId",
+        "tags": ["ai"],
+        "x-source": "apps/api/src/routes/model-profiles.ts",
+        "parameters": [
+          { "name": "id", "in": "path", "required": true, "schema": { "type": "string" } }
+        ],
+        "responses": { "default": { "description": "Defined by the route handler." } }
+      },
+      "get": {
+        "operationId": "getApiV1AiModelProfilesId",
+        "tags": ["ai"],
+        "x-source": "apps/api/src/routes/model-profiles.ts",
+        "parameters": [
+          { "name": "id", "in": "path", "required": true, "schema": { "type": "string" } }
+        ],
+        "responses": { "default": { "description": "Defined by the route handler." } }
+      },
+      "patch": {
+        "operationId": "patchApiV1AiModelProfilesId",
+        "tags": ["ai"],
+        "x-source": "apps/api/src/routes/model-profiles.ts",
+        "parameters": [
+          { "name": "id", "in": "path", "required": true, "schema": { "type": "string" } }
+        ],
+        "responses": { "default": { "description": "Defined by the route handler." } }
+      }
+    },
+    "/api/v1/ai/model-profiles/{id}/activate": {
+      "post": {
+        "operationId": "postApiV1AiModelProfilesIdActivate",
+        "tags": ["ai"],
+        "x-source": "apps/api/src/routes/model-profiles.ts",
+        "parameters": [
+          { "name": "id", "in": "path", "required": true, "schema": { "type": "string" } }
+        ],
+        "responses": { "default": { "description": "Defined by the route handler." } }
+      }
+    },
+    "/api/v1/ai/model-profiles/{id}/approve": {
+      "post": {
+        "operationId": "postApiV1AiModelProfilesIdApprove",
+        "tags": ["ai"],
+        "x-source": "apps/api/src/routes/model-profiles.ts",
+        "parameters": [
+          { "name": "id", "in": "path", "required": true, "schema": { "type": "string" } }
+        ],
+        "responses": { "default": { "description": "Defined by the route handler." } }
+      }
+    },
+    "/api/v1/ai/model-profiles/{id}/reject": {
+      "post": {
+        "operationId": "postApiV1AiModelProfilesIdReject",
+        "tags": ["ai"],
+        "x-source": "apps/api/src/routes/model-profiles.ts",
+        "parameters": [
+          { "name": "id", "in": "path", "required": true, "schema": { "type": "string" } }
+        ],
+        "responses": { "default": { "description": "Defined by the route handler." } }
+      }
+    },
+    "/api/v1/ai/model-profiles/active": {
+      "get": {
+        "operationId": "getApiV1AiModelProfilesActive",
+        "tags": ["ai"],
+        "x-source": "apps/api/src/routes/model-profiles.ts",
+        "responses": { "default": { "description": "Defined by the route handler." } }
+      }
+    },
     "/api/v1/alert-events": {
       "get": {
         "operationId": "getApiV1AlertEvents",
@@ -846,6 +930,14 @@
         "responses": { "default": { "description": "Defined by the route handler." } }
       }
     },
+    "/api/v1/marketplace/catalog": {
+      "get": {
+        "operationId": "getApiV1MarketplaceCatalog",
+        "tags": ["marketplace"],
+        "x-source": "apps/api/src/routes/marketplace.ts",
+        "responses": { "default": { "description": "Defined by the route handler." } }
+      }
+    },
     "/api/v1/mcp": {
       "get": {
         "operationId": "getApiV1Mcp",
@@ -891,6 +983,22 @@
         "parameters": [
           { "name": "userId", "in": "path", "required": true, "schema": { "type": "string" } }
         ],
+        "responses": { "default": { "description": "Defined by the route handler." } }
+      }
+    },
+    "/api/v1/mobile/matrix/validate": {
+      "post": {
+        "operationId": "postApiV1MobileMatrixValidate",
+        "tags": ["mobile"],
+        "x-source": "apps/api/src/routes/mobile.ts",
+        "responses": { "default": { "description": "Defined by the route handler." } }
+      }
+    },
+    "/api/v1/mobile/providers": {
+      "get": {
+        "operationId": "getApiV1MobileProviders",
+        "tags": ["mobile"],
+        "x-source": "apps/api/src/routes/mobile.ts",
         "responses": { "default": { "description": "Defined by the route handler." } }
       }
     },
@@ -17942,6 +18050,50 @@
         "required": ["id", "name", "capability", "evidence"],
         "additionalProperties": false
       },
+      "DeviceCloudProviderSchema": {
+        "type": "string",
+        "enum": ["browserstack", "saucelabs", "lambdatest", "kobiton"]
+      },
+      "DeviceMatrixSchema": {
+        "type": "object",
+        "properties": {
+          "version": { "type": "number", "const": 1 },
+          "framework": { "type": "string", "enum": ["appium", "maestro", "detox"] },
+          "app": {
+            "type": "object",
+            "properties": {
+              "id": { "type": "string", "minLength": 1, "maxLength": 200 },
+              "url": { "type": "string", "format": "uri" }
+            },
+            "required": ["id"],
+            "additionalProperties": false
+          },
+          "devices": {
+            "minItems": 1,
+            "maxItems": 100,
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": { "type": "string", "minLength": 1, "maxLength": 120 },
+                "platform": { "type": "string", "enum": ["android", "ios"] },
+                "osVersion": { "type": "string", "minLength": 1, "maxLength": 40 },
+                "name": { "type": "string", "minLength": 1, "maxLength": 120 },
+                "realDevice": { "type": "boolean" },
+                "provider": {
+                  "type": "string",
+                  "enum": ["browserstack", "saucelabs", "lambdatest", "kobiton"]
+                }
+              },
+              "required": ["id", "platform", "provider"],
+              "additionalProperties": false
+            }
+          },
+          "shards": { "type": "integer", "minimum": 1, "maximum": 100 }
+        },
+        "required": ["version", "framework", "app", "devices"],
+        "additionalProperties": false
+      },
       "DiffCoverageRecordSchema": {
         "type": "object",
         "properties": {
@@ -25543,6 +25695,157 @@
         "required": ["id", "planId", "name", "status"],
         "additionalProperties": false
       },
+      "MarketplaceCatalogResponseSchema": {
+        "type": "object",
+        "properties": {
+          "verified": { "type": "boolean", "const": true },
+          "digest": { "type": "string", "pattern": "^sha256:[a-f0-9]{64}$" },
+          "catalog": {
+            "type": "object",
+            "properties": {
+              "version": { "type": "integer", "exclusiveMinimum": 0, "maximum": 9007199254740991 },
+              "plugins": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "id": { "type": "string", "minLength": 1 },
+                    "name": { "type": "string", "minLength": 1 },
+                    "version": { "type": "string", "minLength": 1 },
+                    "permissions": {
+                      "type": "array",
+                      "items": { "type": "string", "minLength": 1 }
+                    },
+                    "entry": { "type": "string", "minLength": 1 }
+                  },
+                  "required": ["id", "name", "version", "permissions", "entry"],
+                  "additionalProperties": false
+                }
+              },
+              "recipes": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "id": { "type": "string", "minLength": 1 },
+                    "name": { "type": "string", "minLength": 1 },
+                    "steps": {
+                      "minItems": 1,
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "plugin": { "type": "string", "minLength": 1 },
+                          "action": { "type": "string", "minLength": 1 }
+                        },
+                        "required": ["plugin"],
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "required": ["id", "steps"],
+                  "additionalProperties": false
+                }
+              }
+            },
+            "required": ["version", "plugins", "recipes"],
+            "additionalProperties": false
+          }
+        },
+        "required": ["verified", "digest", "catalog"],
+        "additionalProperties": false
+      },
+      "MarketplaceCatalogSchema": {
+        "type": "object",
+        "properties": {
+          "version": { "type": "integer", "exclusiveMinimum": 0, "maximum": 9007199254740991 },
+          "plugins": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": { "type": "string", "minLength": 1 },
+                "name": { "type": "string", "minLength": 1 },
+                "version": { "type": "string", "minLength": 1 },
+                "permissions": { "type": "array", "items": { "type": "string", "minLength": 1 } },
+                "entry": { "type": "string", "minLength": 1 }
+              },
+              "required": ["id", "name", "version", "permissions", "entry"],
+              "additionalProperties": false
+            }
+          },
+          "recipes": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": { "type": "string", "minLength": 1 },
+                "name": { "type": "string", "minLength": 1 },
+                "steps": {
+                  "minItems": 1,
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "plugin": { "type": "string", "minLength": 1 },
+                      "action": { "type": "string", "minLength": 1 }
+                    },
+                    "required": ["plugin"],
+                    "additionalProperties": false
+                  }
+                }
+              },
+              "required": ["id", "steps"],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": ["version", "plugins", "recipes"],
+        "additionalProperties": false
+      },
+      "MarketplacePluginSchema": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "string", "minLength": 1 },
+          "name": { "type": "string", "minLength": 1 },
+          "version": { "type": "string", "minLength": 1 },
+          "permissions": { "type": "array", "items": { "type": "string", "minLength": 1 } },
+          "entry": { "type": "string", "minLength": 1 }
+        },
+        "required": ["id", "name", "version", "permissions", "entry"],
+        "additionalProperties": false
+      },
+      "MarketplaceRecipeSchema": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "string", "minLength": 1 },
+          "name": { "type": "string", "minLength": 1 },
+          "steps": {
+            "minItems": 1,
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "plugin": { "type": "string", "minLength": 1 },
+                "action": { "type": "string", "minLength": 1 }
+              },
+              "required": ["plugin"],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": ["id", "steps"],
+        "additionalProperties": false
+      },
+      "MarketplaceRecipeStepSchema": {
+        "type": "object",
+        "properties": {
+          "plugin": { "type": "string", "minLength": 1 },
+          "action": { "type": "string", "minLength": 1 }
+        },
+        "required": ["plugin"],
+        "additionalProperties": false
+      },
       "McpServerListSchema": {
         "type": "object",
         "properties": {
@@ -25675,6 +25978,171 @@
           "score"
         ]
       },
+      "MobileAppSchema": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "string", "minLength": 1, "maxLength": 200 },
+          "url": { "type": "string", "format": "uri" }
+        },
+        "required": ["id"],
+        "additionalProperties": false
+      },
+      "MobileDeviceSchema": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "string", "minLength": 1, "maxLength": 120 },
+          "platform": { "type": "string", "enum": ["android", "ios"] },
+          "osVersion": { "type": "string", "minLength": 1, "maxLength": 40 },
+          "name": { "type": "string", "minLength": 1, "maxLength": 120 },
+          "realDevice": { "type": "boolean" },
+          "provider": {
+            "type": "string",
+            "enum": ["browserstack", "saucelabs", "lambdatest", "kobiton"]
+          }
+        },
+        "required": ["id", "platform", "provider"],
+        "additionalProperties": false
+      },
+      "MobileFrameworkSchema": { "type": "string", "enum": ["appium", "maestro", "detox"] },
+      "MobileMatrixPreviewSchema": {
+        "type": "object",
+        "properties": {
+          "deviceId": { "type": "string", "minLength": 1 },
+          "provider": {
+            "type": "string",
+            "enum": ["browserstack", "saucelabs", "lambdatest", "kobiton"]
+          },
+          "hubUrl": { "type": "string", "format": "uri" },
+          "transport": { "type": "string", "enum": ["w3c-webdriver", "vendor-api"] },
+          "capabilities": {
+            "anyOf": [
+              {
+                "type": "object",
+                "propertyNames": { "type": "string" },
+                "additionalProperties": {}
+              },
+              { "type": "null" }
+            ]
+          }
+        },
+        "required": ["deviceId", "provider", "hubUrl", "transport", "capabilities"],
+        "additionalProperties": false
+      },
+      "MobileMatrixValidationResponseSchema": {
+        "type": "object",
+        "properties": {
+          "matrix": {
+            "type": "object",
+            "properties": {
+              "version": { "type": "number", "const": 1 },
+              "framework": { "type": "string", "enum": ["appium", "maestro", "detox"] },
+              "app": {
+                "type": "object",
+                "properties": {
+                  "id": { "type": "string", "minLength": 1, "maxLength": 200 },
+                  "url": { "type": "string", "format": "uri" }
+                },
+                "required": ["id"],
+                "additionalProperties": false
+              },
+              "devices": {
+                "minItems": 1,
+                "maxItems": 100,
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "id": { "type": "string", "minLength": 1, "maxLength": 120 },
+                    "platform": { "type": "string", "enum": ["android", "ios"] },
+                    "osVersion": { "type": "string", "minLength": 1, "maxLength": 40 },
+                    "name": { "type": "string", "minLength": 1, "maxLength": 120 },
+                    "realDevice": { "type": "boolean" },
+                    "provider": {
+                      "type": "string",
+                      "enum": ["browserstack", "saucelabs", "lambdatest", "kobiton"]
+                    }
+                  },
+                  "required": ["id", "platform", "provider"],
+                  "additionalProperties": false
+                }
+              },
+              "shards": { "type": "integer", "minimum": 1, "maximum": 100 }
+            },
+            "required": ["version", "framework", "app", "devices"],
+            "additionalProperties": false
+          },
+          "previews": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "deviceId": { "type": "string", "minLength": 1 },
+                "provider": {
+                  "type": "string",
+                  "enum": ["browserstack", "saucelabs", "lambdatest", "kobiton"]
+                },
+                "hubUrl": { "type": "string", "format": "uri" },
+                "transport": { "type": "string", "enum": ["w3c-webdriver", "vendor-api"] },
+                "capabilities": {
+                  "anyOf": [
+                    {
+                      "type": "object",
+                      "propertyNames": { "type": "string" },
+                      "additionalProperties": {}
+                    },
+                    { "type": "null" }
+                  ]
+                }
+              },
+              "required": ["deviceId", "provider", "hubUrl", "transport", "capabilities"],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": ["matrix", "previews"],
+        "additionalProperties": false
+      },
+      "MobilePlatformSchema": { "type": "string", "enum": ["android", "ios"] },
+      "MobileProviderSchema": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "enum": ["browserstack", "saucelabs", "lambdatest", "kobiton"]
+          },
+          "name": { "type": "string", "minLength": 1 },
+          "hubUrl": { "type": "string", "format": "uri" },
+          "optionsKey": { "type": "string", "minLength": 1 },
+          "transport": { "type": "string", "enum": ["w3c-webdriver", "vendor-api"] }
+        },
+        "required": ["id", "name", "hubUrl", "optionsKey", "transport"],
+        "additionalProperties": false
+      },
+      "MobileProvidersResponseSchema": {
+        "type": "object",
+        "properties": {
+          "providers": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "enum": ["browserstack", "saucelabs", "lambdatest", "kobiton"]
+                },
+                "name": { "type": "string", "minLength": 1 },
+                "hubUrl": { "type": "string", "format": "uri" },
+                "optionsKey": { "type": "string", "minLength": 1 },
+                "transport": { "type": "string", "enum": ["w3c-webdriver", "vendor-api"] }
+              },
+              "required": ["id", "name", "hubUrl", "optionsKey", "transport"],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": ["providers"],
+        "additionalProperties": false
+      },
       "ModelPriceSchema": {
         "type": "object",
         "properties": {
@@ -25686,6 +26154,251 @@
           "outputPerMillionUsd": { "type": "number", "minimum": 0, "maximum": 100000 }
         },
         "required": ["provider", "model", "inputPerMillionUsd", "outputPerMillionUsd"],
+        "additionalProperties": false
+      },
+      "ModelProfileActiveSchema": {
+        "type": "object",
+        "properties": {
+          "profile": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "id": { "type": "string" },
+                  "workspaceId": { "type": "string" },
+                  "name": { "type": "string" },
+                  "provider": {
+                    "type": "string",
+                    "enum": ["kilo", "ollama", "vllm", "openai-compatible", "anthropic", "google"]
+                  },
+                  "model": { "type": "string" },
+                  "endpoint": { "type": "string" },
+                  "temperature": { "type": ["number", "null"] },
+                  "maxTokens": {
+                    "anyOf": [
+                      {
+                        "type": "integer",
+                        "minimum": -9007199254740991,
+                        "maximum": 9007199254740991
+                      },
+                      { "type": "null" }
+                    ]
+                  },
+                  "systemPrompt": { "type": ["string", "null"] },
+                  "status": { "type": "string", "enum": ["pending", "approved", "rejected"] },
+                  "active": { "type": "boolean" },
+                  "zeroDataRetention": { "type": "boolean" },
+                  "approvedBy": { "type": ["string", "null"] },
+                  "approvedAt": { "type": ["string", "null"] },
+                  "reviewNote": { "type": ["string", "null"] },
+                  "createdBy": { "type": "string" },
+                  "createdAt": { "type": "string" },
+                  "updatedAt": { "type": "string" },
+                  "updatedBy": { "type": ["string", "null"] }
+                },
+                "required": [
+                  "id",
+                  "workspaceId",
+                  "name",
+                  "provider",
+                  "model",
+                  "endpoint",
+                  "temperature",
+                  "maxTokens",
+                  "systemPrompt",
+                  "status",
+                  "active",
+                  "zeroDataRetention",
+                  "approvedBy",
+                  "approvedAt",
+                  "reviewNote",
+                  "createdBy",
+                  "createdAt",
+                  "updatedAt",
+                  "updatedBy"
+                ],
+                "additionalProperties": false
+              },
+              { "type": "null" }
+            ]
+          }
+        },
+        "required": ["profile"],
+        "additionalProperties": false
+      },
+      "ModelProfileBodySchema": {
+        "type": "object",
+        "properties": {
+          "name": { "type": "string", "minLength": 1, "maxLength": 100 },
+          "provider": {
+            "default": "ollama",
+            "type": "string",
+            "enum": ["kilo", "ollama", "vllm", "openai-compatible", "anthropic", "google"]
+          },
+          "model": { "type": "string", "minLength": 1, "maxLength": 200 },
+          "endpoint": { "type": "string", "maxLength": 2000 },
+          "temperature": {
+            "anyOf": [{ "type": "number", "minimum": 0, "maximum": 2 }, { "type": "null" }]
+          },
+          "maxTokens": {
+            "anyOf": [{ "type": "integer", "minimum": 1, "maximum": 1000000 }, { "type": "null" }]
+          },
+          "systemPrompt": {
+            "anyOf": [{ "type": "string", "maxLength": 20000 }, { "type": "null" }]
+          },
+          "zeroDataRetention": { "default": false, "type": "boolean" }
+        },
+        "required": ["name", "provider", "model", "endpoint", "zeroDataRetention"],
+        "additionalProperties": false
+      },
+      "ModelProfileDecisionBodySchema": {
+        "type": "object",
+        "properties": { "reason": { "type": "string", "minLength": 1, "maxLength": 2000 } },
+        "additionalProperties": false
+      },
+      "ModelProfileListSchema": {
+        "type": "object",
+        "properties": {
+          "profiles": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": { "type": "string" },
+                "workspaceId": { "type": "string" },
+                "name": { "type": "string" },
+                "provider": {
+                  "type": "string",
+                  "enum": ["kilo", "ollama", "vllm", "openai-compatible", "anthropic", "google"]
+                },
+                "model": { "type": "string" },
+                "endpoint": { "type": "string" },
+                "temperature": { "type": ["number", "null"] },
+                "maxTokens": {
+                  "anyOf": [
+                    {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    { "type": "null" }
+                  ]
+                },
+                "systemPrompt": { "type": ["string", "null"] },
+                "status": { "type": "string", "enum": ["pending", "approved", "rejected"] },
+                "active": { "type": "boolean" },
+                "zeroDataRetention": { "type": "boolean" },
+                "approvedBy": { "type": ["string", "null"] },
+                "approvedAt": { "type": ["string", "null"] },
+                "reviewNote": { "type": ["string", "null"] },
+                "createdBy": { "type": "string" },
+                "createdAt": { "type": "string" },
+                "updatedAt": { "type": "string" },
+                "updatedBy": { "type": ["string", "null"] }
+              },
+              "required": [
+                "id",
+                "workspaceId",
+                "name",
+                "provider",
+                "model",
+                "endpoint",
+                "temperature",
+                "maxTokens",
+                "systemPrompt",
+                "status",
+                "active",
+                "zeroDataRetention",
+                "approvedBy",
+                "approvedAt",
+                "reviewNote",
+                "createdBy",
+                "createdAt",
+                "updatedAt",
+                "updatedBy"
+              ],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": ["profiles"],
+        "additionalProperties": false
+      },
+      "ModelProfilePatchSchema": {
+        "type": "object",
+        "properties": {
+          "name": { "type": "string", "minLength": 1, "maxLength": 100 },
+          "provider": {
+            "type": "string",
+            "enum": ["kilo", "ollama", "vllm", "openai-compatible", "anthropic", "google"]
+          },
+          "model": { "type": "string", "minLength": 1, "maxLength": 200 },
+          "endpoint": { "type": "string", "maxLength": 2000 },
+          "temperature": {
+            "anyOf": [{ "type": "number", "minimum": 0, "maximum": 2 }, { "type": "null" }]
+          },
+          "maxTokens": {
+            "anyOf": [{ "type": "integer", "minimum": 1, "maximum": 1000000 }, { "type": "null" }]
+          },
+          "systemPrompt": {
+            "anyOf": [{ "type": "string", "maxLength": 20000 }, { "type": "null" }]
+          },
+          "zeroDataRetention": { "type": "boolean" }
+        },
+        "additionalProperties": false
+      },
+      "ModelProfileSchema": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "string" },
+          "workspaceId": { "type": "string" },
+          "name": { "type": "string" },
+          "provider": {
+            "type": "string",
+            "enum": ["kilo", "ollama", "vllm", "openai-compatible", "anthropic", "google"]
+          },
+          "model": { "type": "string" },
+          "endpoint": { "type": "string" },
+          "temperature": { "type": ["number", "null"] },
+          "maxTokens": {
+            "anyOf": [
+              { "type": "integer", "minimum": -9007199254740991, "maximum": 9007199254740991 },
+              { "type": "null" }
+            ]
+          },
+          "systemPrompt": { "type": ["string", "null"] },
+          "status": { "type": "string", "enum": ["pending", "approved", "rejected"] },
+          "active": { "type": "boolean" },
+          "zeroDataRetention": { "type": "boolean" },
+          "approvedBy": { "type": ["string", "null"] },
+          "approvedAt": { "type": ["string", "null"] },
+          "reviewNote": { "type": ["string", "null"] },
+          "createdBy": { "type": "string" },
+          "createdAt": { "type": "string" },
+          "updatedAt": { "type": "string" },
+          "updatedBy": { "type": ["string", "null"] }
+        },
+        "required": [
+          "id",
+          "workspaceId",
+          "name",
+          "provider",
+          "model",
+          "endpoint",
+          "temperature",
+          "maxTokens",
+          "systemPrompt",
+          "status",
+          "active",
+          "zeroDataRetention",
+          "approvedBy",
+          "approvedAt",
+          "reviewNote",
+          "createdBy",
+          "createdAt",
+          "updatedAt",
+          "updatedBy"
+        ],
         "additionalProperties": false
       },
       "MttrSchema": {

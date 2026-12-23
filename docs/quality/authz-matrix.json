@@ -8,9 +8,9 @@
     "`composition: database` rows are mounted only when `DATABASE_URL` is set, so the in-memory composition cannot send them a request; the class is still read from their guards."
   ],
   "summary": {
-    "admin": 45,
-    "viewer": 155,
-    "operator": 69,
+    "admin": 49,
+    "viewer": 161,
+    "operator": 71,
     "open": 17,
     "runner-credential": 7,
     "reporter-secret": 15,
@@ -66,6 +66,69 @@
       "access": "operator",
       "evidenceTest": "apps/api/src/routes/agents-browser.test.ts",
       "composition": "always"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/ai/model-profiles",
+      "access": "viewer",
+      "evidenceTest": "apps/api/src/routes/model-profiles.test.ts",
+      "composition": "database"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/ai/model-profiles",
+      "access": "operator",
+      "evidenceTest": "apps/api/src/routes/model-profiles.test.ts",
+      "composition": "database"
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/v1/ai/model-profiles/:id",
+      "access": "admin",
+      "evidenceTest": "apps/api/src/routes/model-profiles.test.ts",
+      "composition": "database"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/ai/model-profiles/:id",
+      "access": "viewer",
+      "evidenceTest": "apps/api/src/routes/model-profiles.test.ts",
+      "composition": "database"
+    },
+    {
+      "method": "PATCH",
+      "path": "/api/v1/ai/model-profiles/:id",
+      "access": "operator",
+      "evidenceTest": "apps/api/src/routes/model-profiles.test.ts",
+      "composition": "database"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/ai/model-profiles/:id/activate",
+      "access": "admin",
+      "evidenceTest": "apps/api/src/routes/model-profiles.test.ts",
+      "composition": "database"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/ai/model-profiles/:id/approve",
+      "access": "admin",
+      "evidenceTest": "apps/api/src/routes/model-profiles.test.ts",
+      "composition": "database"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/ai/model-profiles/:id/reject",
+      "access": "admin",
+      "evidenceTest": "apps/api/src/routes/model-profiles.test.ts",
+      "composition": "database"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/ai/model-profiles/active",
+      "access": "viewer",
+      "evidenceTest": "apps/api/src/routes/model-profiles.test.ts",
+      "composition": "database"
     },
     {
       "method": "GET",
@@ -685,6 +748,13 @@
     },
     {
       "method": "GET",
+      "path": "/api/v1/marketplace/catalog",
+      "access": "viewer",
+      "evidenceTest": "apps/api/src/routes/marketplace.test.ts",
+      "composition": "always"
+    },
+    {
+      "method": "GET",
       "path": "/api/v1/mcp",
       "access": "viewer",
       "evidenceTest": "apps/api/src/routes/mcp.test.ts",
@@ -724,6 +794,20 @@
       "access": "admin",
       "evidenceTest": "apps/api/src/routes/members.test.ts",
       "composition": "database"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/mobile/matrix/validate",
+      "access": "viewer",
+      "evidenceTest": "apps/api/src/routes/mobile.test.ts",
+      "composition": "always"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/mobile/providers",
+      "access": "viewer",
+      "evidenceTest": "apps/api/src/routes/mobile.test.ts",
+      "composition": "always"
     },
     {
       "method": "GET",

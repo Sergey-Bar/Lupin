@@ -4,7 +4,7 @@ FROM node:26.15.1-bookworm-slim@sha256:91800df00693b328158b9ed5ed77eb28d63afdba5
 #
 # PLAYWRIGHT_VERSION is the exact release the workspace locks (`pnpm-lock.yaml`), and
 # manifest.json's `toolVersion` must say the same (`scripts/lib/runner-manifests.test.mjs`).
-ARG PLAYWRIGHT_VERSION=1.65.1
+ARG PLAYWRIGHT_VERSION=1.66.1
 ENV PLAYWRIGHT_BROWSERS_PATH=/ms-playwright
 USER root
 WORKDIR /automation

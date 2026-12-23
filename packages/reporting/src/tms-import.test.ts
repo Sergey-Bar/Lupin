@@ -257,7 +257,118 @@ describe('test-management importers', () => {
     expect(zephyr.suites[1]?.cases[0]).toMatchObject({ tags: ['b'] });
   });
 
+  it('reads Azure edge shapes: missing plan, malformed steps, missing titles and several suites', () => {
+    const doc = importTms('azure', {
+      workItems: [
+        'not an object',
+        {
+          id: 1,
+          fields: {
+            'System.Title': 'No suite',
+            'Microsoft.VSTS.Common.Priority': 1,
+            'System.Tags': 'b; a',
+            'Microsoft.VSTS.TCM.Steps': '<parameterizedString>only an action</parameterizedString>',
+          },
+        },
+        {
+          id: 2,
+          fields: {
+            'System.Title': 'Alpha case',
+            'System.AreaPath': 'Project\\Alpha',
+            'Microsoft.VSTS.Common.Priority': '4',
+            'Microsoft.VSTS.TCM.Steps':
+              '<parameterizedString>&lt;x&gt;</parameterizedString><parameterizedString>&amp;</parameterizedString>',
+          },
+        },
+        {
+          id: 3,
+          fields: {
+            'System.Title': 'Zeta case',
+            'System.AreaPath': 'Project\\Zeta',
+            'Microsoft.VSTS.Common.Priority': 2,
+            'Microsoft.VSTS.TCM.Steps': '<parameterizedString>unterminated',
+          },
+        },
+        {
+          id: 4,
+          fields: {
+            'System.Title': 'Broken tag',
+            'Microsoft.VSTS.TCM.Steps': '<parameterizedString',
+          },
+        },
+        { id: 5, fields: { 'System.Title': '' } },
+        { id: 6 },
+        {
+          id: 7,
+          fields: {
+            'System.Title': 'Expected only',
+            'System.AreaPath': 'Project\\Beta',
+            'Microsoft.VSTS.TCM.Steps':
+              '<parameterizedString></parameterizedString><parameterizedString>expected only</parameterizedString>',
+          },
+        },
+      ],
+    });
+    expect(doc.suites.map((entry) => entry.suite)).toEqual([
+      'Alpha',
+      'Azure Test Plans',
+      'Beta',
+      'Zeta',
+    ]);
+    const cases = doc.suites.flatMap((entry) => entry.cases);
+    expect(cases).toHaveLength(5);
+    expect(cases.find((entry) => entry.title === 'Expected only')).toMatchObject({
+      steps: [{ action: '', expected: 'expected only' }],
+    });
+    expect(cases.find((entry) => entry.title === 'No suite')).toMatchObject({
+      priority: 'urgent',
+      tags: ['a', 'b'],
+      steps: [{ action: 'only an action', expected: '' }],
+    });
+    expect(cases.find((entry) => entry.title === 'Alpha case')).toMatchObject({
+      priority: 'low',
+      steps: [{ action: '<x>', expected: '&' }],
+    });
+    expect(cases.find((entry) => entry.title === 'Zeta case')).toMatchObject({
+      priority: 'high',
+      steps: [],
+    });
+    expect(cases.find((entry) => entry.title === 'Broken tag')?.steps).toEqual([]);
+  });
+
+  it('exports Azure priority ids, non-numeric ids and an empty plan', () => {
+    const cases = (['low', 'medium', 'high', 'urgent'] as const).map((priority, index) => ({
+      externalId: index === 0 ? 'EXT-1' : String(index),
+      title: `T${String(index)}`,
+      suite: 'S',
+      priority,
+      tags: [],
+      steps: [],
+    }));
+    const exported = exportTms({
+      format: 'azure',
+      suites: [{ suite: 'S', cases }],
+    }) as {
+      testPlan: { name: string };
+      workItems: Array<{ id: unknown; fields: Record<string, unknown> }>;
+    };
+    expect(exported.testPlan.name).toBe('S');
+    expect(exported.workItems.map((item) => item.fields['Microsoft.VSTS.Common.Priority'])).toEqual(
+      [4, 3, 2, 1],
+    );
+    expect(exported.workItems[0]?.id).toBe('EXT-1');
+    expect(exported.workItems[1]?.id).toBe(1);
+    expect(exportTms({ format: 'azure', suites: [] })).toMatchObject({
+      testPlan: { name: 'Azure Test Plans' },
+      workItems: [],
+    });
+  });
+
   it('exports empty suites with the default labels', () => {
+    expect(exportTms({ format: 'azure', suites: [] })).toMatchObject({
+      testPlan: { name: 'Azure Test Plans' },
+      workItems: [],
+    });
     expect(exportTms({ format: 'testrail', suites: [] })).toMatchObject({
       suite: { name: 'TestRail' },
       cases: [],

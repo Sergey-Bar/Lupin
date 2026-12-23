@@ -12,31 +12,25 @@ RUN pnpm install --frozen-lockfile \
   && pnpm --filter "@lupin/runner" --prod deploy --legacy /out
 
 
-FROM node:26.15.1-bookworm-slim@sha256:91800df00693b328158b9ed5ed77eb28d63afdba500fed37789eed57dc17e214 AS k6
+FROM golang:1.27.5-bookworm@sha256:d545147393d9f53226bb60624f0f53a6173493c9d3eb456ec800e15b9152036e AS k6
 # k6, the load generator the runner's `k6` capability runs (`apps/runner/src/k6-execution.ts`).
-# Fetched and checked in a stage of its own so the download never reaches the runtime image:
-# only the one binary is copied across. An exact release, and a SHA-256 per architecture taken
-# from the release's `k6-v${K6_VERSION}-checksums.txt` - a mismatch fails the build. Raising the
-# version means replacing both digests; there is no "latest".
+# Built from the pinned v2.4.0 commit with Go 1.27.5 and x/net v0.64.0: the published 2.4.0
+# binary was linked with Go 1.26.11 and x/net 0.62.0, which the release scan flags as High.
 ARG TARGETARCH
-ARG K6_VERSION=2.3.0
-ARG K6_SHA256_AMD64=39c3117b6af817592dcd0ce4242105c0a7af10948c2a425306f0be8f7a8a8ab1
-ARG K6_SHA256_ARM64=5ca3433e8201da72a284aaa241a1bb5fb47f4abb4e384d39410ddd8062f49b90
-RUN set -eu; \
-  case "${TARGETARCH}" in \
-    amd64) expected="${K6_SHA256_AMD64}" ;; \
-    arm64) expected="${K6_SHA256_ARM64}" ;; \
-    *) echo "no pinned k6 build for ${TARGETARCH}" >&2; exit 1 ;; \
-  esac; \
-  archive="k6-v${K6_VERSION}-linux-${TARGETARCH}"; \
-  node -e "fetch(process.argv[1]).then((r) => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.arrayBuffer(); }).then((b) => require('fs').writeFileSync('/tmp/k6.tar.gz', Buffer.from(b)))" \
-    "https://github.com/grafana/k6/releases/download/v${K6_VERSION}/${archive}.tar.gz"; \
-  echo "${expected}  /tmp/k6.tar.gz" | sha256sum -c -; \
-  tar -xzf /tmp/k6.tar.gz -C /usr/local/bin --strip-components=1 "${archive}/k6"; \
-  /usr/local/bin/k6 version
+RUN git clone --depth 1 --branch v2.4.0 https://github.com/grafana/k6.git /src \
+  && test "$(git -C /src rev-parse HEAD)" = "dd9395906d48437a8d7ab53e309afa47ad8d67e0"
+WORKDIR /src
+RUN go get golang.org/x/net@v0.64.0 \
+  && GOOS=linux GOARCH="${TARGETARCH}" CGO_ENABLED=0 go build -mod=mod -trimpath \
+    -ldflags="-s -w" -o /usr/local/bin/k6 . \
+  && /usr/local/bin/k6 version
 
 
 FROM node:26.15.1-bookworm-slim@sha256:91800df00693b328158b9ed5ed77eb28d63afdba500fed37789eed57dc17e214 AS runtime
+# The runner executes Node and browsers, never npm; removing npm also removes its
+# vulnerable transitive tar/glob/minimatch copies from the scanned image.
+RUN rm -rf /usr/local/lib/node_modules/npm /usr/local/bin/npm /usr/local/bin/npx \
+  && apt-get update && apt-get -y upgrade && rm -rf /var/lib/apt/lists/*
 ARG LUPIN_VERSION=dev
 ARG LUPIN_REVISION=unknown
 LABEL org.opencontainers.image.source="https://github.com/Sergey-Bar/Lupin" \

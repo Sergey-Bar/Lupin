@@ -21,6 +21,21 @@ import { fileURLToPath } from 'node:url';
  * @type {import('@stryker-mutator/api/core').PartialStrykerOptions}
  */
 const packageMutationConfig = path.resolve(process.cwd(), 'vitest.mutation.config.ts');
+const shardMutate = process.env['LUPIN_MUTATION_MUTATE'];
+const mutate =
+  shardMutate !== undefined && shardMutate.trim() !== ''
+    ? shardMutate
+        .split('\n')
+        .map((entry) => entry.trim())
+        .filter((entry) => entry !== '')
+    : [
+        'src/**/*.ts',
+        '!src/**/*.test.ts',
+        '!src/**/*.d.ts',
+        // Test fixtures and support are test code, not code under test.
+        '!src/**/test-support/**',
+        '!src/**/__tests__/**',
+      ];
 
 export default {
   testRunner: 'vitest',
@@ -36,16 +51,11 @@ export default {
   inPlace: true,
   coverageAnalysis: 'perTest',
   incremental: false,
-  mutate: [
-    'src/**/*.ts',
-    '!src/**/*.test.ts',
-    '!src/**/*.d.ts',
-    // Test fixtures and support are test code, not code under test.
-    '!src/**/test-support/**',
-    '!src/**/__tests__/**',
-  ],
+  mutate,
   reporters: ['json', 'clear-text', 'progress'],
-  jsonReporter: { fileName: 'reports/mutation/mutation.json' },
+  jsonReporter: {
+    fileName: process.env['LUPIN_MUTATION_REPORT'] ?? 'reports/mutation/mutation.json',
+  },
   tempDirName: '.stryker-tmp',
   cleanTempDir: true,
   timeoutMS: 10000,

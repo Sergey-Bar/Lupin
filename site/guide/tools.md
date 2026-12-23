@@ -34,7 +34,9 @@ the vocabulary and refuses to be a second source of levels.
 
 Browser and E2E, unit and component, API and contract, performance, security, accessibility,
 visual, mobile, and health or evidence. Mobile is `deferred` until a device farm and a recorded
-run exist; the API answers an explicit `501` rather than a pass.
+run exist; the API answers an explicit `501` rather than a pass. The Appium, Maestro and Detox
+recipe rows and the device matrix are prepared but not executed — see
+[Mobile approvals and devices](mobile.md).
 
 ## Related
 

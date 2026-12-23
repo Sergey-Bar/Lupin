@@ -356,6 +356,92 @@ the repository gate, the tests a change needs and the flakiness of the head.
 
 ### Added
 
+- **Per-workspace model profiles.** `model_config` now holds several named profiles with a
+  provider, model, http(s) endpoint, optional sampling bounds and system prompt. A new profile is
+  `pending`; an admin approves or rejects it with a note, only an approved profile can be
+  activated, and a partial unique index enforces one active profile per workspace. Editing an
+  approved profile returns it to pending and deactivates it. The live AI gateway and
+  Settings → AI provider share `activeModelProfile()` as the reader, and the active profile's
+  provider, endpoint, model, temperature, max tokens and system prompt win over installation
+  settings. Every create, update, approval, rejection, activation and deletion is audited;
+  another workspace's profile is 404 (migration 0078, capability `ai.model-profiles`).
+- **Cloud and local model providers.** The gateway now resolves OpenAI-compatible, Anthropic
+  Messages and Google Gemini adapters beside Kilo, Ollama and keyless vLLM through their environment
+  pairs, and a profile maps to exactly its provider endpoint with the installation key while the
+  adapters stream text, usage and finish reasons. Anthropic and Gemini profiles are selectable in
+  Settings → AI provider (migration 0079). Automatic cross-provider fallback and per-profile
+  zero-data-retention flags are not built yet.
+- **Offline signed catalog verification.** `lupin recipe verify` verifies a signed plugin and
+  recipe catalog offline and refuses a tampered catalog, an unknown permission or a recipe naming
+  a plugin the catalog does not carry; `lupin recipe add <id>` verifies and installs the recipe,
+  its plugin permissions and the catalog digest into `.lupin/recipes.json` (capability
+  `platform.marketplace`).
+- **Language and direction in the interface.** Settings → Appearance now offers the twenty shipped
+  locales; the choice persists per browser, sets `lang` and `dir` on `<html>` (right-to-left for
+  Arabic, Hebrew, Persian and Urdu), translates the sidebar place names, and uses the chosen locale
+  for dates and numbers. Unknown or region-qualified stored tags are normalised. Page copy outside
+  navigation is still English (capability `platform.i18n`).
+- **Opt-in Kubernetes/HA Helm chart.** `infra/helm/lupin` deploys the API, worker and web
+  as multi-replica Deployments with readiness/liveness probes, rolling updates with
+  `maxUnavailable: 0`, zone and host spread, resource limits, non-root read-only containers
+  and no service-account token; CPU HPAs and disruption budgets for API and worker (plus a
+  web PDB); a pre-install/pre-upgrade migration Job; a backup CronJob that dumps with
+  `pg_dump -Fc` to a PVC and prunes by retention; and one existing Secret referenced by
+  `secretKeyRef` for every credential. Every image requires a `sha256` digest and the chart
+  refuses to render without one (the gate proves the refusal); a PDB renders only when the
+  Deployment has more replicas than `minAvailable`, so a one-replica install can still drain.
+  `values.schema.json` is closed (`additionalProperties: false`) and refuses unknown values,
+  including an `apiService.name` override the web nginx could not follow. `pnpm helm:verify`
+  lints the chart and checks the pinned, 5-minute-schedule, minimal and single-replica renders
+  in CI (`deploy.kubernetes-ha`, ADR-019 accepted). The runner, PostgreSQL and
+  the object store stay outside the chart; `docs/operations/ha.md` documents install,
+  autoscaling, restore and the multi-region procedure, and states that a live cluster and
+  multi-region drill are not yet recorded.
+- **Mobile device matrix and device-cloud contracts.** The device matrix (version 1,
+  Appium/Maestro/Detox, app, devices naming BrowserStack, Sauce Labs, LambdaTest or Kobiton,
+  shards) is a shared contract validated offline by `lupin mobile verify --matrix <file>`
+  and by `POST /api/v1/mobile/matrix/validate` (viewer); `GET /api/v1/mobile/providers`
+  (viewer) lists the four Appium hubs and vendor-options namespaces, and the API previews W3C
+  `alwaysMatch` capabilities for Appium devices (Maestro and Detox report `vendor-api`).
+  The `appium`, `maestro` and `detox` recipes are catalogued as `deferred` (Appium without
+  relaxed security; Detox's JUnit JSON path matches its command); `app.url` must be `https`
+  without credentials. No live provider session is recorded and the mobile agent still answers
+  `501` (`platform.mobile-devices` real; `quality.mobile` deferred). The guide states that the
+  push subscription helper is not yet wired into a served app.
+- **OCI layout distribution and the marketplace screen.** `lupin recipe export --out <dir>`
+  writes the verified signed catalog as an OCI Image Layout 1.0.0 artifact (a manifest, an empty
+  config and one canonical-JSON catalog bundle layer, every blob content-addressed), and
+  `lupin recipe verify|add --layout <dir>` verifies and installs from that layout, refusing a
+  tampered blob, a re-digested catalog whose signature fails, or a mismatched descriptor size.
+  `GET /api/v1/marketplace/catalog` (viewer) and Settings â†’ Marketplace show the verified
+  plugins, their permission badges, the catalog digest and each recipe's install command; the
+  screen only reads, and installation stays in the CLI (capability `platform.marketplace`).
+  `lupin recipe verify|add` default to that shipped catalog when the working directory has no
+  catalog files, so the screen's install command works in a fresh project; `--layout` is
+  verified against an external trust anchor (`--public-key`, or the shipped key by default)
+  and a self-consistent layout signed by another keypair is refused. `lupin recipe verify`
+  computes the catalog digest over the canonical raw catalog, matching the SDK and the API.
+- **TCO calculator.** `computeTco()` compares self-hosted and managed monthly cost from the
+  operator's own execution, runner, storage, seat and AI-token prices; it returns per-line USD,
+  monthly/annual difference and the cheaper option, rejects negative/non-finite inputs and ships
+  with arithmetic and crossover tests (capability `platform.tco`).
+- **Azure Test Plans round-trip.** The TMS importer/exporter now covers a fifth incumbent alongside
+  TestRail, Xray, QTest and Zephyr, reading Azure work-item fields and Test Steps XML and writing
+  the same supported subset back (fixture and tests included; capability `quality.desk`).
+- **SDK conformance gate.** `pnpm sdk:conformance` reads the four SDK descriptors and runs the
+  TypeScript, Python, Go and Java conformance suites against the same contract; the
+  `sdk-conformance` CI job installs the toolchains and fails on a missing one (capability
+  `platform.sdk`).
+- **AI provider governance.** A model profile carries a zero-data-retention flag (migration 0080);
+  an active profile that fails before its first streamed chunk falls back once to the installation
+  provider and records/audits `ai.provider-fallback`, while a ZDR profile never falls back.
+  Outbound prompts and the profile system prompt are redacted through `redactSecrets` before any
+  provider receives them. The settings panel exposes the ZDR flag.
+- **The worker's mutation score is measured and ratcheted.** A clean-checkout run recorded 76.96
+  (1,385 valid mutants: 1,033 killed, 33 timeout, 287 survived, 32 with no coverage) in
+  `docs/quality/mutation-baseline.json`; `apps/worker` joined the nightly mutation job and the
+  separate `mutation-worker` job was removed. The API's 37,241-mutant run remains ledger `MNT-205`
+  (`blockedExternal`) until the journal-path fix and split-by-directory lane exist.
 - **The complexity ceiling is 10.** No new function may be more complex than 10. The 124 existing
   functions at 11 or 12 are recorded in `docs/quality/complexity-baseline.json` and are worked down
   from there; none may get worse and no file may gain one.
@@ -818,7 +904,7 @@ If you ran `update` to 3.1.0 and the stack is down, run `./start.sh update --ver
 - A non-loopback bind with no sign-in **refuses to start**; it used to print a warning. This
   includes running the API image on its own (`HOST=0.0.0.0`): set `LUPIN_BIND` to the
   address the container is published on, or `LUPIN_LAN_MODE=1`.
-- `pnpm verify` runs each check once: 13 steps instead of 17, and about 27% faster on the
+- `pnpm verify` runs each check once: 14 steps instead of 17, and about 27% faster on the
   reference host (474 s to 345 s). `scripts/lib/gate-duplication.mjs` fails if work is
   repeated again.
 

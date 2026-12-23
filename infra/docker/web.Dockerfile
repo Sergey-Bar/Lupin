@@ -9,7 +9,7 @@ RUN pnpm install --frozen-lockfile
 RUN pnpm --filter "@lupin/unified-web..." build
 
 
-FROM nginx:1.31-alpine@sha256:7fc0fb4af7bf006aeb31aea88069976060f8f0a0a86b667126742cc17f4e31ae AS runtime
+FROM nginx:1.31-alpine@sha256:25a0ee122bb000ec1286aa01f6dd34c8e01fb1a2c730e723398c513093cdc2c8 AS runtime
 ARG LUPIN_VERSION=dev
 ARG LUPIN_REVISION=unknown
 LABEL org.opencontainers.image.source="https://github.com/Sergey-Bar/Lupin" \
@@ -22,7 +22,8 @@ LABEL org.opencontainers.image.source="https://github.com/Sergey-Bar/Lupin" \
 # The pid line is matched by shape and then checked: nginx 1.27 writes `/run/nginx.pid`, the
 # old literal `/var/run/nginx.pid` matched nothing, and a read-only container then failed to
 # start (ledger MNT-23). `grep -q` fails the build if the rewrite ever stops matching.
-RUN chown -R nginx:nginx /var/cache/nginx /var/run /etc/nginx/conf.d \
+RUN apk upgrade --no-cache \
+  && chown -R nginx:nginx /var/cache/nginx /var/run /etc/nginx/conf.d \
   && sed -i -E 's|^pid[[:space:]]+[^;]+;|pid /tmp/nginx.pid;|' /etc/nginx/nginx.conf \
   && grep -q '^pid /tmp/nginx.pid;' /etc/nginx/nginx.conf
 COPY --from=build /app/apps/web/dist /usr/share/nginx/html

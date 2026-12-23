@@ -98,6 +98,7 @@ describe('route manifest', () => {
       // redirect there and are not offered (ledger MNT-184).
       '/dashboard/settings/reports',
       '/dashboard/settings/members',
+      '/dashboard/settings/marketplace',
       '/dashboard/settings/access',
       '/dashboard/settings/audit',
       '/dashboard/settings/deployment',
@@ -198,6 +199,7 @@ describe('route manifest', () => {
       'AI provider',
       'Integrations',
       'Identity',
+      'Marketplace',
       'Sessions & retention',
       'Access',
       'Audit',
@@ -212,6 +214,7 @@ describe('route manifest', () => {
       'Projects',
       'Reports',
       'Quality gates',
+      'Marketplace',
       'Map',
     ]);
     expect(visibleTabsOf('settings', null).map((tab) => tab.tab)).toEqual([
@@ -219,6 +222,7 @@ describe('route manifest', () => {
       'Projects',
       'Reports',
       'Quality gates',
+      'Marketplace',
       'Map',
     ]);
     expect(visibleTabsOf('settings', 'operator').map((tab) => tab.tab)).toEqual([
@@ -226,6 +230,7 @@ describe('route manifest', () => {
       'Projects',
       'Reports',
       'Quality gates',
+      'Marketplace',
       'Map',
     ]);
     expect(visibleTabsOf('settings', 'admin').map((tab) => tab.tab)).toEqual([
@@ -237,6 +242,7 @@ describe('route manifest', () => {
       'AI provider',
       'Integrations',
       'Identity',
+      'Marketplace',
       'Sessions & retention',
       'Access',
       'Audit',
@@ -252,7 +258,7 @@ describe('route manifest', () => {
     expect(groups).toEqual([
       ['Appearance'],
       ['Projects', 'Reports', 'Quality gates', 'Members', 'AI provider', 'Integrations'],
-      ['Identity', 'Sessions & retention', 'Access', 'Audit', 'Deployment'],
+      ['Identity', 'Marketplace', 'Sessions & retention', 'Access', 'Audit', 'Deployment'],
       ['Map'],
     ]);
     expect(tabGroups(tabsOf('runs'))).toHaveLength(1);
@@ -266,7 +272,7 @@ describe('route manifest', () => {
     expect(groups.map((group) => group.map((tab) => tab.tab))).toEqual([
       ['Appearance'],
       ['Projects', 'Reports', 'Quality gates', 'Members', 'AI provider', 'Integrations'],
-      ['Identity', 'Sessions & retention', 'Access', 'Audit', 'Deployment'],
+      ['Identity', 'Marketplace', 'Sessions & retention', 'Access', 'Audit', 'Deployment'],
       ['Map'],
     ]);
     // A viewer sees the same names over fewer tabs; a group left empty is not drawn.
@@ -274,7 +280,7 @@ describe('route manifest', () => {
       tabGroups(visibleTabsOf('settings', 'viewer')).map((group) =>
         group[0] === undefined ? undefined : groupOf(group[0]),
       ),
-    ).toEqual(['Personal', 'Workspace', 'Tools']);
+    ).toEqual(['Personal', 'Workspace', 'Install', 'Tools']);
   });
 
   it('hides every networked page in local mode and still opens all of them', () => {
