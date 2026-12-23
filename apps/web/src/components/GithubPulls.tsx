@@ -2,7 +2,7 @@ import React from 'react';
 import { Badge, CircleAlert, CircleCheck, Input, Timer } from '@lupin/ui';
 import type { GithubPullItem } from '@lupin/shared-contracts';
 import { useResource } from '../hooks/useResource.js';
-import { usePagedList } from '../hooks/usePagedList.js';
+import { usePagedList, type PagedList } from '../hooks/usePagedList.js';
 import { subjectOfPull } from '../lib/github-actions.js';
 import { RISK_BADGE, RISK_WORD, isHighRisk, pullRequestRiskPath } from '../lib/change-risk.js';
 import type { GithubClient } from '../lib/github-client.js';
@@ -29,6 +29,7 @@ import {
   useOperator,
   useSelection,
   type PendingAction,
+  type Selection,
 } from './GithubInboxParts.js';
 import { PullDetail } from './GithubPullDetail.js';
 import { MasterDetail } from './MasterDetail.js';
@@ -141,39 +142,20 @@ export function PullRequestsPage({
   return (
     <PageFrame>
       <h1 className="sr-only">Pull requests</h1>
-      <div className="flex shrink-0 flex-wrap items-center gap-3">
-        {state === 'open' ? (
-          <Segmented
-            label="Show"
-            options={bucketOptions(countBuckets(items))}
-            value={bucket}
-            onChange={setBucket}
-          />
-        ) : null}
-        <Segmented label="State" options={STATES} value={state} onChange={setState} />
-        <Segmented
-          label="Risk"
-          options={riskOptions(items.filter(isRiskyRow).length)}
-          value={riskFilter}
-          onChange={setRiskFilter}
-        />
-        <div className="flex flex-wrap items-center gap-3 sm:ms-auto">
-          <RepositoryFilter
-            id="pulls-repository"
-            repos={repos}
-            value={projectId}
-            onChange={setProjectId}
-          />
-          <div className="w-64">
-            <Input
-              aria-label="Search"
-              placeholder="Title, author or repository"
-              value={query}
-              onChange={(event) => setQuery(event.target.value)}
-            />
-          </div>
-        </div>
-      </div>
+      <PullsToolbar
+        state={state}
+        onStateChange={setState}
+        bucket={bucket}
+        onBucketChange={setBucket}
+        riskFilter={riskFilter}
+        onRiskFilterChange={setRiskFilter}
+        items={items}
+        repos={repos}
+        projectId={projectId}
+        onProjectChange={setProjectId}
+        query={query}
+        onQueryChange={setQuery}
+      />
       {operator ? (
         <BulkBar
           subjects={shown.filter((item) => selection.has(subjectKey(item))).map(subjectOfPull)}
@@ -181,40 +163,16 @@ export function PullRequestsPage({
           onClear={selection.clear}
         />
       ) : null}
-      {notice ??
-        (list.status === 'ready' && (
-          <MasterDetail
-            label="pull requests"
-            title={`${String(shown.length)} ${shown.length === 1 ? 'pull request' : 'pull requests'}`}
-            items={shown}
-            getKey={subjectKey}
-            rowPx={64}
-            renderRow={(item) => <PullRowSummary item={item} now={now()} />}
-            renderLead={
-              operator
-                ? (item) => (
-                    <RowCheckbox
-                      label={`${item.repository}#${String(item.number)}`}
-                      rowKey={subjectKey(item)}
-                      selection={selection}
-                    />
-                  )
-                : undefined
-            }
-            listHeader={
-              operator ? <SelectAllShown keys={shownKeys} selection={selection} /> : undefined
-            }
-            footer={<LoadMoreFooter list={list} />}
-            renderDetail={(item) => (
-              <PullDetail
-                item={item}
-                now={now()}
-                operator={operator}
-                onPick={(kind, subject) => setPending({ kind, subjects: [subject] })}
-              />
-            )}
-          />
-        ))}
+      <PullsResults
+        notice={notice}
+        list={list}
+        shown={shown}
+        shownKeys={shownKeys}
+        operator={operator}
+        selection={selection}
+        now={now}
+        setPending={setPending}
+      />
       {pending === null ? null : (
         <GithubActionDialog
           kind={pending.kind}
@@ -229,6 +187,124 @@ export function PullRequestsPage({
         />
       )}
     </PageFrame>
+  );
+}
+
+function PullsToolbar({
+  state,
+  onStateChange,
+  bucket,
+  onBucketChange,
+  riskFilter,
+  onRiskFilterChange,
+  items,
+  repos,
+  projectId,
+  onProjectChange,
+  query,
+  onQueryChange,
+}: {
+  state: StateFilter;
+  onStateChange: React.Dispatch<React.SetStateAction<StateFilter>>;
+  bucket: BucketFilter;
+  onBucketChange: React.Dispatch<React.SetStateAction<BucketFilter>>;
+  riskFilter: RiskFilter;
+  onRiskFilterChange: React.Dispatch<React.SetStateAction<RiskFilter>>;
+  items: GithubPullItem[];
+  repos: React.ComponentProps<typeof RepositoryFilter>['repos'];
+  projectId: string;
+  onProjectChange: React.Dispatch<React.SetStateAction<string>>;
+  query: string;
+  onQueryChange: React.Dispatch<React.SetStateAction<string>>;
+}): React.ReactElement {
+  return (
+    <div className="flex shrink-0 flex-wrap items-center gap-3">
+      {state === 'open' ? (
+        <Segmented
+          label="Show"
+          options={bucketOptions(countBuckets(items))}
+          value={bucket}
+          onChange={onBucketChange}
+        />
+      ) : null}
+      <Segmented label="State" options={STATES} value={state} onChange={onStateChange} />
+      <Segmented
+        label="Risk"
+        options={riskOptions(items.filter(isRiskyRow).length)}
+        value={riskFilter}
+        onChange={onRiskFilterChange}
+      />
+      <div className="flex flex-wrap items-center gap-3 sm:ms-auto">
+        <RepositoryFilter
+          id="pulls-repository"
+          repos={repos}
+          value={projectId}
+          onChange={onProjectChange}
+        />
+        <div className="w-64">
+          <Input
+            aria-label="Search"
+            placeholder="Title, author or repository"
+            value={query}
+            onChange={(event) => onQueryChange(event.target.value)}
+          />
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function PullsResults({
+  notice,
+  list,
+  shown,
+  shownKeys,
+  operator,
+  selection,
+  now,
+  setPending,
+}: {
+  notice: React.ReactElement | null;
+  list: PagedList<GithubPullItem>;
+  shown: GithubPullItem[];
+  shownKeys: string[];
+  operator: boolean;
+  selection: Selection;
+  now: () => Date;
+  setPending: React.Dispatch<React.SetStateAction<PendingAction>>;
+}): React.ReactElement | null {
+  if (notice !== null) return notice;
+  if (list.status !== 'ready') return null;
+  return (
+    <MasterDetail
+      label="pull requests"
+      title={`${String(shown.length)} ${shown.length === 1 ? 'pull request' : 'pull requests'}`}
+      items={shown}
+      getKey={subjectKey}
+      rowPx={64}
+      renderRow={(item) => <PullRowSummary item={item} now={now()} />}
+      renderLead={
+        operator
+          ? (item) => (
+              <RowCheckbox
+                label={`${item.repository}#${String(item.number)}`}
+                rowKey={subjectKey(item)}
+                selection={selection}
+              />
+            )
+          : undefined
+      }
+      listHeader={operator ? <SelectAllShown keys={shownKeys} selection={selection} /> : undefined}
+      footer={<LoadMoreFooter list={list} />}
+      renderDetail={(item) => (
+        <PullDetail
+          item={item}
+          now={now()}
+          operator={operator}
+          onPick={(kind, subject) => setPending({ kind, subjects: [subject] })}
+        />
+      )}
+    />
   );
 }
 

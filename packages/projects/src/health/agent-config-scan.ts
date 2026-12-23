@@ -383,14 +383,18 @@ interface SecretHit {
   value: string;
 }
 
+function secretAccepted(label: string, needsDigit: boolean, value: string): boolean {
+  if (label !== 'private key' && looksLikePlaceholder(value)) return false;
+  if (needsDigit && !/\d/u.test(value)) return false;
+  return true;
+}
+
 function secretsIn(text: string): SecretHit[] {
   const hits: SecretHit[] = [];
   for (const { label, pattern, needsDigit } of SECRET_PATTERNS) {
     for (const match of text.matchAll(pattern)) {
       const value = match[1] ?? match[0];
-      if (label !== 'private key' && looksLikePlaceholder(value)) continue;
-      if (needsDigit && !/\d/u.test(value)) continue;
-      hits.push({ label, value });
+      if (secretAccepted(label, needsDigit, value)) hits.push({ label, value });
     }
   }
   return hits;
@@ -862,25 +866,48 @@ function basename(command: string): string {
   return last.toLowerCase().replace(/\.(?:cmd|exe|bat|ps1)$/u, '');
 }
 
-/** Which fetch-at-launch tool runs the server, seeing through Windows' `cmd /c npx …`. */
-function launcherOf(command: string, args: readonly string[]): Launcher | null {
-  let base = basename(command);
-  let rest = [...args];
-  if (base === 'cmd' && rest[0]?.toLowerCase() === '/c') {
-    const inner = rest[1];
-    if (inner === undefined) return null;
-    base = basename(inner);
-    rest = rest.slice(2);
-  }
+function unwrapCmd(base: string, rest: string[]): { base: string; rest: string[] } | null {
+  if (base !== 'cmd' || rest[0]?.toLowerCase() !== '/c') return { base, rest };
+  const inner = rest[1];
+  if (inner === undefined) return null;
+  return { base: basename(inner), rest: rest.slice(2) };
+}
+
+function launcherFor(base: string, rest: string[]): Launcher | null {
   if (base === 'npx' || base === 'bunx') return { name: base, ecosystem: 'npm', rest };
   if (base === 'uvx') return { name: base, ecosystem: 'python', rest };
-  if (base === 'pnpm' && rest[0] === 'dlx')
-    return { name: 'pnpm dlx', ecosystem: 'npm', rest: rest.slice(1) };
-  if (base === 'pipx' && rest[0] === 'run')
-    return { name: 'pipx run', ecosystem: 'python', rest: rest.slice(1) };
-  if (base === 'docker' && rest[0] === 'run')
-    return { name: 'docker run', ecosystem: 'docker', rest: rest.slice(1) };
+  const subcommands: Record<string, { name: string; ecosystem: Ecosystem; word: string }> = {
+    pnpm: { name: 'pnpm dlx', ecosystem: 'npm', word: 'dlx' },
+    pipx: { name: 'pipx run', ecosystem: 'python', word: 'run' },
+    docker: { name: 'docker run', ecosystem: 'docker', word: 'run' },
+  };
+  const candidate = subcommands[base];
+  if (candidate !== undefined && rest[0] === candidate.word) {
+    return { name: candidate.name, ecosystem: candidate.ecosystem, rest: rest.slice(1) };
+  }
   return null;
+}
+
+/** Which fetch-at-launch tool runs the server, seeing through Windows' `cmd /c npx …`. */
+function launcherOf(command: string, args: readonly string[]): Launcher | null {
+  const unwrapped = unwrapCmd(basename(command), [...args]);
+  if (unwrapped === null) return null;
+  return launcherFor(unwrapped.base, unwrapped.rest);
+}
+
+function packageFlagValue(
+  flag: { name: string; value: string | undefined },
+  packageFlags: ReadonlySet<string>,
+): string | null {
+  if (!packageFlags.has(flag.name)) return null;
+  return flag.value ?? null;
+}
+
+function takesNextToken(
+  flag: { name: string; inline: boolean },
+  valueFlags: ReadonlySet<string>,
+): boolean {
+  return !flag.inline && valueFlags.has(flag.name);
 }
 
 /** The package spec and whether `-y`/`--yes` was passed, reading flags the launcher's way. */
@@ -899,8 +926,8 @@ function specOf(launcher: Launcher): { spec: string | null; autoInstall: boolean
     }
     const flag = flagParts(token, launcher.rest[i + 1]);
     if (isAutoInstallFlag(launcher, token)) autoInstall = true;
-    if (packageFlags.has(flag.name) && flag.value !== undefined) flagged ??= flag.value;
-    if (!flag.inline && valueFlags.has(flag.name)) i += 1;
+    flagged ??= packageFlagValue(flag, packageFlags);
+    if (takesNextToken(flag, valueFlags)) i += 1;
   }
   return { spec: flagged ?? positional, autoInstall };
 }
@@ -945,20 +972,27 @@ function isExactPythonVersion(version: string): boolean {
   return version.split('.').every((part) => /^\d+$/u.test(part));
 }
 
+function splitDockerSpec(spec: string): { name: string; version: string | null } {
+  const digest = spec.indexOf('@');
+  if (digest > 0) return { name: spec.slice(0, digest), version: spec.slice(digest + 1) };
+  const colon = spec.lastIndexOf(':');
+  return colon > spec.lastIndexOf('/')
+    ? { name: spec.slice(0, colon), version: spec.slice(colon + 1) }
+    : { name: spec, version: null };
+}
+
+function splitPythonSpec(spec: string): { name: string; version: string } | null {
+  const exact = spec.indexOf('==');
+  if (exact > 0) return { name: spec.slice(0, exact), version: spec.slice(exact + 2) };
+  const specifier = spec.search(/[<>=!~]/u);
+  return specifier > 0 ? { name: spec.slice(0, specifier), version: spec.slice(specifier) } : null;
+}
+
 function splitSpec(ecosystem: Ecosystem, spec: string): { name: string; version: string | null } {
-  if (ecosystem === 'docker') {
-    const digest = spec.indexOf('@');
-    if (digest > 0) return { name: spec.slice(0, digest), version: spec.slice(digest + 1) };
-    const colon = spec.lastIndexOf(':');
-    return colon > spec.lastIndexOf('/')
-      ? { name: spec.slice(0, colon), version: spec.slice(colon + 1) }
-      : { name: spec, version: null };
-  }
+  if (ecosystem === 'docker') return splitDockerSpec(spec);
   if (ecosystem === 'python') {
-    const exact = spec.indexOf('==');
-    if (exact > 0) return { name: spec.slice(0, exact), version: spec.slice(exact + 2) };
-    const specifier = spec.search(/[<>=!~]/u);
-    if (specifier > 0) return { name: spec.slice(0, specifier), version: spec.slice(specifier) };
+    const pinned = splitPythonSpec(spec);
+    if (pinned !== null) return pinned;
   }
   const at = spec.lastIndexOf('@');
   return at > 0
@@ -1012,16 +1046,17 @@ function launchOf(command: string, args: readonly string[]): Launch | null {
   };
 }
 
+const TRANSPORT_NAMES: Readonly<Record<string, McpTransport>> = {
+  stdio: 'stdio',
+  sse: 'sse',
+  http: 'http',
+  'streamable-http': 'http',
+  streamablehttp: 'http',
+};
+
 function transportOf(server: Json, command: string | null, url: string | null): McpTransport {
   const type = server['type'] ?? server['transport'];
-  if (typeof type === 'string') {
-    const lower = type.toLowerCase();
-    if (lower === 'stdio') return 'stdio';
-    if (lower === 'sse') return 'sse';
-    if (lower === 'http' || lower === 'streamable-http' || lower === 'streamablehttp')
-      return 'http';
-    return 'unknown';
-  }
+  if (typeof type === 'string') return TRANSPORT_NAMES[type.toLowerCase()] ?? 'unknown';
   if (command !== null) return 'stdio';
   if (url !== null) return (url.split('?')[0] as string).endsWith('/sse') ? 'sse' : 'http';
   return 'unknown';
@@ -1358,12 +1393,9 @@ function checkString(context: JsonContext, value: string, at: string): void {
   }
 }
 
-function scanJson(path: string, raw: string, findings: Findings, servers: McpServerEntry[]): void {
-  checkInvisible(raw.split(/\r?\n/u), path, findings);
-  const text = raw.startsWith('\uFEFF') ? raw.slice(1) : raw;
-  let parsed: unknown;
+function parseJsonOrReport(path: string, text: string, findings: Findings): unknown | null {
   try {
-    parsed = JSON.parse(stripJsonc(text));
+    return JSON.parse(stripJsonc(text));
   } catch {
     findings.add(
       'agent-config/unparseable',
@@ -1372,20 +1404,37 @@ function scanJson(path: string, raw: string, findings: Findings, servers: McpSer
       'unparseable',
       `${path} does not parse as JSON or JSONC, so its MCP servers and permissions were not checked.`,
     );
-    return;
+    return null;
   }
-  const root = record(parsed);
-  if (root === null) return;
-  const context: JsonContext = { path, text, findings };
+}
+
+function addServerMap(
+  context: JsonContext,
+  key: string,
+  map: Json,
+  servers: McpServerEntry[],
+): void {
+  const from = Math.max(0, context.text.indexOf(JSON.stringify(key)));
+  for (const [name, value] of Object.entries(map)) {
+    const server = record(value);
+    if (server !== null) servers.push(serverEntry(context, name, server, from));
+  }
+}
+
+function collectServers(context: JsonContext, root: Json, servers: McpServerEntry[]): void {
   for (const key of SERVER_KEYS) {
     const map = record(root[key]);
-    if (map === null) continue;
-    const from = Math.max(0, text.indexOf(JSON.stringify(key)));
-    for (const [name, value] of Object.entries(map)) {
-      const server = record(value);
-      if (server !== null) servers.push(serverEntry(context, name, server, from));
-    }
+    if (map !== null) addServerMap(context, key, map, servers);
   }
+}
+
+function scanJson(path: string, raw: string, findings: Findings, servers: McpServerEntry[]): void {
+  checkInvisible(raw.split(/\r?\n/u), path, findings);
+  const text = raw.startsWith('\uFEFF') ? raw.slice(1) : raw;
+  const root = record(parseJsonOrReport(path, text, findings));
+  if (root === null) return;
+  const context: JsonContext = { path, text, findings };
+  collectServers(context, root, servers);
   checkClaudeSettings(context, root);
   walkStrings(context, root, []);
 }

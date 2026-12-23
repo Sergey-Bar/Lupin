@@ -1,7 +1,7 @@
 {
   "name": "@lupin/api",
   "private": true,
-  "version": "5.2.0",
+  "version": "6.0.0",
   "license": "MIT",
   "type": "module",
   "scripts": {
@@ -27,6 +27,7 @@
     "@lupin/connectors-whatsapp": "workspace:*",
     "@lupin/db": "workspace:*",
     "@lupin/orchestration": "workspace:*",
+    "@lupin/plugin-sdk": "workspace:*",
     "@lupin/projects": "workspace:*",
     "@lupin/realtime": "workspace:*",
     "@lupin/reporter": "workspace:*",

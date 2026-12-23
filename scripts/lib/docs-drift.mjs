@@ -987,6 +987,20 @@ function deriveVerifySteps(read) {
 }
 
 /**
+ * Add both capture groups of every match of `pattern` in `source` to `target`.
+ *
+ * @param {Set<string>} target
+ * @param {string} source
+ * @param {RegExp} pattern
+ */
+function addPairGroups(target, source, pattern) {
+  for (const match of source.matchAll(pattern)) {
+    target.add(match[1] ?? '');
+    target.add(match[2] ?? '');
+  }
+}
+
+/**
  * The ports this repository binds, read out of the places that decide them.
  *
  * Three sources because there are three: `packages/config` owns the API's default,
@@ -1000,8 +1014,6 @@ function deriveVerifySteps(read) {
  */
 function derivePorts(read) {
   const ports = new Set();
-  const config = read('packages/config/src/config.ts');
-  const playwright = read('playwright.config.ts');
   // The web dev port moved here when the installation key's two disagreeing copies were
   // merged: `tests/e2e/support/config.ts` became the one place that says where the browser
   // goes, and `WEB_BASE` carries the port. Reading only `playwright.config.ts` left the
@@ -1009,40 +1021,32 @@ function derivePorts(read) {
   // the README and the getting-started page, in a document that was right. The detector
   // was correct and the derivation was stale, which is the shape of failure this
   // repository prefers to have.
-  const e2eConfig = read('tests/e2e/support/config.ts');
-  const compose = read('infra/compose/docker-compose.unified.yml');
-  for (const source of [config, playwright]) {
-    for (const match of source.matchAll(/\b(?:DEFAULT_PORT|apiPort|webPort)\s*=\s*(\d{2,5})\b/g)) {
-      ports.add(match[1] ?? '');
-    }
+  for (const source of [read('packages/config/src/config.ts'), read('playwright.config.ts')]) {
+    addFirstGroups(ports, source, /\b(?:DEFAULT_PORT|apiPort|webPort)\s*=\s*(\d{2,5})\b/g);
   }
-  for (const match of e2eConfig.matchAll(/https?:\/\/(?:localhost|127\.0\.0\.1):(\d{2,5})/g)) {
-    ports.add(match[1] ?? '');
-  }
+  addFirstGroups(
+    ports,
+    read('tests/e2e/support/config.ts'),
+    /https?:\/\/(?:localhost|127\.0\.0\.1):(\d{2,5})/g,
+  );
   // The worker and the runner each serve /health and /ready on a default of their own, declared
   // in their config schemas. A document describing the local stack names them, and they are as
   // real as the API's.
   for (const source of [read('apps/worker/src/config.ts'), read('apps/runner/src/config.ts')]) {
-    for (const match of source.matchAll(/healthPort:[^;]*?\.default\((\d{2,5})\)/g)) {
-      ports.add(match[1] ?? '');
-    }
+    addFirstGroups(ports, source, /healthPort:[^;]*?\.default\((\d{2,5})\)/g);
   }
   // `127.0.0.1:55432:5432` — the host port a document may name, and the container
   // port a `DATABASE_URL` inside the compose network uses. Both are real. The dev stack is
   // read too: it publishes each service for a developer, and the getting-started guide
   // names those ports.
-  const devCompose = read('infra/compose/compose.dev.yml');
-  for (const source of [compose, devCompose]) {
-    for (const match of source.matchAll(/:(\d{2,5}):(\d{2,5})\b/g)) {
-      ports.add(match[1] ?? '');
-      ports.add(match[2] ?? '');
-    }
+  for (const source of [
+    read('infra/compose/docker-compose.unified.yml'),
+    read('infra/compose/compose.dev.yml'),
+  ]) {
+    addPairGroups(ports, source, /:(\d{2,5}):(\d{2,5})\b/g);
     // The production front door is interpolated — `${LUPIN_PORT:-8080}:8080` — so its
     // default is the port a document names, and the plain pattern above cannot see it.
-    for (const match of source.matchAll(/:-(\d{2,5})\}:(\d{2,5})\b/g)) {
-      ports.add(match[1] ?? '');
-      ports.add(match[2] ?? '');
-    }
+    addPairGroups(ports, source, /:-(\d{2,5})\}:(\d{2,5})\b/g);
   }
   return new Set([...ports, ...edgeListenPorts(read)].filter((port) => port !== ''));
 }

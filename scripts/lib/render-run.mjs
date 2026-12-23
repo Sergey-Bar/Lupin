@@ -86,8 +86,8 @@ export function runRenderBudget(extraEnv = {}) {
   if (built !== 0) return built;
   return step(
     'render: playwright',
-    'npx',
-    ['playwright', 'test', '--project=rendering-budget'],
+    'pnpm',
+    ['exec', 'playwright', 'test', '--project=rendering-budget'],
     env,
   );
 }

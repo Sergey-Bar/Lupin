@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { Hono } from 'hono';
 import { createErrorBoundary } from '../errors/boundary.js';
+import { DomainError } from '../errors/domain-error.js';
 import { createChatRoutes, MAX_CHAT_BODY_BYTES } from './chat.js';
 import type { AiGateway, CompletionChunk } from '@lupin/automation';
 
@@ -239,5 +240,87 @@ describe('POST /api/v1/chat/completions', () => {
     expect(body).toContain('CHAT_PROVIDER_FAILED');
     // And no terminal frame, because it did not finish.
     expect(body).not.toContain('event: done');
+  });
+});
+
+describe('saved copilot conversations', () => {
+  function withStore(store: {
+    append: (id: string, role: 'user' | 'assistant', content: string) => Promise<void>;
+  }): Hono {
+    const { onError } = createErrorBoundary({
+      log: () => undefined,
+      reportError: () => undefined,
+      requestId: () => 'NO_REQUEST',
+    });
+    return new Hono()
+      .onError(onError)
+      .route('/', createChatRoutes({ gateway: gateway(), conversations: store }));
+  }
+
+  it('saves the user turn before the stream and the assistant reply after it', async () => {
+    const appended: Array<[string, string, string]> = [];
+    const app = withStore({
+      append: async (id, role, content) => {
+        appended.push([id, role, content]);
+      },
+    });
+    const response = await app.request('/api/v1/chat/completions', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({
+        model: 'kilo/sonic',
+        conversationId: 'conv-1',
+        messages: [{ role: 'user', content: 'hello' }],
+      }),
+    });
+    expect(response.status).toBe(200);
+    await response.text();
+    expect(appended).toEqual([
+      ['conv-1', 'user', 'hello'],
+      ['conv-1', 'assistant', 'Checking the checkout flow.'],
+    ]);
+  });
+
+  it('does not say done when only the assistant turn failed to save', async () => {
+    // The text is on the wire and stays there, but a client keyed on `done` would record
+    // a turn the database does not have. The error frame must be the last frame.
+    const app = withStore({
+      append: async (_id, role) => {
+        if (role === 'assistant') throw new Error('disk is full');
+      },
+    });
+    const response = await app.request('/api/v1/chat/completions', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({
+        model: 'kilo/sonic',
+        conversationId: 'conv-1',
+        messages: [{ role: 'user', content: 'hello' }],
+      }),
+    });
+    const body = await response.text();
+    expect(body).toContain('the checkout flow.');
+    expect(body).toContain('CHAT_PERSIST_FAILED');
+    expect(body).not.toContain('event: done');
+  });
+
+  it('refuses a conversation that cannot be appended before any token is spent', async () => {
+    const g = gateway();
+    const app = withStore({
+      append: async () => {
+        throw new DomainError('NOT_FOUND', 'No such conversation');
+      },
+    });
+    const response = await app.request('/api/v1/chat/completions', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({
+        model: 'kilo/sonic',
+        conversationId: 'foreign',
+        messages: [{ role: 'user', content: 'hello' }],
+      }),
+    });
+    expect(response.status).toBe(404);
+    expect(g.streamCompletion).not.toHaveBeenCalled();
   });
 });

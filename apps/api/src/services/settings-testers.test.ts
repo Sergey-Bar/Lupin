@@ -1,3 +1,4 @@
+import { useOutboundResolver } from '../http/outbound-guard.js';
 import { describe, expect, it, vi } from 'vitest';
 import { syntheticSlackToken } from '../test-support/synthetic-credentials.js';
 import { aiEnvironment, createSettingTesters } from './settings-testers.js';
@@ -65,3 +66,5 @@ describe('setting testers', () => {
     });
   });
 });
+
+useOutboundResolver(async () => ['203.0.113.10']);

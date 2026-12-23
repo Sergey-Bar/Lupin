@@ -1,0 +1,17 @@
+{
+  "locale": "tr",
+  "dir": "ltr",
+  "name": "Türkçe",
+  "messages": {
+    "app.name": "Lupin",
+    "nav.home": "Ana Sayfa",
+    "nav.runs": "Çalıştırmalar",
+    "nav.tests": "Testler",
+    "nav.health": "Sağlık",
+    "nav.settings": "Ayarlar",
+    "common.save": "Kaydet",
+    "common.cancel": "İptal",
+    "common.search": "Ara",
+    "common.loading": "Yükleniyor…"
+  }
+}

@@ -252,3 +252,5 @@ describe('the pull-request gate is a GitHub commit status GitHub accepts', () =>
     expect(sent?.url).toBe('https://api.github.com/repos/acme/shop/statuses/abc1234def');
   });
 });
+
+useOutboundResolver(async () => ['203.0.113.10']);

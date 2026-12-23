@@ -49,7 +49,7 @@ Neither is a status page to read once: both fail when they drift from the tree.
 pnpm verify
 ```
 
-Thirteen steps, each unit of work once. A step that exits as `not_configured` has not passed;
+Fourteen steps, each unit of work once. A step that exits as `not_configured` has not passed;
 `docs/quality/gate-inventory.md` names the tool or reference run it needs.
 
 ## When something is red

@@ -59,6 +59,48 @@ async function retryRequest(c: Context): Promise<RetryRunRequest | null> {
   }
 }
 
+async function failedTestSelection(
+  store: ExecutionRouteContext['options']['store'],
+  ws: string,
+  runId: string,
+): Promise<string[]> {
+  const previous = await store.getRun(runId, ws);
+  // Each failed test's identity, which the runner turns into the filter its tool reads
+  // (Playwright's `--test-list`); a row id names nothing outside this database (MNT-206).
+  return [
+    ...new Set(
+      (previous?.tests ?? [])
+        .filter((test) => FAILED_TEST.has(test.status))
+        .map((test) => storedTestIdentity({ ...test, file: test.file ?? null })),
+    ),
+  ];
+}
+
+async function legacyRetryResult(
+  options: ExecutionRouteContext['options'],
+  store: ExecutionRouteContext['options']['store'],
+  ws: string,
+  runId: string,
+  key: string | undefined,
+): Promise<ExecutionRun | null> {
+  if (!options.legacyRepository) return null;
+  const legacy = await options.legacyRepository.getRun(runId);
+  if (!legacy) return null;
+  const created = await store.createRun(
+    {
+      source: 'legacy-retry',
+      framework: 'unknown',
+      testType: 'unknown',
+      branch: legacy.branch ?? undefined,
+      commit: legacy.commitSha ?? undefined,
+      retryOfRunId: legacy.id,
+    },
+    key ?? `retry-legacy:${legacy.id}`,
+    ws,
+  );
+  return created.run;
+}
+
 export function registerRunRoutes(app: Hono, context: ExecutionRouteContext): void {
   const { options, ws, eventSequences } = context;
   app.post('/api/v1/runs', async (c) => {
@@ -230,16 +272,7 @@ export function registerRunRoutes(app: Hono, context: ExecutionRouteContext): vo
     const request = await retryRequest(c);
     if (!request) throw new DomainError('INVALID_RUN', 'Retry request is invalid');
     if (request.scope === 'failed') {
-      const previous = await options.store.getRun(runId, ws);
-      // Each failed test's identity, which the runner turns into the filter its tool reads
-      // (Playwright's `--test-list`); a row id names nothing outside this database (MNT-206).
-      const failed = [
-        ...new Set(
-          (previous?.tests ?? [])
-            .filter((test) => FAILED_TEST.has(test.status))
-            .map((test) => storedTestIdentity({ ...test, file: test.file ?? null })),
-        ),
-      ];
+      const failed = await failedTestSelection(options.store, ws, runId);
       if (failed.length === 0)
         throw new DomainError('RUN_NOT_RETRYABLE', 'Run has no failed tests to retry');
       const result = await options.store.retryRun(runId, ws, key, { selection: failed });
@@ -249,24 +282,10 @@ export function registerRunRoutes(app: Hono, context: ExecutionRouteContext): vo
     }
     const result = await options.store.retryRun(runId, ws, key);
     if (!result) {
-      const legacy = options.legacyRepository
-        ? await options.legacyRepository.getRun(c.req.param('runId'))
-        : null;
-      if (!legacy)
+      const created = await legacyRetryResult(options, options.store, ws, runId, key);
+      if (!created)
         throw new DomainError('RUN_NOT_RETRYABLE', 'Run is not retryable or was not found');
-      const created = await options.store.createRun(
-        {
-          source: 'legacy-retry',
-          framework: 'unknown',
-          testType: 'unknown',
-          branch: legacy.branch ?? undefined,
-          commit: legacy.commitSha ?? undefined,
-          retryOfRunId: legacy.id,
-        },
-        key ?? `retry-legacy:${legacy.id}`,
-        ws,
-      );
-      return c.json(toCanonicalRun(created.run), 202);
+      return c.json(toCanonicalRun(created), 202);
     }
     c.header('x-idempotent-replay', String(result.duplicate));
     return c.json(toCanonicalRun(result.run), 202);
@@ -282,14 +301,7 @@ export function registerRunRoutes(app: Hono, context: ExecutionRouteContext): vo
   app.post('/api/v1/runs/:runId/rerun-failed', async (c) => {
     const key = c.req.header('idempotency-key');
     const runId = c.req.param('runId');
-    const previous = await options.store.getRun(runId, ws);
-    const failed = [
-      ...new Set(
-        (previous?.tests ?? [])
-          .filter((test) => FAILED_TEST.has(test.status))
-          .map((test) => storedTestIdentity({ ...test, file: test.file ?? null })),
-      ),
-    ];
+    const failed = await failedTestSelection(options.store, ws, runId);
     if (failed.length === 0)
       throw new DomainError('RUN_NOT_RETRYABLE', 'Run has no failed tests to retry');
     const result = await options.store.retryRun(runId, ws, key, { selection: failed });

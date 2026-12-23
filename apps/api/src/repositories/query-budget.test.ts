@@ -50,38 +50,42 @@ async function statementsFor(
 
 const runIds: string[] = [];
 
+async function seedOne(repository: DrizzleRunRepository, index: number): Promise<void> {
+  const id = randomUUID();
+  runIds.push(id);
+  await repository.upsertRun({
+    id,
+    workspaceId: WORKSPACE,
+    startedAt: new Date(Date.UTC(2026, 10, 1, 0, runIds.length)).toISOString(),
+    finishedAt: null,
+    status: index % 3 === 0 ? 'failed' : 'passed',
+    total: 2,
+    passed: 1,
+    failed: 1,
+    flaky: 0,
+    skipped: 0,
+    durationMs: 1000,
+    branch: 'main',
+  } as RunRecord);
+  for (const name of ['a', 'b']) {
+    await repository.upsertTest({
+      id: `${id}-${name}`,
+      runId: id,
+      title: `test ${name}`,
+      file: 'spec.ts',
+      stableId: `spec.ts::test ${name}`,
+      status: name === 'a' ? 'passed' : 'failed',
+      durationMs: 10,
+      errorCode: null,
+      errorMessage: name === 'a' ? null : 'expected 1 to be 2',
+    });
+  }
+}
+
 async function seed(count: number): Promise<void> {
   const repository = new DrizzleRunRepository(drizzle(client, { schema }), WORKSPACE);
   for (let index = 0; index < count; index += 1) {
-    const id = randomUUID();
-    runIds.push(id);
-    await repository.upsertRun({
-      id,
-      workspaceId: WORKSPACE,
-      startedAt: new Date(Date.UTC(2026, 10, 1, 0, runIds.length)).toISOString(),
-      finishedAt: null,
-      status: index % 3 === 0 ? 'failed' : 'passed',
-      total: 2,
-      passed: 1,
-      failed: 1,
-      flaky: 0,
-      skipped: 0,
-      durationMs: 1000,
-      branch: 'main',
-    } as RunRecord);
-    for (const name of ['a', 'b']) {
-      await repository.upsertTest({
-        id: `${id}-${name}`,
-        runId: id,
-        title: `test ${name}`,
-        file: 'spec.ts',
-        stableId: `spec.ts::test ${name}`,
-        status: name === 'a' ? 'passed' : 'failed',
-        durationMs: 10,
-        errorCode: null,
-        errorMessage: name === 'a' ? null : 'expected 1 to be 2',
-      });
-    }
+    await seedOne(repository, index);
   }
 }
 

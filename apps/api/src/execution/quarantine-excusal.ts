@@ -74,32 +74,56 @@ export function quarantineMatches(
   return entry.testTitle === test.title && entry.testFile === (test.file ?? '');
 }
 
+interface Tally {
+  failures: number;
+  excusedFailures: number;
+  excusedFlaky: number;
+  excusedIds: string[];
+}
+
+/** A failed test, or a flaky one, is what an approved quarantine entry can excuse. */
+function isExcusable(status: ExecutionTestResult['status']): boolean {
+  return FAILED.has(status) || status === 'flaky';
+}
+
+/** Count the run's failures, and the ones an approved entry excuses. */
+function tallyTests(run: ExcusableRun, approved: readonly QuarantineMatch[]): Tally {
+  const tally: Tally = { failures: 0, excusedFailures: 0, excusedFlaky: 0, excusedIds: [] };
+  for (const test of run.tests ?? []) {
+    const failed = FAILED.has(test.status);
+    if (failed) tally.failures += 1;
+    if (!isExcusable(test.status)) continue;
+    if (!approved.some((entry) => quarantineMatches(entry, test, run.projectId))) continue;
+    tally.excusedIds.push(storedTestIdentity(test));
+    if (failed) tally.excusedFailures += 1;
+    else tally.excusedFlaky += 1;
+  }
+  return tally;
+}
+
+/** Whether the run is excused: at least one excused test, every failure excused, no error. */
+function excusedCompletely(
+  run: ExcusableRun,
+  excused: number,
+  excusedFailures: number,
+  failures: number,
+  summaryFailures: number,
+): boolean {
+  if (excused === 0) return false;
+  if (excusedFailures !== failures) return false;
+  if (summaryFailures !== failures) return false;
+  return run.error === null || run.error === undefined;
+}
+
 export function excuseQuarantined(
   run: ExcusableRun,
   entries: readonly QuarantineMatch[],
 ): QuarantineExcusal {
   const approved = entries.filter((entry) => entry.status === 'approved');
-  const tests = run.tests ?? [];
-  let failures = 0;
-  let excusedFailures = 0;
-  let excusedFlaky = 0;
-  const excusedIds: string[] = [];
-  for (const test of tests) {
-    const failed = FAILED.has(test.status);
-    if (failed) failures += 1;
-    if (!failed && test.status !== 'flaky') continue;
-    if (!approved.some((entry) => quarantineMatches(entry, test, run.projectId))) continue;
-    if (failed) excusedFailures += 1;
-    else excusedFlaky += 1;
-    excusedIds.push(storedTestIdentity(test));
-  }
+  const { failures, excusedFailures, excusedFlaky, excusedIds } = tallyTests(run, approved);
   const excused = excusedFailures + excusedFlaky;
   const summaryFailures = run.summary?.failed ?? failures;
-  const complete =
-    excused > 0 &&
-    excusedFailures === failures &&
-    summaryFailures === failures &&
-    (run.error === null || run.error === undefined);
+  const complete = excusedCompletely(run, excused, excusedFailures, failures, summaryFailures);
   return {
     complete,
     excusedFailures,

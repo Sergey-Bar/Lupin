@@ -1,4 +1,4 @@
-﻿import { readFileSync, readdirSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
@@ -40,7 +40,7 @@ describe('motion is a stated vocabulary rather than a scattering of utilities', 
    * Four keyframes is a vocabulary only if each one is *for* something.
    *
    * `motion.css` declared `lupin-enter`, `lupin-exit`, `lupin-zoom-in` and
-   * `lupin-zoom-out` and named what they do â€” opacity in, opacity out â€” which is two
+   * `lupin-zoom-out` and named what they do — opacity in, opacity out — which is two
    * effects in four costumes. A keyframe with no stated purpose is a fourth thing a
    * component may reach for, and the answer to "what should this animate" becomes "whatever
    * compiles".
@@ -64,7 +64,7 @@ describe('motion is a stated vocabulary rather than a scattering of utilities', 
 
   it('publishes every duration, the easings and the press scale as variables', () => {
     // The press scale is the reason this list exists. `Button` hardcoded
-    // `active:scale-[0.98]` â€” a number typed into a class string, which no media query can
+    // `active:scale-[0.98]` — a number typed into a class string, which no media query can
     // reach, so `prefers-reduced-motion` could not stop the press feedback. One number in
     // this file, multiplied by the same scale the durations are multiplied by.
     for (const variable of [
@@ -149,7 +149,7 @@ describe('motion is a stated vocabulary rather than a scattering of utilities', 
 
   it('states, for each of the four overlay surfaces, what it does when it opens', () => {
     // The plan's W4 point 4: `Dialog`, `Drawer`, `Popover`, `Tooltip`, `CommandPalette` and
-    // `EmptyState` all wrote `animate-*`, and all of them resolved â€” but "it animates" is
+    // `EmptyState` all wrote `animate-*`, and all of them resolved — but "it animates" is
     // not a direction. A drawer slides; a dialog rises; a popover scales from its anchor; a
     // toast enters and leaves. Stating it is what stops the next overlay copying whatever
     // its neighbour happened to use.

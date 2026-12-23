@@ -1,5 +1,5 @@
 import { createServer, type IncomingMessage, type Server } from 'node:http';
-import { mkdtemp, mkdir, rm, writeFile } from 'node:fs/promises';
+import { mkdtemp, mkdir, rm, symlink, writeFile } from 'node:fs/promises';
 import type { AddressInfo } from 'node:net';
 import os from 'node:os';
 import path from 'node:path';
@@ -159,6 +159,38 @@ describe('lupin upload', () => {
       (await invoke(['upload', '--format', 'k6', '--file', 'r.json', '--digest', 'md5:x'], {}, dir))
         .code,
     ).toBe(EXIT.usage);
+  });
+
+  it('refuses a 200 that is not the health-report contract instead of reporting zero findings', async () => {
+    // A LUPIN_URL that points at the web app (or a proxy that answers with an HTML page)
+    // returns 200 and the body is a string. The command cast it to the response type and
+    // read `findings.new ?? 0`, so CI went green having uploaded nothing.
+    const dir = await tempDir();
+    await writeFile(path.join(dir, 'r.xml'), '<testsuite />');
+    reply = () => ({ status: 200, body: '<!doctype html><html>the app</html>' });
+    const result = await invoke(['upload', '--format', 'junit', '--file', 'r.xml'], {}, dir);
+    expect(result.code).toBe(EXIT.refused);
+    expect(result.out).not.toContain('Uploaded');
+  });
+
+  it('refuses a report path that resolves outside the working directory', async () => {
+    // A repository can commit `r.xml` as a link to a host file; the upload read and posted
+    // its bytes. A junction is a link the test can create on Windows without a privilege.
+    const dir = await tempDir();
+    const outside = await tempDir();
+    await writeFile(path.join(outside, 'secret.txt'), 'SECRET');
+    await symlink(
+      outside,
+      path.join(dir, 'linked'),
+      process.platform === 'win32' ? 'junction' : 'dir',
+    );
+    const result = await invoke(
+      ['upload', '--format', 'junit', '--file', 'linked/secret.txt'],
+      {},
+      dir,
+    );
+    expect(result.code).toBe(EXIT.usage);
+    expect(seen).toHaveLength(0);
   });
 });
 

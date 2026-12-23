@@ -8,7 +8,10 @@ import { parseJsonLine, readLines, withTimeout } from './lines.js';
 
 export interface KiloGatewayOptions {
   baseUrl: string;
-  apiKey: string;
+  /** Optional for local OpenAI-compatible endpoints such as vLLM; omitted from headers when empty. */
+  apiKey?: string;
+  /** The provider name reported on catalog items. Defaults to `kilo`. */
+  provider?: string;
   fetcher?: typeof fetch;
   sleep?: (milliseconds: number) => Promise<void>;
   /**
@@ -61,27 +64,22 @@ function newAccumulator(): ToolCallAccumulator {
  * @param incoming the newest fragment
  * @returns the merged call, with the transport `index` removed
  */
+function isJsonRecord(value: unknown): value is JsonRecord {
+  return typeof value === 'object' && value !== null;
+}
+
+function mergeValue(before: unknown, after: unknown): unknown {
+  if (typeof before === 'string' && typeof after === 'string') return before + after;
+  if (isJsonRecord(before) && isJsonRecord(after)) return mergeFragments(before, after);
+  return after;
+}
+
 function mergeFragments(existing: JsonRecord, incoming: JsonRecord): JsonRecord {
   const merged: JsonRecord = {};
   for (const key of new Set([...Object.keys(existing), ...Object.keys(incoming)])) {
     if (key === 'index') continue;
-    const before = existing[key];
-    const after = incoming[key];
-    if (typeof before === 'string' && typeof after === 'string') {
-      merged[key] = before + after;
-      continue;
-    }
-    if (
-      typeof before === 'object' &&
-      before !== null &&
-      typeof after === 'object' &&
-      after !== null
-    ) {
-      // `function` is the nested object a split call actually lives in.
-      merged[key] = mergeFragments(before as JsonRecord, after as JsonRecord);
-      continue;
-    }
-    if (after !== undefined) merged[key] = after;
+    const value = mergeValue(existing[key], incoming[key]);
+    if (value !== undefined) merged[key] = value;
   }
   return merged;
 }
@@ -160,13 +158,17 @@ export class KiloGateway implements AiGateway {
     this.requestTimeoutMs = options.requestTimeoutMs ?? DEFAULT_REQUEST_TIMEOUT_MS;
   }
 
+  private authHeaders(): Record<string, string> {
+    return this.options.apiKey ? { authorization: `Bearer ${this.options.apiKey}` } : {};
+  }
+
   async listModels(signal?: AbortSignal): Promise<ModelCatalogItem[]> {
     let failure: unknown;
     for (let attempt = 0; attempt < CATALOG_ATTEMPTS; attempt += 1) {
       let retryable = true;
       try {
         const response = await this.fetcher(`${this.options.baseUrl}/models`, {
-          headers: { authorization: `Bearer ${this.options.apiKey}` },
+          headers: this.authHeaders(),
           signal: withTimeout(signal, this.requestTimeoutMs),
         });
         if (response.ok) return this.readCatalog(response);
@@ -193,7 +195,7 @@ export class KiloGateway implements AiGateway {
     return (body.data ?? [])
       .map((item) => ({
         id: String(item['id'] ?? ''),
-        gateway: 'kilo',
+        gateway: this.options.provider ?? 'kilo',
         ownedBy: typeof item['owned_by'] === 'string' ? item['owned_by'] : undefined,
       }))
       .filter((item) => item.id.length > 0);
@@ -203,13 +205,15 @@ export class KiloGateway implements AiGateway {
     const response = await this.fetcher(`${this.options.baseUrl}/chat/completions`, {
       method: 'POST',
       headers: {
-        authorization: `Bearer ${this.options.apiKey}`,
+        ...this.authHeaders(),
         'content-type': 'application/json',
       },
       body: JSON.stringify({
         model: input.model,
         messages: input.messages,
         tools: input.tools,
+        ...(input.temperature === undefined ? {} : { temperature: input.temperature }),
+        ...(input.maxTokens === undefined ? {} : { max_tokens: input.maxTokens }),
         stream: true,
       }),
       signal: withTimeout(input.signal, this.requestTimeoutMs),

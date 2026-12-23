@@ -14,6 +14,26 @@ import { UpdateChannelBodySchema } from './notifications.js';
 
 const CONFIG_SOURCE = fileURLToPath(new URL('../../../config/src/config.ts', import.meta.url));
 
+/**
+ * The registry's content, recorded.
+ *
+ * The invariants below check structure — every variable is claimed, every help text fits,
+ * every credential is secret — and none of them notices a label swapped between two
+ * settings, an `envVar` typo that still parses, or a `secret` flag turned off on a
+ * credential whose key happens to sit in another setting's allow-list. A mutation run on
+ * 2026-12-16 left 175 survivors in this file, almost all of them strings and booleans,
+ * because nothing asserted the registry's values. This is that assertion: the projection
+ * omits only the Zod schema, whose behaviour the tests below exercise directly.
+ */
+const GOLDEN = JSON.parse(
+  readFileSync(new URL('./settings.golden.json', import.meta.url), 'utf8'),
+) as Array<Record<string, unknown>>;
+
+/** Every registry row without its schema, in declaration order. */
+function registryValues(): Array<Record<string, unknown>> {
+  return SETTINGS.map(({ schema: _schema, ...rest }) => rest);
+}
+
 /** Every key `EnvironmentSchema` declares, read from the source so no package depends on another. */
 function environmentVariables(source: string): string[] {
   const start = source.indexOf('const EnvironmentSchema = z.object({');
@@ -24,20 +44,24 @@ function environmentVariables(source: string): string[] {
   );
 }
 
-/** The two-way check, as a function so a probe can prove it fails. */
-function registryProblems(
-  settings: readonly SettingDefinition[],
-  allowList: readonly string[],
-  declared: readonly string[],
-): string[] {
+function missingDeclared(claimed: Set<string>, declared: readonly string[]): string[] {
   const problems: string[] = [];
-  const claimed = new Set([...settings.map((setting) => setting.envVar), ...allowList]);
   for (const name of declared) {
     if (!claimed.has(name)) problems.push(`${name} is neither a setting nor infrastructure`);
   }
+  return problems;
+}
+
+function strayClaims(claimed: Set<string>, declared: readonly string[]): string[] {
+  const problems: string[] = [];
   for (const name of claimed) {
     if (!declared.includes(name)) problems.push(`${name} is not read by @lupin/config`);
   }
+  return problems;
+}
+
+function helpProblems(settings: readonly SettingDefinition[]): string[] {
+  const problems: string[] = [];
   for (const setting of settings) {
     if (setting.help.trim() === '') problems.push(`${setting.key} has no help text`);
     if (setting.help.length > HELP_MAX_LENGTH) problems.push(`${setting.key} help is too long`);
@@ -45,8 +69,26 @@ function registryProblems(
   return problems;
 }
 
+/** The two-way check, as a function so a probe can prove it fails. */
+function registryProblems(
+  settings: readonly SettingDefinition[],
+  allowList: readonly string[],
+  declared: readonly string[],
+): string[] {
+  const claimed = new Set([...settings.map((setting) => setting.envVar), ...allowList]);
+  return [
+    ...missingDeclared(claimed, declared),
+    ...strayClaims(claimed, declared),
+    ...helpProblems(settings),
+  ];
+}
+
 describe('settings registry', () => {
   const declared = environmentVariables(readFileSync(CONFIG_SOURCE, 'utf8'));
+
+  it('matches the recorded registry, so a label, env var or secret flag cannot drift', () => {
+    expect(registryValues()).toEqual(GOLDEN);
+  });
 
   it('reads a real environment schema', () => {
     expect(declared).toContain('DATABASE_URL');

@@ -17,7 +17,6 @@ import {
   assertAllowedTarget,
   collectFiles,
   contentType,
-  sanitizeEnvironment,
   sanitizeError,
   terminateProcessTree,
   type ExecutionArtifact,
@@ -27,7 +26,7 @@ import {
   type ExecutionStatus,
   type ProcessSpawner,
 } from './execution.js';
-import { WINDOWS_ENV_ALLOWLIST } from './windows-command.js';
+import { passThroughEnvironment } from './environment.js';
 
 /**
  * Runs one OWASP ZAP **baseline** scan and turns its XML report into test events (plan task 17,
@@ -70,8 +69,6 @@ import { WINDOWS_ENV_ALLOWLIST } from './windows-command.js';
 export const ZAP_VERDICT_EXITS: ReadonlySet<number> = new Set([0, 1, 2]);
 /** `zap-baseline.py`'s exit code for "at least one rule is at FAIL". */
 export const ZAP_FAIL_EXIT = 1;
-
-const BASE_ENV_ALLOWLIST: readonly string[] = ['PATH', 'HOME', 'CI', 'JAVA_HOME', 'LANG'];
 
 export interface ZapExecutionOptions {
   allowedTargetUrls: readonly string[];
@@ -227,19 +224,12 @@ export class ZapExecutionAdapter implements ExecutionProvider {
     };
   }
 
-  /** PATH, HOME and the JVM's settings; never the runner's credentials. */
+  /** PATH, HOME, the JVM's settings and CI; never the runner's credentials. */
   private childEnvironment(redactions: readonly string[]): NodeJS.ProcessEnv {
-    const allowed = [
-      ...BASE_ENV_ALLOWLIST,
-      ...(process.platform === 'win32' ? WINDOWS_ENV_ALLOWLIST : []),
-    ];
-    const base = sanitizeEnvironment(this.environment, redactions);
-    const env: NodeJS.ProcessEnv = {};
-    for (const key of allowed) {
-      const value = base[key];
-      if (value !== undefined) env[key] = value;
-    }
-    return env;
+    return passThroughEnvironment(this.environment, redactions, process.platform, [
+      'JAVA_HOME',
+      'LANG',
+    ]);
   }
 
   private async supervise(

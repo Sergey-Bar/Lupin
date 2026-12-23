@@ -18,6 +18,9 @@ export interface CompletionInput {
    */
   signal?: AbortSignal;
   tools?: unknown[];
+  /** Optional sampling/completion bounds, e.g. from an approved model profile. */
+  temperature?: number;
+  maxTokens?: number;
 }
 
 export type CompletionChunk =

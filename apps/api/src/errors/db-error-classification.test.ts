@@ -13,7 +13,7 @@ import { createErrorBoundary } from './boundary.js';
 
 const drizzleDirectory = path.resolve(
   path.dirname(fileURLToPath(import.meta.url)),
-  '../../../../packages/db/drizzle',
+  path.resolve(process.cwd(), '../../packages/db/drizzle'),
 );
 
 /**

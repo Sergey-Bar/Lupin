@@ -23,7 +23,10 @@ import {
 } from './access-service.js';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
-const drizzleDirectory = path.resolve(here, '../../../../packages/db/drizzle');
+const drizzleDirectory = path.resolve(
+  here,
+  path.resolve(process.cwd(), '../../packages/db/drizzle'),
+);
 
 function migrationSql(): string {
   const journal = JSON.parse(

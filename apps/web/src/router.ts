@@ -7,6 +7,16 @@ import { navDirection } from './lib/view-transition.js';
 import { Route as dashboardRoute } from './routes/dashboard.js';
 import { Route as analyticsRoute } from './routes/dashboard/analytics.js';
 import { Route as insightsRoute } from './routes/dashboard/insights.js';
+import { Route as testsHealthRoute } from './routes/dashboard/tests-health.js';
+import { Route as testsDeskRoute } from './routes/dashboard/tests-desk.js';
+import { Route as testsCaseRoute } from './routes/dashboard/tests-case.$caseId.js';
+import { Route as testsPlanRoute } from './routes/dashboard/tests-plan.$planId.js';
+import { Route as testsPerformanceRoute } from './routes/dashboard/tests-performance.js';
+import { Route as testsApiQualityRoute } from './routes/dashboard/tests-api-quality.js';
+import { Route as testsAccessibilityRoute } from './routes/dashboard/tests-accessibility.js';
+import { Route as alertsRoute } from './routes/dashboard/alerts.js';
+import { Route as dashboardsRoute } from './routes/dashboard/dashboards.js';
+import { Route as dashboardViewRoute } from './routes/dashboard/dashboards.$dashboardId.js';
 import { Route as runsListRoute } from './routes/dashboard/index.js';
 import { Route as runDetailRoute } from './routes/dashboard/run-detail.js';
 import { Route as campaignRoute } from './routes/dashboard/campaign.js';
@@ -61,9 +71,12 @@ import {
   SettingsAiRoute,
   SettingsIntegrationsRoute,
   SettingsIdentityRoute,
+  SettingsMarketplaceRoute,
   SettingsSessionsRoute,
 } from './routes/dashboard/settings.js';
 import { SetupRoute } from './routes/dashboard/setup.js';
+
+const dashboardsTree = dashboardsRoute.addChildren([dashboardViewRoute]);
 
 const dashboardTree = dashboardRoute.addChildren([
   nowRoute,
@@ -82,6 +95,15 @@ const dashboardTree = dashboardRoute.addChildren([
   PairRoute,
   reportsRoute,
   insightsRoute,
+  testsHealthRoute,
+  testsDeskRoute,
+  testsCaseRoute,
+  testsPlanRoute,
+  testsPerformanceRoute,
+  testsApiQualityRoute,
+  testsAccessibilityRoute,
+  alertsRoute,
+  dashboardsTree,
   runsListRoute,
   runDetailRoute,
   campaignRoute,
@@ -119,6 +141,7 @@ const dashboardTree = dashboardRoute.addChildren([
   SettingsIntegrationsRoute,
   SettingsIdentityRoute,
   SettingsSessionsRoute,
+  SettingsMarketplaceRoute,
   SetupRoute,
 ]);
 

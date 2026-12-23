@@ -2,6 +2,7 @@ import type { ExecutionStore } from '../execution/types.js';
 import { listProjects, type ProjectRegistryServiceOptions } from './project-registry-service.js';
 import { projectQualityIndex } from './quality-index-service.js';
 import { recordQualityIndexSnapshot } from './quality-index-snapshot-service.js';
+import { evaluateProjectAlerts } from './alert-service.js';
 
 /**
  * The nightly Quality Index write (W2): one snapshot per project, for today.
@@ -43,6 +44,9 @@ export async function snapshotQualityIndexes(
         now,
       );
       await recordQualityIndexSnapshot(options.registry, project.id, index, now);
+      if (index.composite !== null) {
+        await evaluateProjectAlerts(options.registry, project.id, index.composite, now);
+      }
       written += 1;
     } catch (error) {
       failed += 1;

@@ -164,6 +164,7 @@ describe('preferences', () => {
       focus: false,
       density: 'comfortable',
       motion: 'full',
+      locale: 'en',
       persona: null,
     });
     expect(readPreferences('not json')).toMatchObject({ density: 'comfortable' });
@@ -175,6 +176,7 @@ describe('preferences', () => {
       focus: false,
       density: 'compact',
       motion: 'reduced',
+      locale: 'en',
       persona: null,
     });
     expect(
@@ -183,6 +185,7 @@ describe('preferences', () => {
       focus: false,
       density: 'comfortable',
       motion: 'full',
+      locale: 'en',
       persona: null,
     });
     vi.stubGlobal('matchMedia', () => ({ matches: true }));

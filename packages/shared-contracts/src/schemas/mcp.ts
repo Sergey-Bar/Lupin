@@ -25,6 +25,8 @@ export const MCP_TOOL_NAMES = [
   'get_briefing',
   // Better, worse, steady or unknown, and why (plan 1795712849115 task 14).
   'get_pulse',
+  // The six-dimension Quality Index (QA OS W2/W6).
+  'get_quality_index',
   // The QA read tools (plan task 24).
   'list_runs',
   'get_test_history',
@@ -34,6 +36,10 @@ export const MCP_TOOL_NAMES = [
   'list_signoffs',
 ] as const;
 export type McpToolName = (typeof MCP_TOOL_NAMES)[number];
+
+/** Write tools, listed only when the installation opts in and the caller is operator/admin. */
+export const MCP_WRITE_TOOL_NAMES = ['triage_finding'] as const;
+export type McpWriteToolName = (typeof MCP_WRITE_TOOL_NAMES)[number];
 
 /** `GET /api/v1/projects/:id/health/gate?branch=&commit=` */
 export const HealthGateResponseSchema = z.object({

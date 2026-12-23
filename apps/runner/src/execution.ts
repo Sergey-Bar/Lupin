@@ -10,6 +10,7 @@ import { z } from 'zod/v4';
 import { ExecutionEventLineSchema, playwrightTestListLine } from '@lupin/shared-contracts';
 import { artifactKind } from './artifact-kind.js';
 import { AXE_ENVIRONMENT } from './axe-pass.js';
+import { passThroughEnvironment } from './environment.js';
 
 const require = createRequire(import.meta.url);
 /**
@@ -80,6 +81,12 @@ export interface ExecutionContext {
   deadlineMs: number;
   signal: AbortSignal;
   onEvent?: (event: z.infer<typeof eventLineSchema>) => Promise<void>;
+  /**
+   * Batches of the child's output while it runs (MNT-207). The adapter redacts each line
+   * before it calls this; the sink is the runner's event queue, which assigns the sequence
+   * and posts a bounded `run.log` event.
+   */
+  onLog?: (stream: 'stdout' | 'stderr', lines: readonly string[]) => void;
   redactions?: string[];
   /**
    * The test identities a rerun of failed tests names (the run's `selection`). Empty or absent
@@ -201,19 +208,6 @@ export function sanitizeError(value: unknown, redactions: readonly string[]): st
   return message;
 }
 
-export function sanitizeEnvironment(
-  environment: NodeJS.ProcessEnv,
-  redactions: readonly string[],
-): NodeJS.ProcessEnv {
-  const result: NodeJS.ProcessEnv = {};
-  for (const [key, value] of Object.entries(environment)) {
-    if (/token|secret|password|credential|api[_-]?key/iu.test(key)) continue;
-    if (value && redactions.some((secret) => secret && value.includes(secret))) continue;
-    result[key] = value;
-  }
-  return result;
-}
-
 function assertInside(root: string, candidate: string): void {
   const path = relative(resolve(root), resolve(candidate));
   if (!path || path.startsWith('..') || isAbsolute(path)) {
@@ -332,6 +326,39 @@ export class PlaywrightExecutionAdapter implements ExecutionProvider {
     this.redactions = [...new Set(options.redactions ?? [])];
   }
 
+  private executionResult(input: {
+    status: ExecutionStatus;
+    exit: ChildExit;
+    deliveryError: unknown;
+    artifacts: ExecutionArtifact[];
+    workspacePath: string;
+    stdoutText: string;
+    stderrText: string;
+    redactions: readonly string[];
+  }): ExecutionResult {
+    const { status, exit, deliveryError, artifacts, workspacePath, stdoutText, stderrText } = input;
+    const errorMessage =
+      deliveryError ??
+      exit.spawnError ??
+      (status === 'infra_failed'
+        ? `Playwright exited with ${String(exit.code ?? exit.signal)}`
+        : undefined);
+    return {
+      status,
+      resultPath: artifacts.find((artifact) => artifact.kind === 'playwright-json')?.path ?? '',
+      workspacePath,
+      artifacts,
+      stdout: stdoutText,
+      stderr: stderrText,
+      error: errorMessage
+        ? {
+            code: status === 'infra_failed' ? 'RUNNER_INFRA_FAILED' : 'EXECUTION_ERROR',
+            message: this.redact(sanitizeError(errorMessage, input.redactions), input.redactions),
+          }
+        : undefined,
+    };
+  }
+
   async execute(context: ExecutionContext): Promise<ExecutionResult> {
     const redactions = [...new Set([...this.redactions, ...(context.redactions ?? [])])];
     let workspacePath: string | undefined;
@@ -381,26 +408,16 @@ export class PlaywrightExecutionAdapter implements ExecutionProvider {
         spawnError: exit.spawnError,
         code: exit.code,
       });
-      const errorMessage =
-        deliveryError ??
-        exit.spawnError ??
-        (status === 'infra_failed'
-          ? `Playwright exited with ${String(exit.code ?? exit.signal)}`
-          : undefined);
-      return {
+      return this.executionResult({
         status,
-        resultPath: artifacts.find((artifact) => artifact.kind === 'playwright-json')?.path ?? '',
-        workspacePath,
+        exit,
+        deliveryError,
         artifacts,
-        stdout: stdoutText,
-        stderr: stderrText,
-        error: errorMessage
-          ? {
-              code: status === 'infra_failed' ? 'RUNNER_INFRA_FAILED' : 'EXECUTION_ERROR',
-              message: this.redact(sanitizeError(errorMessage, redactions), redactions),
-            }
-          : undefined,
-      };
+        workspacePath,
+        stdoutText,
+        stderrText,
+        redactions,
+      });
     } catch (error) {
       if (workspacePath) await this.cleanup(workspacePath);
       if (error instanceof RunnerConfigurationError || error instanceof RunnerInfrastructureError)
@@ -466,7 +483,10 @@ export class PlaywrightExecutionAdapter implements ExecutionProvider {
     return {
       cwd: this.projectRoot,
       env: {
-        ...sanitizeEnvironment(this.environment, redactions),
+        // The child is the repository's Playwright, which is untrusted code. An allowlist,
+        // not the name denylist this used: `DATABASE_DSN`, `GH_PAT` and `AWS_ACCESS_KEY_ID`
+        // match none of its words and reached that code.
+        ...passThroughEnvironment(this.environment, redactions),
         LUPIN_BASE_URL: target,
         LUPIN_OUTPUT_DIR: layout.outputDirectory,
         LUPIN_RUNNER_EVENTS_PATH: layout.eventPath,

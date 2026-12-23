@@ -60,6 +60,15 @@ export class ApiError extends Error {
   constructor(
     message: string,
     readonly status: number,
+    /**
+     * The server's stable machine code — the `code` in `{ error: { code, message } }`.
+     *
+     * The message is prose for a person and the status is shared by many failures; the
+     * code is the only part a caller can branch on. It was discarded, so a screen that
+     * needed to tell `CONFLICT` from `INVALID_REQUEST` had to guess from 409.
+     * `null` when the server sent no code (a proxy's HTML page, an older build).
+     */
+    readonly code: string | null = null,
   ) {
     super(message);
     this.name = 'ApiError';
@@ -311,10 +320,11 @@ async function responseError(response: Response): Promise<ApiError> {
     error?: unknown;
     message?: unknown;
   } | null;
-  const nestedError =
+  const nested =
     typeof body?.error === 'object' && body.error !== null
-      ? (body.error as { message?: unknown }).message
+      ? (body.error as { message?: unknown; code?: unknown })
       : undefined;
+  const nestedError = nested?.message;
   const detail =
     typeof body?.error === 'string'
       ? body.error
@@ -323,7 +333,12 @@ async function responseError(response: Response): Promise<ApiError> {
         : typeof body?.message === 'string'
           ? body.message
           : response.statusText;
-  return new ApiError(detail || `Request failed with status ${response.status}`, response.status);
+  const code = typeof nested?.code === 'string' ? nested.code : null;
+  return new ApiError(
+    detail || `Request failed with status ${response.status}`,
+    response.status,
+    code,
+  );
 }
 
 /**
@@ -482,35 +497,41 @@ function closeRunEventSource(): void {
   source.close();
 }
 
+function legacyRunEvent(legacy: LegacyRunUpdate): RunEvent {
+  const sequence = (runEventSequences.get(legacy.runId) ?? 0) + 1;
+  runEventSequences.set(legacy.runId, sequence);
+  const timestamp = typeof legacy.timestamp === 'string' ? legacy.timestamp : null;
+  return {
+    version: '1',
+    eventId: `${legacy.runId}:${timestamp ?? sequence}`,
+    type: 'run.phase_changed',
+    sequence,
+    occurredAt: timestamp ?? new Date().toISOString(),
+    runId: legacy.runId,
+    payload: projectLegacyStatus(legacy.status),
+  };
+}
+
+function parseRunEvent(raw: unknown): RunEvent | null {
+  const legacy = readLegacyRunUpdate(raw);
+  if (legacy !== null) return legacyRunEvent(legacy);
+  const parsed = RunEventEnvelopeSchema.safeParse(raw);
+  if (!parsed.success) return null;
+  const previous = runEventSequences.get(parsed.data.runId) ?? 0;
+  if (parsed.data.sequence <= previous) return null;
+  runEventSequences.set(parsed.data.runId, parsed.data.sequence);
+  return parsed.data;
+}
+
 function handleRunEventMessage(message: MessageEvent<string>): void {
-  let event: RunEvent;
+  let event: RunEvent | null;
   try {
     const raw: unknown = JSON.parse(message.data);
-    const legacy = readLegacyRunUpdate(raw);
-    if (legacy !== null) {
-      const sequence = (runEventSequences.get(legacy.runId) ?? 0) + 1;
-      runEventSequences.set(legacy.runId, sequence);
-      event = {
-        version: '1',
-        eventId: `${legacy.runId}:${typeof legacy.timestamp === 'string' ? legacy.timestamp : sequence}`,
-        type: 'run.phase_changed',
-        sequence,
-        occurredAt:
-          typeof legacy.timestamp === 'string' ? legacy.timestamp : new Date().toISOString(),
-        runId: legacy.runId,
-        payload: projectLegacyStatus(legacy.status),
-      };
-    } else {
-      const parsed = RunEventEnvelopeSchema.safeParse(raw);
-      if (!parsed.success) return;
-      const previous = runEventSequences.get(parsed.data.runId) ?? 0;
-      if (parsed.data.sequence <= previous) return;
-      runEventSequences.set(parsed.data.runId, parsed.data.sequence);
-      event = parsed.data;
-    }
+    event = parseRunEvent(raw);
   } catch {
     return;
   }
+  if (event === null) return;
   for (const subscriber of runEventSubscribers) subscriber.onEvent(event);
 }
 

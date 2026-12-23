@@ -8,10 +8,10 @@
     "`composition: database` rows are mounted only when `DATABASE_URL` is set, so the in-memory composition cannot send them a request; the class is still read from their guards."
   ],
   "summary": {
-    "admin": 45,
-    "viewer": 122,
-    "operator": 38,
-    "open": 16,
+    "admin": 49,
+    "viewer": 161,
+    "operator": 71,
+    "open": 17,
     "runner-credential": 7,
     "reporter-secret": 15,
     "runner-registration-secret": 1,
@@ -66,6 +66,104 @@
       "access": "operator",
       "evidenceTest": "apps/api/src/routes/agents-browser.test.ts",
       "composition": "always"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/ai/model-profiles",
+      "access": "viewer",
+      "evidenceTest": "apps/api/src/routes/model-profiles.test.ts",
+      "composition": "database"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/ai/model-profiles",
+      "access": "operator",
+      "evidenceTest": "apps/api/src/routes/model-profiles.test.ts",
+      "composition": "database"
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/v1/ai/model-profiles/:id",
+      "access": "admin",
+      "evidenceTest": "apps/api/src/routes/model-profiles.test.ts",
+      "composition": "database"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/ai/model-profiles/:id",
+      "access": "viewer",
+      "evidenceTest": "apps/api/src/routes/model-profiles.test.ts",
+      "composition": "database"
+    },
+    {
+      "method": "PATCH",
+      "path": "/api/v1/ai/model-profiles/:id",
+      "access": "operator",
+      "evidenceTest": "apps/api/src/routes/model-profiles.test.ts",
+      "composition": "database"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/ai/model-profiles/:id/activate",
+      "access": "admin",
+      "evidenceTest": "apps/api/src/routes/model-profiles.test.ts",
+      "composition": "database"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/ai/model-profiles/:id/approve",
+      "access": "admin",
+      "evidenceTest": "apps/api/src/routes/model-profiles.test.ts",
+      "composition": "database"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/ai/model-profiles/:id/reject",
+      "access": "admin",
+      "evidenceTest": "apps/api/src/routes/model-profiles.test.ts",
+      "composition": "database"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/ai/model-profiles/active",
+      "access": "viewer",
+      "evidenceTest": "apps/api/src/routes/model-profiles.test.ts",
+      "composition": "database"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/alert-events",
+      "access": "viewer",
+      "evidenceTest": "apps/api/src/routes/projects.test.ts",
+      "composition": "database"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/alert-rules",
+      "access": "viewer",
+      "evidenceTest": "apps/api/src/routes/projects.test.ts",
+      "composition": "database"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/alert-rules",
+      "access": "operator",
+      "evidenceTest": "apps/api/src/routes/projects.test.ts",
+      "composition": "database"
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/v1/alert-rules/:id",
+      "access": "operator",
+      "evidenceTest": "apps/api/src/routes/projects.test.ts",
+      "composition": "database"
+    },
+    {
+      "method": "PATCH",
+      "path": "/api/v1/alert-rules/:id",
+      "access": "operator",
+      "evidenceTest": "apps/api/src/routes/projects.test.ts",
+      "composition": "database"
     },
     {
       "method": "GET",
@@ -148,7 +246,7 @@
       "method": "POST",
       "path": "/api/v1/auth/token-logout",
       "access": "open",
-      "evidenceTest": null,
+      "evidenceTest": "apps/api/src/routes/access.test.ts",
       "composition": "database"
     },
     {
@@ -170,6 +268,97 @@
       "path": "/api/v1/campaigns/:campaignId",
       "access": "viewer",
       "evidenceTest": "apps/api/src/routes/campaigns.test.ts",
+      "composition": "database"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/case-workflow-states",
+      "access": "viewer",
+      "evidenceTest": "apps/api/src/routes/quality-desk.test.ts",
+      "composition": "database"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/case-workflow-states",
+      "access": "operator",
+      "evidenceTest": "apps/api/src/routes/quality-desk.test.ts",
+      "composition": "database"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/cases",
+      "access": "viewer",
+      "evidenceTest": "apps/api/src/routes/quality-desk.test.ts",
+      "composition": "database"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/cases",
+      "access": "operator",
+      "evidenceTest": "apps/api/src/routes/quality-desk.test.ts",
+      "composition": "database"
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/v1/cases/:id",
+      "access": "operator",
+      "evidenceTest": "apps/api/src/routes/quality-desk.test.ts",
+      "composition": "database"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/cases/:id",
+      "access": "viewer",
+      "evidenceTest": "apps/api/src/routes/quality-desk.test.ts",
+      "composition": "database"
+    },
+    {
+      "method": "PATCH",
+      "path": "/api/v1/cases/:id",
+      "access": "operator",
+      "evidenceTest": "apps/api/src/routes/quality-desk.test.ts",
+      "composition": "database"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/cases/:id/approvals",
+      "access": "viewer",
+      "evidenceTest": "apps/api/src/routes/quality-desk.test.ts",
+      "composition": "database"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/cases/:id/approvals",
+      "access": "operator",
+      "evidenceTest": "apps/api/src/routes/quality-desk.test.ts",
+      "composition": "database"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/cases/:id/approvals/:approvalId/decision",
+      "access": "operator",
+      "evidenceTest": "apps/api/src/routes/quality-desk.test.ts",
+      "composition": "database"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/cases/:id/automation-links",
+      "access": "operator",
+      "evidenceTest": "apps/api/src/routes/quality-desk.test.ts",
+      "composition": "database"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/cases/:id/comments",
+      "access": "viewer",
+      "evidenceTest": "apps/api/src/routes/quality-desk.test.ts",
+      "composition": "database"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/cases/:id/comments",
+      "access": "operator",
+      "evidenceTest": "apps/api/src/routes/quality-desk.test.ts",
       "composition": "database"
     },
     {
@@ -198,6 +387,41 @@
       "path": "/api/v1/cockpit",
       "access": "viewer",
       "evidenceTest": "apps/api/src/routes/cockpit.test.ts",
+      "composition": "database"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/conversations",
+      "access": "viewer",
+      "evidenceTest": "apps/api/src/routes/projects.test.ts",
+      "composition": "database"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/conversations",
+      "access": "operator",
+      "evidenceTest": "apps/api/src/routes/projects.test.ts",
+      "composition": "database"
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/v1/conversations/:id",
+      "access": "operator",
+      "evidenceTest": "apps/api/src/routes/projects.test.ts",
+      "composition": "database"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/conversations/:id",
+      "access": "viewer",
+      "evidenceTest": "apps/api/src/routes/projects.test.ts",
+      "composition": "database"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/conversations/:id/messages",
+      "access": "operator",
+      "evidenceTest": "apps/api/src/routes/projects.test.ts",
       "composition": "database"
     },
     {
@@ -349,10 +573,59 @@
     },
     {
       "method": "GET",
+      "path": "/api/v1/dashboards",
+      "access": "viewer",
+      "evidenceTest": "apps/api/src/routes/projects.test.ts",
+      "composition": "database"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/dashboards",
+      "access": "operator",
+      "evidenceTest": "apps/api/src/routes/projects.test.ts",
+      "composition": "database"
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/v1/dashboards/:id",
+      "access": "operator",
+      "evidenceTest": "apps/api/src/routes/projects.test.ts",
+      "composition": "database"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/dashboards/:id",
+      "access": "viewer",
+      "evidenceTest": "apps/api/src/routes/projects.test.ts",
+      "composition": "database"
+    },
+    {
+      "method": "PATCH",
+      "path": "/api/v1/dashboards/:id",
+      "access": "operator",
+      "evidenceTest": "apps/api/src/routes/projects.test.ts",
+      "composition": "database"
+    },
+    {
+      "method": "GET",
       "path": "/api/v1/events",
       "access": "viewer",
       "evidenceTest": "apps/api/src/routes/events.test.ts",
       "composition": "always"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/exploratory",
+      "access": "viewer",
+      "evidenceTest": "apps/api/src/routes/quality-desk.test.ts",
+      "composition": "database"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/exploratory",
+      "access": "operator",
+      "evidenceTest": "apps/api/src/routes/quality-desk.test.ts",
+      "composition": "database"
     },
     {
       "method": "GET",
@@ -446,6 +719,41 @@
       "composition": "always"
     },
     {
+      "method": "POST",
+      "path": "/api/v1/manual-runs",
+      "access": "operator",
+      "evidenceTest": "apps/api/src/routes/quality-desk.test.ts",
+      "composition": "database"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/manual-runs/:id",
+      "access": "viewer",
+      "evidenceTest": "apps/api/src/routes/quality-desk.test.ts",
+      "composition": "database"
+    },
+    {
+      "method": "PATCH",
+      "path": "/api/v1/manual-runs/:id",
+      "access": "operator",
+      "evidenceTest": "apps/api/src/routes/quality-desk.test.ts",
+      "composition": "database"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/manual-runs/:id/results",
+      "access": "operator",
+      "evidenceTest": "apps/api/src/routes/quality-desk.test.ts",
+      "composition": "database"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/marketplace/catalog",
+      "access": "viewer",
+      "evidenceTest": "apps/api/src/routes/marketplace.test.ts",
+      "composition": "always"
+    },
+    {
       "method": "GET",
       "path": "/api/v1/mcp",
       "access": "viewer",
@@ -486,6 +794,20 @@
       "access": "admin",
       "evidenceTest": "apps/api/src/routes/members.test.ts",
       "composition": "database"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/mobile/matrix/validate",
+      "access": "viewer",
+      "evidenceTest": "apps/api/src/routes/mobile.test.ts",
+      "composition": "always"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/mobile/providers",
+      "access": "viewer",
+      "evidenceTest": "apps/api/src/routes/mobile.test.ts",
+      "composition": "always"
     },
     {
       "method": "GET",
@@ -555,6 +877,34 @@
       "path": "/api/v1/pairing-codes",
       "access": "admin",
       "evidenceTest": "apps/api/src/routes/pairing.test.ts",
+      "composition": "database"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/plans",
+      "access": "viewer",
+      "evidenceTest": "apps/api/src/routes/quality-desk.test.ts",
+      "composition": "database"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/plans",
+      "access": "operator",
+      "evidenceTest": "apps/api/src/routes/quality-desk.test.ts",
+      "composition": "database"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/plans/:id",
+      "access": "viewer",
+      "evidenceTest": "apps/api/src/routes/quality-desk.test.ts",
+      "composition": "database"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/plans/:id/cases",
+      "access": "operator",
+      "evidenceTest": "apps/api/src/routes/quality-desk.test.ts",
       "composition": "database"
     },
     {
@@ -631,21 +981,35 @@
       "method": "DELETE",
       "path": "/api/v1/projects/:id",
       "access": "admin",
-      "evidenceTest": "apps/api/src/routes/repo-health.test.ts",
+      "evidenceTest": "apps/api/src/routes/projects.test.ts",
       "composition": "database"
     },
     {
       "method": "GET",
       "path": "/api/v1/projects/:id",
       "access": "viewer",
-      "evidenceTest": "apps/api/src/routes/repo-health.test.ts",
+      "evidenceTest": "apps/api/src/routes/projects.test.ts",
       "composition": "database"
     },
     {
       "method": "PATCH",
       "path": "/api/v1/projects/:id",
       "access": "operator",
-      "evidenceTest": "apps/api/src/routes/repo-health.test.ts",
+      "evidenceTest": "apps/api/src/routes/projects.test.ts",
+      "composition": "database"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/projects/:id/accessibility-report.html",
+      "access": "viewer",
+      "evidenceTest": "apps/api/src/routes/projects.test.ts",
+      "composition": "database"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/projects/:id/accessibility-report.json",
+      "access": "viewer",
+      "evidenceTest": "apps/api/src/routes/projects.test.ts",
       "composition": "database"
     },
     {
@@ -1188,6 +1552,20 @@
       "composition": "database"
     },
     {
+      "method": "GET",
+      "path": "/api/v1/projects/:id/report.pdf",
+      "access": "viewer",
+      "evidenceTest": "apps/api/src/routes/report.test.ts",
+      "composition": "database"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/projects/:id/report.proof.json",
+      "access": "viewer",
+      "evidenceTest": "apps/api/src/routes/report.test.ts",
+      "composition": "database"
+    },
+    {
       "method": "POST",
       "path": "/api/v1/projects/:id/run.start",
       "access": "operator",
@@ -1252,6 +1630,20 @@
     },
     {
       "method": "GET",
+      "path": "/api/v1/projects/:id/visual-reviews",
+      "access": "viewer",
+      "evidenceTest": "apps/api/src/routes/evidence.test.ts",
+      "composition": "database"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/projects/:id/visual-reviews",
+      "access": "operator",
+      "evidenceTest": "apps/api/src/routes/evidence.test.ts",
+      "composition": "database"
+    },
+    {
+      "method": "GET",
       "path": "/api/v1/quality-policies",
       "access": "viewer",
       "evidenceTest": "apps/api/src/routes/execution.test.ts",
@@ -1281,6 +1673,20 @@
     {
       "method": "GET",
       "path": "/api/v1/quality-report.json",
+      "access": "viewer",
+      "evidenceTest": "apps/api/src/routes/report.test.ts",
+      "composition": "database"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/quality-report.pdf",
+      "access": "viewer",
+      "evidenceTest": "apps/api/src/routes/report.test.ts",
+      "composition": "database"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/quality-report.proof.json",
       "access": "viewer",
       "evidenceTest": "apps/api/src/routes/report.test.ts",
       "composition": "database"
@@ -1417,6 +1823,27 @@
       "access": "viewer",
       "evidenceTest": "apps/api/src/routes/reporting.test.ts",
       "composition": "always"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/requirements",
+      "access": "viewer",
+      "evidenceTest": "apps/api/src/routes/quality-desk.test.ts",
+      "composition": "database"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/requirements",
+      "access": "operator",
+      "evidenceTest": "apps/api/src/routes/quality-desk.test.ts",
+      "composition": "database"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/requirements/:id/links",
+      "access": "operator",
+      "evidenceTest": "apps/api/src/routes/quality-desk.test.ts",
+      "composition": "database"
     },
     {
       "method": "GET",
@@ -1651,10 +2078,101 @@
     },
     {
       "method": "GET",
+      "path": "/api/v1/share-links",
+      "access": "viewer",
+      "evidenceTest": "apps/api/src/routes/evidence.test.ts",
+      "composition": "database"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/share-links",
+      "access": "operator",
+      "evidenceTest": "apps/api/src/routes/evidence.test.ts",
+      "composition": "database"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/share-links/:id/revoke",
+      "access": "operator",
+      "evidenceTest": "apps/api/src/routes/evidence.test.ts",
+      "composition": "database"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/share/:token",
+      "access": "open",
+      "evidenceTest": "apps/api/src/routes/evidence.test.ts",
+      "composition": "database"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/suites",
+      "access": "viewer",
+      "evidenceTest": "apps/api/src/routes/quality-desk.test.ts",
+      "composition": "database"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/suites",
+      "access": "operator",
+      "evidenceTest": "apps/api/src/routes/quality-desk.test.ts",
+      "composition": "database"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/tests/accessibility",
+      "access": "viewer",
+      "evidenceTest": "apps/api/src/routes/projects.test.ts",
+      "composition": "database"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/tests/api-quality",
+      "access": "viewer",
+      "evidenceTest": "apps/api/src/routes/projects.test.ts",
+      "composition": "database"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/tests/performance",
+      "access": "viewer",
+      "evidenceTest": "apps/api/src/routes/projects.test.ts",
+      "composition": "database"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/tests/smart-tag-rules",
+      "access": "viewer",
+      "evidenceTest": "apps/api/src/routes/projects.test.ts",
+      "composition": "database"
+    },
+    {
+      "method": "PUT",
+      "path": "/api/v1/tests/smart-tag-rules",
+      "access": "operator",
+      "evidenceTest": "apps/api/src/routes/projects.test.ts",
+      "composition": "database"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/tests/smart-tags",
+      "access": "viewer",
+      "evidenceTest": "apps/api/src/routes/projects.test.ts",
+      "composition": "database"
+    },
+    {
+      "method": "GET",
       "path": "/api/v1/tools",
       "access": "viewer",
       "evidenceTest": "apps/api/src/routes/execution/tools.routes.test.ts",
       "composition": "always"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/traceability",
+      "access": "viewer",
+      "evidenceTest": "apps/api/src/routes/quality-desk.test.ts",
+      "composition": "database"
     },
     {
       "method": "DELETE",
@@ -1675,6 +2193,27 @@
       "path": "/api/v1/triage-labels",
       "access": "operator",
       "evidenceTest": "apps/api/src/services/triage-label-service.test.ts",
+      "composition": "database"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/visual-reviews/:id",
+      "access": "viewer",
+      "evidenceTest": "apps/api/src/routes/evidence.test.ts",
+      "composition": "database"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/visual-reviews/:id/decision",
+      "access": "operator",
+      "evidenceTest": "apps/api/src/routes/evidence.test.ts",
+      "composition": "database"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/visual-reviews/:id/decisions",
+      "access": "viewer",
+      "evidenceTest": "apps/api/src/routes/evidence.test.ts",
       "composition": "database"
     },
     {

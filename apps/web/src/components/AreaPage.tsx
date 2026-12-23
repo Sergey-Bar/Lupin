@@ -1,6 +1,7 @@
 import React from 'react';
 import { ArrowRight, RefreshCw, Badge, Button, Hero, StatusDot, cn } from '@lupin/ui';
-import { PageBody, PageFrame, PageHeader } from './kit.js';
+import { PageBody, PageFrame } from './kit.js';
+import { AreaHeader, AreaNotices, AreaVerdict } from './AreaPageParts.js';
 import { useCommandActions } from '../hooks/useCommandActions.js';
 
 type HeroProps = React.ComponentProps<typeof Hero>;
@@ -51,12 +52,6 @@ function busyWord(action: { label: string; busyLabel?: string }): string {
   if (action.busyLabel !== undefined) return action.busyLabel;
   const verb = action.label.split(' ')[0] ?? action.label;
   return verb.endsWith('e') ? `${verb.slice(0, -1)}ing` : `${verb}ing`;
-}
-
-/** A verdict that repeats the first item's title says it twice; a count says more. */
-function verdictLine(verdict: string, first: AreaItem | undefined, needing: number): string {
-  if (first === undefined || verdict !== first.title) return verdict;
-  return needing === 1 ? 'One thing needs you.' : `${String(needing)} things need you.`;
 }
 
 /** Whether an item arrived since the reader last opened this area. */
@@ -188,11 +183,7 @@ export function AreaPage({
   useCommandActions(paletteActions);
   return (
     <PageFrame data-testid={`area-${title.toLowerCase()}`}>
-      <PageHeader
-        title={title}
-        {...(actions === undefined ? {} : { actions })}
-        {...(subtitle === undefined ? {} : { subtitle })}
-      />
+      <AreaHeader title={title} actions={actions} subtitle={subtitle} />
       <PageBody>
         <AreaBand
           hero={hero}
@@ -204,72 +195,114 @@ export function AreaPage({
         />
         {highlights}
         {/* With a hero the verdict is already said, at display size; once is enough. */}
-        {hero !== undefined ? null : (
-          <p data-testid="area-verdict" className="text-lg text-fg-muted">
-            {verdictLine(verdict, top[0], needing)}
-          </p>
-        )}
-        {actionFailure && (
-          <p role="alert" className="text-sm text-danger">
-            {actionFailure}
-          </p>
-        )}
-        {notice === null ? null : (
-          <p role="status" className="text-sm text-success">
-            {notice}
-          </p>
-        )}
-        {top.length === 0 ? (
-          hero !== undefined ? null : (
-            <p data-testid="area-clear" className="rounded-lg bg-surface p-6 text-sm text-fg-muted">
-              {clear}
-            </p>
-          )
-        ) : (
-          <ol aria-label={`${title}: what to do`} className="flex flex-col gap-2">
-            {top.map((entry, index) => (
-              <Row
-                key={entry.id}
-                entry={entry}
-                primary={index === 0 && lead === undefined}
-                fresh={isFresh(entry, lastVisit)}
-                className={STAGGER[index] ?? ''}
-                navigate={navigate}
-                onDone={() => finish(entry)}
-                onSucceeded={() => announce(entry)}
-              />
-            ))}
-          </ol>
-        )}
-        {rest.length === 0 ? null : (
-          <details
-            data-testid="area-rest"
-            data-chrome="secondary"
-            className="text-sm text-fg-muted"
-          >
-            <summary className="cursor-pointer select-none rounded-md py-1 hover:text-fg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-border-focus">
-              {String(rest.length)} more when you are ready
-            </summary>
-            <ol className="mt-2 flex flex-col gap-2">
-              {rest.map((entry) => (
-                <Row
-                  key={entry.id}
-                  entry={entry}
-                  primary={false}
-                  fresh={isFresh(entry, lastVisit)}
-                  className=""
-                  navigate={navigate}
-                  folded
-                  onDone={() => finish(entry)}
-                  onSucceeded={() => announce(entry)}
-                />
-              ))}
-            </ol>
-          </details>
-        )}
+        <AreaVerdict hero={hero} verdict={verdict} first={top[0]} needing={needing} />
+        <AreaNotices actionFailure={actionFailure} notice={notice} />
+        <AreaTop
+          title={title}
+          top={top}
+          lead={lead}
+          hero={hero}
+          clear={clear}
+          lastVisit={lastVisit}
+          navigate={navigate}
+          finish={finish}
+          announce={announce}
+        />
+        <AreaRest
+          rest={rest}
+          lastVisit={lastVisit}
+          navigate={navigate}
+          finish={finish}
+          announce={announce}
+        />
         <AreaDetails details={details} open={detailsOpen} title={detailsTitle} />
       </PageBody>
     </PageFrame>
+  );
+}
+
+function AreaTop({
+  title,
+  top,
+  lead,
+  hero,
+  clear,
+  lastVisit,
+  navigate,
+  finish,
+  announce,
+}: {
+  title: string;
+  top: readonly AreaItem[];
+  lead: AreaItem | undefined;
+  hero: React.ReactNode;
+  clear: string;
+  lastVisit: string | null;
+  navigate: (to: string) => void;
+  finish: (entry: AreaItem) => void;
+  announce: (entry: AreaItem) => void;
+}): React.ReactElement | null {
+  if (top.length === 0) {
+    if (hero !== undefined) return null;
+    return (
+      <p data-testid="area-clear" className="rounded-lg bg-surface p-6 text-sm text-fg-muted">
+        {clear}
+      </p>
+    );
+  }
+  return (
+    <ol aria-label={`${title}: what to do`} className="flex flex-col gap-2">
+      {top.map((entry, index) => (
+        <Row
+          key={entry.id}
+          entry={entry}
+          primary={index === 0 && lead === undefined}
+          fresh={isFresh(entry, lastVisit)}
+          className={STAGGER[index] ?? ''}
+          navigate={navigate}
+          onDone={() => finish(entry)}
+          onSucceeded={() => announce(entry)}
+        />
+      ))}
+    </ol>
+  );
+}
+
+function AreaRest({
+  rest,
+  lastVisit,
+  navigate,
+  finish,
+  announce,
+}: {
+  rest: readonly AreaItem[];
+  lastVisit: string | null;
+  navigate: (to: string) => void;
+  finish: (entry: AreaItem) => void;
+  announce: (entry: AreaItem) => void;
+}): React.ReactElement | null {
+  if (rest.length === 0) return null;
+  return (
+    <details data-testid="area-rest" data-chrome="secondary" className="text-sm text-fg-muted">
+      <summary className="cursor-pointer select-none rounded-md py-1 hover:text-fg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-border-focus">
+        {String(rest.length)} more when you are ready
+      </summary>
+      <ol className="mt-2 flex flex-col gap-2">
+        {rest.map((entry) => (
+          <Row
+            key={entry.id}
+            entry={entry}
+            primary={false}
+            fresh={isFresh(entry, lastVisit)}
+            className=""
+            navigate={navigate}
+            folded
+            onDone={() => finish(entry)}
+            onSucceeded={() => announce(entry)}
+          />
+        ))}
+      </ol>
+    </details>
   );
 }
 
@@ -453,6 +486,32 @@ function Row({
   );
 }
 
+function rowButtonLabel(busy: boolean, action: AreaItem['action']): string {
+  return busy && !('to' in action) ? busyWord(action) : action.label;
+}
+
+function RowButtonContent({
+  busy,
+  action,
+  label,
+  size,
+}: {
+  busy: boolean;
+  action: AreaItem['action'];
+  label: string;
+  size: number;
+}): React.ReactElement {
+  return (
+    <>
+      {busy ? <RefreshCw size={size} aria-hidden="true" className="me-2" /> : null}
+      {label}
+      {!busy && 'to' in action ? (
+        <ArrowRight size={size} aria-hidden="true" className="ms-2" />
+      ) : null}
+    </>
+  );
+}
+
 /** The row's one action; the first row's is the page's primary, with the `a` shortcut. */
 function RowButton({
   primary,
@@ -465,7 +524,7 @@ function RowButton({
   action: AreaItem['action'];
   onClick: () => void;
 }): React.ReactElement {
-  const label = busy && !('to' in action) ? busyWord(action) : action.label;
+  const label = rowButtonLabel(busy, action);
   if (!primary) {
     return (
       <Button
@@ -477,11 +536,7 @@ function RowButton({
         aria-busy={busy}
         onClick={onClick}
       >
-        {busy ? <RefreshCw size={14} aria-hidden="true" className="me-2" /> : null}
-        {label}
-        {!busy && 'to' in action ? (
-          <ArrowRight size={14} aria-hidden="true" className="ms-2" />
-        ) : null}
+        <RowButtonContent busy={busy} action={action} label={label} size={14} />
       </Button>
     );
   }
@@ -497,11 +552,7 @@ function RowButton({
       aria-busy={busy}
       onClick={onClick}
     >
-      {busy ? <RefreshCw size={16} aria-hidden="true" className="me-2" /> : null}
-      {label}
-      {!busy && 'to' in action ? (
-        <ArrowRight size={16} aria-hidden="true" className="ms-2" />
-      ) : null}
+      <RowButtonContent busy={busy} action={action} label={label} size={16} />
     </Button>
   );
 }

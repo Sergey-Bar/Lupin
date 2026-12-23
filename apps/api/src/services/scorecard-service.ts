@@ -122,6 +122,29 @@ interface FindingCounts {
   licences: { open: number; denied: number };
 }
 
+interface FindingCountRow {
+  kind: string;
+  toolKey: string;
+  ruleId: string;
+  severity: string;
+  fixAvailable: boolean | null;
+  state: string;
+  triageExpiresAt: Date | null;
+  triagedBy: string | null;
+}
+
+function tallyFindingRow(counts: FindingCounts, row: FindingCountRow, now: Date): void {
+  const open = effectiveState(row.state, row.triageExpiresAt, now) === 'open';
+  if (row.toolKey === LICENCE_TOOL) {
+    if (!open) return;
+    counts.licences.open += 1;
+    if (row.ruleId === 'licence/denied') counts.licences.denied += 1;
+    return;
+  }
+  if (row.kind !== 'vulnerability') return;
+  tallyVulnerability(counts.vulnerabilities, row, open);
+}
+
 /** Open vulnerability and licence findings on the branch, read through effective state. */
 async function findingCounts(
   options: HealthStoreOptions,
@@ -153,17 +176,7 @@ async function findingCounts(
     vulnerabilities: { open: 0, fixableCritical: 0, all: 0, vexDecided: 0 },
     licences: { open: 0, denied: 0 },
   };
-  for (const row of rows) {
-    const open = effectiveState(row.state, row.triageExpiresAt, now) === 'open';
-    if (row.toolKey === LICENCE_TOOL) {
-      if (!open) continue;
-      counts.licences.open += 1;
-      if (row.ruleId === 'licence/denied') counts.licences.denied += 1;
-      continue;
-    }
-    if (row.kind !== 'vulnerability') continue;
-    tallyVulnerability(counts.vulnerabilities, row, open);
-  }
+  for (const row of rows) tallyFindingRow(counts, row, now);
   return counts;
 }
 

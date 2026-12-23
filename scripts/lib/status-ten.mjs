@@ -203,12 +203,27 @@ export function loadContext(root) {
   };
 }
 
+/** Directories that hold build output or another checkout of this repository. */
+const SKIP_DIRECTORIES = new Set([
+  'node_modules',
+  'dist',
+  'coverage',
+  '.git',
+  '.turbo',
+  '.claude',
+  '.worktrees',
+]);
+
 /**
  * Every tracked file under the repository root, as `/`-separated relative paths.
  *
  * Excludes the same four directories every other walker in `scripts/lib` excludes,
  * and `coverage/` for the fifth reason: it holds thousands of generated HTML
  * reports, and a probe looking for a source file must not find one of those first.
+ * It also leaves out the agent checkouts — `.claude/`, `.worktrees/` and
+ * `.kilo/worktrees/` — because each is a second copy of this repository: their
+ * files are this tree's files with different bytes on disk, and walking them took
+ * one `collectDriftEnvironment` call from 25 seconds to 147.
  *
  * @param {string} root
  * @param {string} [relative]
@@ -217,15 +232,11 @@ export function loadContext(root) {
 export function indexFiles(root, relative = '') {
   const base = relative === '' ? root : path.join(root, relative);
   if (!existsSync(base)) return [];
-  /** @type {string[]} */
-  const found = [];
-  for (const entry of readdirSync(base, { withFileTypes: true })) {
-    if (['node_modules', 'dist', 'coverage', '.git', '.turbo'].includes(entry.name)) continue;
+  return readdirSync(base, { withFileTypes: true }).flatMap((entry) => {
     const child = relative === '' ? entry.name : `${relative}/${entry.name}`;
-    if (entry.isDirectory()) found.push(...indexFiles(root, child));
-    else found.push(child);
-  }
-  return found;
+    if (SKIP_DIRECTORIES.has(entry.name) || child === '.kilo/worktrees') return [];
+    return entry.isDirectory() ? indexFiles(root, child) : [child];
+  });
 }
 
 /**
@@ -482,7 +493,7 @@ function mutationScores(baseline) {
  * @returns {Clause}
  */
 function mutationClause(mutation) {
-  const claim = 'mutation is at least 75% on the five core packages';
+  const claim = 'mutation is at least 75% on the five core packages and the worker';
   if (mutation === null) {
     return broken(
       claim,
@@ -518,15 +529,33 @@ function lengthOf(document, key) {
 }
 
 /**
+ * The complexity ceiling clause, kept out of `pointFive` so the point reads as a list.
+ *
+ * @param {unknown} complexity parsed docs/quality/complexity-baseline.json
+ * @returns {Clause}
+ */
+function complexityClause(complexity) {
+  const record = /** @type {{ ceiling?: unknown, worst?: unknown }} */ (complexity);
+  const ceiling = typeof record?.ceiling === 'number' ? record.ceiling : null;
+  const worst = typeof record?.worst === 'number' ? record.worst : null;
+  return ceiling !== null && ceiling <= 10
+    ? ok(
+        'complexity ceiling is at most 10',
+        `docs/quality/complexity-baseline.json records ${String(ceiling)}.`,
+      )
+    : broken(
+        'complexity ceiling is at most 10',
+        `the recorded ceiling is ${ceiling === null ? 'absent' : String(ceiling)}` +
+          `${worst === null ? '' : `, and the worst function measured is ${String(worst)}`}. §17 names 10.`,
+      );
+}
+
+/**
  * @param {Context} ctx
  * @returns {Clause[]}
  */
 function pointFive(ctx) {
-  const complexity = /** @type {{ ceiling?: unknown, worst?: unknown }} */ (
-    ctx.json('docs/quality/complexity-baseline.json')
-  );
-  const ceiling = typeof complexity?.ceiling === 'number' ? complexity.ceiling : null;
-  const worst = typeof complexity?.worst === 'number' ? complexity.worst : null;
+  const complexity = ctx.json('docs/quality/complexity-baseline.json');
   const mutation = mutationScores(ctx.json('docs/quality/mutation-baseline.json'));
   const propertyTests = ctx
     .files('packages')
@@ -540,16 +569,7 @@ function pointFive(ctx) {
   );
 
   return [
-    ceiling !== null && ceiling <= 10
-      ? ok(
-          'complexity ceiling is at most 10',
-          `docs/quality/complexity-baseline.json records ${String(ceiling)}.`,
-        )
-      : broken(
-          'complexity ceiling is at most 10',
-          `the recorded ceiling is ${ceiling === null ? 'absent' : String(ceiling)}` +
-            `${worst === null ? '' : `, and the worst function measured is ${String(worst)}`}. §17 names 10.`,
-        ),
+    complexityClause(complexity),
     unchecked('duplication is at most 3% on changed code', needsRun('pnpm duplication')),
     mutationClause(mutation),
     propertyTests.length > 0

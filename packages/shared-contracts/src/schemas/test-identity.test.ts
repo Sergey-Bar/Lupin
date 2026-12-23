@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { testIdentity, testRowKey, storedTestIdentity } from './test-identity.js';
+import {
+  parseTestIdentity,
+  storedTestIdentity,
+  testIdentity,
+  testRowKey,
+} from './test-identity.js';
 
 describe('storedTestIdentity', () => {
   it('uses the stored identity when a row has one', () => {
@@ -70,5 +75,63 @@ describe('testIdentity', () => {
   it('treats an empty project and an empty describe path as absent', () => {
     expect(testIdentity({ file: 'f', title: 't', project: '', describePath: [] })).toBe('f › t');
     expect(testIdentity({ file: 'f', title: 't', describePath: ['', 'd'] })).toBe('f › d › t');
+  });
+});
+
+describe('parseTestIdentity', () => {
+  /**
+   * The inverse reading, which is what an identity is for: a stored string has to become
+   * the four parts again without splitting on an escaped ` › ` or mistaking an escaped
+   * ` [p]` for a project. The mutation run on 2026-12-16 found the function exported and
+   * never called by a test, so every branch in it survived.
+   */
+  it('round-trips a file, a describe path, a title and a project', () => {
+    const parts = {
+      file: 'tests/a.spec.ts',
+      describePath: ['guest', 'checkout'],
+      title: 'pays',
+      project: 'webkit',
+    };
+    expect(parseTestIdentity(testIdentity(parts))).toEqual(parts);
+  });
+
+  it('round-trips separators and brackets that were escaped', () => {
+    const parts = {
+      file: 'a › b.spec.ts',
+      describePath: ['has [brackets] and \\ slashes'],
+      title: 'a › b [webkit]',
+      project: 'chromium',
+    };
+    expect(parseTestIdentity(testIdentity(parts))).toEqual(parts);
+  });
+
+  it('reads a project as the trailing bracket, and an identity without one as no project', () => {
+    expect(parseTestIdentity('f › a › t [project]')).toEqual({
+      file: 'f',
+      describePath: ['a'],
+      title: 't',
+      project: 'project',
+    });
+    expect(parseTestIdentity('f › t')).toEqual({
+      file: 'f',
+      describePath: [],
+      title: 't',
+      project: '',
+    });
+  });
+
+  it('refuses a value it did not write', () => {
+    expect(parseTestIdentity('no separator')).toBeUndefined();
+    expect(parseTestIdentity('f › ')).toBeUndefined();
+    expect(parseTestIdentity('')).toBeUndefined();
+  });
+
+  it('keeps a bracket that is not preceded by a space as part of the title', () => {
+    expect(parseTestIdentity('f › t [not a project')).toEqual({
+      file: 'f',
+      describePath: [],
+      title: 't [not a project',
+      project: '',
+    });
   });
 });

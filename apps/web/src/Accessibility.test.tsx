@@ -61,7 +61,7 @@ describe('axe sweep over the client components', () => {
    * The three states a screen can be in, from `packages/ui`.
    *
    * **The application no longer has its own copies.** `components/shared/` held
-   * `EmptyState`, `ErrorState` and `LoadingState` â€” hand-rolled, three different
+   * `EmptyState`, `ErrorState` and `LoadingState` — hand-rolled, three different
    * shapes, imported by nothing except their own test file, so "the shared states" in
    * the sweep below were components no screen rendered. `ErrorState` and
    * `LoadingState` have no `packages/ui` counterpart by name and did not get one:
@@ -155,7 +155,7 @@ function webSourceFiles(): Array<{ name: string; body: string }> {
  * The same two rules `packages/ui`'s sweep enforces, applied to the application.
  *
  * The library sweep cannot reach these: `ThemeToggle` is an application component, and it
- * drew `focus:outline-none focus-visible:ring-2 focus-visible:ring-accent` â€” a *ring*, on
+ * drew `focus:outline-none focus-visible:ring-2 focus-visible:ring-accent` — a *ring*, on
  * `focus:` rather than `focus-visible:`, so it fired on mouse press too. That is the third
  * focus idiom this repository had, and it lived outside the package whose sweep was
  * supposed to mean "one idiom".
@@ -172,7 +172,7 @@ const FOCUS_OFFSETS = [
   'focus-visible:outline-offset-[-2px]',
 ] as const;
 
-/** 44Ã—44, as the height and width utilities that mean it. */
+/** 44×44, as the height and width utilities that mean it. */
 const HIT_TARGET_44 = ['h-11', 'min-h-11', 'w-11', 'min-w-11'] as const;
 
 const IN_TAB_ORDER =
@@ -213,7 +213,7 @@ function isIconOnly(element: HTMLElement): boolean {
  * **Four, not six.** The score and gaps screens want a QaClient rather than the ApiClient these
  * fixtures use, and the runs list and the analytics screen hang on a fetch stub that resolves
  * with no body. All four are covered by the source-level rule below rather than by a fixture that
- * would have to be a second copy of somebody else's â€” which is how the score fixture drifted from
+ * would have to be a second copy of somebody else's — which is how the score fixture drifted from
  * its own schema the first time.
  */
 const CHROME: ReadonlyArray<readonly [name: string, mount: () => HTMLElement]> = [
@@ -264,7 +264,7 @@ describe('the application obeys the two rules the library sweep enforces', () =>
     expect(offenders, 'one focus idiom, on --lupin-accent, drawn as an outline').toEqual([]);
   });
 
-  it.each(CHROME)('%s gives every icon-only control a 44Ã—44 target', async (_name, mount) => {
+  it.each(CHROME)('%s gives every icon-only control a 44×44 target', async (_name, mount) => {
     const container = mount();
     await waitFor(() => expect(container.querySelector('a[href], button')).not.toBeNull());
     const offenders = tabbable(container)
@@ -276,7 +276,7 @@ describe('the application obeys the two rules the library sweep enforces', () =>
       );
     expect(
       offenders,
-      'an icon-only control under 44Ã—44 is a target a thumb misses and a finger on a moving ' +
+      'an icon-only control under 44×44 is a target a thumb misses and a finger on a moving ' +
         'train misses. The control is the pixels: there is no label to aim at.',
     ).toEqual([]);
   });
@@ -287,14 +287,14 @@ describe('the application obeys the two rules the library sweep enforces', () =>
  *
  * **The rendered sweep cannot reach every screen, and the gap is not academic.** The score
  * and gaps screens take a `QaClient` rather than the `ApiClient` the chrome fixtures use, so mounting them
- * here would mean a second copy of the QA stub â€” a second authority on a fixture, which is
+ * here would mean a second copy of the QA stub — a second authority on a fixture, which is
  * how the score fixture drifted from its own schema in the first place. A source-level rule
  * reaches those two screens and every screen added after them.
  *
  * What it asserts is narrower than the rendered rule and is the half a rendered sweep cannot
  * check anyway: **a hand-written `<button>` or `<a>` in an application screen carries the
  * idiom, or it is not hand-written.** Three of the four offenders the mounted sweep named
- * were hand-rolled buttons with their own padding and background, bypassing `Button` entirely â€”
+ * were hand-rolled buttons with their own padding and background, bypassing `Button` entirely —
  * which is precisely how a screen ends up with a focus ring the rest of the product does not
  * have.
  */
@@ -328,7 +328,7 @@ describe('no screen hand-rolls a control the library already has', () => {
     expect(
       offenders,
       'a hand-written <button> or <a> in a screen draws no focus ring. Either use the Button ' +
-        'component â€” which carries the idiom â€” or give the element ' +
+        'component — which carries the idiom — or give the element ' +
         `${FOCUS_IDIOM.join(' ')}.`,
     ).toEqual([]);
   });

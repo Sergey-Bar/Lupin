@@ -26,18 +26,14 @@
 const ID = /^[A-Z]+-\d+$/;
 
 /**
- * Findings about one register row, and the file it names when it names a readable one.
- *
- * @param {unknown} raw
+ * @param {Partial<Invariant>} row
+ * @param {string} id
  * @param {Set<string>} seenIds
- * @param {Tree} tree
- * @returns {{ findings: string[], file: string | null }}
+ * @returns {string[]}
  */
-function rowFindings(raw, seenIds, tree) {
+function rowIdentityFindings(row, id, seenIds) {
   /** @type {string[]} */
   const findings = [];
-  const row = /** @type {Partial<Invariant>} */ (raw ?? {});
-  const id = typeof row.id === 'string' ? row.id : '(no id)';
   if (typeof row.id !== 'string' || !ID.test(row.id)) findings.push(`${id}: id is not like ORCH-1`);
   if (seenIds.has(id)) findings.push(`${id}: listed twice`);
   seenIds.add(id);
@@ -47,6 +43,21 @@ function rowFindings(raw, seenIds, tree) {
   if (typeof row.seed !== 'number' || !Number.isInteger(row.seed)) {
     findings.push(`${id}: no integer seed`);
   }
+  return findings;
+}
+
+/**
+ * Findings about one register row, and the file it names when it names a readable one.
+ *
+ * @param {unknown} raw
+ * @param {Set<string>} seenIds
+ * @param {Tree} tree
+ * @returns {{ findings: string[], file: string | null }}
+ */
+function rowFindings(raw, seenIds, tree) {
+  const row = /** @type {Partial<Invariant>} */ (raw ?? {});
+  const id = typeof row.id === 'string' ? row.id : '(no id)';
+  const findings = rowIdentityFindings(row, id, seenIds);
   if (typeof row.testFile !== 'string' || !row.testFile.endsWith('.property.test.ts')) {
     findings.push(`${id}: testFile is not a *.property.test.ts`);
     return { findings, file: null };

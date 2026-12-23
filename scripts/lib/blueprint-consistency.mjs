@@ -263,6 +263,21 @@ export function checkAdrReferences(corpus) {
 }
 
 /**
+ * @param {FixtureEntry} entry
+ * @param {string[]} fields
+ * @param {(field: string) => string} describe
+ * @returns {string[]}
+ */
+function missingProvenance(entry, fields, describe) {
+  /** @type {string[]} */
+  const findings = [];
+  for (const field of fields) {
+    if (!entry.provenance?.[field]) findings.push(`fixture ${entry.id}: ${describe(field)}`);
+  }
+  return findings;
+}
+
+/**
  * Provenance, golden and file problems of one manifest entry.
  *
  * @param {FixtureEntry} entry
@@ -271,17 +286,21 @@ export function checkAdrReferences(corpus) {
  */
 function fixtureEntryProblems(entry, fixtures) {
   /** @type {string[]} */
-  const findings = [];
-  for (const field of ['origin', 'licence', 'generation', 'date']) {
-    if (!entry.provenance?.[field])
-      findings.push(`fixture ${entry.id}: provenance.${field} is missing`);
-  }
+  const findings = [
+    ...missingProvenance(
+      entry,
+      ['origin', 'licence', 'generation', 'date'],
+      (field) => `provenance.${field} is missing`,
+    ),
+  ];
   if (entry.kind === 'real-tool-output') {
-    for (const field of ['tool', 'toolVersion', 'postProcessing']) {
-      if (!entry.provenance?.[field]) {
-        findings.push(`fixture ${entry.id}: real tool output must record provenance.${field}`);
-      }
-    }
+    findings.push(
+      ...missingProvenance(
+        entry,
+        ['tool', 'toolVersion', 'postProcessing'],
+        (field) => `real tool output must record provenance.${field}`,
+      ),
+    );
   }
   if (!Object.hasOwn(fixtures.goldens, entry.id)) {
     findings.push(`fixture ${entry.id}: has no golden in goldens.json`);
@@ -398,6 +417,37 @@ function resolveLink(fromDoc, target) {
 }
 
 /**
+ * @param {BlueprintDocument} doc
+ * @param {string} id
+ * @param {string[]} cells
+ * @param {BlueprintCorpus} corpus
+ * @returns {string[]}
+ */
+function feasibilityRowFindings(doc, id, cells, corpus) {
+  /** @type {string[]} */
+  const findings = [];
+  const verdict = (cells[2] ?? '').replace(/`/g, '');
+  if (!FEASIBILITY_VERDICTS.includes(verdict)) {
+    findings.push(
+      `${doc.path}: ${id} has verdict \`${verdict}\`; it must be ${FEASIBILITY_VERDICTS.slice(
+        0,
+        -1,
+      ).join(', ')} or ${FEASIBILITY_VERDICTS.at(-1) ?? ''}`,
+    );
+  }
+  const targets = [...(cells[3] ?? '').matchAll(/\]\(([^)\s]+)\)/g)]
+    .map((match) => resolveLink(doc.path, match[1] ?? ''))
+    .filter((target) => target !== null);
+  if (targets.length === 0) findings.push(`${doc.path}: ${id} links no evidence`);
+  for (const target of targets) {
+    if (!corpus.exists(target ?? '')) {
+      findings.push(`${doc.path}: ${id} cites ${target ?? ''}, which does not exist`);
+    }
+  }
+  return findings;
+}
+
+/**
  * Every row of the feasibility document's verdict table has a verdict from the fixed
  * vocabulary and links evidence that exists.
  *
@@ -427,24 +477,7 @@ export function checkFeasibility(corpus) {
   const findings = [];
   for (const cells of rows) {
     const id = cells[0] ?? '';
-    const verdict = (cells[2] ?? '').replace(/`/g, '');
-    if (!FEASIBILITY_VERDICTS.includes(verdict)) {
-      findings.push(
-        `${doc.path}: ${id} has verdict \`${verdict}\`; it must be ${FEASIBILITY_VERDICTS.slice(
-          0,
-          -1,
-        ).join(', ')} or ${FEASIBILITY_VERDICTS.at(-1) ?? ''}`,
-      );
-    }
-    const targets = [...(cells[3] ?? '').matchAll(/\]\(([^)\s]+)\)/g)]
-      .map((match) => resolveLink(doc.path, match[1] ?? ''))
-      .filter((target) => target !== null);
-    if (targets.length === 0) findings.push(`${doc.path}: ${id} links no evidence`);
-    for (const target of targets) {
-      if (!corpus.exists(target ?? '')) {
-        findings.push(`${doc.path}: ${id} cites ${target ?? ''}, which does not exist`);
-      }
-    }
+    findings.push(...feasibilityRowFindings(doc, id, cells, corpus));
   }
   return findings;
 }

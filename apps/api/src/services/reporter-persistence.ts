@@ -260,6 +260,13 @@ async function persistTestBegin(
   const p = parsed.data;
   // Apply path safety to the file field (user-supplied)
   const file = sanitizeAttachmentPath(p.file);
+  // A re-delivered `test:begin` must not reset a test that already finished. Resetting it
+  // to running made the following `test:end` compute its counter delta from running, so a
+  // reporter that retried a checkpointed begin+end added the test to the run twice. A real
+  // retry is still correct without the reset: its `test:end` sees the previous terminal
+  // status, and `transitionDelta` moves the count from passed/failed to flaky.
+  const existing = await repo.getTest(p.testId, event.runId);
+  if (existing !== null && existing.status !== 'running') return false;
   await repo.upsertTest({
     id: p.testId,
     runId: event.runId,

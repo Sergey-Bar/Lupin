@@ -38,6 +38,7 @@ import {
 } from './health-integrations.js';
 import type { AiGovernanceCheck } from './repo-health-service.js';
 import { evaluateBranchVerdict } from '@lupin/reporting';
+import { useOutboundResolver } from '../http/outbound-guard.js';
 import {
   BranchVerdictPolicySchema,
   type BranchVerdict,
@@ -497,6 +498,9 @@ describe('alerts', () => {
   });
 
   it('signs a webhook body so the receiver can check it', async () => {
+    // The global setup file resolves test hostnames; call it on this module instance too
+    // because mutation's per-test runner can load the test from a separate copy.
+    useOutboundResolver(async () => ['203.0.113.10']);
     const calls: Array<{ url: string; init: RequestInit }> = [];
     const fetcher = vi.fn(async (url: string | URL | Request, init?: RequestInit) => {
       calls.push({ url: String(url), init: init ?? {} });
@@ -1331,3 +1335,5 @@ describe('the branch verdict check and comment', () => {
     expect(body).toContain('Policy: lupin.config.json');
   });
 });
+
+useOutboundResolver(async () => ['203.0.113.10']);

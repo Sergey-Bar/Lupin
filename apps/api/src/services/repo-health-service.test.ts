@@ -31,8 +31,14 @@ import {
 } from './repo-health-service.js';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
-const drizzleDirectory = path.resolve(here, '../../../../packages/db/drizzle');
-const fixtures = path.resolve(here, '../../../../packages/reporter/src/adapters/fixtures/health');
+const drizzleDirectory = path.resolve(
+  here,
+  path.resolve(process.cwd(), '../../packages/db/drizzle'),
+);
+const fixtures = path.resolve(
+  here,
+  path.resolve(process.cwd(), '../../packages/reporter/src/adapters/fixtures/health'),
+);
 
 /** The migration graph read from the journal, as `routes/projects.test.ts` reads it. */
 function migrationSql(): string {
@@ -60,10 +66,27 @@ afterEach(async () => {
   await Promise.all(clients.splice(0).map((client) => client.close()));
 });
 
-async function setup(now: () => Date = () => new Date('2026-10-23T12:00:00.000Z')) {
+async function setup(
+  now: () => Date = () => new Date('2026-10-23T12:00:00.000Z'),
+  counted?: string[],
+) {
   const client = new PGlite();
   clients.push(client);
   await client.exec(migrationSql());
+  // Wrapped before Drizzle exists, as `run-listing-queries.test.ts` does: Drizzle calls
+  // the client for every statement, so a wrapper installed here sees all of them.
+  if (counted !== undefined) {
+    const originalQuery = client.query.bind(client);
+    const originalExec = client.exec.bind(client);
+    client.query = ((...args: Parameters<typeof originalQuery>) => {
+      counted.push(String(args[0]));
+      return originalQuery(...args);
+    }) as typeof originalQuery;
+    client.exec = ((sql: Parameters<typeof originalExec>[0]) => {
+      counted.push(String(sql));
+      return originalExec(sql);
+    }) as typeof originalExec;
+  }
   const db = drizzle(client, { schema });
   for (const id of ['ws-1', 'ws-2']) {
     await db
@@ -396,6 +419,7 @@ describe('reads', () => {
       bytes: noDuplication,
       source: 'ci',
     });
+    now = new Date('2026-09-01T00:00:00.001Z');
     await ingestHealthReport(options, {
       projectId,
       format: 'sarif',
@@ -415,6 +439,28 @@ describe('reads', () => {
     const [entry] = (await portfolio(options)).projects;
     expect(entry).toMatchObject({ projectId, letter: 'A+', score: 100, incomplete: false });
     expect(entry?.trend).toBeGreaterThan(0);
+  });
+
+  it('reads the portfolio in three statements, not two per project', async () => {
+    // The portfolio used to run one query for the latest snapshot and one for the trend,
+    // per project, so a workspace with N projects cost 1 + 2N round trips. It is one page
+    // an operator opens, and the cost grew with their project count.
+    const counted: string[] = [];
+    const { db, options, projectId } = await setup(undefined, counted);
+    await ingestHealthReport(options, {
+      projectId,
+      format: 'jscpd',
+      bytes: noDuplication,
+      source: 'ci',
+    });
+    await db.insert(schema.projects).values([
+      { workspaceId: 'ws-1', name: 'Other', slug: 'other', defaultBranch: 'main' },
+      { workspaceId: 'ws-1', name: 'Third', slug: 'third', defaultBranch: 'main' },
+    ]);
+    counted.length = 0;
+    const page = await portfolio(options);
+    expect(page.projects).toHaveLength(3);
+    expect(counted).toHaveLength(3);
   });
 
   it('lists open branch findings the default branch does not have', async () => {

@@ -95,6 +95,16 @@ export interface TableHeadProps extends ThHTMLAttributes<HTMLTableCellElement> {
   onSortChange?: () => void;
 }
 
+function ariaSortOf(
+  sortable: boolean | undefined,
+  sortDirection: 'asc' | 'desc' | null | undefined,
+): 'ascending' | 'descending' | 'none' | undefined {
+  if (!sortable) return undefined;
+  if (sortDirection === 'asc') return 'ascending';
+  if (sortDirection === 'desc') return 'descending';
+  return 'none';
+}
+
 export const TableHead = forwardRef<HTMLTableCellElement, TableHeadProps>(
   ({ className, sortable, sortDirection, onSortChange, children, ...props }, ref) => {
     /**
@@ -102,13 +112,7 @@ export const TableHead = forwardRef<HTMLTableCellElement, TableHeadProps>(
      * screen-reader user which column is sorted and in which direction; reading
      * out "▲ ▼" adds nothing and the glyphs are noise for everyone else.
      */
-    const ariaSort = !sortable
-      ? undefined
-      : sortDirection === 'asc'
-        ? 'ascending'
-        : sortDirection === 'desc'
-          ? 'descending'
-          : 'none';
+    const ariaSort = ariaSortOf(sortable, sortDirection);
 
     return (
       <th

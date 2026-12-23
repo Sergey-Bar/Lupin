@@ -128,14 +128,7 @@ function cellsOf(reading: QaScore): Map<string, CellView> {
   );
 }
 
-/**
- * The diff between two readings of the same project.
- *
- * `before` must be the earlier reading. A diff computed backwards reports the same
- * magnitudes with the wrong directions, which is worse than refusing: a reader
- * would be told a coverage target "rose" when it fell.
- */
-export function diffScores(before: QaScore, after: QaScore): ScoreDelta {
+function assertDiffable(before: QaScore, after: QaScore): void {
   if (before.projectId !== after.projectId) {
     throw new Error(
       `Cannot diff two different projects: ${before.projectId} and ${after.projectId}. ` +
@@ -148,6 +141,39 @@ export function diffScores(before: QaScore, after: QaScore): ScoreDelta {
         'same magnitudes with the wrong directions.',
     );
   }
+}
+
+function pyramidContribution(
+  before: QaScore,
+  after: QaScore,
+): ScoreDelta['contributions'][number] | null {
+  if (before.pyramid.shape === after.pyramid.shape) return null;
+  return {
+    scope: 'pyramid',
+    key: 'pyramid-shape',
+    before: round(before.pyramid.shape),
+    after: round(after.pyramid.shape),
+    cause: `The suite shape ${after.pyramid.shape < before.pyramid.shape ? 'drifted further from' : 'moved towards'} the target: ${fixed(before.pyramid.shape)} → ${fixed(after.pyramid.shape)}.`,
+    evidence: [
+      `score:${after.projectId}@${after.at}`,
+      // `null` is the honest reference when the project declared no target: the
+      // chart drew one, nobody chose it.
+      after.pyramid.declaredTarget === null
+        ? 'pyramid:no-declared-target'
+        : `pyramid:target-${fixed(after.pyramid.declaredTarget.unit)}`,
+    ],
+  };
+}
+
+/**
+ * The diff between two readings of the same project.
+ *
+ * `before` must be the earlier reading. A diff computed backwards reports the same
+ * magnitudes with the wrong directions, which is worse than refusing: a reader
+ * would be told a coverage target "rose" when it fell.
+ */
+export function diffScores(before: QaScore, after: QaScore): ScoreDelta {
+  assertDiffable(before, after);
 
   const previousCells = cellsOf(before);
   const contributions: ScoreDelta['contributions'] = [];
@@ -169,23 +195,8 @@ export function diffScores(before: QaScore, after: QaScore): ScoreDelta {
 
   contributions.push(...rowContributions(before, after), ...capContribution(before, after));
 
-  if (before.pyramid.shape !== after.pyramid.shape) {
-    contributions.push({
-      scope: 'pyramid',
-      key: 'pyramid-shape',
-      before: round(before.pyramid.shape),
-      after: round(after.pyramid.shape),
-      cause: `The suite shape ${after.pyramid.shape < before.pyramid.shape ? 'drifted further from' : 'moved towards'} the target: ${fixed(before.pyramid.shape)} → ${fixed(after.pyramid.shape)}.`,
-      evidence: [
-        `score:${after.projectId}@${after.at}`,
-        // `null` is the honest reference when the project declared no target: the
-        // chart drew one, nobody chose it.
-        after.pyramid.declaredTarget === null
-          ? 'pyramid:no-declared-target'
-          : `pyramid:target-${fixed(after.pyramid.declaredTarget.unit)}`,
-      ],
-    });
-  }
+  const pyramid = pyramidContribution(before, after);
+  if (pyramid !== null) contributions.push(pyramid);
 
   assertDistinctWindows(before, after, contributions);
 

@@ -167,6 +167,138 @@ describe('ImpactFileSchema', () => {
 });
 
 describe('BranchVerdictSchema', () => {
+  /**
+   * The issues a rejected verdict produced, as `path → message`.
+   *
+   * The tests below assert `success === false`, and a mutation run on 2026-12-16 showed
+   * why that is not enough: every message string and every condition that still rejected
+   * the verdict survived, because `false` is produced by the wrong rule as readily as by
+   * the right one. Asserting the issue list says *which* rule fired.
+   */
+  function issues(input: BranchVerdict): Array<{ path: PropertyKey[]; message: string }> {
+    const parsed = BranchVerdictSchema.safeParse(input);
+    return parsed.success
+      ? []
+      : parsed.error.issues.map((issue) => ({ path: issue.path, message: issue.message }));
+  }
+
+  it('names every contradiction in a passed verdict, with its path and message', () => {
+    const contradictory = verdict({
+      gate: { verdict: 'failed', reasons: ['the gate failed'] },
+      tests: { runIds: [], total: 2, failed: 1, flaky: 0, flakyRate: 0, unfinished: 0 },
+      impact: {
+        required: true,
+        files: [
+          {
+            path: 'src/a.ts',
+            status: 'modified',
+            state: 'unknown',
+            changedExecutableLines: 0,
+            coveredLines: 0,
+            tests: [],
+            reason: 'No coverage was measured for this file.',
+          },
+        ],
+        uncovered: 0,
+        unknown: 1,
+        ignored: 0,
+      },
+    });
+    expect(issues(contradictory)).toEqual([
+      { path: ['gate', 'verdict'], message: 'a pass needs a passing gate' },
+      { path: ['tests', 'failed'], message: 'a pass has no failing test' },
+      {
+        path: ['impact', 'files'],
+        message: 'a pass has no required file with unknown coverage',
+      },
+    ]);
+  });
+
+  it('says a pending verdict is unknown, and that an unknown needs a reason', () => {
+    expect(issues(verdict({ pending: true }))).toEqual([
+      { path: ['pending'], message: 'a pending verdict is always unknown' },
+    ]);
+    expect(issues(verdict({ verdict: 'unknown', reasons: [] }))).toEqual([
+      { path: ['reasons'], message: 'unknown always says what is missing' },
+    ]);
+    expect(
+      issues(
+        verdict({
+          verdict: 'not_configured',
+          policy: {
+            source: 'installation-default',
+            enabled: false,
+            valid: true,
+            hash: 'd'.repeat(64),
+          },
+          reasons: [],
+        }),
+      ),
+    ).toEqual([{ path: ['reasons'], message: 'not_configured always says what is missing' }]);
+  });
+
+  it('reports one issue per failed rule, not the same one three times', () => {
+    expect(issues(verdict({ gate: { verdict: null, reasons: [] } }))).toEqual([
+      { path: ['gate', 'verdict'], message: 'a pass needs a passing gate' },
+    ]);
+  });
+
+  it('has no issue for a complete pass, a pending unknown, or a non-pass with a failed gate', () => {
+    // The empty lists are the control arm: a condition mutated to always fire produces an
+    // issue here, and a `passProblems` guard mutated to never return rejects nothing that
+    // arrives as `unknown`.
+    expect(issues(verdict())).toEqual([]);
+    expect(issues(verdict({ pending: true, verdict: 'unknown', reasons: ['waiting'] }))).toEqual(
+      [],
+    );
+    expect(
+      issues(
+        verdict({
+          verdict: 'unknown',
+          reasons: ['not measured'],
+          gate: { verdict: 'failed', reasons: ['x'] },
+        }),
+      ),
+    ).toEqual([]);
+  });
+
+  it('finds one unknown file among covered ones, not only when every file is unknown', () => {
+    const mixed = verdict({
+      impact: {
+        required: true,
+        files: [
+          {
+            path: 'src/a.ts',
+            status: 'modified',
+            state: 'covered',
+            changedExecutableLines: 1,
+            coveredLines: 1,
+            tests: [],
+            reason: 'Ran.',
+          },
+          {
+            path: 'src/b.ts',
+            status: 'modified',
+            state: 'unknown',
+            changedExecutableLines: 0,
+            coveredLines: 0,
+            tests: [],
+            reason: 'No coverage was measured for this file.',
+          },
+        ],
+        uncovered: 0,
+        unknown: 1,
+        ignored: 0,
+      },
+    });
+    expect(issues(mixed)).toEqual([
+      {
+        path: ['impact', 'files'],
+        message: 'a pass has no required file with unknown coverage',
+      },
+    ]);
+  });
+
   it('parses a passing verdict', () => {
     expect(BranchVerdictSchema.parse(verdict()).verdict).toBe('passed');
   });

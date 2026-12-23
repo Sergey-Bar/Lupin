@@ -96,6 +96,27 @@ function testsByStem(tests: readonly string[]): Map<string, string[]> {
   return byStem;
 }
 
+/**
+ * @param {string} path
+ * @param {readonly string[]} tests
+ * @param {Map<string, string[]>} byStem
+ * @param {Map<string, ImpactedTest>} picked
+ * @param {string[]} untested
+ */
+function recordNamedTests(
+  path: string,
+  tests: readonly string[],
+  byStem: Map<string, string[]>,
+  picked: Map<string, ImpactedTest>,
+  untested: string[],
+): void {
+  const named = namedTests(path, tests, byStem);
+  if (named.length === 0) untested.push(path);
+  for (const test of named) {
+    if (!picked.has(test)) picked.set(test, { path: test, reason: 'named', source: path });
+  }
+}
+
 /** Each changed test, and the tests named after each changed source; and the sources with none. */
 function pick(changed: readonly string[], tests: readonly string[]) {
   const byStem = testsByStem(tests);
@@ -107,11 +128,7 @@ function pick(changed: readonly string[], tests: readonly string[]) {
       continue;
     }
     if (!SOURCE.test(path)) continue;
-    const named = namedTests(path, tests, byStem);
-    if (named.length === 0) untested.push(path);
-    for (const test of named) {
-      if (!picked.has(test)) picked.set(test, { path: test, reason: 'named', source: path });
-    }
+    recordNamedTests(path, tests, byStem, picked, untested);
   }
   return { picked, untested };
 }
@@ -130,5 +147,98 @@ export function selectTests(
     tests: [...picked.values()].sort((a, b) => a.path.localeCompare(b.path)),
     untested,
     changedFiles: changed.length,
+  };
+}
+
+export interface ImpactCorpusScenario {
+  id: string;
+  changed: readonly string[];
+  tracked: readonly string[];
+  failed: readonly string[];
+}
+
+export interface ImpactCorpus {
+  version: number;
+  targets: { precision: number; recall: number };
+  scenarios: readonly ImpactCorpusScenario[];
+}
+
+export interface ImpactEvaluation {
+  precision: number;
+  recall: number;
+  truePositives: number;
+  predicted: number;
+  actual: number;
+  missed: Array<{ scenario: string; test: string }>;
+  unexpected: Array<{ scenario: string; test: string }>;
+  /** One sentence per missed failure, the queue a review loop works through. */
+  review: string[];
+}
+
+/**
+ * @param {ImpactCorpusScenario} scenario
+ * @param {typeof selectTests} select
+ * @returns {{ tp: number, predicted: number, actual: number, missed: ImpactEvaluation['missed'], unexpected: ImpactEvaluation['unexpected'] }}
+ */
+function evaluateScenario(scenario: ImpactCorpusScenario, select: typeof selectTests) {
+  const report = select(scenario.changed, scenario.tracked);
+  const predicted =
+    report.runAll === null
+      ? new Set(report.tests.map((item) => normal(item.path)))
+      : new Set(scenario.tracked.map(normal));
+  const failed = new Set(scenario.failed.map(normal));
+  let tp = 0;
+  const missed: ImpactEvaluation['missed'] = [];
+  const unexpected: ImpactEvaluation['unexpected'] = [];
+  for (const test of failed) {
+    if (predicted.has(test)) tp += 1;
+    else missed.push({ scenario: scenario.id, test });
+  }
+  for (const test of predicted) {
+    if (!failed.has(test)) unexpected.push({ scenario: scenario.id, test });
+  }
+  return { tp, predicted: predicted.size, actual: failed.size, missed, unexpected };
+}
+
+/**
+ * Measures `selectTests` against recorded scenarios.
+ *
+ * A scenario names the change (`changed`), the tests that exist (`tracked`) and the tests that
+ * actually failed (`failed`). If the selector says to run everything, every tracked test is
+ * predicted. A failed test not predicted is a missed failure and is listed for the review loop;
+ * a predicted test that did not fail is counted in precision but is not a defect on its own,
+ * because running an extra named test is the price of selecting by name.
+ */
+export function evaluateImpactCorpus(
+  corpus: ImpactCorpus,
+  select: typeof selectTests = selectTests,
+): ImpactEvaluation {
+  let tp = 0;
+  let predictedTotal = 0;
+  let actualTotal = 0;
+  const missed: ImpactEvaluation['missed'] = [];
+  const unexpected: ImpactEvaluation['unexpected'] = [];
+  for (const scenario of corpus.scenarios) {
+    const score = evaluateScenario(scenario, select);
+    tp += score.tp;
+    predictedTotal += score.predicted;
+    actualTotal += score.actual;
+    missed.push(...score.missed);
+    unexpected.push(...score.unexpected);
+  }
+  const precision = predictedTotal === 0 ? (actualTotal === 0 ? 1 : 0) : tp / predictedTotal;
+  const recall = actualTotal === 0 ? 1 : tp / actualTotal;
+  return {
+    precision,
+    recall,
+    truePositives: tp,
+    predicted: predictedTotal,
+    actual: actualTotal,
+    missed,
+    unexpected,
+    review: missed.map(
+      (entry) =>
+        `Missed ${entry.test} after a change in scenario ${entry.scenario}; add a review or a name link.`,
+    ),
   };
 }

@@ -68,9 +68,24 @@ test('the suite reads its ports from one place rather than restating them', () =
   );
 });
 
-test('the override has an escape hatch on both ports and keeps the defaults', () => {
+test('the defaults keep clear of the product ports, and both overrides exist', () => {
   const support = supportSource();
-  // The defaults are what CI gets, and they are the ports the docs and the workflows name.
-  assert.match(support, /E2E_API_PORT'\], 3000/, 'the API port default changed from 3000');
-  assert.match(support, /E2E_WEB_PORT'\], 5173/, 'the web port default changed from 5173');
+  // The defaults used to be 3000 and 5173, which are exactly the ports a developer checkout's
+  // dev servers use; a Next server on 3000 made the suite's webServer time out. The rule is a
+  // property rather than a second copy of the numbers: the defaults differ from the product
+  // ports and from each other, and each variable is still the override.
+  const api = /E2E_API_PORT'\],\s*(\d+)/u.exec(support);
+  const web = /E2E_WEB_PORT'\],\s*(\d+)/u.exec(support);
+  assert.ok(
+    api !== null && web !== null,
+    'the port defaults are not written where this test reads them',
+  );
+  assert.notEqual(Number(api[1]), 3000, 'the E2E API default is the product development port');
+  assert.notEqual(Number(web[1]), 5173, 'the E2E web default is the product development port');
+  assert.notEqual(api[1], web[1], 'the API and web defaults are the same port');
+  assert.match(
+    support,
+    /E2E_PROFILE_API_PORT'\],\s*\d+/u,
+    'the profile matrix port no longer has a default beside a variable',
+  );
 });

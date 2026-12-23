@@ -10,6 +10,7 @@ import {
   PlaywrightExecutionAdapter,
   RunnerConfigurationError,
   RunnerInfrastructureError,
+  sanitizeError,
   terminateProcessTree,
   type PlaywrightExecutionOptions,
 } from './execution.js';
@@ -82,6 +83,13 @@ function fakeSpawn(
 }
 
 describe('PlaywrightExecutionAdapter', () => {
+  it('ignores an empty redaction instead of blanking every occurrence', () => {
+    // `replaceAll('', …)` would insert the word between every character, so the empty
+    // secret must be skipped; no test exercised that branch.
+    expect(sanitizeError(new Error('a b'), [''])).toBe('a b');
+    expect(sanitizeError(new Error('a secret b'), ['secret'])).toBe('a [REDACTED] b');
+  });
+
   it('uses a fixed argument array, captures native evidence, redacts logs, and cleans up', async () => {
     const workspaceRoot = await mkdtemp(join(tmpdir(), 'runner-execution-'));
     roots.push(workspaceRoot);
@@ -125,6 +133,45 @@ describe('PlaywrightExecutionAdapter', () => {
     expect(calls[0]?.options.env?.['RUNNER_CREDENTIAL']).toBeUndefined();
     await adapter.cleanup(result.workspacePath);
     await expect(access(result.workspacePath)).rejects.toThrow();
+  });
+
+  it('inherits an allowlist, not every host variable whose name avoids a keyword', async () => {
+    // The child is the repository's Playwright, which is untrusted code. The adapter
+    // passed `sanitizeEnvironment`, a name denylist; `DATABASE_DSN`, `GH_PAT` and
+    // `AWS_ACCESS_KEY_ID` match none of its words and were handed to that code.
+    const workspaceRoot = await mkdtemp(join(tmpdir(), 'runner-execution-'));
+    roots.push(workspaceRoot);
+    const calls: Array<{ command: string; args: readonly string[]; options: SpawnOptions }> = [];
+    const adapter = new PlaywrightExecutionAdapter({
+      projectRoot: fixtureRoot(),
+      allowedProjects: ['smoke-pass'],
+      allowedTargetUrls: ['https://allowed.test'],
+      workspaceRoot,
+      artifactMaxBytes: 1_000_000,
+      logMaxBytes: 10_000,
+      redactions: [],
+      environment: {
+        PATH: process.env['PATH'],
+        DATABASE_DSN: 'postgres://user:pass@host/db',
+        GH_PAT: 'ghp_notarealtoken',
+      },
+      spawnProcess: fakeSpawn(0, calls),
+      playwrightCliPath: 'playwright-cli.js',
+    });
+
+    const result = await adapter.execute({
+      jobId: 'env',
+      project: 'smoke-pass',
+      targetUrl: 'https://allowed.test/health',
+      deadlineMs: 1_000,
+      signal: new AbortController().signal,
+      onEvent: async () => undefined,
+    });
+
+    expect(result.status).toBe('passed');
+    expect(calls[0]?.options.env?.['PATH']).toBe(process.env['PATH']);
+    expect(calls[0]?.options.env?.['DATABASE_DSN']).toBeUndefined();
+    expect(calls[0]?.options.env?.['GH_PAT']).toBeUndefined();
   });
 
   it('rejects untrusted projects and target origins before spawning', async () => {

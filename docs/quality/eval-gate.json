@@ -1,0 +1,161 @@
+{
+  "version": 1,
+  "what": "Deterministic eval regression corpus for the CI gate. Each suite names a baseline and candidate run, the minimum pass rate it must hold and the comparison thresholds.",
+  "seed": 20261219,
+  "minAttempts": 10,
+  "maxRegression": 0,
+  "suites": [
+    {
+      "name": "diagnosis",
+      "targetPassRate": 0.9,
+      "baseline": [
+        {
+          "caseId": "diagnosis-cause-attribution",
+          "attempts": [
+            { "passed": true, "scores": [{ "metric": "accuracy", "score": 0.95 }] },
+            { "passed": true, "scores": [{ "metric": "accuracy", "score": 0.95 }] },
+            { "passed": true, "scores": [{ "metric": "accuracy", "score": 0.95 }] },
+            { "passed": true, "scores": [{ "metric": "accuracy", "score": 0.95 }] },
+            { "passed": true, "scores": [{ "metric": "accuracy", "score": 0.95 }] },
+            { "passed": true, "scores": [{ "metric": "accuracy", "score": 0.95 }] },
+            { "passed": true, "scores": [{ "metric": "accuracy", "score": 0.95 }] },
+            { "passed": true, "scores": [{ "metric": "accuracy", "score": 0.95 }] },
+            { "passed": true, "scores": [{ "metric": "accuracy", "score": 0.95 }] },
+            { "passed": true, "scores": [{ "metric": "accuracy", "score": 0.95 }] }
+          ]
+        }
+      ],
+      "candidate": [
+        {
+          "caseId": "diagnosis-cause-attribution",
+          "attempts": [
+            { "passed": true, "scores": [{ "metric": "accuracy", "score": 0.95 }] },
+            { "passed": true, "scores": [{ "metric": "accuracy", "score": 0.95 }] },
+            { "passed": true, "scores": [{ "metric": "accuracy", "score": 0.95 }] },
+            { "passed": true, "scores": [{ "metric": "accuracy", "score": 0.95 }] },
+            { "passed": true, "scores": [{ "metric": "accuracy", "score": 0.95 }] },
+            { "passed": true, "scores": [{ "metric": "accuracy", "score": 0.95 }] },
+            { "passed": true, "scores": [{ "metric": "accuracy", "score": 0.95 }] },
+            { "passed": true, "scores": [{ "metric": "accuracy", "score": 0.95 }] },
+            { "passed": true, "scores": [{ "metric": "accuracy", "score": 0.95 }] },
+            { "passed": true, "scores": [{ "metric": "accuracy", "score": 0.95 }] }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "authoring",
+      "targetPassRate": 0.9,
+      "baseline": [
+        {
+          "caseId": "authoring-proposal-provenance",
+          "attempts": [
+            { "passed": true, "scores": [{ "metric": "accuracy", "score": 0.92 }] },
+            { "passed": true, "scores": [{ "metric": "accuracy", "score": 0.92 }] },
+            { "passed": true, "scores": [{ "metric": "accuracy", "score": 0.92 }] },
+            { "passed": true, "scores": [{ "metric": "accuracy", "score": 0.92 }] },
+            { "passed": true, "scores": [{ "metric": "accuracy", "score": 0.92 }] },
+            { "passed": true, "scores": [{ "metric": "accuracy", "score": 0.92 }] },
+            { "passed": true, "scores": [{ "metric": "accuracy", "score": 0.92 }] },
+            { "passed": true, "scores": [{ "metric": "accuracy", "score": 0.92 }] },
+            { "passed": true, "scores": [{ "metric": "accuracy", "score": 0.92 }] },
+            { "passed": true, "scores": [{ "metric": "accuracy", "score": 0.92 }] }
+          ]
+        }
+      ],
+      "candidate": [
+        {
+          "caseId": "authoring-proposal-provenance",
+          "attempts": [
+            { "passed": true, "scores": [{ "metric": "accuracy", "score": 0.92 }] },
+            { "passed": true, "scores": [{ "metric": "accuracy", "score": 0.92 }] },
+            { "passed": true, "scores": [{ "metric": "accuracy", "score": 0.92 }] },
+            { "passed": true, "scores": [{ "metric": "accuracy", "score": 0.92 }] },
+            { "passed": true, "scores": [{ "metric": "accuracy", "score": 0.92 }] },
+            { "passed": true, "scores": [{ "metric": "accuracy", "score": 0.92 }] },
+            { "passed": true, "scores": [{ "metric": "accuracy", "score": 0.92 }] },
+            { "passed": true, "scores": [{ "metric": "accuracy", "score": 0.92 }] },
+            { "passed": true, "scores": [{ "metric": "accuracy", "score": 0.92 }] },
+            { "passed": true, "scores": [{ "metric": "accuracy", "score": 0.92 }] }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "ask-citations",
+      "targetPassRate": 0.9,
+      "baseline": [
+        {
+          "caseId": "ask-cited-number",
+          "attempts": [
+            { "passed": true, "scores": [{ "metric": "citation", "score": 0.9 }] },
+            { "passed": true, "scores": [{ "metric": "citation", "score": 0.9 }] },
+            { "passed": true, "scores": [{ "metric": "citation", "score": 0.9 }] },
+            { "passed": true, "scores": [{ "metric": "citation", "score": 0.9 }] },
+            { "passed": true, "scores": [{ "metric": "citation", "score": 0.9 }] },
+            { "passed": true, "scores": [{ "metric": "citation", "score": 0.9 }] },
+            { "passed": true, "scores": [{ "metric": "citation", "score": 0.9 }] },
+            { "passed": true, "scores": [{ "metric": "citation", "score": 0.9 }] },
+            { "passed": true, "scores": [{ "metric": "citation", "score": 0.9 }] },
+            { "passed": true, "scores": [{ "metric": "citation", "score": 0.9 }] }
+          ]
+        }
+      ],
+      "candidate": [
+        {
+          "caseId": "ask-cited-number",
+          "attempts": [
+            { "passed": true, "scores": [{ "metric": "citation", "score": 0.9 }] },
+            { "passed": true, "scores": [{ "metric": "citation", "score": 0.9 }] },
+            { "passed": true, "scores": [{ "metric": "citation", "score": 0.9 }] },
+            { "passed": true, "scores": [{ "metric": "citation", "score": 0.9 }] },
+            { "passed": true, "scores": [{ "metric": "citation", "score": 0.9 }] },
+            { "passed": true, "scores": [{ "metric": "citation", "score": 0.9 }] },
+            { "passed": true, "scores": [{ "metric": "citation", "score": 0.9 }] },
+            { "passed": true, "scores": [{ "metric": "citation", "score": 0.9 }] },
+            { "passed": true, "scores": [{ "metric": "citation", "score": 0.9 }] },
+            { "passed": true, "scores": [{ "metric": "citation", "score": 0.9 }] }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "impact",
+      "targetPassRate": 0.9,
+      "baseline": [
+        {
+          "caseId": "impact-selection-precision",
+          "attempts": [
+            { "passed": true, "scores": [{ "metric": "precision", "score": 0.9 }] },
+            { "passed": true, "scores": [{ "metric": "precision", "score": 0.9 }] },
+            { "passed": true, "scores": [{ "metric": "precision", "score": 0.9 }] },
+            { "passed": true, "scores": [{ "metric": "precision", "score": 0.9 }] },
+            { "passed": true, "scores": [{ "metric": "precision", "score": 0.9 }] },
+            { "passed": true, "scores": [{ "metric": "precision", "score": 0.9 }] },
+            { "passed": true, "scores": [{ "metric": "precision", "score": 0.9 }] },
+            { "passed": true, "scores": [{ "metric": "precision", "score": 0.9 }] },
+            { "passed": true, "scores": [{ "metric": "precision", "score": 0.9 }] },
+            { "passed": true, "scores": [{ "metric": "precision", "score": 0.9 }] }
+          ]
+        }
+      ],
+      "candidate": [
+        {
+          "caseId": "impact-selection-precision",
+          "attempts": [
+            { "passed": true, "scores": [{ "metric": "precision", "score": 0.9 }] },
+            { "passed": true, "scores": [{ "metric": "precision", "score": 0.9 }] },
+            { "passed": true, "scores": [{ "metric": "precision", "score": 0.9 }] },
+            { "passed": true, "scores": [{ "metric": "precision", "score": 0.9 }] },
+            { "passed": true, "scores": [{ "metric": "precision", "score": 0.9 }] },
+            { "passed": true, "scores": [{ "metric": "precision", "score": 0.9 }] },
+            { "passed": true, "scores": [{ "metric": "precision", "score": 0.9 }] },
+            { "passed": true, "scores": [{ "metric": "precision", "score": 0.9 }] },
+            { "passed": true, "scores": [{ "metric": "precision", "score": 0.9 }] },
+            { "passed": true, "scores": [{ "metric": "precision", "score": 0.9 }] }
+          ]
+        }
+      ]
+    }
+  ]
+}

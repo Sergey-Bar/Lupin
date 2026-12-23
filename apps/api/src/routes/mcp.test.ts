@@ -5,6 +5,8 @@ import * as schema from '@lupin/db';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/streamableHttp.js';
 import {
+  QUALITY_DIMENSION_IDS,
+  QualityIndexSchema,
   QualityPulseSchema,
   AgentQualitySnapshotSchema,
   AiCodeReportSchema,
@@ -77,6 +79,8 @@ async function harness(
   );
   const viewer = (await createAccessToken(options, { name: 'editor', role: 'viewer' }, 'session'))
     .token;
+  const operator = (await createAccessToken(options, { name: 'ops', role: 'operator' }, 'session'))
+    .token;
   const foreign = (
     await createAccessToken(
       { ...options, workspaceId: 'ws-2' },
@@ -107,7 +111,7 @@ async function harness(
         ...(init.headers as Record<string, string> | undefined),
       },
     });
-  return { db, app, projectId, otherId, theirsId, viewer, foreign, connect, raw };
+  return { db, app, projectId, otherId, theirsId, viewer, operator, foreign, connect, raw };
 }
 
 /** A tool's two text blocks: the summary, and the contract value as JSON. */
@@ -131,6 +135,78 @@ describe('the MCP server at /api/v1/mcp', () => {
       expect(tool.description?.length).toBeGreaterThan(20);
     }
     expect(client.getServerVersion()).toMatchObject({ name: 'lupin' });
+  });
+
+  it('lists the opt-in write tool only for an operator when write is enabled, and audits it', async () => {
+    const readOnly = await harness();
+    const readOnlyClient = await readOnly.connect(readOnly.operator);
+    expect((await readOnlyClient.listTools()).tools.map((tool) => tool.name)).not.toContain(
+      'triage_finding',
+    );
+
+    const { connect, viewer, operator, projectId, db } = await harness({}, undefined, {
+      write: true,
+    });
+    const viewerTools = (await (await connect(viewer)).listTools()).tools.map((tool) => tool.name);
+    expect(viewerTools).not.toContain('triage_finding');
+
+    const client = await connect(operator);
+    const tool = (await client.listTools()).tools.find((entry) => entry.name === 'triage_finding');
+    expect(tool?.annotations).toMatchObject({ readOnlyHint: false, destructiveHint: false });
+
+    const options = { db: db as never, workspaceId: 'ws-1', now: () => NOW };
+    await ingestHealthReport(options, {
+      projectId,
+      format: 'cyclonedx-json',
+      bytes: new TextEncoder().encode(
+        JSON.stringify({
+          bomFormat: 'CycloneDX',
+          specVersion: '1.5',
+          components: [
+            {
+              'bom-ref': 'pkg:npm/lodash@4.17.20',
+              name: 'lodash',
+              version: '4.17.20',
+              purl: 'pkg:npm/lodash@4.17.20',
+            },
+          ],
+          vulnerabilities: [
+            {
+              id: 'CVE-2021-23337',
+              ratings: [{ severity: 'critical' }],
+              affects: [{ ref: 'pkg:npm/lodash@4.17.20' }],
+            },
+          ],
+        }),
+      ),
+      branch: 'main',
+      source: 'ci',
+    });
+    const listed = answer(
+      await client.callTool({ name: 'list_findings', arguments: { projectId, branch: 'main' } }),
+    );
+    const findingId = HealthFindingsPageSchema.parse(listed.value).findings[0]?.id ?? '';
+    expect(findingId).not.toBe('');
+    const result = answer(
+      await client.callTool({
+        name: 'triage_finding',
+        arguments: { projectId, findingId, state: 'false_positive', reason: 'not reachable' },
+      }),
+    );
+    expect(result.isError).toBe(false);
+    expect(result.summary).toContain('false_positive');
+    const audits = (await db.select().from(schema.auditEvents)).filter(
+      (row) => row.action === 'mcp.finding.triage',
+    );
+    expect(audits).toHaveLength(1);
+    expect(audits[0]).toMatchObject({ resourceId: findingId, workspaceId: 'ws-1' });
+
+    await expect(
+      client.callTool({
+        name: 'triage_finding',
+        arguments: { projectId, findingId, state: 'accepted' },
+      }),
+    ).resolves.toMatchObject({ isError: true });
   });
 
   it('answers every tool with its contract, parsed, beside a summary line', async () => {
@@ -285,6 +361,48 @@ describe('the MCP server at /api/v1/mcp', () => {
     });
   });
 
+  it('answers get_quality_index with six dimensions and says when it has none', async () => {
+    const quality = async (projectId: string, days: number) => ({
+      window: `${String(days)}d`,
+      composite: 72.5,
+      confidence: 0.8,
+      delta: null,
+      dimensions: QUALITY_DIMENSION_IDS.map((dimension) => ({
+        dimension,
+        label: dimension,
+        weight: 10,
+        score: 70,
+        confidence: 1,
+        status: 'measured' as const,
+        delta: null,
+        readings: [],
+      })),
+      drivers: [],
+      suggestedAction: null,
+      unavailable: [],
+    });
+    const { connect, viewer, projectId } = await harness({}, undefined, { quality });
+    const result = answer(
+      await (
+        await connect(viewer)
+      ).callTool({ name: 'get_quality_index', arguments: { projectId, days: 14 } }),
+    );
+    expect(result.isError).toBe(false);
+    expect(QualityIndexSchema.parse(result.value).dimensions).toHaveLength(6);
+    expect(result.summary).toContain('72.5');
+
+    const bare = await harness();
+    const unconfigured = answer(
+      await (
+        await bare.connect(bare.viewer)
+      ).callTool({ name: 'get_quality_index', arguments: { projectId: bare.projectId } }),
+    );
+    expect(unconfigured).toMatchObject({
+      isError: true,
+      summary: 'NOT_CONFIGURED: This install has no quality index to read',
+    });
+  });
+
   it('keeps a pinned caller to its project in the QA read tools', async () => {
     const { connect, otherId } = await harness();
     const client = await connect('lup_pinned_viewer');
@@ -364,7 +482,7 @@ describe('the MCP server at /api/v1/mcp', () => {
     }
   });
 
-  it('summarises a measured grade, a failing gate and its reasons, and a scored card', async () => {
+  it('summarises a measured grade, a failing gate and its reasons, and a card that cannot be scored', async () => {
     const { connect, viewer, projectId, db } = await harness();
     const options = { db: db as never, workspaceId: 'ws-1', now: () => NOW };
     const ingest = (format: 'sarif' | 'jscpd' | 'cyclonedx-json', body: unknown, branch: string) =>
@@ -426,10 +544,13 @@ describe('the MCP server at /api/v1/mcp', () => {
 
     const supply = await call('get_supply_chain', { projectId, branch: 'feature' });
     const card = ScorecardSchema.parse(supply.value);
-    expect(card.score).not.toBeNull();
+    // No licence policy was saved for this branch, and the card requires one of the two
+    // security readings for a score. The failing critical still makes it `fail`.
+    expect(card.score).toBeNull();
+    expect(card.status).toBe('fail');
     expect(card.reasons.length).toBeGreaterThan(0);
     expect(supply.summary).toBe(
-      `${card.title}: ${card.status}, ${(card.score ?? 0).toFixed(0)} / 100${card.cappedBy === null ? '' : `, limited by ${card.cappedBy}`} — ${card.reasons[0] ?? ''}.`,
+      `${card.title}: fail, no score — ${String(card.reasons[0] ?? '')}.`,
     );
   });
 

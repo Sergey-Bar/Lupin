@@ -286,18 +286,23 @@ export async function parse<T>(response: Response, schema: Schema<T>, path: stri
  * reader — raw JSON where a sentence belongs. `message` is what the boundary
  * already wrote for a human, so it is what a screen shows.
  */
+function errorField(body: unknown): unknown {
+  if (typeof body !== 'object' || body === null || !('error' in body)) return undefined;
+  return (body as { error: unknown }).error;
+}
+
+function errorMessage(error: unknown): string | null {
+  if (typeof error === 'string' && error.length > 0) return error;
+  if (typeof error !== 'object' || error === null) return null;
+  const message = (error as { message?: unknown }).message;
+  return typeof message === 'string' && message.length > 0 ? message : null;
+}
+
 function describeError(body: unknown, response: Response): string {
-  if (typeof body === 'object' && body !== null && 'error' in body) {
-    const error = (body as { error: unknown }).error;
-    if (typeof error === 'object' && error !== null) {
-      const message = (error as { message?: unknown }).message;
-      if (typeof message === 'string' && message.length > 0) return message;
-    }
-    if (typeof error === 'string' && error.length > 0) return error;
-  }
+  const message = errorMessage(errorField(body));
   // A body that is not the API's error shape at all: the status line is still
   // true, and a reader is better served by it than by `undefined`.
-  return `HTTP ${String(response.status)}`;
+  return message ?? `HTTP ${String(response.status)}`;
 }
 
 /**

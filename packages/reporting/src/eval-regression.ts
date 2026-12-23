@@ -152,20 +152,27 @@ function percent(value: number): string {
   return `${(value * 100).toFixed(1)}%`;
 }
 
+function addAttemptScores(scores: Map<string, number[]>, attempt: EvalAttemptOutcome): void {
+  for (const { metric, score } of attempt.scores) {
+    const values = scores.get(metric) ?? [];
+    if (score !== null && Number.isFinite(score)) values.push(score);
+    scores.set(metric, values);
+  }
+}
+
+function addCaseScores(
+  scores: Map<string, number[]>,
+  attempts: readonly EvalAttemptOutcome[],
+): void {
+  for (const attempt of attempts) addAttemptScores(scores, attempt);
+}
+
 function scoresOf(
   shared: readonly SharedCase[],
   side: 'baseline' | 'candidate',
 ): Map<string, number[]> {
   const scores = new Map<string, number[]>();
-  for (const row of shared) {
-    for (const attempt of row[side]) {
-      for (const { metric, score } of attempt.scores) {
-        const values = scores.get(metric) ?? [];
-        if (score !== null && Number.isFinite(score)) values.push(score);
-        scores.set(metric, values);
-      }
-    }
-  }
+  for (const row of shared) addCaseScores(scores, row[side]);
   return scores;
 }
 

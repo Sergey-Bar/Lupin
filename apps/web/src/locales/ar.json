@@ -1,0 +1,17 @@
+{
+  "locale": "ar",
+  "dir": "rtl",
+  "name": "العربية",
+  "messages": {
+    "app.name": "لوبين",
+    "nav.home": "الرئيسية",
+    "nav.runs": "التشغيلات",
+    "nav.tests": "الاختبارات",
+    "nav.health": "الحالة",
+    "nav.settings": "الإعدادات",
+    "common.save": "حفظ",
+    "common.cancel": "إلغاء",
+    "common.search": "بحث",
+    "common.loading": "جارٍ التحميل…"
+  }
+}

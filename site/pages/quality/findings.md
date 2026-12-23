@@ -13,24 +13,21 @@ its source, then run `pnpm site:generate`.
 | ---------------- | ---- |
 | `debt`           | 12   |
 | `false-positive` | 6    |
-| `fixed`          | 348  |
-| `open`           | 7    |
+| `fixed`          | 389  |
+| `open`           | 5    |
 
-## Open (7)
+## Open (5)
 
 | Band  | Open |
 | ----- | ---- |
-| Major | 1    |
-| Minor | 6    |
+| Minor | 5    |
 
-| ID          | Band  | Finding                                                                                                  |
-| ----------- | ----- | -------------------------------------------------------------------------------------------------------- |
-| `MNT-210`   | Major | The mutation ratchet is red for `packages/shared-contracts` (89.69 < 93.54)                              |
-| `RUNTIME-1` | Minor | Node 26 is available and deliberately gated on an LTS date that has not arrived                          |
-| `DEP-4`     | Minor | TypeScript 7.0.2 is stable and has no Compiler API, so the checker and the linter cannot share a version |
-| `DEP-5`     | Minor | PostgreSQL 18 is the correct target and 19 is not available, and 16 is not an exposure while it waits    |
-| `MNT-205`   | Minor | The API and the worker have no mutation score                                                            |
-| `MNT-207`   | Minor | A runner job's log is visible only after the job ends                                                    |
-| `PERF-2`    | Minor | Home, the landing page, has no rendering ceiling                                                         |
+| ID        | Band  | Finding                                                                                                  |
+| --------- | ----- | -------------------------------------------------------------------------------------------------------- |
+| `DEP-4`   | Minor | TypeScript 7.0.2 is stable and has no Compiler API, so the checker and the linter cannot share a version |
+| `MNT-205` | Minor | The API and the worker have no mutation score                                                            |
+| `SCALE-2` | Minor | The N-1 upgrade has a rehearsal harness and no recorded run for 5.2 to 6.0                               |
+| `SCALE-3` | Minor | A backup and restore drill has a nightly job and no recorded run for a released image                    |
+| `MNT-216` | Minor | The Vitest mutation runner never executes static mutants, and reported 961 as Survived                   |
 
 <!-- /generated -->

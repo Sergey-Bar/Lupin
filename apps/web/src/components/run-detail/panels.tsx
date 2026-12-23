@@ -232,10 +232,16 @@ export function ArtifactPanel({
 }
 
 export function EventPanel({ events }: { events: RunDetailState['events'] }) {
+  // Output batches are not timeline entries: they have their own panel and a job can emit
+  // hundreds of them, which would bury the events this timeline exists to show.
+  const timeline = events.filter((event) => event.type !== 'run.log');
   return (
     <>
-      <Panel title="Live event timeline" className={cn('min-h-0', evidenceFit(events.length > 0))}>
-        {events.length > 0 ? (
+      <Panel
+        title="Live event timeline"
+        className={cn('min-h-0', evidenceFit(timeline.length > 0))}
+      >
+        {timeline.length > 0 ? (
           <div
             tabIndex={0}
             role="region"
@@ -243,7 +249,7 @@ export function EventPanel({ events }: { events: RunDetailState['events'] }) {
             className="min-h-0 flex-1 overflow-y-auto rounded-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-border-focus"
           >
             <ol className="space-y-1.5">
-              {events.map((event) => (
+              {timeline.map((event) => (
                 <li
                   key={event.eventId}
                   className="flex justify-between gap-3 rounded-md bg-surface-sunken px-3 py-1.5 text-sm"

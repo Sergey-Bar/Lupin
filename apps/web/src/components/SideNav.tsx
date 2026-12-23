@@ -21,7 +21,6 @@ import {
 import { defaultApiClient, type ApiClient } from '../lib/api.js';
 import { runsNeedingYou } from '../lib/attention.js';
 import {
-  navTree,
   routeFor,
   sectionOf,
   type NavGroup,
@@ -35,6 +34,7 @@ import { useScope } from '../hooks/useScope.js';
 import { scopeSearch } from '../lib/scope.js';
 import { createQaClient } from '../lib/qa-client.js';
 import { createSettingsClient } from '../lib/settings-client.js';
+import { useLocalizedNavTree } from '../hooks/useLocalizedNavTree.js';
 import type { Onboarding } from '@lupin/shared-contracts';
 
 /** The projects the scope switcher offers. */
@@ -382,7 +382,7 @@ export function SidebarList({
   const role = viewer.role;
   const counts = usePlaceCounts(api, section);
   const scope = useScope();
-  const tree = navTree(role, viewer.localOnly);
+  const tree = useLocalizedNavTree(role, viewer.localOnly);
   const roleNotice =
     viewer.failed && section === 'settings' ? (
       <RoleReadFailed collapsed={collapsed} onRetry={viewer.retry} className={className} />

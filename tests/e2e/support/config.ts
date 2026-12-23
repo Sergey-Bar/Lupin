@@ -11,8 +11,11 @@
  * exactly what happened when this was written, producing a wall of 401s that read as a
  * product defect.
  *
- * So: `E2E_API_PORT` and `E2E_WEB_PORT` override the defaults, **the server and the client
- * both read them, and the defaults are unchanged** so CI gets what it always got.
+ * So: `E2E_API_PORT` and `E2E_WEB_PORT` override the defaults, and **the server and the
+ * client both read them**. The defaults are deliberately unusual high ports (43871 and
+ * 43872, and 43873 for the profile matrix) rather than the product's 3000 and 5173, because
+ * a developer host is exactly where a dev server or an unrelated app already listens there.
+ * CI reads the same defaults, so there is one number per server rather than two.
  *
  * **The failure this replaces is the one where they disagree.** A first attempt made
  * `playwright.config.ts`'s server port configurable and left this file hardcoded — so the
@@ -43,8 +46,8 @@ function port(raw: string | undefined, fallback: number, name: string): number {
   return value;
 }
 
-export const API_PORT = port(process.env['E2E_API_PORT'], 3000, 'E2E_API_PORT');
-export const WEB_PORT = port(process.env['E2E_WEB_PORT'], 5173, 'E2E_WEB_PORT');
+export const API_PORT = port(process.env['E2E_API_PORT'], 43871, 'E2E_API_PORT');
+export const WEB_PORT = port(process.env['E2E_WEB_PORT'], 43872, 'E2E_WEB_PORT');
 
 export const API_BASE = `http://127.0.0.1:${String(API_PORT)}`;
 export const WEB_BASE = `http://localhost:${String(WEB_PORT)}`;
@@ -155,6 +158,6 @@ export const COOKIE_SECRET = ['e2e', 'cookie', 'secret', '32', 'characters', 'lo
  */
 export const PROFILE_API_PORT = port(
   process.env['E2E_PROFILE_API_PORT'],
-  3100,
+  43873,
   'E2E_PROFILE_API_PORT',
 );

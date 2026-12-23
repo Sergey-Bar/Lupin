@@ -29,6 +29,81 @@ function pagePath(url: string): string {
   }
 }
 
+/** The one attempt an empty report contributes; Pa11y writes [] for a clean wrapper. */
+function emptyScan(context: ProducerContext): CanonicalRunResult {
+  return canonicalRunResult(
+    {
+      outcomes: ['passed'],
+      attempts: [
+        {
+          index: 1,
+          testId: 'pa11y.scan',
+          specPath: 'pa11y/scan',
+          title: 'Pa11y scan completed and raised no issues',
+          status: 'passed',
+          rawStatus: 'clean',
+          startedAt: context.startedAt,
+          flakiness: 'unknown',
+        },
+      ],
+      producer: 'pa11y',
+      verifier: 'packages/reporter pa11y-json',
+      provenance: { pages: [] },
+    },
+    context,
+  );
+}
+
+/** The one attempt a page with no issues contributes. */
+function cleanAttempt(path: string, context: ProducerContext): CanonicalAttemptInput {
+  return {
+    index: 1,
+    testId: `pa11y.clean@${path}`,
+    specPath: path,
+    title: `${path}: no accessibility issues`,
+    status: 'passed',
+    rawStatus: 'clean',
+    startedAt: context.startedAt,
+    flakiness: 'unknown',
+  };
+}
+
+/** Every issue of one page as an attempt; the page's path is the spec. */
+function issueAttempts(
+  issues: readonly unknown[],
+  path: string,
+  context: ProducerContext,
+  order: Map<string, number>,
+): CanonicalAttemptInput[] {
+  const attempts: CanonicalAttemptInput[] = [];
+  for (const issueValue of issues) {
+    const issue = record(issueValue);
+    if (issue === null) continue;
+    const code = text(issue['code']) ?? 'unknown-rule';
+    const type = text(issue['type']);
+    const message = text(issue['message']) ?? code;
+    const selector = text(issue['selector']) ?? '';
+    const base = `pa11y.${code}@${path}`;
+    const index = (order.get(base) ?? 0) + 1;
+    order.set(base, index);
+    const status = statusForType(type);
+    attempts.push({
+      index,
+      testId: base,
+      specPath: path,
+      title: `${code}: ${message}`.slice(0, 500),
+      status,
+      rawStatus: type ?? 'none',
+      startedAt: context.startedAt,
+      flakiness: 'unknown',
+      ...(status === 'failed'
+        ? { error: { message: selector === '' ? message : `${message}\n${selector}` } }
+        : {}),
+    });
+  }
+  return attempts;
+}
+
 export function parsePa11yJson(input: Uint8Array, context: ProducerContext): CanonicalRunResult {
   let document: unknown;
   try {
@@ -39,84 +114,22 @@ export function parsePa11yJson(input: Uint8Array, context: ProducerContext): Can
   if (!Array.isArray(document)) {
     throw new Error('document is not a Pa11y report: expected an array of pages');
   }
-  if (document.length === 0) {
-    // Pa11y writes `[]` for a run with no issues; the wrapper that wrote the file exited 0,
-    // so the scan is the evidence and there is nothing to attribute it to.
-    return canonicalRunResult(
-      {
-        outcomes: ['passed'],
-        attempts: [
-          {
-            index: 1,
-            testId: 'pa11y.scan',
-            specPath: 'pa11y/scan',
-            title: 'Pa11y scan completed and raised no issues',
-            status: 'passed',
-            rawStatus: 'clean',
-            startedAt: context.startedAt,
-            flakiness: 'unknown',
-          },
-        ],
-        producer: 'pa11y',
-        verifier: 'packages/reporter pa11y-json',
-        provenance: { pages: [] },
-      },
-      context,
-    );
-  }
+  if (document.length === 0) return emptyScan(context);
 
   const attempts: CanonicalAttemptInput[] = [];
   const order = new Map<string, number>();
   const pages: string[] = [];
-
   for (const pageValue of document) {
     const page = record(pageValue);
     if (page === null) continue;
     const path = pagePath(text(page['pageUrl']) ?? '');
     pages.push(path);
     const issues = list(page['issues']);
-    if (issues.length === 0) {
-      attempts.push({
-        index: 1,
-        testId: `pa11y.clean@${path}`,
-        specPath: path,
-        title: `${path}: no accessibility issues`,
-        status: 'passed',
-        rawStatus: 'clean',
-        startedAt: context.startedAt,
-        flakiness: 'unknown',
-      });
-      continue;
-    }
-    for (const issueValue of issues) {
-      const issue = record(issueValue);
-      if (issue === null) continue;
-      const code = text(issue['code']) ?? 'unknown-rule';
-      const type = text(issue['type']);
-      const message = text(issue['message']) ?? code;
-      const selector = text(issue['selector']) ?? '';
-      const base = `pa11y.${code}@${path}`;
-      const index = (order.get(base) ?? 0) + 1;
-      order.set(base, index);
-      const status = statusForType(type);
-      attempts.push({
-        index,
-        testId: base,
-        specPath: path,
-        title: `${code}: ${message}`.slice(0, 500),
-        status,
-        rawStatus: type ?? 'none',
-        startedAt: context.startedAt,
-        flakiness: 'unknown',
-        ...(status === 'failed'
-          ? {
-              error: {
-                message: selector === '' ? message : `${message}\n${selector}`,
-              },
-            }
-          : {}),
-      });
-    }
+    attempts.push(
+      ...(issues.length === 0
+        ? [cleanAttempt(path, context)]
+        : issueAttempts(issues, path, context, order)),
+    );
   }
 
   if (attempts.length === 0) {

@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it, afterEach } from 'vitest';
@@ -182,7 +182,18 @@ const SECRET_VARIABLES = [
  * as an argument, because three functions below already want it and threading a path
  * through all three to save one constant is not a trade worth making.
  */
-const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../..');
+function repositoryRoot(): string {
+  let directory = process.cwd();
+  for (;;) {
+    if (existsSync(path.join(directory, 'pnpm-workspace.yaml'))) return directory;
+    const parent = path.dirname(directory);
+    if (parent === directory)
+      return path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../..');
+    directory = parent;
+  }
+}
+
+const repoRoot = repositoryRoot();
 
 describe('documented credentials are usable by the policy', () => {
   /** Files that hand a real secret value to a process, or tell an operator to set one. */

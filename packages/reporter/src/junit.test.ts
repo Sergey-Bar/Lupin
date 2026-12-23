@@ -90,6 +90,24 @@ describe('JUnit adapter', () => {
     expect(result.status).toBe('flaky');
   });
 
+  it('reports a flaky error as flaky, not as a clean pass', () => {
+    // Surefire's `<flakyError>` is the counterpart of `<flakyFailure>`: the test
+    // errored on an earlier attempt and passed on a later one. The adapter knew
+    // `flakyFailure` and not `flakyError`, so this testcase had no failure, error or
+    // status attribute and was recorded `passed` with `flakiness: 'unknown'` — a
+    // green run with a flaky test in it, which is the shape this file says a release
+    // gate must never read.
+    const result = junitXmlAdapter.parse(
+      new TextEncoder().encode(
+        '<testsuite><testcase name="flaked" classname="c" file="a.spec.ts"><flakyError>attempt 1 timed out</flakyError></testcase></testsuite>',
+      ),
+      context,
+    );
+    expect(result.attempts[0]?.status).toBe('flaky');
+    expect(result.attempts[0]?.flakiness).toBe('observed');
+    expect(result.status).toBe('flaky');
+  });
+
   it('reports a run of complete attribute-less testcases as passed, because that is what JUnit means', () => {
     const result = junitXmlAdapter.parse(
       new TextEncoder().encode('<testsuite><testcase name="a"/><testcase name="b"/></testsuite>'),

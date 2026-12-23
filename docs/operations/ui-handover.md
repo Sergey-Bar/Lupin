@@ -46,11 +46,13 @@ pnpm test:render                # the rendering budget, against the built bundle
 ```
 
 Two browser gates need a PostgreSQL URL that `scripts/lib/e2e-database-guard.mjs` accepts (a
-loopback host, or a database named test, e2e or ci). Set the ports so the suite cannot reach a
-development server on 3000 or 5173:
+loopback host, or a database named test, e2e or ci). The suite's defaults are 43871 (API) and
+43872 (web), already clear of a development server on 3000 or 5173. Override them only if those
+defaults are busy:
 
 ```powershell
 $env:DATABASE_URL = '<loopback postgres url>'
+# Only when 43871/43872 are busy:
 $env:E2E_API_PORT = '3111'
 $env:E2E_WEB_PORT = '5273'
 pnpm exec playwright test --project=layout-fit      # layout contract, see below

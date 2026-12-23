@@ -74,16 +74,22 @@ export function weakest(
 /**
  * The card's status from what was measured: nothing measured is `not_configured`, something
  * measured but nothing scored is `insufficient`, a broken rule is `fail`.
+ *
+ * `requiredUnscored` is the caller saying a reading the card cannot pass without was not
+ * measured. Without it a supply-chain card with no vulnerability scanner and no licence
+ * policy scored 100 and passed, because SLSA and a fresh SBOM are evidence of process, not
+ * of posture.
  */
 export function cardStatus(
   metrics: readonly ScorecardMetric[],
   scoredCount: number,
   reasons: readonly string[],
+  requiredUnscored = false,
 ): Scorecard['status'] {
   const measured = metrics.some((metric) => metric.status !== 'not_configured');
   if (!measured) return 'not_configured';
   if (reasons.length > 0) return 'fail';
-  return scoredCount === 0 ? 'insufficient' : 'pass';
+  return scoredCount === 0 || requiredUnscored ? 'insufficient' : 'pass';
 }
 
 export function plural(count: number, one: string, many: string): string {
@@ -121,16 +127,26 @@ export function assemble(
   head: Pick<Scorecard, 'id' | 'title' | 'dimension' | 'evaluatedAt' | 'windowDays'>,
   combine: (scored: readonly { key: string; points: number }[]) => number | null = (scored) =>
     weakest(scored)?.points ?? null,
+  /**
+   * Metric keys the card cannot pass without. An unscored one makes the card
+   * `insufficient` and its score `null`, because a number beside "no evidence" reads as a
+   * verdict the evidence does not support.
+   */
+  requiredForPass: readonly string[] = [],
 ): Scorecard {
   const metrics = readings.map((reading) => reading.metric);
   const scored = readings.flatMap((reading) =>
     reading.points === null ? [] : [{ key: reading.metric.key, points: reading.points }],
   );
   const reasons = readings.flatMap((reading) => (reading.reason === null ? [] : [reading.reason]));
-  const score = scored.length === 0 ? null : combine(scored);
+  const required = new Set(requiredForPass);
+  const requiredUnscored = readings.some(
+    (reading) => required.has(reading.metric.key) && reading.points === null,
+  );
+  const score = scored.length === 0 || requiredUnscored ? null : combine(scored);
   return {
     ...head,
-    status: cardStatus(metrics, scored.length, reasons),
+    status: cardStatus(metrics, scored.length, reasons, requiredUnscored),
     score: score === null ? null : round1(Math.min(100, Math.max(0, score))),
     cappedBy: score === null ? null : (weakest(scored)?.key ?? null),
     metrics,

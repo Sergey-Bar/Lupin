@@ -1,0 +1,17 @@
+{
+  "locale": "ja",
+  "dir": "ltr",
+  "name": "日本語",
+  "messages": {
+    "app.name": "Lupin",
+    "nav.home": "ホーム",
+    "nav.runs": "実行",
+    "nav.tests": "テスト",
+    "nav.health": "健全性",
+    "nav.settings": "設定",
+    "common.save": "保存",
+    "common.cancel": "キャンセル",
+    "common.search": "検索",
+    "common.loading": "読み込み中…"
+  }
+}

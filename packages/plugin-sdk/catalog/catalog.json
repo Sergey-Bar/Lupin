@@ -1,0 +1,29 @@
+{
+  "version": 1,
+  "plugins": [
+    {
+      "id": "lupin.junit-reporter",
+      "name": "JUnit reporter",
+      "version": "1.0.0",
+      "permissions": ["artifact:write"],
+      "entry": "reporters/junit.mjs"
+    },
+    {
+      "id": "lupin.github-checks",
+      "name": "GitHub Checks publisher",
+      "version": "1.0.0",
+      "permissions": ["github:checks:write"],
+      "entry": "publishers/github-checks.mjs"
+    }
+  ],
+  "recipes": [
+    {
+      "id": "recipe.smoke-before-merge",
+      "name": "Smoke tests before merge",
+      "steps": [
+        { "plugin": "lupin.junit-reporter", "action": "publish" },
+        { "plugin": "lupin.github-checks", "action": "conclude" }
+      ]
+    }
+  ]
+}

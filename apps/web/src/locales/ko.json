@@ -1,0 +1,17 @@
+{
+  "locale": "ko",
+  "dir": "ltr",
+  "name": "한국어",
+  "messages": {
+    "app.name": "Lupin",
+    "nav.home": "홈",
+    "nav.runs": "실행",
+    "nav.tests": "테스트",
+    "nav.health": "상태",
+    "nav.settings": "설정",
+    "common.save": "저장",
+    "common.cancel": "취소",
+    "common.search": "검색",
+    "common.loading": "불러오는 중…"
+  }
+}

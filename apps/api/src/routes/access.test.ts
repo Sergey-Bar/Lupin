@@ -38,7 +38,7 @@ async function setup(ssoEnforced = false) {
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify({ token }),
     });
-  return { here, elsewhere, signIn };
+  return { app, here, elsewhere, signIn };
 }
 
 describe('the token sign-in', () => {
@@ -79,5 +79,16 @@ describe('the token sign-in', () => {
     expect(((await response.json()) as { error: { code: string } }).error.code).toBe(
       'SSO_ENFORCED',
     );
+  });
+
+  it('clears the browser cookie on POST /api/v1/auth/token-logout', async () => {
+    const { app } = await setup();
+    const response = await app.request('/api/v1/auth/token-logout', {
+      method: 'POST',
+      headers: { cookie: 'lupin_token=lup_live' },
+    });
+    expect(response.status).toBe(200);
+    expect(await response.json()).toEqual({ ok: true });
+    expect(response.headers.get('set-cookie')).toMatch(/lupin_token=;/u);
   });
 });

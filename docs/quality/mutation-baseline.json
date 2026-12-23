@@ -40,6 +40,14 @@
       "timeout": 2,
       "survived": 125,
       "noCoverage": 12
+    },
+    "apps/worker": {
+      "score": 76.96,
+      "measuredOn": "2026-12-21",
+      "killed": 1033,
+      "timeout": 33,
+      "survived": 287,
+      "noCoverage": 32
     }
   }
 }

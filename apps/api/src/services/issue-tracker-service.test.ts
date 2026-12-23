@@ -1,3 +1,4 @@
+import { useOutboundResolver } from '../http/outbound-guard.js';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { Hono } from 'hono';
 import { and, eq } from 'drizzle-orm';
@@ -776,3 +777,5 @@ describe('the issue tracking routes', () => {
     ).toBe(403);
   });
 });
+
+useOutboundResolver(async () => ['203.0.113.10']);

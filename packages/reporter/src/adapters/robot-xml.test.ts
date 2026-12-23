@@ -44,6 +44,10 @@ describe('robotTimeMs', () => {
   it('reads Robot 6 and Robot 7 times', () => {
     expect(robotTimeMs('20261126 10:00:01.500')).toBe(Date.parse('2026-11-26T10:00:01.500Z'));
     expect(robotTimeMs('2026-11-26T10:00:01.500000')).toBe(Date.parse('2026-11-26T10:00:01.500Z'));
+    expect(robotTimeMs('2026-11-26T10:00:01.500Z')).toBe(Date.parse('2026-11-26T10:00:01.500Z'));
+    expect(robotTimeMs('2026-11-26T10:00:01.500-05:00')).toBe(
+      Date.parse('2026-11-26T15:00:01.500Z'),
+    );
     expect(robotTimeMs('')).toBeNaN();
   });
 });
@@ -85,5 +89,30 @@ describe('the Robot Framework adapter', () => {
     ['an empty run', '<robot><suite name="S"/></robot>', /no tests/u],
   ])('refuses %s', (_name, body, message) => {
     expect(() => robotXmlAdapter.parse(encode(body), context)).toThrow(message);
+  });
+
+  it('handles missing status, empty names and foreign or non-test sources', () => {
+    const edge = `<robot>
+      <suite name="Top" source="/base">
+        <suite name="" source="">
+          <test name=""><status status="PASS"/></test>
+          <test name="No status"/>
+          <test name="Fallback" source="not-used"><status status="PASS" start="2026-11-26T10:00:00.000Z" elapsed="1"/></test>
+        </suite>
+        <suite name="Other" source="/elsewhere/other.robot">
+          <test name="Foreign"><status status="FAIL">outer failure</status></test>
+        </suite>
+        <suite name="Doc" source="https://example.test/spec">
+          <test name="No extension"><status status="PASS" start="2026-11-26T10:00:00.000Z" endtime="20261126 10:00:02.000"/></test>
+        </suite>
+      </suite>
+    </robot>`;
+    const parsed = robotXmlAdapter.parse(encode(edge), context);
+    const titles = parsed.attempts.map((attempt) => attempt.title);
+    expect(titles).toEqual(['No status', 'Fallback', 'Foreign', 'No extension']);
+    expect(parsed.attempts[0]).toMatchObject({ title: 'No status' });
+    expect(parsed.attempts[1]).toMatchObject({ specPath: 'suite.robot', durationMs: 1000 });
+    expect(parsed.attempts[2]).toMatchObject({ status: 'failed' });
+    expect(parsed.attempts[3]).toMatchObject({ specPath: 'suite.robot' });
   });
 });

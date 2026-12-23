@@ -922,6 +922,43 @@ function findingFrom(row: typeof healthFindings.$inferSelect, now: Date): Health
 
 const SEVERITY_ORDER = sql`CASE ${healthFindings.severity} WHEN 'critical' THEN 0 WHEN 'high' THEN 1 WHEN 'medium' THEN 2 WHEN 'low' THEN 3 ELSE 4 END`;
 
+function findingStateFilter(state: NonNullable<FindingFilters['state']>, now: Date): SQL {
+  // The filter is on the state that counts, so an expired acceptance is found under `open`.
+  const expired = sql`(${healthFindings.state} IN ('suppressed', 'accepted') AND ${healthFindings.triageExpiresAt} IS NOT NULL AND ${healthFindings.triageExpiresAt} <= ${now})`;
+  if (state === 'open') return sql`(${healthFindings.state} = 'open' OR ${expired})`;
+  if (state === 'suppressed' || state === 'accepted') {
+    return sql`(${healthFindings.state} = ${state} AND NOT ${expired})`;
+  }
+  return eq(healthFindings.state, state);
+}
+
+function findingFilterConditions(
+  options: RepoHealthOptions,
+  projectId: string,
+  branch: string,
+  filters: FindingFilters,
+  now: Date,
+): SQL[] {
+  const conditions: SQL[] = [
+    eq(healthFindings.workspaceId, options.workspaceId),
+    eq(healthFindings.projectId, projectId),
+    eq(healthFindings.branch, branch),
+  ];
+  if (filters.dimension !== undefined)
+    conditions.push(eq(healthFindings.dimension, filters.dimension));
+  if (filters.severity !== undefined)
+    conditions.push(eq(healthFindings.severity, filters.severity));
+  if (filters.tool !== undefined) conditions.push(eq(healthFindings.tool, filters.tool));
+  if (filters.state !== undefined) conditions.push(findingStateFilter(filters.state, now));
+  if (filters.q !== undefined && filters.q.trim().length > 0) {
+    const pattern = `%${filters.q.trim().replace(/[\\%_]/gu, (character) => `\\${character}`)}%`;
+    conditions.push(
+      sql`(${healthFindings.path} ILIKE ${pattern} OR ${healthFindings.ruleId} ILIKE ${pattern} OR ${healthFindings.message} ILIKE ${pattern})`,
+    );
+  }
+  return conditions;
+}
+
 export async function listFindings(
   options: RepoHealthOptions,
   projectId: string,
@@ -930,34 +967,7 @@ export async function listFindings(
   const now = options.now?.() ?? new Date();
   const project = await projectRow(options, projectId);
   const branch = branchFor(project, filters.branch);
-  const conditions: SQL[] = [
-    eq(healthFindings.workspaceId, options.workspaceId),
-    eq(healthFindings.projectId, project.id),
-    eq(healthFindings.branch, branch),
-  ];
-  if (filters.dimension !== undefined)
-    conditions.push(eq(healthFindings.dimension, filters.dimension));
-  if (filters.severity !== undefined)
-    conditions.push(eq(healthFindings.severity, filters.severity));
-  if (filters.tool !== undefined) conditions.push(eq(healthFindings.tool, filters.tool));
-  if (filters.state !== undefined) {
-    // The filter is on the state that counts, so an expired acceptance is found under `open`.
-    const expired = sql`(${healthFindings.state} IN ('suppressed', 'accepted') AND ${healthFindings.triageExpiresAt} IS NOT NULL AND ${healthFindings.triageExpiresAt} <= ${now})`;
-    conditions.push(
-      filters.state === 'open'
-        ? sql`(${healthFindings.state} = 'open' OR ${expired})`
-        : filters.state === 'suppressed' || filters.state === 'accepted'
-          ? sql`(${healthFindings.state} = ${filters.state} AND NOT ${expired})`
-          : eq(healthFindings.state, filters.state),
-    );
-  }
-  if (filters.q !== undefined && filters.q.trim().length > 0) {
-    const pattern = `%${filters.q.trim().replace(/[\\%_]/gu, (character) => `\\${character}`)}%`;
-    conditions.push(
-      sql`(${healthFindings.path} ILIKE ${pattern} OR ${healthFindings.ruleId} ILIKE ${pattern} OR ${healthFindings.message} ILIKE ${pattern})`,
-    );
-  }
-  const where = and(...conditions);
+  const where = and(...findingFilterConditions(options, project.id, branch, filters, now));
   const [rows, totals] = await Promise.all([
     options.db
       .select()
@@ -1024,9 +1034,12 @@ export async function healthHistory(
 /**
  * Every project in the workspace, read from its latest snapshot on its default branch.
  *
- * The portfolio reads snapshots rather than re-grading every project, so opening it costs
- * one query per project rather than a full grade each; every upload and every triage
- * decision writes a fresh snapshot, so the latest one is the current grade.
+ * The portfolio reads snapshots rather than re-grading every project; every upload and
+ * every triage decision writes a fresh snapshot, so the latest one is the current grade.
+ * Latest and trend are **two statements for the whole page**, not one per project:
+ * `DISTINCT ON (project, branch)` picks the newest row per group and the newest row at or
+ * before the trend cutoff. The version this replaced ran both queries inside the loop, so
+ * a workspace with N projects cost 1 + 2N round trips for one page an operator opens.
  */
 export async function portfolio(options: RepoHealthOptions): Promise<Portfolio> {
   const now = options.now?.() ?? new Date();
@@ -1040,34 +1053,38 @@ export async function portfolio(options: RepoHealthOptions): Promise<Portfolio> 
     .from(projects)
     .where(eq(projects.workspaceId, options.workspaceId))
     .orderBy(asc(projects.name));
+  const latestRows = await options.db
+    .selectDistinctOn([healthSnapshots.projectId, healthSnapshots.branch], {
+      projectId: healthSnapshots.projectId,
+      branch: healthSnapshots.branch,
+      grade: healthSnapshots.grade,
+      score: healthSnapshots.score,
+      takenAt: healthSnapshots.takenAt,
+    })
+    .from(healthSnapshots)
+    .where(eq(healthSnapshots.workspaceId, options.workspaceId))
+    .orderBy(healthSnapshots.projectId, healthSnapshots.branch, desc(healthSnapshots.takenAt));
+  const cutoff = new Date(now.getTime() - TREND_DAYS * DAY_MS);
+  const pastRows = await options.db
+    .selectDistinctOn([healthSnapshots.projectId, healthSnapshots.branch], {
+      projectId: healthSnapshots.projectId,
+      branch: healthSnapshots.branch,
+      score: healthSnapshots.score,
+    })
+    .from(healthSnapshots)
+    .where(
+      and(
+        eq(healthSnapshots.workspaceId, options.workspaceId),
+        sql`${healthSnapshots.takenAt} <= ${cutoff}`,
+      ),
+    )
+    .orderBy(healthSnapshots.projectId, healthSnapshots.branch, desc(healthSnapshots.takenAt));
+  const latestBy = new Map(latestRows.map((row) => [`${row.projectId}\u0000${row.branch}`, row]));
+  const pastBy = new Map(pastRows.map((row) => [`${row.projectId}\u0000${row.branch}`, row.score]));
   const entries: PortfolioEntry[] = [];
   for (const project of rows) {
     const branch = branchFor(project);
-    const scope = and(
-      eq(healthSnapshots.workspaceId, options.workspaceId),
-      eq(healthSnapshots.projectId, project.id),
-      eq(healthSnapshots.branch, branch),
-    );
-    const [latest, past] = await Promise.all([
-      options.db
-        .select()
-        .from(healthSnapshots)
-        .where(scope)
-        .orderBy(desc(healthSnapshots.takenAt))
-        .limit(1),
-      options.db
-        .select({ score: healthSnapshots.score })
-        .from(healthSnapshots)
-        .where(
-          and(
-            scope,
-            sql`${healthSnapshots.takenAt} <= ${new Date(now.getTime() - TREND_DAYS * DAY_MS)}`,
-          ),
-        )
-        .orderBy(desc(healthSnapshots.takenAt))
-        .limit(1),
-    ]);
-    const snapshot = latest[0];
+    const snapshot = latestBy.get(`${project.id}\u0000${branch}`);
     const stored = snapshot === undefined ? null : HealthGradeSchema.safeParse(snapshot.grade);
     const current = stored?.success === true ? stored.data : null;
     const measured = (current?.dimensions ?? []).filter((entry) => entry.score !== null);
@@ -1076,7 +1093,7 @@ export async function portfolio(options: RepoHealthOptions): Promise<Portfolio> 
         lowest === null || (entry.score ?? 0) < (lowest.score ?? 0) ? entry : lowest,
       null,
     );
-    const pastScore = past[0]?.score ?? null;
+    const pastScore = pastBy.get(`${project.id}\u0000${branch}`) ?? null;
     entries.push({
       projectId: project.id,
       name: project.name,
@@ -1261,19 +1278,98 @@ export interface HealthScanOptions extends RepoHealthOptions {
  * one fails alone. Scanners no runner advertises are returned as `notConfigured` and never
  * enqueued: a job nobody can claim would sit in the queue looking like progress.
  */
+function scanSource(project: ProjectRow, message: string): RepositorySource {
+  const source: RepositorySource | null =
+    project.repoPath !== null ? 'local' : project.repositoryUrl !== null ? 'git' : null;
+  if (source === null) throw new DomainError(ErrorCode.INVALID_REQUEST, message);
+  return source;
+}
+
+function queueScannerRun(
+  startScanJob: NonNullable<HealthScanOptions['startScanJob']>,
+  project: ProjectRow,
+  source: RepositorySource,
+  scanner: HealthScanner,
+): ReturnType<NonNullable<HealthScanOptions['startScanJob']>> {
+  return startScanJob({
+    projectId: project.id,
+    scanner,
+    repository: project.repoPath,
+    gitUrl: source === 'git' ? project.repositoryUrl : null,
+    health: {
+      projectId: project.id,
+      scanner: scanner.id,
+      format: scanner.format,
+      output: scanner.output,
+      branch: branchFor(project),
+      sourceRoot: project.repoPath,
+    },
+  });
+}
+
+function healthScheduleValues(
+  options: HealthScanOptions,
+  project: ProjectRow,
+  cadence: 'daily' | 'weekly',
+  branch: string,
+  scanner: HealthScanner,
+  source: RepositorySource,
+  now: Date,
+) {
+  const prefix = `health:${project.id}:`;
+  return {
+    id: `${prefix}${scanner.id}`,
+    cronExpr: SCHEDULE_CRON[cadence],
+    enabled: true,
+    workspaceId: options.workspaceId,
+    createdAt: now,
+    runOptions: {
+      misfirePolicy: 'run_once' as const,
+      request: {
+        workspaceId: options.workspaceId,
+        projectId: project.id,
+        branch,
+        testType: 'health',
+        framework: 'tool',
+        suite: `health: ${scanner.label}`,
+        timeoutMs: 20 * 60_000,
+        requiredCapabilities: [scanner.id],
+        configuration: {
+          commandId: `health:${scanner.id}`,
+          health: {
+            projectId: project.id,
+            scanner: scanner.id,
+            format: scanner.format,
+            output: scanner.output,
+            branch,
+            sourceRoot: project.repoPath,
+          },
+          command: {
+            argv: [...scanner.argv],
+            workingDirectory: '.',
+            ...(project.repoPath === null ? {} : { repository: project.repoPath }),
+            artifactGlobs: [scanner.output],
+            env: [],
+            evidence: 'artifact',
+          },
+          ...(source === 'git'
+            ? { checkout: { url: project.repositoryUrl, projectId: project.id } }
+            : {}),
+        },
+      },
+    },
+  };
+}
+
 export async function startHealthScan(
   options: HealthScanOptions,
   projectId: string,
 ): Promise<HealthScanStarted> {
   const project = await projectRow(options, projectId);
-  const source: RepositorySource | null =
-    project.repoPath !== null ? 'local' : project.repositoryUrl !== null ? 'git' : null;
-  if (source === null) {
-    throw new DomainError(
-      ErrorCode.INVALID_REQUEST,
-      'This project has neither a repository path nor a git URL, so there is nothing to scan. Upload reports from CI instead.',
-    );
-  }
+  const source = scanSource(
+    project,
+    'This project has neither a repository path nor a git URL, so there is nothing to scan. Upload reports from CI instead.',
+  );
   // The built-in scanners run here, on the checkout, and need no runner.
   const builtIn = await builtInScans(options, project);
   if (options.startScanJob === undefined) {
@@ -1283,6 +1379,7 @@ export async function startHealthScan(
       'This install has no runner queue to scan with.',
     );
   }
+  const startScanJob = options.startScanJob;
   const ecosystem =
     typeof project.profile['ecosystem'] === 'string' ? project.profile['ecosystem'] : null;
   const applicable = healthScannersFor(ecosystem, source);
@@ -1290,20 +1387,7 @@ export async function startHealthScan(
   const runnable = applicable.filter((scanner) => available.has(scanner.id));
   const runIds: string[] = [];
   for (const scanner of runnable) {
-    const started = await options.startScanJob({
-      projectId: project.id,
-      scanner,
-      repository: project.repoPath,
-      gitUrl: source === 'git' ? project.repositoryUrl : null,
-      health: {
-        projectId: project.id,
-        scanner: scanner.id,
-        format: scanner.format,
-        output: scanner.output,
-        branch: branchFor(project),
-        sourceRoot: project.repoPath,
-      },
-    });
+    const started = await queueScannerRun(startScanJob, project, source, scanner);
     runIds.push(started.runId);
   }
   return {
@@ -1612,14 +1696,10 @@ export async function setHealthSchedule(
     );
   await writeSettings(options, project, { schedule: cadence });
   if (cadence === null) return { cadence, scanners: [] };
-  const source: RepositorySource | null =
-    project.repoPath !== null ? 'local' : project.repositoryUrl !== null ? 'git' : null;
-  if (source === null) {
-    throw new DomainError(
-      ErrorCode.INVALID_REQUEST,
-      'A project with no repository path or git URL cannot be scanned on a schedule.',
-    );
-  }
+  const source = scanSource(
+    project,
+    'A project with no repository path or git URL cannot be scanned on a schedule.',
+  );
   const ecosystem =
     typeof project.profile['ecosystem'] === 'string' ? project.profile['ecosystem'] : null;
   const available = (await options.scannerCapabilities?.()) ?? new Set<string>();
@@ -1629,48 +1709,9 @@ export async function setHealthSchedule(
   const branch = branchFor(project);
   const now = options.now?.() ?? new Date();
   for (const scanner of scanners) {
-    await options.db.insert(schedules).values({
-      id: `${prefix}${scanner.id}`,
-      cronExpr: SCHEDULE_CRON[cadence],
-      enabled: true,
-      workspaceId: options.workspaceId,
-      createdAt: now,
-      runOptions: {
-        misfirePolicy: 'run_once',
-        request: {
-          workspaceId: options.workspaceId,
-          projectId: project.id,
-          branch,
-          testType: 'health',
-          framework: 'tool',
-          suite: `health: ${scanner.label}`,
-          timeoutMs: 20 * 60_000,
-          requiredCapabilities: [scanner.id],
-          configuration: {
-            commandId: `health:${scanner.id}`,
-            health: {
-              projectId: project.id,
-              scanner: scanner.id,
-              format: scanner.format,
-              output: scanner.output,
-              branch,
-              sourceRoot: project.repoPath,
-            },
-            command: {
-              argv: [...scanner.argv],
-              workingDirectory: '.',
-              ...(project.repoPath === null ? {} : { repository: project.repoPath }),
-              artifactGlobs: [scanner.output],
-              env: [],
-              evidence: 'artifact',
-            },
-            ...(source === 'git'
-              ? { checkout: { url: project.repositoryUrl, projectId: project.id } }
-              : {}),
-          },
-        },
-      },
-    });
+    await options.db
+      .insert(schedules)
+      .values(healthScheduleValues(options, project, cadence, branch, scanner, source, now));
   }
   return { cadence, scanners: scanners.map((scanner) => scanner.id) };
 }

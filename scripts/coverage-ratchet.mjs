@@ -75,6 +75,13 @@ const METRIC_ORDER = ['statements', 'branches', 'functions', 'lines'];
  */
 const WORKSPACE_ROOTS = ['apps', 'packages', 'tools', 'tests'];
 
+/** @param {string} full @returns {boolean} */
+function isWorkspaceMember(full) {
+  return (
+    existsSync(path.join(full, 'package.json')) && existsSync(path.join(full, 'vitest.config.ts'))
+  );
+}
+
 /** @param {string} relativeRoot @returns {string[]} */
 function listMemberDirectories(relativeRoot) {
   const base = path.join(root, relativeRoot);
@@ -84,12 +91,10 @@ function listMemberDirectories(relativeRoot) {
     if (!entry.isDirectory() && !entry.isSymbolicLink()) continue;
     if (IGNORED_DIRECTORIES.has(entry.name)) continue;
     const full = path.join(base, entry.name);
+    const child = path.relative(root, full).replaceAll('\\', '/');
     // `packages/connectors/*` is itself a workspace level, so descend once.
-    const nested =
-      existsSync(path.join(full, 'package.json')) &&
-      existsSync(path.join(full, 'vitest.config.ts'));
-    if (nested) found.push(path.relative(root, full).replaceAll('\\', '/'));
-    else found.push(...listMemberDirectories(path.relative(root, full).replaceAll('\\', '/')));
+    if (isWorkspaceMember(full)) found.push(child);
+    else found.push(...listMemberDirectories(child));
   }
   return found;
 }

@@ -34,6 +34,10 @@ const NotificationsPage = lazyPage(
 const AuditPage = lazyPage(() => import('../../components/People.js'), 'AuditPage');
 const MembersPage = lazyPage(() => import('../../components/People.js'), 'MembersPage');
 const DeploymentPage = lazyPage(() => import('../../components/Deployment.js'), 'DeploymentPage');
+const MarketplacePage = lazyPage(
+  () => import('../../components/Marketplace.js'),
+  'MarketplacePage',
+);
 
 /**
  * The Settings section's pages, each a tab of `/dashboard/settings`.
@@ -166,6 +170,15 @@ export const SettingsIdentityRoute = createRoute({
       [],
     );
     return <IdentitySettingsPage {...clients} />;
+  },
+});
+
+export const SettingsMarketplaceRoute = createRoute({
+  getParentRoute: () => dashboardRoute,
+  path: '/settings/marketplace',
+  component: function SettingsMarketplace() {
+    const client = React.useMemo(() => settingsClient(), []);
+    return <MarketplacePage client={client} />;
   },
 });
 

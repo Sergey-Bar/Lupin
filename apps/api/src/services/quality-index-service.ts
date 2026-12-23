@@ -1,4 +1,4 @@
-﻿import { qualityIndex, type QualityReadingInput } from '@lupin/reporting';
+import { qualityIndex, type QualityReadingInput } from '@lupin/reporting';
 import type { QualityDimensionId, QualityIndex, QualityPortfolio } from '@lupin/shared-contracts';
 import { belongsTo } from '../execution/insights.js';
 import { readSince } from '../execution/trend.js';

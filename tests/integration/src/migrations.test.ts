@@ -94,7 +94,10 @@ describe('migration graph', () => {
     // A migration that creates a table nothing reads is dead schema: it costs
     // storage, migration time, and review attention.
     const orphans = (await tableNames(shared)).filter(
-      (table) => !declared.has(table) && !table.startsWith('_'),
+      (table) =>
+        !declared.has(table) &&
+        !table.startsWith('_') &&
+        !(table.endsWith('_default') && declared.has(table.slice(0, -'_default'.length))),
     );
     expect(orphans).toEqual([]);
   });
@@ -213,6 +216,15 @@ describe('migration graph', () => {
       '0069_branch_verdict_source_check',
       '0070_quality_desk',
       '0071_quality_index_snapshots',
+      '0072_smart_tag_rules',
+      '0073_dashboards',
+      '0074_alerts',
+      '0075_case_workflow_collaboration',
+      '0076_scale_lifecycle',
+      '0077_evidence_collaboration',
+      '0078_model_profiles',
+      '0079_model_profile_providers',
+      '0080_model_profile_zero_data_retention',
     ]);
   });
 

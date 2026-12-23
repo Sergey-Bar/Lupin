@@ -137,95 +137,162 @@ function refuseUnknownRoute(domain: string, action: string): ToolFailure | undef
   return undefined;
 }
 
-async function run<I, O>(
+type FailureBuilder = (
+  kind: ToolFailure['kind'],
+  code: string,
+  message: string,
+  attempts: number,
+) => DispatchResult<unknown>;
+
+function operationFailure<I, O>(
   operation: ToolOperation<I, O>,
-  adapter: AgentAdapter<I>,
-  rawInput: unknown,
-  context: DispatchContext,
-): Promise<DispatchResult<unknown>> {
+  kind: ToolFailure['kind'],
+  code: string,
+  message: string,
+  attempts: number,
+): DispatchResult<unknown> {
   const { domain, action } = operation;
-  const fail = (
-    kind: ToolFailure['kind'],
-    code: string,
-    message: string,
-    attempts: number,
-  ): DispatchResult<unknown> => ({
+  return {
     ok: false,
     failure: { kind, code, message, domain, action, attempts },
-  });
+  };
+}
 
+function inputFailure<I, O>(
+  operation: ToolOperation<I, O>,
+  rawInput: unknown,
+): { ok: true; data: I } | { ok: false; message: string } {
   const parsed = operation.input.safeParse(rawInput);
-  if (!parsed.success) {
-    const message = parsed.error.issues
-      .map((issue) => `${issue.path.join('.') || 'input'}: ${issue.message}`)
-      .join('; ');
-    return fail('invalid_input', 'AGENT_INVALID_INPUT', message, 0);
-  }
-  const callerGaveUp = (): boolean => context.signal?.aborted === true;
-  if (callerGaveUp()) {
-    return fail('tool_failure', 'AGENT_CANCELLED', 'Tool operation cancelled', 0);
-  }
+  if (parsed.success) return { ok: true, data: parsed.data };
+  const message = parsed.error.issues
+    .map((issue) => `${issue.path.join('.') || 'input'}: ${issue.message}`)
+    .join('; ');
+  return { ok: false, message };
+}
 
+function retryOptions<I, O>(operation: ToolOperation<I, O>, context: DispatchContext) {
+  return {
+    retries: operation.retries,
+    idempotent: operation.idempotent,
+    attemptTimeoutMs: operation.timeoutMs,
+    ...(context.signal === undefined ? {} : { signal: context.signal }),
+    ...(context.sleep === undefined ? {} : { sleep: context.sleep }),
+  };
+}
+
+type Execution =
+  { ok: true; raw: unknown; attempts: number } | { ok: false; failure: DispatchResult<unknown> };
+
+function callerGaveUp(context: DispatchContext): boolean {
+  return context.signal?.aborted === true;
+}
+
+async function executeOperation<I, O>(
+  operation: ToolOperation<I, O>,
+  adapter: AgentAdapter<I>,
+  input: I,
+  context: DispatchContext,
+): Promise<Execution> {
+  const { domain, action } = operation;
+  if (callerGaveUp(context)) {
+    return {
+      ok: false,
+      failure: operationFailure(
+        operation,
+        'tool_failure',
+        'AGENT_CANCELLED',
+        'Tool operation cancelled',
+        0,
+      ),
+    };
+  }
   let attempt = 0;
-  let raw: unknown;
-  let attempts: number;
   try {
     const outcome = await executeWithRetry(
       (signal) => {
         attempt += 1;
-        return raceAbort(
-          adapter.execute({ domain, action, input: parsed.data, signal, attempt }),
-          signal,
-        );
+        return raceAbort(adapter.execute({ domain, action, input, signal, attempt }), signal);
       },
-      {
-        retries: operation.retries,
-        idempotent: operation.idempotent,
-        attemptTimeoutMs: operation.timeoutMs,
-        ...(context.signal === undefined ? {} : { signal: context.signal }),
-        ...(context.sleep === undefined ? {} : { sleep: context.sleep }),
-      },
+      retryOptions(operation, context),
     );
-    raw = outcome.value;
-    attempts = outcome.attempts;
+    return { ok: true, raw: outcome.value, attempts: outcome.attempts };
   } catch (error) {
     // `executeWithRetry` stamps the real count on the errors it gives up on; anything else
     // failed on the attempt that was running.
     const made = error instanceof ConnectorHttpError ? error.attempts : attempt;
-    const classified = callerGaveUp()
+    const classified = callerGaveUp(context)
       ? {
           kind: 'tool_failure' as const,
           code: 'AGENT_CANCELLED',
           message: 'Tool operation cancelled',
         }
       : classify(error);
-    return fail(classified.kind, classified.code, classified.message, made);
+    return {
+      ok: false,
+      failure: operationFailure(
+        operation,
+        classified.kind,
+        classified.code,
+        classified.message,
+        made,
+      ),
+    };
   }
+}
 
-  let normalised: unknown;
+function normalisedOutput<I, O>(
+  operation: ToolOperation<I, O>,
+  raw: unknown,
+  input: I,
+): { ok: true; value: unknown } | { ok: false; message: string } {
   try {
-    normalised = operation.normalise(raw, parsed.data);
+    return { ok: true, value: operation.normalise(raw, input) };
   } catch (error) {
-    return fail(
-      'tool_failure',
-      'AGENT_OUTPUT_INVALID',
-      `${key(domain, action)} output could not be normalised: ${messageOf(error)}`,
-      attempts,
-    );
+    return {
+      ok: false,
+      message: `${key(operation.domain, operation.action)} output could not be normalised: ${messageOf(error)}`,
+    };
   }
+}
+
+function checkedOutput<I, O>(
+  operation: ToolOperation<I, O>,
+  normalised: unknown,
+): { ok: true; value: O } | { ok: false; message: string } {
   const output = operation.output.safeParse(normalised);
-  if (!output.success) {
-    const detail = output.error.issues
-      .map((issue) => `${issue.path.join('.') || 'result'}: ${issue.message}`)
-      .join('; ');
-    return fail(
-      'tool_failure',
-      'AGENT_OUTPUT_INVALID',
-      `${key(domain, action)} produced output that is not a valid result: ${detail}`,
-      attempts,
-    );
+  if (output.success) return { ok: true, value: output.data };
+  const detail = output.error.issues
+    .map((issue) => `${issue.path.join('.') || 'result'}: ${issue.message}`)
+    .join('; ');
+  return {
+    ok: false,
+    message: `${key(operation.domain, operation.action)} produced output that is not a valid result: ${detail}`,
+  };
+}
+
+async function run<I, O>(
+  operation: ToolOperation<I, O>,
+  adapter: AgentAdapter<I>,
+  rawInput: unknown,
+  context: DispatchContext,
+): Promise<DispatchResult<unknown>> {
+  const fail: FailureBuilder = (kind, code, message, attempts) =>
+    operationFailure(operation, kind, code, message, attempts);
+
+  const input = inputFailure(operation, rawInput);
+  if (!input.ok) return fail('invalid_input', 'AGENT_INVALID_INPUT', input.message, 0);
+  const execution = await executeOperation(operation, adapter, input.data, context);
+  if (!execution.ok) return execution.failure;
+
+  const normalised = normalisedOutput(operation, execution.raw, input.data);
+  if (!normalised.ok) {
+    return fail('tool_failure', 'AGENT_OUTPUT_INVALID', normalised.message, execution.attempts);
   }
-  return { ok: true, value: output.data, attempts };
+  const output = checkedOutput(operation, normalised.value);
+  if (!output.ok) {
+    return fail('tool_failure', 'AGENT_OUTPUT_INVALID', output.message, execution.attempts);
+  }
+  return { ok: true, value: output.value, attempts: execution.attempts };
 }
 
 function classify(error: unknown): Pick<ToolFailure, 'kind' | 'code' | 'message'> {

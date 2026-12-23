@@ -243,10 +243,14 @@ describe('test:begin', () => {
     // signal to decide whether to broadcast a `run:updated` event. A test beginning
     // has not changed the run.
     expect(runWritten).toBe(false);
-    // One write, and it is not a run write: the run counters are untouched by a test
-    // that has only begun. Read before the assertions below, which call the store
+    // One read and one write, and the write is not a run write: the row is read first so a
+    // re-delivered begin cannot reset a finished test, and the run counters are untouched
+    // by a test that has only begun. Read before the assertions below, which call the store
     // themselves and would otherwise appear in this list.
-    expect(repository.calls.slice(callsBefore)).toEqual(['upsertTest(test-1)']);
+    expect(repository.calls.slice(callsBefore)).toEqual([
+      'getTest(test-1, 3f2504e0-4f89-41d3-9a0c-0305e82c3301)',
+      'upsertTest(test-1)',
+    ]);
     expect(await repository.getTest('test-1', RUN_ID)).toEqual({
       id: 'test-1',
       runId: RUN_ID,
@@ -677,7 +681,7 @@ describe('event types this layer does not persist', () => {
 
 const drizzleDirectory = path.resolve(
   path.dirname(fileURLToPath(import.meta.url)),
-  '../../../../packages/db/drizzle',
+  path.resolve(process.cwd(), '../../packages/db/drizzle'),
 );
 
 /**
@@ -775,5 +779,23 @@ describe('the values it writes, against the real schema', () => {
     // `file` survived the traversal rule and the round trip: the dashboard groups
     // suites on exactly this string.
     expect(first?.file).toBe('e2e/a.spec.ts');
+  });
+});
+
+describe('replayed events', () => {
+  it('does not count a re-delivered begin and end twice', async () => {
+    // A reporter retries a checkpointed begin+end. The begin reset the stored row to
+    // running, so the second end computed a delta from running and added the test to the
+    // counters again; the final run:end recomputes them, but a dashboard reading before
+    // it sees an inflated count, and a run that never ends keeps it.
+    const repository = new RecordingRunRepository();
+    await started(repository, { total: 1, branch: 'main' });
+    await began(repository, { testId: 't1', title: 'adds', file: 'a.spec.ts' });
+    await ended(repository, { testId: 't1', status: 'failed' });
+    expect((await repository.getRun(RUN_ID))?.failed).toBe(1);
+    await began(repository, { testId: 't1', title: 'adds', file: 'a.spec.ts' });
+    await ended(repository, { testId: 't1', status: 'failed' });
+    expect((await repository.getRun(RUN_ID))?.failed).toBe(1);
+    expect((await repository.getTest('t1', RUN_ID))?.status).toBe('failed');
   });
 });

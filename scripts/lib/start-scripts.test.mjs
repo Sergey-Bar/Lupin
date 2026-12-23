@@ -77,6 +77,16 @@ appendFileSync(process.env.FAKE_DOCKER_LOG, JSON.stringify(args) + '\\n');
 const state = process.env.FAKE_DOCKER_STATE || 'running';
 if (args[0] === 'info' && state === 'stopped') process.exit(1);
 if (args[0] === 'compose' && args[1] === 'version' && state === 'no-compose') process.exit(1);
+// A running PostgreSQL 16 container, for the 18 upgrade path: compose ps finds it and
+// docker inspect reports the old data mount.
+if (process.env.FAKE_LEGACY_POSTGRES === '1' && args[0] === 'compose' && args.includes('ps') && args.includes('postgres')) {
+  process.stdout.write('legacy-postgres\\n');
+  process.exit(0);
+}
+if (process.env.FAKE_LEGACY_POSTGRES === '1' && args[0] === 'inspect') {
+  process.stdout.write('/var/lib/postgresql/data \\n');
+  process.exit(0);
+}
 // FAKE_DOCKER_FAIL fails the compose call one of whose arguments begins with it ('tar',
 // 'pg_restore', 'ALTER DATABASE'), the way a step inside a container fails: a line on stderr
 // and a non-zero status.
@@ -1179,6 +1189,50 @@ for (const [kind, shell] of /** @type {const} */ ([
       where.cleanup();
     }
   });
+
+  test(
+    `${label}: update upgrades a legacy PostgreSQL 16 volume before replacing it`,
+    { skip },
+    async () => {
+      const where = install();
+      const server = await readyServer();
+      try {
+        const port = String(server.port);
+        await run(kind, where, [], { LUPIN_PORT: port });
+        writeFileSync(where.log, '');
+        const result = await run(kind, where, ['update', '--version', '3.1.4'], {
+          LUPIN_PORT: port,
+          FAKE_LEGACY_POSTGRES: '1',
+        });
+        assert.equal(result.status, 0, result.output);
+        const all = calls(where.log);
+        assert.ok(all.some((argv) => argv[0] === 'inspect' && argv.includes('legacy-postgres')));
+        const dumpAt = all.findIndex((argv) => argv[0] === 'compose' && argv.includes('pg_dump'));
+        const newPostgresAt = all.findIndex(
+          (argv) => argv[0] === 'compose' && argv.includes('up') && argv.includes('postgres'),
+        );
+        const restoreAt = all.findIndex(
+          (argv) => argv[0] === 'compose' && argv.includes('pg_restore'),
+        );
+        assert.ok(dumpAt >= 0, 'no pg_dump for the old database');
+        assert.ok(newPostgresAt > dumpAt, 'the new postgres started before the dump');
+        assert.ok(restoreAt > newPostgresAt, 'the dump was not restored into PostgreSQL 18');
+        assert.equal(
+          all.some((argv) => argv[0] === 'compose' && argv.includes('down') && argv.includes('-v')),
+          false,
+          'the upgrade removed the old volume',
+        );
+        assert.equal(
+          existsSync(path.join(where.dir, 'backups', '.postgres-upgrade.dump')),
+          false,
+          'the temporary upgrade dump was left behind',
+        );
+      } finally {
+        await server.close();
+        where.cleanup();
+      }
+    },
+  );
 
   test(`${label}: doctor names each fix, and passes a healthy install`, { skip }, async () => {
     const where = install();

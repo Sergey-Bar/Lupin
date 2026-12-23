@@ -7,6 +7,7 @@
  * what is failing, which tests are flaky, and whether the newest run on main passed.
  */
 import type { ExecutionRun } from '../execution/types.js';
+import { hasUncitedNumber } from '../services/copilot-service.js';
 import { explainRun, type Citation } from './explain.js';
 
 export interface QuestionAnswer {
@@ -37,6 +38,16 @@ function intentOf(words: string): Intent | null {
 }
 
 function rules(answer: string, extra: Partial<QuestionAnswer> = {}): QuestionAnswer {
+  const citations = extra.citations ?? [];
+  if (hasUncitedNumber(answer, citations)) {
+    return {
+      source: 'rules',
+      answer:
+        'I cannot answer with a number that has no cited evidence. Ask about a run or test I can point to.',
+      citations: [],
+      links: [],
+    };
+  }
   return { source: 'rules', answer, citations: [], links: [], ...extra };
 }
 
@@ -54,7 +65,10 @@ function flakyAnswer(newest: readonly ExecutionRun[]): QuestionAnswer {
       ? `No test was flaky in the last ${runs} runs.`
       : `${String(seen.size)} ${subject} flaky in the last ${runs} runs.`,
     {
-      citations: [...seen].map(([id, runId]) => ({ kind: 'test' as const, id, runId })),
+      citations: [
+        ...newest.map((run) => ({ kind: 'run' as const, id: run.id })),
+        ...[...seen].map(([id, runId]) => ({ kind: 'test' as const, id, runId })),
+      ],
       links: [{ label: 'See flaky tests', to: '/dashboard/insights' }],
     },
   );
@@ -83,7 +97,9 @@ function shipAnswer(newest: readonly ExecutionRun[]): QuestionAnswer {
 function failingAnswer(newest: readonly ExecutionRun[]): QuestionAnswer {
   const red = newest.find((run) => run.outcome === 'failed');
   if (red === undefined) {
-    return rules(`Nothing is failing: none of the last ${String(newest.length)} runs failed.`);
+    return rules(`Nothing is failing: none of the last ${String(newest.length)} runs failed.`, {
+      citations: newest.map((run) => ({ kind: 'run' as const, id: run.id })),
+    });
   }
   const explained = explainRun(red);
   return rules(explained.summary, {
@@ -111,7 +127,9 @@ function causeAnswer(newest: readonly ExecutionRun[], quoted: string): QuestionA
   );
   const total = String(newest.length);
   if (hits.length === 0) {
-    return rules(`No test in the last ${total} runs failed with "${quoted}".`);
+    return rules(`No test in the last ${total} runs failed with "${quoted}".`, {
+      citations: newest.map((run) => ({ kind: 'run' as const, id: run.id })),
+    });
   }
   const runIds = [...new Set(hits.map((hit) => hit.run.id))];
   // The newest run each test failed in: the first hit wins, since hits are newest first.

@@ -4,11 +4,14 @@ import * as schema from '@lupin/db';
 import { DomainError, ErrorCode } from '../errors/domain-error.js';
 import { migratedDatabase, type MigratedDb } from '../test-support/migrated-database.js';
 import { syntheticVaultSecret } from '../test-support/synthetic-credentials.js';
+import { LEGACY_PBKDF2_ITERATIONS } from '../infrastructure/vault-crypto.js';
 import {
   deleteVaultSecret,
   hasVaultSecret,
   readVaultSecret,
+  rotateAllVaultSecrets,
   rotateVaultSecrets,
+  sealedColumns,
   storeVaultSecret,
   type VaultOptions,
 } from './vault-secrets.js';
@@ -203,5 +206,82 @@ describe('vault key rotation', () => {
     expect(await readVaultSecret(boot(db, 'ws-2', OLD), 'git:a', WHAT)).toBe(VALUE);
     expect((await rows(db, 'ws-2'))[0]?.keyVersion).toBe(1);
     expect((await rows(db, 'ws-1'))[0]?.keyVersion).toBe(2);
+  });
+
+  it('rotates every workspace in the database in one boot pass', async () => {
+    const db = await database();
+    await storeVaultSecret(boot(db, 'ws-1', OLD), 'git:a', `${VALUE}-one`, WHAT);
+    await storeVaultSecret(boot(db, 'ws-2', OLD), 'git:a', `${VALUE}-two`, WHAT);
+    const outcomes = await rotateAllVaultSecrets(
+      { db: db as never, actor: 'system:boot' },
+      OLD,
+      NEW,
+    );
+    expect(outcomes).toEqual([
+      { workspaceId: 'default-workspace', rotated: 0, current: 0, keyVersion: 1 },
+      { workspaceId: 'ws-1', rotated: 1, current: 0, keyVersion: 2 },
+      { workspaceId: 'ws-2', rotated: 1, current: 0, keyVersion: 2 },
+    ]);
+    expect(await readVaultSecret(boot(db, 'ws-1', NEW), 'git:a', WHAT)).toBe(`${VALUE}-one`);
+    expect(await readVaultSecret(boot(db, 'ws-2', NEW), 'git:a', WHAT)).toBe(`${VALUE}-two`);
+    expect((await rows(db, 'ws-1'))[0]?.keyVersion).toBe(2);
+    expect((await rows(db, 'ws-2'))[0]?.keyVersion).toBe(2);
+    const rotationAudits = await db
+      .select()
+      .from(schema.auditEvents)
+      .where(eq(schema.auditEvents.action, 'vault.rotate'));
+    expect(rotationAudits.map((row) => row.resourceId).sort()).toEqual(['ws-1', 'ws-2']);
+    expect(rotationAudits.every((row) => row.actorId === 'system:boot')).toBe(true);
+  });
+
+  it('refuses a bad pair before touching any workspace', async () => {
+    const db = await database();
+    await storeVaultSecret(boot(db, 'ws-1', OLD), 'git:a', VALUE, WHAT);
+    await expect(rotateAllVaultSecrets({ db: db as never }, OLD, OLD)).rejects.toMatchObject({
+      code: ErrorCode.INVALID_REQUEST,
+    });
+  });
+
+  it('rotates every workspace when no audit actor is supplied', async () => {
+    const db = await database();
+    await storeVaultSecret(boot(db, 'ws-1', OLD), 'git:a', VALUE, WHAT);
+    const outcomes = await rotateAllVaultSecrets({ db: db as never }, OLD, NEW);
+    expect(outcomes).toEqual(
+      expect.arrayContaining([{ workspaceId: 'ws-1', rotated: 1, current: 0, keyVersion: 2 }]),
+    );
+    expect(await readVaultSecret(boot(db, 'ws-1', NEW), 'git:a', WHAT)).toBe(VALUE);
+  });
+
+  it('defaults an older envelope to the legacy iteration count and keeps an explicit one', () => {
+    const now = new Date('2026-12-19T12:00:00.000Z');
+    const legacy = sealedColumns(
+      {
+        version: 2,
+        algorithm: 'aes-256-gcm',
+        keyVersion: 1,
+        salt: 'salt',
+        iv: 'iv',
+        tag: 'tag',
+        ciphertext: 'ciphertext',
+      },
+      2,
+      now,
+    );
+    expect(legacy.iterations).toBe(LEGACY_PBKDF2_ITERATIONS);
+    const explicit = sealedColumns(
+      {
+        version: 2,
+        algorithm: 'aes-256-gcm',
+        keyVersion: 1,
+        salt: 'salt',
+        iv: 'iv',
+        tag: 'tag',
+        ciphertext: 'ciphertext',
+        iterations: 600_000,
+      },
+      3,
+      now,
+    );
+    expect(explicit.iterations).toBe(600_000);
   });
 });

@@ -1,5 +1,7 @@
+import { useOutboundResolver } from '../http/outbound-guard.js';
 import { afterEach, describe, expect, it } from 'vitest';
 import * as schema from '@lupin/db';
+import { SETTINGS } from '@lupin/shared-contracts';
 import { migratedDatabase } from '../test-support/migrated-database.js';
 import { syntheticVaultSecret } from '../test-support/synthetic-credentials.js';
 import { createSettingsService } from './settings-service.js';
@@ -27,6 +29,29 @@ async function setup(
 }
 
 describe('settings service', () => {
+  it('reads the whole table once for a cold list, not once per setting', async () => {
+    // `list()` fan-outs `read()` for every setting, and every read asks `stored()`. The
+    // cache used to be filled only after the await, so all of them observed `null` in the
+    // same tick and each issued a full `installation_settings` SELECT: the settings page
+    // cost one query per setting. The in-flight read is now shared.
+    let selects = 0;
+    const service = createSettingsService({
+      db: {
+        select: () => ({
+          from: async () => {
+            selects += 1;
+            return [];
+          },
+        }),
+      } as never,
+      workspaceId: 'ws-1',
+      env: {},
+    });
+    const all = await service.list();
+    expect(all).toHaveLength(SETTINGS.length);
+    expect(selects).toBe(1);
+  });
+
   it('resolves saved settings and installation defaults, and says which', async () => {
     const { service } = await setup();
     expect(await service.read('sessions.ttlHours')).toMatchObject({ source: 'default', value: 24 });
@@ -242,3 +267,5 @@ describe('settings service', () => {
     });
   });
 });
+
+useOutboundResolver(async () => ['203.0.113.10']);

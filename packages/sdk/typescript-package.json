@@ -1,0 +1,16 @@
+{
+  "name": "@lupin/sdk",
+  "version": "7.0.0",
+  "description": "Typed TypeScript client for the Lupin API",
+  "type": "module",
+  "private": true,
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "packageDir": "packages/sdk/typescript",
+  "requiredTools": ["node"],
+  "testCommands": [["node", "--test", "./src/index.test.mjs"]],
+  "scripts": {
+    "test": "node --test ./src/index.test.mjs"
+  }
+}

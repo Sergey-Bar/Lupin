@@ -721,6 +721,16 @@ function mediaBody(atRule: string): string {
  * because the glass assertions below read the same blocks and a second copy of a
  * brace-matcher is a second thing to keep correct.
  */
+function declarationsOf(text: string): Map<string, string> {
+  const declared = new Map<string, string>();
+  for (const entry of text.matchAll(/(--lupin-[a-z0-9-]+)\s*:\s*([^;]+);/g)) {
+    const name = entry[1];
+    const value = entry[2];
+    if (name !== undefined && value !== undefined) declared.set(name, value.trim());
+  }
+  return declared;
+}
+
 function declaredIn(atRule: string, selector: string): Map<string, string> {
   const body = mediaBody(atRule);
   const wanted = normalise(selector).split(',').map(normalise);
@@ -729,13 +739,7 @@ function declaredIn(atRule: string, selector: string): Map<string, string> {
     if (selectors === undefined || declarations === undefined) continue;
     const each = selectors.split(',').map(normalise).filter(Boolean);
     if (!each.every((part) => wanted.includes(part))) continue;
-    const declared = new Map<string, string>();
-    for (const entry of declarations.matchAll(/(--lupin-[a-z0-9-]+)\s*:\s*([^;]+);/g)) {
-      const name = entry[1];
-      const value = entry[2];
-      if (name !== undefined && value !== undefined) declared.set(name, value.trim());
-    }
-    return declared;
+    return declarationsOf(declarations);
   }
   throw new Error(`${atRule} has no block for ${selector}`);
 }
@@ -1466,63 +1470,65 @@ describe('design token source', () => {
       return value;
     }
 
-    it('raises muted text and both borders under prefers-contrast: more', () => {
-      for (const selector of BOTH_SELECTORS) {
-        const declared = declaredIn(MORE_CONTRAST, selector);
-        const base = variableValue(selector, '--lupin-fg-muted');
-        const raised = requireToken(declared, '--lupin-fg-muted', MORE_CONTRAST, selector);
+    function assertMoreContrast(selector: string): void {
+      const declared = declaredIn(MORE_CONTRAST, selector);
+      const base = variableValue(selector, '--lupin-fg-muted');
+      const raised = requireToken(declared, '--lupin-fg-muted', MORE_CONTRAST, selector);
 
-        // Toward the full foreground in both themes: up in dark, down in light.
-        // A `--lupin-fg` comparison would be the wrong assertion, because the media
-        // query deliberately stops short of it — the point is more contrast, not the
-        // maximum.
-        const towardFg =
-          relativeLuminance(...hexChannels(raised)) - relativeLuminance(...hexChannels(base));
-        const isDark =
-          relativeLuminance(...hexChannels(variableValue(selector, '--lupin-fg'))) >
-          relativeLuminance(...hexChannels(base));
-        expect(
-          isDark ? towardFg : -towardFg,
-          `--lupin-fg-muted under prefers-contrast: more moved away from the foreground in ${selector}`,
-        ).toBeGreaterThan(0);
+      // Toward the full foreground in both themes: up in dark, down in light.
+      // A `--lupin-fg` comparison would be the wrong assertion, because the media
+      // query deliberately stops short of it — the point is more contrast, not the
+      // maximum.
+      const towardFg =
+        relativeLuminance(...hexChannels(raised)) - relativeLuminance(...hexChannels(base));
+      const isDark =
+        relativeLuminance(...hexChannels(variableValue(selector, '--lupin-fg'))) >
+        relativeLuminance(...hexChannels(base));
+      expect(
+        isDark ? towardFg : -towardFg,
+        `--lupin-fg-muted under prefers-contrast: more moved away from the foreground in ${selector}`,
+      ).toBeGreaterThan(0);
 
-        // And the raised value still has to clear 4.5:1, or the media query has traded a
-        // working palette for a broken one.
+      // And the raised value still has to clear 4.5:1, or the media query has traded a
+      // working palette for a broken one.
+      for (const background of PLANE) {
+        const value = declared.get(background) ?? variableValue(selector, background);
+        expectAtLeast(
+          contrastRatio(raised, value),
+          4.5,
+          `--lupin-fg-muted under prefers-contrast: more on ${background} in ${selector}`,
+        );
+      }
+      for (const variable of ['--lupin-border', '--lupin-border-strong']) {
+        const value = requireToken(declared, variable, MORE_CONTRAST, selector);
         for (const background of PLANE) {
-          const value = declared.get(background) ?? variableValue(selector, background);
           expectAtLeast(
-            contrastRatio(raised, value),
-            4.5,
-            `--lupin-fg-muted under prefers-contrast: more on ${background} in ${selector}`,
+            contrastRatio(value, variableValue(selector, background)),
+            3,
+            `${variable} under prefers-contrast: more on ${background} in ${selector}`,
           );
         }
-        for (const variable of ['--lupin-border', '--lupin-border-strong']) {
-          const value = requireToken(declared, variable, MORE_CONTRAST, selector);
-          for (const background of PLANE) {
-            expectAtLeast(
-              contrastRatio(value, variableValue(selector, background)),
-              3,
-              `${variable} under prefers-contrast: more on ${background} in ${selector}`,
-            );
-          }
-        }
-
-        // The status hues and the accent are deliberately untouched: they already clear
-        // 4.5:1, and pushing them further would put `--lupin-on-fill` below it, which
-        // fixes one contrast request by breaking a different one.
-        for (const untouched of [
-          '--lupin-success',
-          '--lupin-warning',
-          '--lupin-danger',
-          '--lupin-info',
-          '--lupin-accent',
-        ]) {
-          expect(
-            declared.has(untouched),
-            `${MORE_CONTRAST} restates ${untouched}, which changes what sits on top of it`,
-          ).toBe(false);
-        }
       }
+
+      // The status hues and the accent are deliberately untouched: they already clear
+      // 4.5:1, and pushing them further would put `--lupin-on-fill` below it, which
+      // fixes one contrast request by breaking a different one.
+      for (const untouched of [
+        '--lupin-success',
+        '--lupin-warning',
+        '--lupin-danger',
+        '--lupin-info',
+        '--lupin-accent',
+      ]) {
+        expect(
+          declared.has(untouched),
+          `${MORE_CONTRAST} restates ${untouched}, which changes what sits on top of it`,
+        ).toBe(false);
+      }
+    }
+
+    it('raises muted text and both borders under prefers-contrast: more', () => {
+      for (const selector of BOTH_SELECTORS) assertMoreContrast(selector);
     });
 
     it('hands the borders and the plane to the OS under forced-colors', () => {

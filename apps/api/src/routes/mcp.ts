@@ -34,8 +34,14 @@ export interface McpRouteOptions {
   health: RepoHealthOptions;
   history?: McpScope['history'] | undefined;
   pulse?: McpScope['pulse'] | undefined;
+  quality?: McpScope['quality'] | undefined;
   /** Where a tool's server-side failure is logged; console.error when absent. */
   log?: McpLog | undefined;
+  /**
+   * `LUPIN_MCP_WRITE`: when true, an operator or admin caller gets the write tools beside the
+   * read-only ones. A viewer gets the read-only server as before.
+   */
+  write?: boolean | undefined;
 }
 
 /** One JSON-RPC request is small; a megabyte is far above any tool call this server takes. */
@@ -70,12 +76,16 @@ export function createMcpRoutes(options: McpRouteOptions): Hono {
     }),
     async (context) => {
       const caller = await callerOf(context, options.access);
+      const mayWrite =
+        options.write === true && (caller.role === 'admin' || caller.role === 'operator');
       const server = createMcpServer(
         {
           health: options.health,
           ...(options.history === undefined ? {} : { history: options.history }),
           ...(options.pulse === undefined ? {} : { pulse: options.pulse }),
+          ...(options.quality === undefined ? {} : { quality: options.quality }),
           pinned: caller.uploaderFor,
+          ...(mayWrite ? { write: { actor: caller.actor } } : {}),
         },
         options.log,
       );

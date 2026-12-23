@@ -11,8 +11,10 @@ import { AccessGate } from './Access.js';
 import { ConfirmAction } from './ConfirmAction.js';
 import { UserText } from './Bidi.js';
 import { ConnectRepository } from './ConnectRepository.js';
-import { PageBody, PageFrame, PageHeader, Panel } from './kit.js';
+import { ModelProfilesPanel } from './ModelProfilesPanel.js';
+import { Panel, PageBody, PageFrame, PageHeader } from './kit.js';
 import { ProjectSource } from './ProjectId.js';
+import { GateEditForm, GateSharedNote, gateName, parseGateDraft } from './QualityGateParts.js';
 import { RenameForm } from './ProjectEditForm.js';
 import { SettingsForm } from './SettingsForm.js';
 import { useToast } from './Toasts.js';
@@ -129,7 +131,9 @@ export function AiSettingsPage(props: {
       page={GROUP_PAGES.ai}
       {...props}
       {...(suggest === undefined ? {} : { suggest })}
-    />
+    >
+      {(who) => <ModelProfilesPanel client={props.client} canAdminister={canAdminister(who)} />}
+    </InstallationGroupPage>
   );
 }
 
@@ -177,16 +181,13 @@ function GitHubAppPanel({
           description: explain(error, 'The request failed.'),
         }),
     );
-  const set = state.status === 'ready' && state.value;
+  const ready = state.status === 'ready';
+  const set = ready && state.value;
   return (
     <Panel
       title="GitHub App"
       data-testid="github-app"
-      action={
-        state.status === 'ready' ? (
-          <Badge variant={set ? 'success' : 'outline'}>{set ? 'Connected' : 'Not set'}</Badge>
-        ) : null
-      }
+      action={<GitHubAppBadge ready={ready} set={set} />}
     >
       <div className="grid gap-3">
         <p className="max-w-measure text-sm text-fg-muted">
@@ -226,15 +227,12 @@ function GitHubAppPanel({
               <Button type="submit" variant="outline">
                 {set ? 'Replace the app' : 'Save the app'}
               </Button>
-              {set ? (
-                <ConfirmAction
-                  label="Remove"
-                  title="Remove the GitHub App?"
-                  consequence="Statuses, check runs and comments stop posting as the app at once. A project with its own token keeps posting with it."
-                  typed="GitHub App"
-                  onConfirm={() => act(() => client.deleteGitHubApp(), 'GitHub App removed')}
-                />
-              ) : null}
+              <GitHubAppRemove
+                show={set}
+                onConfirm={() => {
+                  void act(() => client.deleteGitHubApp(), 'GitHub App removed');
+                }}
+              />
             </div>
           </form>
         ) : (
@@ -244,6 +242,36 @@ function GitHubAppPanel({
         )}
       </div>
     </Panel>
+  );
+}
+
+function GitHubAppBadge({
+  ready,
+  set,
+}: {
+  ready: boolean;
+  set: boolean;
+}): React.ReactElement | null {
+  if (!ready) return null;
+  return <Badge variant={set ? 'success' : 'outline'}>{set ? 'Connected' : 'Not set'}</Badge>;
+}
+
+function GitHubAppRemove({
+  show,
+  onConfirm,
+}: {
+  show: boolean;
+  onConfirm: () => void;
+}): React.ReactElement | null {
+  if (!show) return null;
+  return (
+    <ConfirmAction
+      label="Remove"
+      title="Remove the GitHub App?"
+      consequence="Statuses, check runs and comments stop posting as the app at once. A project with its own token keeps posting with it."
+      typed="GitHub App"
+      onConfirm={onConfirm}
+    />
   );
 }
 
@@ -591,9 +619,7 @@ function GateRow({
   const id = React.useId();
   const [threshold, setThreshold] = React.useState(String(gate.passRateThreshold));
   const [busy, setBusy] = React.useState(false);
-  const value = Number(threshold);
-  const valid = threshold.trim() !== '' && Number.isFinite(value) && value >= 0 && value <= 100;
-  const changed = valid && value !== gate.passRateThreshold;
+  const { value, valid, changed } = parseGateDraft(threshold, gate.passRateThreshold);
   async function act(action: () => Promise<unknown>, success: string): Promise<void> {
     setBusy(true);
     try {
@@ -616,53 +642,29 @@ function GateRow({
       data-testid={`gate-${gate.id}`}
     >
       <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <UserText className="font-medium text-fg">
-          {gate.id === 'global' ? 'Default gate' : gate.name}
-        </UserText>
+        <UserText className="font-medium text-fg">{gateName(gate)}</UserText>
         <span className="text-sm text-fg-muted">
-          {describeGate({ passRateThreshold: valid ? value : gate.passRateThreshold })}
+          {describeGate({
+            passRateThreshold: valid ? value : gate.passRateThreshold,
+          })}
         </span>
       </div>
       {canEdit ? (
-        <form
-          aria-label={`Edit ${gate.name}`}
-          className="flex flex-wrap items-end gap-2"
-          onSubmit={(event) => {
-            event.preventDefault();
-            void act(
-              () => client.updateGate(gate.id, { passRateThreshold: value }),
-              'Gate updated',
-            );
-          }}
-        >
-          <Input
-            id={`${id}-rate`}
-            label="Minimum pass rate (%)"
-            type="number"
-            inputMode="numeric"
-            min={0}
-            max={100}
-            value={threshold}
-            error={valid ? undefined : 'Use a number from 0 to 100.'}
-            onChange={(event) => setThreshold(event.target.value)}
-          />
-          <Button type="submit" size="sm" loading={busy} disabled={!changed}>
-            Save
-          </Button>
-          {gate.id === 'global' ? null : (
-            <ConfirmAction
-              label="Remove"
-              title={`Remove the gate ${gate.name}?`}
-              consequence="Its threshold no longer applies; the default gate's does."
-              onConfirm={() => act(() => client.deleteGate(gate.id), 'Gate removed')}
-            />
-          )}
-        </form>
-      ) : gate.scope !== 'workspace' && sharedNote ? (
-        <p className="text-sm text-fg-muted">
-          Every workspace shares this gate. An installation admin can change it.
-        </p>
-      ) : null}
+        <GateEditForm
+          gate={gate}
+          client={client}
+          id={id}
+          threshold={threshold}
+          setThreshold={setThreshold}
+          value={value}
+          valid={valid}
+          changed={changed}
+          busy={busy}
+          act={act}
+        />
+      ) : (
+        <GateSharedNote gate={gate} sharedNote={sharedNote} />
+      )}
     </li>
   );
 }

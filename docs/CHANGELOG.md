@@ -2,7 +2,97 @@
 
 > Historical release claims are not current product truth. Current capability status is `docs/migration/capability-register.md`.
 
-## Unreleased
+## 6.0.0 - 2026-12-21 - GA: PostgreSQL 18, Node 26, real IdP and measured Home
+
+### Added
+
+- PostgreSQL 18 is the supported database everywhere: compose mounts the new
+  `postgres18_data` volume at `/var/lib/postgresql` and every CI service uses
+  `postgres:18-alpine` by digest; `start.sh` and `start.ps1` detect a running 16 container,
+  dump it with `pg_dump -Fc`, restore into the new 18 volume and keep the old volume for
+  rollback.
+- Node 26.15.1 is the runtime across `engines.node`, `.nvmrc`, the six Node Dockerfiles and
+  every workflow; images and `npx` callers use the `packageManager` pnpm version because
+  Node 26 removed Corepack.
+- OIDC and SCIM are proven against a real Keycloak 26.4.7 realm: sign-in maps
+  `ana@example.com` (group `qa`) to `admin`, and the issued session performs one SCIM user
+  write; the redacted redirect chain is recorded in
+  `docs/quality/identity-provider-transcript.json` (ledger `IDP-1` fixed).
+- Home (`/dashboard/now`) is measured in `tests/performance/rendering-budget.json` beside the
+  other four primary routes, with its own glass-depth ceiling, recorded on the reference
+  install (ledger `PERF-2` fixed).
+- The ZAP baseline capability row is `real`, backed by the recorded recipe scan
+  (`docs/quality/recipe-recordings/zap-baseline.json` and its report).
+- A 24-hour soak against the released `5.1.0` image on the reference install completed with
+  0 failed requests, 100% checks, p95 21.98 ms and p99 75.43 ms across 12,682,185 requests;
+  the transcript is `docs/quality/soak-24h.json` (ledger `SCALE-1` fixed).
+- The 10/10 scorecard is extended from six to twelve areas — `security`, `scale`,
+  `intelligence`, `test-management`, `evidence` and `platform` — with the seed criteria of
+  the Lupin 7.0 programme, four new probes (`script`, `workflow-runs`, `dir-contains`,
+  `count-at-least`) and unit tests for each direction of every probe. Every new area started
+  at 0.0 with its seed criteria failing; the scorecard stays `pr-reporting`.
+- ADR-016 (multi-workspace and organisations), ADR-017 (AI authoring as proposals, never
+  authority), ADR-018 (plugin and marketplace supply chain) and ADR-019 (hosted and HA as an
+  opt-in profile) record the programme's deliberate reversals of plan E §10 and the guardrails
+  that keep the evidence moat.
+- Boot-time vault rotation now goes through `rotateAllVaultSecrets`, which visits every
+  workspace and is covered by a test that rotates two workspaces and audits both; the guide no
+  longer claims the installation workspace only (ledger `W7-23` fixed).
+- Nightly verifies the hash-chained audit trail against its migrated database with
+  `pnpm audit:verify`, and `audit:verify` moves from `never-in-ci` to `nightly`.
+- The public API has a versioning and deprecation policy in `docs/operations/api-versioning.md`.
+- Case versions carry a per-field `diff` against the version before them (including the soft
+  delete), shown in the case detail; `PATCH` bodies for cases, dashboards and alert rules no
+  longer apply creation defaults to omitted fields.
+- The Quality & Health report exports as a self-contained PDF beside HTML, CSV and JSON, at
+  `/api/v1/quality-report.pdf` and `/api/v1/projects/:id/report.pdf`.
+- A traceability completeness gate (`pnpm traceability:check --file <matrix.json>`) exits
+  non-zero on unproven requirements and runs in the nightly smoke job.
+- The production web server sends a CSP with a `script-src` policy hashing the inline theme
+  script (never `unsafe-inline`), and HSTS beside the other security headers; a test keeps the
+  hash and the script in step.
+- A WCAG 2.2 AA evidence report (`packages/reporting/src/accessibility-report.ts`) maps axe
+  rules to success criteria, keeps unmapped rules visible, and exports as JSON and a
+  script-free HTML page at `/api/v1/projects/:id/accessibility-report.{json,html}`.
+- Proof bundles (`packages/reporting/src/proof.ts`) carry a canonical `sha256:` digest,
+  expiry and revocation; `lupin proof verify` checks one offline, and quality reports export
+  proofs at `/api/v1/quality-report.proof.json` and `/api/v1/projects/:id/report.proof.json`.
+- Agent actions dispatched through `/api/v1/agents/:domain/:action` write an audit row for
+  both accepted and refused outcomes, with the failure code and attempt count.
+- A validated dashboard YAML gallery ships in `dashboards/templates/` with a documented
+  subset reader (`parseDashboardTemplate`) pinned to `DashboardBodySchema`.
+- The local-model path has a recorded contract transcript
+  (`docs/quality/local-model-transcript.md`) and a test that keeps the outbound-setting
+  derivation from listing `ai.ollamaBaseUrl` as egress.
+- A seeded failure corpus (`docs/quality/diagnosis-corpus.json`) is scored by the
+  deterministic diagnosis classifier against stated precision/recall targets in CI.
+- Predictive impact selection is measured against recorded scenarios
+  (`docs/quality/impact-precision.json`); missed failures are listed for review, and the
+  corpus fails below its precision/recall targets.
+- Test-management importers round-trip native TestRail, Xray, QTest and Zephyr fixtures
+  through one normalised case model (`packages/reporting/src/tms-import.ts`), with the four
+  fixtures under `tests/fixtures/tms/`.
+- An exploratory-session end-to-end journey records a charter through the API and reads it
+  on the Quality Desk (`tests/e2e/product/exploratory-session.spec.ts`).
+- Outbound webhooks carry an event catalog and a `v1` HMAC-SHA256 signature over
+  `timestamp.rawBody` with replay-refusing verification
+  (`packages/shared-contracts/src/schemas/webhook-events.ts`,
+  `apps/api/src/services/webhook-signing.ts`).
+- A generated CLI parity matrix (`docs/quality/cli-parity.json`, `pnpm cli:parity`) lists
+  every API route with the CLI command that calls it and the CI test that exercises it, and
+  fails on a route with neither.
+- MCP write tools are opt-in: with `LUPIN_MCP_WRITE` set, an operator or admin caller sees
+  `triage_finding` beside the read-only tools, project-pinned and audited as
+  `mcp.finding.triage` (`apps/api/src/mcp/write-tools.ts`); every other caller stays read-only.
+
+## 6.0.0-rc.1 - 2026-12-18
+
+**Pre-release, not 6.0 GA.** The trust wave below is merged and the strict local gates are
+green, but four GA exits are still open and this tag does not claim them: `PERF-2`/`MNT-214`
+(rendered ceilings on the reference install), `SCALE-1`–`SCALE-3` (24-hour soak, N-1 upgrade,
+restore drill), `IDP-1` (one real identity-provider flow) and `RUNTIME-1` (Node 26 pins). The
+one remaining `mock` capability is closed by 6.2. The assets attached to this pre-release are
+built locally and are **not signed**; signing is the 6.0 GA pipeline's job.
 
 ### Added
 
@@ -96,9 +186,26 @@
   fails when a `text(..., { enum })` column has no `<table>_<column>_check` in the table's
   own `check(...)` list or in a committed migration, and `pnpm db:generate` runs it after
   the generator. The database assertion in `enum-constraints.test.ts` still runs in `pnpm test`.
+- The encoding gate refuses the three marks a Windows-1252 round trip leaves behind
+  (U+00E2 U+20AC, U+00C3, U+00C2) and a byte-order mark, beside the U+FFFD it already caught.
+  `scripts/lib/encoding-integrity.mjs` reports all three with the line, column and a quoted
+  window, and the tree scan repaired every occurrence it found — prose in the API, web and
+  worker, and a stray BOM in fourteen source and fixture files. The two fixtures that are
+  invalid UTF-8 on purpose keep their named exemption.
+- Two nightly jobs measure mutation for `apps/api` and `apps/worker` (ledger MNT-205).
+  `scripts/mutation.mjs` accepts an application by name, the default target stays the five
+  packages, and the jobs are `continue-on-error` with no ratchet step until a score is
+  recorded: an unmeasured package that joins `MUTATION_PACKAGES` would make every nightly red.
+- The findings ledger records four reference checks that were only prose: `SCALE-1`
+  (24-hour soak), `SCALE-2` (N-1 upgrade for 5.2 to 6.0), `SCALE-3` (backup and restore on a
+  released image) and `IDP-1` (one real identity-provider flow). Each names an owner, the
+  reference command or runbook procedure, and a removal condition; none is a pass.
 
 ### Changed
 
+- The `vitepress>vite` override is `^6.4.6`, closing GHSA-p4f5-76q4-ffq7, a critical
+  remote-code-execution advisory in the Vite dev server (`DEP-6`). `pnpm audit
+--audit-level=high` is clean and the VitePress build runs on the resolved 6.4.6.
 - Root `pnpm lint` is now `turbo run lint --concurrency=4` plus one bounded pass
   (`--max-old-space-size=2048`) over the non-package trees, and the three `tools/` packages
   have their own lint scripts. It exits 0 on a normal developer host instead of exhausting a
@@ -124,6 +231,89 @@
 - The Docs deploy builds again: a colon in `not-covered.md` broke its front matter, and a
   `{{ }}` in `upgrading.md` was read by Vue as an interpolation. `pnpm demo` no longer fails on
   a commit that is not hexadecimal.
+- Mutation for `packages/shared-contracts` is measured without static mutants (ledger
+  `MNT-216`, extending `MNT-90`). A fresh run reported 961 module-level mutants as `Survived`
+  with `testsCompleted: 0` — no test ran — while a hand-applied mutation fails the catalog's
+  golden comparison, so the score was charging the suite for a runner defect. The floor in
+  `docs/quality/mutation-baseline.json` is unchanged. New golden and boundary tests also close
+  the real gaps the same run exposed in `tool-catalog.ts`, `settings.ts`, `branch-verdict.ts`,
+  `legacy-reporter-adapter.ts`, `test-identity.ts` and `canonical-reporting.ts`.
+- `pnpm mutation apps/worker` was measured for the first time (ledger `MNT-205`): 1,375 valid
+  mutants, 1,027 killed, **77.24** with static mutants ignored, about 35 minutes on the
+  development host. It is the floor the worker's nightly runs must not regress. The API has
+  no nightly job yet: an attempt found 36,080 mutants and a dry run that fails on a
+  runner-relative journal path, both recorded in `MNT-205`.
+- `pnpm site:doctor` walks the tree once per process instead of five times: the file index,
+  the site's documents and the capability register are each built once and shared by checks 4
+  and 5. The link resolver also fixes a route target that was joined without its slash, so
+  `/pages/example` now resolves to `site/pages/example.md` rather than `sitepages/example.md`.
+- `pnpm janitor --apply` removed two merged branches, the merged and `: gone` sets, a 32-day
+  stash and three orphan worktree registrations; the root `e2e.log`, `render1-3.log` and
+  `pg-local.tmp.ps1` are deleted. `AGENTS.md` now states that `.omo`/`.sisyphus` were removed,
+  and that this tree deliberately carries no Kilo project config file and no `.kilo/command/`.
+- `docs/quality/program-reconciliation.md` carries the 6.0–6.4 slice IDs from
+  `.kilo/plans/1797333974632-lupin-6-five-ga-releases.md`, so each open item maps to one task
+  of the programme and plan D's gate letters stay the vocabulary.
+
+### Fixed
+
+- One unsupported schedule (a blackout window, an invalid timezone, or a catch-up over 100
+  occurrences) no longer aborts the poll: the worker reports that schedule and continues, so
+  the rest of the install's schedules still run (`SCHED-1`).
+- A supply-chain card with no vulnerability scan and no licence policy is `insufficient` with
+  no score rather than passing at 100 (`SUPPLY-1`): SLSA and SBOM freshness are process
+  evidence, and the two security readings are now required for a pass. The test-effectiveness
+  header now states what it computes: the mean of the measured proportions (`TESTEFF-1`).
+- `validate` returns a copy of the session record, so a reader cannot extend or un-revoke a
+  session (`AUTH-1`), and a token scoped to `runs` no longer writes unlisted areas such as
+  projects and dashboards — an unlisted write needs `settings:write` (`SCOPE-1`).
+- The Playwright runner hands the repository process an allowlisted environment instead of
+  every host variable a name denylist did not recognise (`EXEC-1`); `DATABASE_DSN`,
+  `GH_PAT` and `AWS_ACCESS_KEY_ID` no longer reach untrusted repository code. `GitCheckout`
+  refuses a sibling directory that shares the checkout prefix (`EXEC-2`).
+- Jira and GitHub base URLs refuse a link-local or metadata host, which is never a tenant
+  and would have sent the bearer token to the cloud metadata service (`CONN-1`), including the
+  IPv4-mapped IPv6 spelling (`CONN-3`); private and loopback hosts remain allowed for
+  self-hosted deployments. A token scoped to `runs` cannot read or write the dashboard and
+  alert-rule configuration (`SCOPE-2`). Slack and Telegram now carry the rate-limit delay a
+  refusal names, so the SDK waits as told instead of retrying immediately (`CONN-2`).
+- A chat turn whose assistant message failed to save is no longer reported as complete
+  (`CHAT-1`). The route forwards one terminal `done` frame, written only when the append
+  succeeded; the partial text and a `CHAT_PERSIST_FAILED` error frame still reach the client,
+  and the new test fails if `done` appears after the error.
+- The copilot conversation list counts messages with `count(*) … group by conversation_id`
+  instead of reading every message row in the workspace (`PERF-3`), and the project portfolio
+  reads its latest and trend snapshots in two `DISTINCT ON` statements instead of two per
+  project (`PERF-4`, seven statements for three projects before, three now). Both are pinned
+  by PGlite tests that count the statements Drizzle issues.
+- A cold settings page reads `installation_settings` once, not once per setting (`PERF-5`):
+  the cache is filled through one shared in-flight promise, and the test counts the selects
+  (21 before, 1 after).
+- A JUnit `<flakyError>` is recorded as `flaky` with `flakiness: observed` instead of as a
+  clean pass (`JUNIT-1`), and both reporters encode the run-id segment of an artifact URI so
+  an upload cannot restructure the reference with `/`, `?` or `#` (`REP-1`).
+- A scheduled report whose send answers 5xx is no longer retried, because that answer may
+  follow a message that arrived (`DELIVERY-1`); only codes in `NOTHING_WAS_SENT` retry. The
+  delivery lease is renewed while a send is in flight, so a send slower than the lease cannot
+  be claimed and sent twice (`DELIVERY-2`).
+- The web client's `ApiError` now carries the server's stable `code` (`WEB-1`), a failed
+  cookie logout rejects instead of claiming the session ended (`WEB-2`), and the preferences
+  doc no longer describes a Focus mode that was removed (`WEB-3`).
+- The project detector refuses a path or a committed link that resolves outside the checkout,
+  and refuses to walk more than 100,000 entries or 32 levels or to read a file over 8 MiB
+  (`PROJ-1`, `PROJ-2`). The agent-config scan already had these bounds; the shared view did
+  not.
+- The alert transition list is bounded (default 100, `limit` up to 500) and says when it is
+  the most recent page rather than the whole history (`PERF-6`); the Alerts screen shows that
+  notice, and `limit=0` is a 400.
+- A re-delivered `test:begin` no longer resets a finished test and double-counts it in the
+  run's counters (`REP-2`); the begin writes nothing when the stored test is not `running`,
+  and a real retry is still counted through its `test:end`.
+- `lupin upload` (and `deploy`, `agent-config`, `test-hygiene`) refuses a 200 whose body is
+  not JSON instead of reporting a successful upload with zero findings (`CLI-1`), and upload
+  refuses a `--file` that resolves outside the working directory through a link (`CLI-2`).
+  It opens the report once and checks and reads that descriptor, closing a CodeQL
+  file-system race (`CLI-3`).
 
 ## 5.2.0 - 2026-11-29 - the branch verdict
 
@@ -166,6 +356,92 @@ the repository gate, the tests a change needs and the flakiness of the head.
 
 ### Added
 
+- **Per-workspace model profiles.** `model_config` now holds several named profiles with a
+  provider, model, http(s) endpoint, optional sampling bounds and system prompt. A new profile is
+  `pending`; an admin approves or rejects it with a note, only an approved profile can be
+  activated, and a partial unique index enforces one active profile per workspace. Editing an
+  approved profile returns it to pending and deactivates it. The live AI gateway and
+  Settings → AI provider share `activeModelProfile()` as the reader, and the active profile's
+  provider, endpoint, model, temperature, max tokens and system prompt win over installation
+  settings. Every create, update, approval, rejection, activation and deletion is audited;
+  another workspace's profile is 404 (migration 0078, capability `ai.model-profiles`).
+- **Cloud and local model providers.** The gateway now resolves OpenAI-compatible, Anthropic
+  Messages and Google Gemini adapters beside Kilo, Ollama and keyless vLLM through their environment
+  pairs, and a profile maps to exactly its provider endpoint with the installation key while the
+  adapters stream text, usage and finish reasons. Anthropic and Gemini profiles are selectable in
+  Settings → AI provider (migration 0079). Automatic cross-provider fallback and per-profile
+  zero-data-retention flags are not built yet.
+- **Offline signed catalog verification.** `lupin recipe verify` verifies a signed plugin and
+  recipe catalog offline and refuses a tampered catalog, an unknown permission or a recipe naming
+  a plugin the catalog does not carry; `lupin recipe add <id>` verifies and installs the recipe,
+  its plugin permissions and the catalog digest into `.lupin/recipes.json` (capability
+  `platform.marketplace`).
+- **Language and direction in the interface.** Settings → Appearance now offers the twenty shipped
+  locales; the choice persists per browser, sets `lang` and `dir` on `<html>` (right-to-left for
+  Arabic, Hebrew, Persian and Urdu), translates the sidebar place names, and uses the chosen locale
+  for dates and numbers. Unknown or region-qualified stored tags are normalised. Page copy outside
+  navigation is still English (capability `platform.i18n`).
+- **Opt-in Kubernetes/HA Helm chart.** `infra/helm/lupin` deploys the API, worker and web
+  as multi-replica Deployments with readiness/liveness probes, rolling updates with
+  `maxUnavailable: 0`, zone and host spread, resource limits, non-root read-only containers
+  and no service-account token; CPU HPAs and disruption budgets for API and worker (plus a
+  web PDB); a pre-install/pre-upgrade migration Job; a backup CronJob that dumps with
+  `pg_dump -Fc` to a PVC and prunes by retention; and one existing Secret referenced by
+  `secretKeyRef` for every credential. Every image requires a `sha256` digest and the chart
+  refuses to render without one (the gate proves the refusal); a PDB renders only when the
+  Deployment has more replicas than `minAvailable`, so a one-replica install can still drain.
+  `values.schema.json` is closed (`additionalProperties: false`) and refuses unknown values,
+  including an `apiService.name` override the web nginx could not follow. `pnpm helm:verify`
+  lints the chart and checks the pinned, 5-minute-schedule, minimal and single-replica renders
+  in CI (`deploy.kubernetes-ha`, ADR-019 accepted). The runner, PostgreSQL and
+  the object store stay outside the chart; `docs/operations/ha.md` documents install,
+  autoscaling, restore and the multi-region procedure, and states that a live cluster and
+  multi-region drill are not yet recorded.
+- **Mobile device matrix and device-cloud contracts.** The device matrix (version 1,
+  Appium/Maestro/Detox, app, devices naming BrowserStack, Sauce Labs, LambdaTest or Kobiton,
+  shards) is a shared contract validated offline by `lupin mobile verify --matrix <file>`
+  and by `POST /api/v1/mobile/matrix/validate` (viewer); `GET /api/v1/mobile/providers`
+  (viewer) lists the four Appium hubs and vendor-options namespaces, and the API previews W3C
+  `alwaysMatch` capabilities for Appium devices (Maestro and Detox report `vendor-api`).
+  The `appium`, `maestro` and `detox` recipes are catalogued as `deferred` (Appium without
+  relaxed security; Detox's JUnit JSON path matches its command); `app.url` must be `https`
+  without credentials. No live provider session is recorded and the mobile agent still answers
+  `501` (`platform.mobile-devices` real; `quality.mobile` deferred). The guide states that the
+  push subscription helper is not yet wired into a served app.
+- **OCI layout distribution and the marketplace screen.** `lupin recipe export --out <dir>`
+  writes the verified signed catalog as an OCI Image Layout 1.0.0 artifact (a manifest, an empty
+  config and one canonical-JSON catalog bundle layer, every blob content-addressed), and
+  `lupin recipe verify|add --layout <dir>` verifies and installs from that layout, refusing a
+  tampered blob, a re-digested catalog whose signature fails, or a mismatched descriptor size.
+  `GET /api/v1/marketplace/catalog` (viewer) and Settings â†’ Marketplace show the verified
+  plugins, their permission badges, the catalog digest and each recipe's install command; the
+  screen only reads, and installation stays in the CLI (capability `platform.marketplace`).
+  `lupin recipe verify|add` default to that shipped catalog when the working directory has no
+  catalog files, so the screen's install command works in a fresh project; `--layout` is
+  verified against an external trust anchor (`--public-key`, or the shipped key by default)
+  and a self-consistent layout signed by another keypair is refused. `lupin recipe verify`
+  computes the catalog digest over the canonical raw catalog, matching the SDK and the API.
+- **TCO calculator.** `computeTco()` compares self-hosted and managed monthly cost from the
+  operator's own execution, runner, storage, seat and AI-token prices; it returns per-line USD,
+  monthly/annual difference and the cheaper option, rejects negative/non-finite inputs and ships
+  with arithmetic and crossover tests (capability `platform.tco`).
+- **Azure Test Plans round-trip.** The TMS importer/exporter now covers a fifth incumbent alongside
+  TestRail, Xray, QTest and Zephyr, reading Azure work-item fields and Test Steps XML and writing
+  the same supported subset back (fixture and tests included; capability `quality.desk`).
+- **SDK conformance gate.** `pnpm sdk:conformance` reads the four SDK descriptors and runs the
+  TypeScript, Python, Go and Java conformance suites against the same contract; the
+  `sdk-conformance` CI job installs the toolchains and fails on a missing one (capability
+  `platform.sdk`).
+- **AI provider governance.** A model profile carries a zero-data-retention flag (migration 0080);
+  an active profile that fails before its first streamed chunk falls back once to the installation
+  provider and records/audits `ai.provider-fallback`, while a ZDR profile never falls back.
+  Outbound prompts and the profile system prompt are redacted through `redactSecrets` before any
+  provider receives them. The settings panel exposes the ZDR flag.
+- **The worker's mutation score is measured and ratcheted.** A clean-checkout run recorded 76.96
+  (1,385 valid mutants: 1,033 killed, 33 timeout, 287 survived, 32 with no coverage) in
+  `docs/quality/mutation-baseline.json`; `apps/worker` joined the nightly mutation job and the
+  separate `mutation-worker` job was removed. The API's 37,241-mutant run remains ledger `MNT-205`
+  (`blockedExternal`) until the journal-path fix and split-by-directory lane exist.
 - **The complexity ceiling is 10.** No new function may be more complex than 10. The 124 existing
   functions at 11 or 12 are recorded in `docs/quality/complexity-baseline.json` and are worked down
   from there; none may get worse and no file may gain one.
@@ -628,7 +904,7 @@ If you ran `update` to 3.1.0 and the stack is down, run `./start.sh update --ver
 - A non-loopback bind with no sign-in **refuses to start**; it used to print a warning. This
   includes running the API image on its own (`HOST=0.0.0.0`): set `LUPIN_BIND` to the
   address the container is published on, or `LUPIN_LAN_MODE=1`.
-- `pnpm verify` runs each check once: 13 steps instead of 17, and about 27% faster on the
+- `pnpm verify` runs each check once: 14 steps instead of 17, and about 27% faster on the
   reference host (474 s to 345 s). `scripts/lib/gate-duplication.mjs` fails if work is
   repeated again.
 

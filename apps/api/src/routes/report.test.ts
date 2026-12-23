@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { Hono } from 'hono';
 import { QualityReportSchema } from '@lupin/shared-contracts';
-import { buildQualityReport } from '@lupin/reporting';
+import { buildQualityReport, verifyProof } from '@lupin/reporting';
 import { createErrorBoundary } from '../errors/boundary.js';
 import type { CallerResolver } from '../http/roles.js';
 import { createReportRoutes } from './report.js';
@@ -87,6 +87,37 @@ describe('the Quality & Health report routes', () => {
     expect(response.status).toBe(200);
     expect(response.headers.get('content-type')).toMatch(/application\/json/u);
     expect(QualityReportSchema.safeParse(await response.json()).success).toBe(true);
+  });
+
+  it('serves the same model as a PDF attachment', async () => {
+    const { app } = harness();
+    const response = await app.request('/api/v1/projects/p-1/report.pdf?download=1');
+    expect(response.status).toBe(200);
+    expect(response.headers.get('content-type')).toBe('application/pdf');
+    expect(response.headers.get('content-disposition')).toMatch(
+      /attachment; filename="lupin-quality-p-1-/u,
+    );
+    const bytes = new Uint8Array(await response.arrayBuffer());
+    expect(Buffer.from(bytes).toString('latin1').startsWith('%PDF-1.4\n')).toBe(true);
+    expect(Buffer.from(bytes).toString('latin1')).toContain('Quality & Health report');
+    const install = await app.request('/api/v1/quality-report.pdf');
+    expect(install.status).toBe(200);
+    expect(install.headers.get('content-type')).toBe('application/pdf');
+  });
+
+  it('exports a report proof bundle that verifies offline and fails when tampered', async () => {
+    const { app } = harness();
+    const response = await app.request('/api/v1/projects/p-1/report.proof.json');
+    expect(response.status).toBe(200);
+    const proof = (await response.json()) as Record<string, unknown>;
+    expect(verifyProof(proof)).toMatchObject({ ok: true });
+    expect(verifyProof({ ...proof, subjectId: 'other' })).toMatchObject({
+      ok: false,
+      code: 'PROOF_TAMPERED',
+    });
+    const install = await app.request('/api/v1/quality-report.proof.json');
+    expect(install.status).toBe(200);
+    expect(verifyProof(await install.json())).toMatchObject({ ok: true });
   });
 
   it('passes the project id through, and null for the install-wide report', async () => {

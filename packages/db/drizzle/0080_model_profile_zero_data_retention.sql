@@ -1,0 +1,1 @@
+ALTER TABLE "model_config" ADD COLUMN "zero_data_retention" boolean DEFAULT false NOT NULL;

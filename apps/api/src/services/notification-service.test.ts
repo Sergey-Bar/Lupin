@@ -4,6 +4,7 @@ import { Hono } from 'hono';
 import * as schema from '@lupin/db';
 import type { ConnectorAdapter } from '@lupin/connectors-sdk';
 import type { CallerResolver } from '../http/roles.js';
+import { useOutboundResolver } from '../http/outbound-guard.js';
 import { createNotificationRoutes } from '../routes/notifications.js';
 import { withErrorBoundary } from '../test-support/error-boundary-app.js';
 import { migratedDatabase, type MigratedDb } from '../test-support/migrated-database.js';
@@ -29,6 +30,7 @@ import { createReportDispatcher, requestFor } from './report-dispatcher.js';
 
 const VAULT = syntheticVaultSecret();
 const NOW = new Date('2026-10-25T08:00:00.000Z');
+useOutboundResolver(async () => ['203.0.113.10']);
 const closers: Array<() => Promise<void>> = [];
 afterEach(async () => {
   await Promise.all(closers.splice(0).map((close) => close()));

@@ -8,6 +8,7 @@
 //   integer autoIncrement PK → serial
 
 import {
+  check,
   pgTable,
   text,
   integer,
@@ -18,7 +19,7 @@ import {
   index,
   uniqueIndex,
 } from 'drizzle-orm/pg-core';
-import type { InferInsertModel, InferSelectModel } from 'drizzle-orm';
+import { sql, type InferInsertModel, type InferSelectModel } from 'drizzle-orm';
 // The tenancy root. `dashboard.ts` does not import this module, so this is no cycle.
 import { workspaces } from './dashboard.js';
 
@@ -188,14 +189,15 @@ export const executionLog = pgTable(
 );
 
 // ─── model_config ──────────────────────────────────────────────────────────
-// Source: model_config table — active LLM configuration
+// Source: model_config table — per-workspace model profiles with approval and one active row
 export const modelConfig = pgTable(
   'model_config',
   {
-    id: text('id').primaryKey().default('default'),
+    id: text('id').primaryKey(),
     workspaceId: text('workspace_id')
       .notNull()
       .references(() => workspaces.id, { onDelete: 'restrict' }),
+    name: text('name').notNull().default('Default'),
     provider: text('provider').notNull().default('ollama'),
     model: text('model').notNull().default('llama3.1'),
     endpoint: text('endpoint').notNull().default('http://localhost:11434'),
@@ -204,9 +206,35 @@ export const modelConfig = pgTable(
     // SQLite: integer('max_tokens')
     maxTokens: integer('max_tokens').default(4096),
     systemPrompt: text('system_prompt'),
-    updatedAt: timestamp('updated_at', { withTimezone: true }).notNull(),
+    status: text('status').notNull().default('pending'),
+    active: boolean('active').notNull().default(false),
+    zeroDataRetention: boolean('zero_data_retention').notNull().default(false),
+    approvedBy: text('approved_by'),
+    approvedAt: timestamp('approved_at', { withTimezone: true }),
+    reviewNote: text('review_note'),
+    createdBy: text('created_by').notNull().default('system'),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+    updatedBy: text('updated_by'),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
   },
-  (t) => [index('model_config_workspace_idx').on(t.workspaceId)],
+  (t) => [
+    index('model_config_workspace_idx').on(t.workspaceId),
+    uniqueIndex('model_config_workspace_name_idx').on(t.workspaceId, t.name),
+    uniqueIndex('model_config_one_active_idx')
+      .on(t.workspaceId)
+      .where(sql`${t.active} = true`),
+    check(
+      'model_config_provider_check',
+      sql`${t.provider} IN ('kilo', 'ollama', 'vllm', 'openai-compatible', 'anthropic', 'google')`,
+    ),
+    check('model_config_status_check', sql`${t.status} IN ('pending', 'approved', 'rejected')`),
+    check('model_config_name_check', sql`length(trim(${t.name})) > 0`),
+    check(
+      'model_config_temperature_check',
+      sql`${t.temperature} IS NULL OR (${t.temperature} >= 0 AND ${t.temperature} <= 2)`,
+    ),
+    check('model_config_max_tokens_check', sql`${t.maxTokens} IS NULL OR ${t.maxTokens} > 0`),
+  ],
 );
 
 // ─── trace_links ───────────────────────────────────────────────────────────

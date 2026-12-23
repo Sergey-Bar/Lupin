@@ -34,6 +34,55 @@ function pagePath(url: string): string {
   }
 }
 
+/** The one attempt a page with no violations contributes. */
+function cleanAttempt(path: string, context: ProducerContext): CanonicalAttemptInput {
+  return {
+    index: 1,
+    testId: `axe.clean@${path}`,
+    specPath: path,
+    title: `${path}: no accessibility violations`,
+    status: 'passed',
+    rawStatus: 'clean',
+    startedAt: context.startedAt,
+    flakiness: 'unknown',
+  };
+}
+
+/** Every violation of one page as an attempt; the page's path is the spec. */
+function violationAttempts(
+  violations: readonly unknown[],
+  path: string,
+  context: ProducerContext,
+  order: Map<string, number>,
+): CanonicalAttemptInput[] {
+  const attempts: CanonicalAttemptInput[] = [];
+  for (const violationValue of violations) {
+    const violation = record(violationValue);
+    if (violation === null) continue;
+    const id = text(violation['id']) ?? 'unknown-rule';
+    const impact = text(violation['impact']);
+    const help = text(violation['help']) ?? id;
+    const nodes = list(violation['nodes']).length;
+    const base = `axe.${id}@${path}`;
+    const index = (order.get(base) ?? 0) + 1;
+    order.set(base, index);
+    const status = statusForImpact(impact);
+    const detail = `${help}${nodes === 1 ? '' : ` (${String(nodes)} nodes)`}`;
+    attempts.push({
+      index,
+      testId: base,
+      specPath: path,
+      title: `${id}: ${detail}`.slice(0, 500),
+      status,
+      rawStatus: impact ?? 'none',
+      startedAt: context.startedAt,
+      flakiness: 'unknown',
+      ...(status === 'failed' ? { error: { message: detail } } : {}),
+    });
+  }
+  return attempts;
+}
+
 export function parseAxeJson(input: Uint8Array, context: ProducerContext): CanonicalRunResult {
   let document: unknown;
   try {
@@ -48,52 +97,17 @@ export function parseAxeJson(input: Uint8Array, context: ProducerContext): Canon
   const attempts: CanonicalAttemptInput[] = [];
   const order = new Map<string, number>();
   const pages: Array<Json & { path: string }> = [];
-
   for (const pageValue of document) {
     const page = record(pageValue);
     if (page === null) continue;
-    const url = text(page['url']) ?? '';
-    const path = pagePath(url);
+    const path = pagePath(text(page['url']) ?? '');
     pages.push({ ...page, path });
     const violations = list(page['violations']);
-    if (violations.length === 0) {
-      attempts.push({
-        index: 1,
-        testId: `axe.clean@${path}`,
-        specPath: path,
-        title: `${path}: no accessibility violations`,
-        status: 'passed',
-        rawStatus: 'clean',
-        startedAt: context.startedAt,
-        flakiness: 'unknown',
-      });
-      continue;
-    }
-    for (const violationValue of violations) {
-      const violation = record(violationValue);
-      if (violation === null) continue;
-      const id = text(violation['id']) ?? 'unknown-rule';
-      const impact = text(violation['impact']);
-      const help = text(violation['help']) ?? id;
-      const nodes = list(violation['nodes']).length;
-      const base = `axe.${id}@${path}`;
-      const index = (order.get(base) ?? 0) + 1;
-      order.set(base, index);
-      const status = statusForImpact(impact);
-      attempts.push({
-        index,
-        testId: base,
-        specPath: path,
-        title: `${id}: ${help}${nodes === 1 ? '' : ` (${String(nodes)} nodes)`}`.slice(0, 500),
-        status,
-        rawStatus: impact ?? 'none',
-        startedAt: context.startedAt,
-        flakiness: 'unknown',
-        ...(status === 'failed'
-          ? { error: { message: `${help}${nodes === 1 ? '' : ` (${String(nodes)} nodes)`}` } }
-          : {}),
-      });
-    }
+    attempts.push(
+      ...(violations.length === 0
+        ? [cleanAttempt(path, context)]
+        : violationAttempts(violations, path, context, order)),
+    );
   }
 
   if (attempts.length === 0) {

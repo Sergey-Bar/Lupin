@@ -1,7 +1,8 @@
-FROM node:24.22.3-alpine@sha256:116b800c3754b440ee0aa3ed2f20f5bf3d99a554bfd9adeea09ea8017f6e85f5 AS build
+FROM node:26.15.1-alpine@sha256:5f34ae846dc28d3666d2929d94301a3cf79ca946c36f467525ee869dfb171e33 AS build
 WORKDIR /src
-# Corepack reads `packageManager` from package.json, so the image uses the repository's pnpm.
-RUN corepack enable
+# Node 26 removed Corepack; install the pnpm named in the copied manifest instead.
+COPY package.json ./
+RUN npm install -g "$(node -p "require('./package.json').packageManager")"
 COPY . .
 # The migration runner and the SQL it applies: `deploy --prod` keeps `packages/db/drizzle`
 # beside `dist/`, which is where `migrationsFolderFor` looks (`../drizzle` from `dist/`).
@@ -13,7 +14,9 @@ RUN pnpm install --frozen-lockfile \
 # One migration image for both stacks. `db-migrate.Dockerfile` was this file with
 # `NODE_ENV=production` added, so the dev and production stacks applied migrations from two
 # images that could drift; `NODE_ENV` changes nothing the runner reads.
-FROM node:24.22.3-alpine@sha256:116b800c3754b440ee0aa3ed2f20f5bf3d99a554bfd9adeea09ea8017f6e85f5 AS runtime
+FROM node:26.15.1-alpine@sha256:5f34ae846dc28d3666d2929d94301a3cf79ca946c36f467525ee869dfb171e33 AS runtime
+RUN apk upgrade --no-cache \
+  && rm -rf /usr/local/lib/node_modules/npm /usr/local/bin/npm /usr/local/bin/npx
 ARG LUPIN_VERSION=dev
 ARG LUPIN_REVISION=unknown
 LABEL org.opencontainers.image.source="https://github.com/Sergey-Bar/Lupin" \

@@ -1,0 +1,9 @@
+{
+  "name": "github.com/sergey-bar/lupin/sdk/go",
+  "version": "7.0.0",
+  "description": "Typed Go client for the Lupin API",
+  "language": "go",
+  "packageDir": "packages/sdk/go",
+  "requiredTools": ["go"],
+  "testCommands": [["go", "test", "./...", "-count=1"]]
+}

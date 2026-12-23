@@ -1,9 +1,9 @@
-FROM node:24.22.3-alpine@sha256:116b800c3754b440ee0aa3ed2f20f5bf3d99a554bfd9adeea09ea8017f6e85f5 AS build
+FROM node:26.15.1-alpine@sha256:5f34ae846dc28d3666d2929d94301a3cf79ca946c36f467525ee869dfb171e33 AS build
 WORKDIR /src
-# pnpm is not named here: Corepack reads `packageManager` from package.json, so the image uses the
-# same pnpm the repository does. A pin written in this file went stale (it said 10.30.2 while the
-# repository moved to 11) and was a second place to keep in step.
-RUN corepack enable
+# Node 26 removed Corepack. Read `packageManager` from the copied manifest so the image installs
+# the same pnpm the repository names, rather than a pin written in this file going stale.
+COPY package.json ./
+RUN npm install -g "$(node -p "require('./package.json').packageManager")"
 COPY . .
 # `<package>...` builds the package and everything it depends on, in dependency order, so the
 # list cannot fall behind the code. A hand-written list did: it omitted @lupin/projects and the
@@ -15,7 +15,11 @@ RUN pnpm install --frozen-lockfile \
   && pnpm --filter "@lupin/api" --prod deploy --legacy /out
 
 
-FROM node:24.22.3-alpine@sha256:116b800c3754b440ee0aa3ed2f20f5bf3d99a554bfd9adeea09ea8017f6e85f5 AS runtime
+FROM node:26.15.1-alpine@sha256:5f34ae846dc28d3666d2929d94301a3cf79ca946c36f467525ee869dfb171e33 AS runtime
+# Runtime needs Node only: remove npm's bundled dependencies (tar/glob/minimatch) and
+# patch the base Alpine packages so the image scan has no fixable High finding.
+RUN apk upgrade --no-cache \
+  && rm -rf /usr/local/lib/node_modules/npm /usr/local/bin/npm /usr/local/bin/npx
 ARG LUPIN_VERSION=dev
 ARG LUPIN_REVISION=unknown
 LABEL org.opencontainers.image.source="https://github.com/Sergey-Bar/Lupin" \

@@ -353,3 +353,83 @@ describe('canonical reporting contracts', () => {
     expect(RunResultSchema.safeParse(valid).success).toBe(true);
   });
 });
+
+describe('the recursive step tree and the attempt identity message', () => {
+  /**
+   * The step schema is recursive (`z.lazy`), so a mutation that empties its object literal,
+   * drops a bound or changes a default type-checks and only a test notices. The mutation run
+   * on 2026-12-16 left every one of those mutants alive because no test built a step at all.
+   */
+  const step = (overrides: Record<string, unknown> = {}) => ({
+    id: 'step-1',
+    ordinal: 0,
+    status: 'passed',
+    evidence: [],
+    ...overrides,
+  });
+
+  it('requires a non-empty id, a non-negative integer ordinal and a valid status', () => {
+    for (const broken of [
+      step({ id: '' }),
+      step({ ordinal: -1 }),
+      step({ ordinal: 1.5 }),
+      step({ status: 'maybe' }),
+    ]) {
+      const result = { ...baseResult, steps: [broken] };
+      expect(RunResultSchema.safeParse(result).success, JSON.stringify(broken)).toBe(false);
+    }
+    expect(RunResultSchema.safeParse({ ...baseResult, steps: [step()] }).success).toBe(true);
+    expect(
+      RunResultSchema.safeParse({ ...baseResult, steps: [step({ ordinal: 3 })] }).success,
+    ).toBe(true);
+  });
+
+  it('requires an error to carry a message, and its code to be non-empty when present', () => {
+    for (const error of [{}, { message: '' }, { message: 'boom', code: '' }]) {
+      const result = { ...baseResult, steps: [step({ error })] };
+      expect(RunResultSchema.safeParse(result).success, JSON.stringify(error)).toBe(false);
+    }
+    expect(
+      RunResultSchema.safeParse({ ...baseResult, steps: [step({ error: { message: 'boom' } })] })
+        .success,
+    ).toBe(true);
+    expect(
+      RunResultSchema.safeParse({
+        ...baseResult,
+        steps: [step({ error: { message: 'boom', code: 'E_BOOM' } })],
+      }).success,
+    ).toBe(true);
+  });
+
+  it('defaults an absent children array to empty, and nests a child', () => {
+    // `safeParse`, not `parse`: constructing the envelope belongs to
+    // `packages/reporter/src/canonical-run-result.ts` alone, and the ownership gate
+    // scans every package for a second constructor.
+    const parsed = RunResultSchema.safeParse({ ...baseResult, steps: [step()] });
+    expect(parsed.success).toBe(true);
+    if (parsed.success) expect(parsed.data.steps[0]?.children).toEqual([]);
+    const nested = RunResultSchema.safeParse({
+      ...baseResult,
+      steps: [step({ children: [step({ id: 'child', ordinal: 0 })] })],
+    });
+    expect(nested.success).toBe(true);
+    if (nested.success) expect(nested.data.steps[0]?.children[0]?.id).toBe('child');
+  });
+
+  it('names the testId and the numbers it found when attempts are not 1..n', () => {
+    const result = {
+      ...baseResult,
+      attempts: [
+        { ...baseAttempt, index: 1 },
+        { ...baseAttempt, index: 3 },
+      ],
+    };
+    const parsed = RunResultSchema.safeParse(result);
+    expect(parsed.success).toBe(false);
+    if (!parsed.success) {
+      expect(parsed.error.issues[0]?.path).toEqual(['attempts']);
+      expect(parsed.error.issues[0]?.message).toContain('attempts for testId "test-1"');
+      expect(parsed.error.issues[0]?.message).toContain('got [1, 3]');
+    }
+  });
+});

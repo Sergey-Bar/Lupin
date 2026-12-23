@@ -50,6 +50,57 @@ function slug(label: string): string {
   );
 }
 
+/** One sample element, folded into its label group. */
+function recordSample(attributes: string, groups: Map<string, LabelGroup>): void {
+  const label = attribute(attributes, 'lb') ?? 'unnamed';
+  const succeeded = attribute(attributes, 's') === 'true';
+  const duration = Number(attribute(attributes, 't'));
+  const code = attribute(attributes, 'rc');
+  const message = attribute(attributes, 'rm');
+  let group = groups.get(label);
+  if (group === undefined) {
+    group = { label, durations: [], failures: 0, codes: new Set(), messages: new Set() };
+    groups.set(label, group);
+  }
+  if (Number.isFinite(duration)) group.durations.push(duration);
+  if (succeeded) return;
+  group.failures += 1;
+  if (code !== null) group.codes.add(code);
+  if (message !== null && message !== '') group.messages.add(message);
+}
+
+/** One label as an attempt: failed when any sample under it failed. */
+function attemptFor(group: LabelGroup, context: ProducerContext): CanonicalAttemptInput {
+  const total = group.durations.length;
+  const durationMs =
+    total === 0
+      ? undefined
+      : Math.round(group.durations.reduce((sum, value) => sum + value, 0) / total);
+  const status = group.failures === 0 ? 'passed' : 'failed';
+  const codes = [...group.codes].join(', ');
+  const detail = [...group.messages].join('; ');
+  return {
+    index: 1,
+    testId: `jmeter.${group.label}`,
+    specPath: `jmeter/${slug(group.label)}`,
+    title: `${group.label}: ${String(total)} sample(s), ${String(group.failures)} failed`,
+    status,
+    rawStatus: status === 'passed' ? 's=true' : 's=false',
+    ...(durationMs === undefined ? {} : { durationMs }),
+    startedAt: context.startedAt,
+    flakiness: 'unknown',
+    ...(status === 'failed'
+      ? {
+          error: {
+            message: [codes === '' ? 'a sample failed' : `response code ${codes}`, detail]
+              .filter((part) => part !== '')
+              .join('\n'),
+          },
+        }
+      : {}),
+  };
+}
+
 export function parseJmeterXml(input: Uint8Array, context: ProducerContext): CanonicalRunResult {
   const document = new TextDecoder().decode(input);
   if (!/<testResults\b/iu.test(document)) {
@@ -57,59 +108,13 @@ export function parseJmeterXml(input: Uint8Array, context: ProducerContext): Can
   }
   const groups = new Map<string, LabelGroup>();
   for (const match of document.matchAll(/<(?:httpSample|sample)\b([^>]*)>/giu)) {
-    const attributes = match[1] ?? '';
-    const label = attribute(attributes, 'lb') ?? 'unnamed';
-    const succeeded = attribute(attributes, 's') === 'true';
-    const duration = Number(attribute(attributes, 't'));
-    const code = attribute(attributes, 'rc');
-    const message = attribute(attributes, 'rm');
-    let group = groups.get(label);
-    if (group === undefined) {
-      group = { label, durations: [], failures: 0, codes: new Set(), messages: new Set() };
-      groups.set(label, group);
-    }
-    if (Number.isFinite(duration)) group.durations.push(duration);
-    if (!succeeded) {
-      group.failures += 1;
-      if (code !== null) group.codes.add(code);
-      if (message !== null && message !== '') group.messages.add(message);
-    }
+    recordSample(match[1] ?? '', groups);
   }
   if (groups.size === 0) {
     throw new Error('JMeter JTL contains no sample');
   }
 
-  const attempts: CanonicalAttemptInput[] = [...groups.values()].map((group) => {
-    const total = group.durations.length;
-    const durationMs =
-      total === 0
-        ? undefined
-        : Math.round(group.durations.reduce((sum, value) => sum + value, 0) / total);
-    const status = group.failures === 0 ? 'passed' : 'failed';
-    const codes = [...group.codes].join(', ');
-    const detail = [...group.messages].join('; ');
-    return {
-      index: 1,
-      testId: `jmeter.${group.label}`,
-      specPath: `jmeter/${slug(group.label)}`,
-      title: `${group.label}: ${String(total)} sample(s), ${String(group.failures)} failed`,
-      status,
-      rawStatus: status === 'passed' ? 's=true' : 's=false',
-      ...(durationMs === undefined ? {} : { durationMs }),
-      startedAt: context.startedAt,
-      flakiness: 'unknown',
-      ...(status === 'failed'
-        ? {
-            error: {
-              message: [codes === '' ? 'a sample failed' : `response code ${codes}`, detail]
-                .filter((part) => part !== '')
-                .join('\n'),
-            },
-          }
-        : {}),
-    } satisfies CanonicalAttemptInput;
-  });
-
+  const attempts = [...groups.values()].map((group) => attemptFor(group, context));
   return canonicalRunResult(
     {
       outcomes: attempts.map((attempt) => attempt.status),

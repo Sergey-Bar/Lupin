@@ -3,8 +3,15 @@ import { slackAdapter } from './index.js';
 
 const request = { operation: 'authTest', input: {} };
 
-/** @param {Array<{ ok: boolean, status: number, body: unknown }>} responses */
-function stubFetchSequence(responses: Array<{ ok: boolean; status: number; body: unknown }>) {
+/** @param {Array<{ ok: boolean, status: number, body: unknown, headers?: Record<string, string> }>} responses */
+function stubFetchSequence(
+  responses: Array<{
+    ok: boolean;
+    status: number;
+    body: unknown;
+    headers?: Record<string, string>;
+  }>,
+) {
   const calls: Array<{ url: string; init?: RequestInit }> = [];
   let index = 0;
   vi.stubGlobal('fetch', (url: string, init?: RequestInit) => {
@@ -16,6 +23,7 @@ function stubFetchSequence(responses: Array<{ ok: boolean; status: number; body:
       ok: next.ok,
       status: next.status,
       json: () => Promise.resolve(next.body),
+      headers: { get: (name: string) => next.headers?.[name.toLowerCase()] ?? null },
     });
   });
   return calls;
@@ -185,10 +193,10 @@ describe('Slack answers failure with HTTP 200', () => {
     expect(calls).toHaveLength(1);
   });
 
-  it('does retry an ok: false carrying a retryable HTTP status', async () => {
-    // Slack reports a rate limit as `ok: false` with a status in the body, so the retry
-    // decision has two sources. Before the fix the response check saw a 200 and the
-    // refusal came back as a success on the first attempt.
+  it('honours a rate-limit delay the body names instead of retrying immediately', async () => {
+    // Slack reports a rate limit as `ok: false` with a status in the body, and the
+    // `retry-after` it names was read only to pick 429 — the rejection carried no
+    // `retryAt`, so the SDK retried after a 100 ms backoff instead of the named second.
     const calls = stubFetchSequence([
       {
         ok: true,
@@ -202,8 +210,24 @@ describe('Slack answers failure with HTTP 200', () => {
       'xoxb-token',
     );
 
-    expect(result.status).toBe('ok');
-    expect(calls).toHaveLength(2);
+    expect(result.status).toBe('error');
+    if (result.status === 'error') expect(result.error?.retryAt).toBeDefined();
+    expect(calls).toHaveLength(1);
+  });
+
+  it('honours a Retry-After on a real 429, which never reached the body check', async () => {
+    const calls = stubFetchSequence([
+      { ok: false, status: 429, body: {}, headers: { 'retry-after': '5' } },
+      { ok: true, status: 200, body: { ok: true, ts: '1' } },
+    ]);
+    const result = await slackAdapter.execute(
+      { operation: 'postMessage', input: { channel: 'C123', text: 'hi' } },
+      'xoxb-token',
+    );
+
+    expect(result.status).toBe('error');
+    if (result.status === 'error') expect(result.error?.retryAt).toBeDefined();
+    expect(calls).toHaveLength(1);
   });
 });
 

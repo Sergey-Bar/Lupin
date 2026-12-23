@@ -1,0 +1,7 @@
+apiVersion: v2
+name: lupin
+description: Lupin QA evidence platform — opt-in Kubernetes/HA profile (ADR-019)
+type: application
+version: 0.1.0
+appVersion: '6.0.0'
+kubeVersion: '>=1.29.0-0'

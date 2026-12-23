@@ -1,0 +1,37 @@
+{
+  "version": 1,
+  "what": "Query-count budgets for the API's hot read paths, measured on the PGlite migration graph.",
+  "how": "Each entry names the operation, its budget and the test that counts every statement Drizzle issues. The tests assert the count does not grow with history or page size; this manifest is the single checked list of those budgets.",
+  "budgets": [
+    {
+      "route": "GET /api/v1/runs",
+      "operation": "DrizzleExecutionStore.listRuns",
+      "maxStatements": 4,
+      "test": "apps/api/src/execution/run-listing-queries.test.ts"
+    },
+    {
+      "route": "GET /api/v1/dashboard/analytics",
+      "operation": "DrizzleRunRepository.getAnalyticsSummary",
+      "maxStatements": 1,
+      "test": "apps/api/src/repositories/query-budget.test.ts"
+    },
+    {
+      "route": "GET /api/v1/runs/:id",
+      "operation": "DrizzleRunRepository.listTestsForRuns",
+      "maxStatements": 1,
+      "test": "apps/api/src/repositories/query-budget.test.ts"
+    },
+    {
+      "route": "GET /api/v1/runs/:id",
+      "operation": "DrizzleRunRepository.getRun",
+      "maxStatements": 1,
+      "test": "apps/api/src/repositories/query-budget.test.ts"
+    },
+    {
+      "route": "GET /api/v1/runs/:id",
+      "operation": "DrizzleRunRepository.listTests",
+      "maxStatements": 1,
+      "test": "apps/api/src/repositories/query-budget.test.ts"
+    }
+  ]
+}

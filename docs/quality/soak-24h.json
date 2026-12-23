@@ -1,0 +1,56 @@
+{
+  "recordedAt": "2026-12-21T21:29:40.5834804Z",
+  "startedAt": "2026-12-20T21:27:24.1198385Z",
+  "endedAt": "2026-12-21T21:29:40.5834804Z",
+  "image": "ghcr.io/sergey-bar/lupin-api:5.1.0 (released image)",
+  "host": "Intel Core i7-13650HX, 31.7 GB RAM, Windows 11 Pro",
+  "database": "postgres:18-alpine",
+  "scenario": "tests/performance/smoke.js with LUPIN_SOAK_HOURS=24 (ramping-vus 25→50)",
+  "durationSeconds": 86536,
+  "exitCode": 0,
+  "requested": {
+    "iterations": 4227395,
+    "requests": 12682185,
+    "failedRequests": 0,
+    "failedRate": 0,
+    "checksPassed": 21136975,
+    "checksFailed": 0,
+    "passRate": 1,
+    "p95Ms": 21.9826,
+    "p99Ms": 75.4299,
+    "maxMs": 14236.5772,
+    "droppedIterations": 0
+  },
+  "slo": {
+    "apiAvailability": {
+      "target": ">=99.9%",
+      "observed": "100%"
+    },
+    "p95LatencyMs": {
+      "target": "<50",
+      "observed": 21.9826
+    },
+    "p99LatencyMs": {
+      "target": "<150",
+      "observed": 75.4299
+    },
+    "errorRate": {
+      "target": "0 failed requests",
+      "observed": 0
+    },
+    "queueLagMs": {
+      "target": "<30000",
+      "observed": null
+    },
+    "ingestSuccess": {
+      "target": "100% (no failed uploads)",
+      "observed": null
+    },
+    "runnerHeartbeatSeconds": {
+      "target": "<30",
+      "observed": null
+    }
+  },
+  "notes": "k6 measured API availability, latency and request errors over the 24-hour window. The smoke scenario does not enqueue execution jobs, upload reporter results or register a runner, so queue lag, ingest success and runner heartbeat are not exercised by this run.",
+  "passed": true
+}

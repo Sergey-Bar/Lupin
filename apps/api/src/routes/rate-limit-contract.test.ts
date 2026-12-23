@@ -1,7 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { withErrorBoundary } from '../test-support/error-boundary-app.js';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { createReporterRoutes } from './reporter.js';
 import { createAuthRoutes } from './auth.js';
@@ -30,7 +29,7 @@ import {
  *     this file rather than silently shipping an open endpoint.
  */
 
-const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../../..');
+const root = path.resolve(process.cwd(), '../..');
 
 const REPORTER_SECRET = syntheticReporterSecret();
 const COOKIE_SECRET = syntheticCookieSecret();

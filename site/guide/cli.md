@@ -94,6 +94,30 @@ lupin quality --window 7d
 # Whether this host can reach a verdict: configuration, server health, credential and Docker.
 lupin doctor
 
+# Verify a proof bundle offline: checks the canonical payload, signature, expiry and an
+# optional revocation list without contacting the server.
+lupin proof verify --file proof.json
+
+# Verify a signed plugin/recipe catalog offline, and install one verified recipe with its
+# plugin permissions and catalog digest into .lupin/recipes.json (or --out).
+lupin recipe verify --catalog catalog.json --signature catalog.sig --public-key public-key.pem
+lupin recipe add recipe.smoke-before-merge --catalog catalog.json
+
+# With no catalog files in the working directory, verify and add use the catalog shipped
+# with the CLI. Export it as an OCI image layout, then verify and install from that layout
+# offline or from an air-gapped copy. The public key is the trust anchor and comes from
+# outside the layout: --public-key <file>, or the shipped key when omitted. Tampered blobs,
+# a layout signed by another key and an unknown permission are refused.
+lupin recipe verify
+lupin recipe add recipe.smoke-before-merge
+lupin recipe export --out catalog-oci
+lupin recipe verify --layout catalog-oci --public-key public-key.pem
+lupin recipe add recipe.smoke-before-merge --layout catalog-oci --public-key public-key.pem
+
+# Validate a mobile device matrix offline (version 1, Appium/Maestro/Detox, the app and the
+# provider for each device) and print the W3C capabilities an Appium hub expects.
+lupin mobile verify --matrix .lupin/devices.json --json
+
 # The dashboard as one HTML file that fetches nothing: attach it, or publish it as a CI artifact.
 # Reads the project's default branch unless --branch names another; --window 7d|release.
 lupin report --out artifacts/dashboard.html
@@ -130,7 +154,7 @@ request pipeline needs no flags:
 
 ```yaml
 lupin:
-  image: node:24
+  image: node:26
   rules:
     - if: $CI_PIPELINE_SOURCE == "merge_request_event"
   variables:

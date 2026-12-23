@@ -85,78 +85,130 @@ export function ProjectQuarantine({
       ) : view.status === 'error' ? (
         <Quiet data-testid="project-quarantine-error">{view.message}</Quiet>
       ) : (
-        <div className="space-y-3">
-          <div className="flex flex-wrap items-center gap-3">
-            <Segmented
-              label="Quarantine policy"
-              value={view.value.policy.mode}
-              options={MODES}
-              onChange={choose}
-            />
-            <p className="text-sm text-fg-muted" data-testid="project-quarantine-policy">
-              {MODE_SENTENCE[view.value.policy.mode]}
-              {view.value.policy.mode === 'auto'
-                ? ` Release after ${String(view.value.policy.releaseAfter)} clean passes.`
-                : ''}
-            </p>
-          </div>
-          {failure === null ? null : (
-            <p role="alert" className="text-sm text-error" data-testid="project-quarantine-refused">
-              {failure}
-            </p>
-          )}
-          {view.value.entries.length === 0 ? (
-            <Quiet>No test of this project is quarantined.</Quiet>
-          ) : (
-            <Table aria-label="Quarantined tests">
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Test</TableHead>
-                  <TableHead>Owner</TableHead>
-                  <TableHead>Cost ({String(view.value.windowDays)} days)</TableHead>
-                  <TableHead>Held</TableHead>
-                  <TableHead>Toward release</TableHead>
-                  <TableHead>Status</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {view.value.entries.map((entry) => (
-                  <TableRow key={entry.id} data-testid={`project-quarantine-${entry.id}`}>
-                    <TableCell>
-                      <a
-                        href={testHistoryPath(
-                          entry.stableId ?? `${entry.testFile} › ${entry.testTitle}`,
-                        )}
-                        className="block text-fg underline decoration-border-strong underline-offset-4 hover:decoration-fg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-border-focus"
-                      >
-                        {entry.testTitle}
-                      </a>
-                      <span className="block tabular-nums text-xs text-fg-muted">
-                        {entry.stableId ?? entry.testFile}
-                      </span>
-                    </TableCell>
-                    <TableCell>{entry.owner ?? 'no owner'}</TableCell>
-                    <TableCell>
-                      {`${String(entry.retriesSpent)} retries · ${seconds(entry.wastedMs)} · ${String(entry.blockedRuns)} blocked`}
-                    </TableCell>
-                    <TableCell>{`${String(entry.daysQuarantined)} d`}</TableCell>
-                    <TableCell>
-                      {entry.status === 'approved' && entry.quarantinedBy === 'lupin'
-                        ? `${String(entry.cleanStreak)} / ${String(view.value.policy.releaseAfter)}`
-                        : '—'}
-                    </TableCell>
-                    <TableCell>
-                      <Badge variant={STATUS_TONE[entry.status]}>
-                        {entry.quarantinedBy === 'lupin' ? `${entry.status} · auto` : entry.status}
-                      </Badge>
-                    </TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          )}
-        </div>
+        <QuarantineLoaded view={view.value} failure={failure} choose={choose} />
       )}
     </Panel>
+  );
+}
+
+function QuarantineLoaded({
+  view,
+  failure,
+  choose,
+}: {
+  view: ProjectQuarantineView;
+  failure: string | null;
+  choose: (mode: QuarantineMode) => void;
+}): React.ReactElement {
+  return (
+    <div className="space-y-3">
+      <div className="flex flex-wrap items-center gap-3">
+        <Segmented
+          label="Quarantine policy"
+          value={view.policy.mode}
+          options={MODES}
+          onChange={choose}
+        />
+        <p className="text-sm text-fg-muted" data-testid="project-quarantine-policy">
+          <PolicySentence policy={view.policy} />
+        </p>
+      </div>
+      {failure === null ? null : (
+        <p role="alert" className="text-sm text-error" data-testid="project-quarantine-refused">
+          {failure}
+        </p>
+      )}
+      {view.entries.length === 0 ? (
+        <Quiet>No test of this project is quarantined.</Quiet>
+      ) : (
+        <QuarantineTable
+          entries={view.entries}
+          releaseAfter={view.policy.releaseAfter}
+          windowDays={view.windowDays}
+        />
+      )}
+    </div>
+  );
+}
+
+function PolicySentence({
+  policy,
+}: {
+  policy: ProjectQuarantineView['policy'];
+}): React.ReactElement {
+  return (
+    <>
+      {MODE_SENTENCE[policy.mode]}
+      {policy.mode === 'auto' ? ` Release after ${String(policy.releaseAfter)} clean passes.` : ''}
+    </>
+  );
+}
+
+function QuarantineTable({
+  entries,
+  releaseAfter,
+  windowDays,
+}: {
+  entries: ProjectQuarantineView['entries'];
+  releaseAfter: number;
+  windowDays: number;
+}): React.ReactElement {
+  return (
+    <Table aria-label="Quarantined tests">
+      <TableHeader>
+        <TableRow>
+          <TableHead>Test</TableHead>
+          <TableHead>Owner</TableHead>
+          <TableHead>Cost ({String(windowDays)} days)</TableHead>
+          <TableHead>Held</TableHead>
+          <TableHead>Toward release</TableHead>
+          <TableHead>Status</TableHead>
+        </TableRow>
+      </TableHeader>
+      <TableBody>
+        {entries.map((entry) => (
+          <QuarantineRow key={entry.id} entry={entry} releaseAfter={releaseAfter} />
+        ))}
+      </TableBody>
+    </Table>
+  );
+}
+
+function QuarantineRow({
+  entry,
+  releaseAfter,
+}: {
+  entry: ProjectQuarantineView['entries'][number];
+  releaseAfter: number;
+}): React.ReactElement {
+  return (
+    <TableRow data-testid={`project-quarantine-${entry.id}`}>
+      <TableCell>
+        <a
+          href={testHistoryPath(entry.stableId ?? `${entry.testFile} › ${entry.testTitle}`)}
+          className="block text-fg underline decoration-border-strong underline-offset-4 hover:decoration-fg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-border-focus"
+        >
+          {entry.testTitle}
+        </a>
+        <span className="block tabular-nums text-xs text-fg-muted">
+          {entry.stableId ?? entry.testFile}
+        </span>
+      </TableCell>
+      <TableCell>{entry.owner ?? 'no owner'}</TableCell>
+      <TableCell>
+        {`${String(entry.retriesSpent)} retries · ${seconds(entry.wastedMs)} · ${String(entry.blockedRuns)} blocked`}
+      </TableCell>
+      <TableCell>{`${String(entry.daysQuarantined)} d`}</TableCell>
+      <TableCell>
+        {entry.status === 'approved' && entry.quarantinedBy === 'lupin'
+          ? `${String(entry.cleanStreak)} / ${String(releaseAfter)}`
+          : '—'}
+      </TableCell>
+      <TableCell>
+        <Badge variant={STATUS_TONE[entry.status]}>
+          {entry.quarantinedBy === 'lupin' ? `${entry.status} · auto` : entry.status}
+        </Badge>
+      </TableCell>
+    </TableRow>
   );
 }

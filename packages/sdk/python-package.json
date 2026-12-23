@@ -1,0 +1,9 @@
+{
+  "name": "lupin-sdk",
+  "version": "7.0.0",
+  "description": "Typed Python client for the Lupin API",
+  "python": ">=3.11",
+  "packageDir": "packages/sdk/python",
+  "requiredTools": ["python"],
+  "testCommands": [["python", "-m", "unittest", "discover", "-s", ".", "-p", "test_*.py"]]
+}

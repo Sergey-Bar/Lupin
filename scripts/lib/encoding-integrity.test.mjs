@@ -4,8 +4,11 @@ import { existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import test from 'node:test';
 import {
+  BYTE_ORDER_MARK,
+  MOJIBAKE_MARKERS,
   REPLACEMENT_CHARACTER,
   encodingProblems,
+  findEncodingDamage,
   findReplacementChars,
   looksLikeText,
 } from './encoding-integrity.mjs';
@@ -55,6 +58,7 @@ test('legitimate non-ASCII prose is not flagged', () => {
   // repository's comments on purpose, and each must pass untouched.
   const prose = [
     'an em-dash — with spaces',
+    'an en-dash – in a range',
     'an ellipsis … mid-sentence',
     'curly “quotes” and ‘apostrophes’',
     'accents: café, naïve, Ångström',
@@ -66,7 +70,59 @@ test('legitimate non-ASCII prose is not flagged', () => {
     [],
     'a gate that flags intended non-ASCII would be deleted, not narrowed',
   );
+  assert.deepEqual(findEncodingDamage(prose), []);
   assert.deepEqual(encodingProblems('src/x.ts', prose), []);
+});
+
+test('each Windows-1252 marker is found, with the reason and its place', () => {
+  // A mojibake file contains no U+FFFD; these are decoded bytes, not undecodable ones,
+  // so the detector that knew only about U+FFFD passed them with a clean report.
+  for (const [offset, marker] of MOJIBAKE_MARKERS.entries()) {
+    const text = `line one\nprefix ${marker.sequence} tail\n`;
+    const found = findEncodingDamage(text);
+    assert.equal(found.length, 1, marker.sequence);
+    assert.equal(/** @type {{ line: number }} */ (found[0]).line, 2);
+    assert.equal(/** @type {{ column: number }} */ (found[0]).column, 8);
+    assert.match(
+      /** @type {{ reason: string }} */ (found[0]).reason,
+      /Windows-1252/,
+      `marker ${String(offset)} should name its cause`,
+    );
+  }
+});
+
+test('every marker occurrence is reported, not just the first per row', () => {
+  const text = MOJIBAKE_MARKERS.map((marker) => marker.sequence).join(' middle ');
+  assert.equal(findEncodingDamage(text).length, MOJIBAKE_MARKERS.length);
+  assert.equal(
+    findEncodingDamage(
+      `${MOJIBAKE_MARKERS[0]?.sequence ?? ''} and again ${MOJIBAKE_MARKERS[0]?.sequence ?? ''}`,
+    ).length,
+    2,
+  );
+});
+
+test('a byte-order mark is a finding wherever it sits', () => {
+  const atStart = findEncodingDamage(`${BYTE_ORDER_MARK}first line`);
+  assert.equal(atStart.length, 1);
+  assert.equal(/** @type {{ line: number }} */ (atStart[0]).line, 1);
+  assert.match(/** @type {{ reason: string }} */ (atStart[0]).reason, /byte-order mark/);
+  // Mid-file as well: two writes concatenated is the way it usually happens.
+  assert.equal(findEncodingDamage(`one\n${BYTE_ORDER_MARK}two`).length, 1);
+});
+
+test('all three kinds of damage are reported together, in file order', () => {
+  const text = [
+    `${BYTE_ORDER_MARK}first`,
+    `${MOJIBAKE_MARKERS[0]?.sequence ?? ''} second`,
+    `${damaged(1)} third`,
+  ].join('\n');
+  const found = findEncodingDamage(text);
+  assert.equal(found.length, 3);
+  assert.deepEqual(
+    found.map((hit) => hit.line),
+    [1, 2, 3],
+  );
 });
 
 test('binary content is excluded by the NUL-byte heuristic, not by extension list', () => {
@@ -138,16 +194,16 @@ test('the exported code point is the one this is about', () => {
   assert.equal(REPLACEMENT_CHARACTER.codePointAt(0), 0xfffd);
 });
 
-test('the detector and this test contain no literal replacement character', () => {
+test('the detector and this test contain no literal damaged character', () => {
   // The invariant that lets the tree scan below include this file. If someone pastes a
-  // real U+FFFD in as a fixture — which is the natural thing to do — the gate starts
-  // failing on the test that proves the gate works, and the tempting response is to
-  // exclude these two paths rather than use the escape.
+  // real U+FFFD, a real marker sequence or a real BOM in as a fixture — which is the
+  // natural thing to do — the gate starts failing on the test that proves the gate works,
+  // and the tempting response is to exclude these two paths rather than use the escape.
   for (const file of ['encoding-integrity.mjs', 'encoding-integrity.test.mjs']) {
     assert.deepEqual(
       encodingProblems(file, readFileSync(path.join(import.meta.dirname, file), 'utf8')),
       [],
-      `${file} must build the character with \\uFFFD, not a literal`,
+      `${file} must build every marker with an escape, not a literal`,
     );
   }
 });
@@ -165,6 +221,35 @@ const INTENTIONALLY_INVALID_UTF8 = {
   'local/corpus/files/junit-bad-utf8.xml': 'a lone invalid byte inside a test name',
   'local/corpus/files/junit-latin1.xml': 'an ISO-8859-1 document with the single byte 0xE9',
 };
+
+/**
+ * @param {string[]} files
+ * @returns {{ problems: string[], absent: string[], nested: string[] }}
+ */
+function scanEncodingFiles(files) {
+  /** @type {string[]} */
+  const problems = [];
+  /** @type {string[]} */
+  const absent = [];
+  /** @type {string[]} */
+  const nested = [];
+  for (const file of files) {
+    const full = path.join(REPO_ROOT, file);
+    if (file.endsWith('/')) {
+      nested.push(file);
+      continue;
+    }
+    if (!existsSync(full)) {
+      absent.push(file);
+      continue;
+    }
+    const buffer = readFileSync(full);
+    if (!looksLikeText(buffer)) continue;
+    if (file in INTENTIONALLY_INVALID_UTF8) continue;
+    problems.push(...encodingProblems(file, buffer.toString('utf8')));
+  }
+  return { problems, absent, nested };
+}
 
 test('every tracked and untracked text file is valid UTF-8', () => {
   // The reason the module exists. `.github/workflows/unified-ci.yml` had eleven of
@@ -186,37 +271,18 @@ test('every tracked and untracked text file is valid UTF-8', () => {
   const files = [...new Set(listed.split('\0').filter(Boolean))];
   assert.ok(files.length > 100, `git ls-files returned ${String(files.length)} paths`);
 
-  /** @type {string[]} */
-  const problems = [];
   // `--cached` reports the index, which still names a file that has been deleted or
   // renamed in the working tree. Reading it raises ENOENT, so this gate used to crash
   // on any rename — and a gate that cannot survive a rename gets skipped or worked
   // around rather than fixed. A file that is not in the working tree has no bytes to
   // check, so it is skipped and **counted**: skipping is a decision, and a silent one
   // is indistinguishable from having measured nothing.
-  /** @type {string[]} */
-  const absent = [];
+  //
   // `--others` names an untracked nested repository (a git worktree checked out inside
   // this one) as a single `dir/` entry, and reading it raised EISDIR, so a developer with
   // a worktree under the tree could not run this gate at all. Its files belong to another
   // checkout, which runs this gate itself; they are skipped here and counted, like `absent`.
-  /** @type {string[]} */
-  const nested = [];
-  for (const file of files) {
-    const full = path.join(REPO_ROOT, file);
-    if (file.endsWith('/')) {
-      nested.push(file);
-      continue;
-    }
-    if (!existsSync(full)) {
-      absent.push(file);
-      continue;
-    }
-    const buffer = readFileSync(full);
-    if (!looksLikeText(buffer)) continue;
-    if (file in INTENTIONALLY_INVALID_UTF8) continue;
-    problems.push(...encodingProblems(file, buffer.toString('utf8')));
-  }
+  const { problems, absent, nested } = scanEncodingFiles(files);
 
   // An exemption that no longer describes the tree is a hole, not a record.
   for (const [file, reason] of Object.entries(INTENTIONALLY_INVALID_UTF8)) {

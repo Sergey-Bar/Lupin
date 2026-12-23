@@ -171,6 +171,18 @@ describe('createHealthClient', () => {
     ]);
   });
 
+  it('reports a failed cookie logout rather than claiming the session ended', async () => {
+    // `/auth/token-logout` ends an access-token session; `/auth/logout` is what clears a
+    // person's session cookie. The second was `.catch(() => undefined)`, so a failed
+    // logout resolved and the sign-in screen said the session had ended while it had not.
+    const fetchImpl = vi.fn(async (url: string | URL | Request) => {
+      if (String(url).endsWith('/api/v1/auth/logout')) throw new TypeError('failed to fetch');
+      return new Response('{}', { status: 200 });
+    });
+    const client = createHealthClient('https://api.test', fetchImpl as typeof fetch);
+    await expect(client.signOut()).rejects.toThrow();
+  });
+
   it('reads every credential source the API reports, so a person signed in by SSO gets in', async () => {
     // The API answers `source: 'user'` for an OIDC session; a schema without it threw on
     // whoami and left every single-sign-on user on the sign-in screen.

@@ -1,4 +1,4 @@
-﻿import type { Meta, StoryObj } from '@storybook/react';
+import type { Meta, StoryObj } from '@storybook/react';
 import { ToolLogo } from './ToolLogo.js';
 
 const meta: Meta<typeof ToolLogo> = {

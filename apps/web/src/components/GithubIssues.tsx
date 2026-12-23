@@ -2,7 +2,7 @@ import React from 'react';
 import { Badge, Input } from '@lupin/ui';
 import type { GithubIssueItem } from '@lupin/shared-contracts';
 import { useResource } from '../hooks/useResource.js';
-import { usePagedList } from '../hooks/usePagedList.js';
+import { usePagedList, type PagedList } from '../hooks/usePagedList.js';
 import { subjectOfIssue } from '../lib/github-actions.js';
 import type { GithubClient } from '../lib/github-client.js';
 import type { HealthClient } from '../lib/health-client.js';
@@ -21,6 +21,7 @@ import {
   useOperator,
   useSelection,
   type PendingAction,
+  type Selection,
 } from './GithubInboxParts.js';
 import { RepositoryFilter } from './GithubShared.js';
 import { PageFrame, Segmented } from './kit.js';
@@ -94,47 +95,18 @@ export function IssuesPage({
   return (
     <PageFrame>
       <h1 className="sr-only">Issues</h1>
-      <div className="flex shrink-0 flex-wrap items-center gap-3">
-        {state === 'open' ? (
-          <Segmented
-            label="Show"
-            options={[
-              { value: 'all', label: 'All' },
-              {
-                value: 'untriaged',
-                label: `No label or assignee ${String(items.filter(isUntriaged).length)}`,
-              },
-            ]}
-            value={untriagedOnly ? 'untriaged' : 'all'}
-            onChange={(value) => setUntriagedOnly(value === 'untriaged')}
-          />
-        ) : null}
-        <Segmented
-          label="State"
-          options={STATES}
-          value={state}
-          onChange={(value) => {
-            setState(value);
-            setUntriagedOnly(false);
-          }}
-        />
-        <div className="flex flex-wrap items-center gap-3 sm:ms-auto">
-          <RepositoryFilter
-            id="issues-repository"
-            repos={repos}
-            value={projectId}
-            onChange={setProjectId}
-          />
-          <div className="w-64">
-            <Input
-              aria-label="Search"
-              placeholder="Title, author or repository"
-              value={query}
-              onChange={(event) => setQuery(event.target.value)}
-            />
-          </div>
-        </div>
-      </div>
+      <IssuesToolbar
+        state={state}
+        onStateChange={setState}
+        untriagedOnly={untriagedOnly}
+        onUntriagedChange={setUntriagedOnly}
+        items={items}
+        repos={repos}
+        projectId={projectId}
+        onProjectChange={setProjectId}
+        query={query}
+        onQueryChange={setQuery}
+      />
       {operator ? (
         <BulkBar
           subjects={shown.filter((issue) => selection.has(subjectKey(issue))).map(subjectOfIssue)}
@@ -142,40 +114,16 @@ export function IssuesPage({
           onClear={selection.clear}
         />
       ) : null}
-      {notice ??
-        (list.status === 'ready' && (
-          <MasterDetail
-            label="issues"
-            title={`${String(shown.length)} ${shown.length === 1 ? 'issue' : 'issues'}`}
-            items={shown}
-            getKey={subjectKey}
-            rowPx={64}
-            renderRow={(issue) => <IssueRowSummary issue={issue} now={now()} />}
-            renderLead={
-              operator
-                ? (issue) => (
-                    <RowCheckbox
-                      label={`${issue.repository}#${String(issue.number)}`}
-                      rowKey={subjectKey(issue)}
-                      selection={selection}
-                    />
-                  )
-                : undefined
-            }
-            listHeader={
-              operator ? <SelectAllShown keys={shownKeys} selection={selection} /> : undefined
-            }
-            footer={<LoadMoreFooter list={list} />}
-            renderDetail={(issue) => (
-              <IssueDetail
-                issue={issue}
-                now={now()}
-                operator={operator}
-                onPick={(kind, subject) => setPending({ kind, subjects: [subject] })}
-              />
-            )}
-          />
-        ))}
+      <IssuesResults
+        notice={notice}
+        list={list}
+        shown={shown}
+        shownKeys={shownKeys}
+        operator={operator}
+        selection={selection}
+        now={now}
+        setPending={setPending}
+      />
       {pending === null ? null : (
         <GithubActionDialog
           kind={pending.kind}
@@ -190,6 +138,128 @@ export function IssuesPage({
         />
       )}
     </PageFrame>
+  );
+}
+
+function IssuesToolbar({
+  state,
+  onStateChange,
+  untriagedOnly,
+  onUntriagedChange,
+  items,
+  repos,
+  projectId,
+  onProjectChange,
+  query,
+  onQueryChange,
+}: {
+  state: StateFilter;
+  onStateChange: React.Dispatch<React.SetStateAction<StateFilter>>;
+  untriagedOnly: boolean;
+  onUntriagedChange: React.Dispatch<React.SetStateAction<boolean>>;
+  items: GithubIssueItem[];
+  repos: React.ComponentProps<typeof RepositoryFilter>['repos'];
+  projectId: string;
+  onProjectChange: React.Dispatch<React.SetStateAction<string>>;
+  query: string;
+  onQueryChange: React.Dispatch<React.SetStateAction<string>>;
+}): React.ReactElement {
+  return (
+    <div className="flex shrink-0 flex-wrap items-center gap-3">
+      {state === 'open' ? (
+        <Segmented
+          label="Show"
+          options={[
+            { value: 'all', label: 'All' },
+            {
+              value: 'untriaged',
+              label: `No label or assignee ${String(items.filter(isUntriaged).length)}`,
+            },
+          ]}
+          value={untriagedOnly ? 'untriaged' : 'all'}
+          onChange={(value) => onUntriagedChange(value === 'untriaged')}
+        />
+      ) : null}
+      <Segmented
+        label="State"
+        options={STATES}
+        value={state}
+        onChange={(value) => {
+          onStateChange(value);
+          onUntriagedChange(false);
+        }}
+      />
+      <div className="flex flex-wrap items-center gap-3 sm:ms-auto">
+        <RepositoryFilter
+          id="issues-repository"
+          repos={repos}
+          value={projectId}
+          onChange={onProjectChange}
+        />
+        <div className="w-64">
+          <Input
+            aria-label="Search"
+            placeholder="Title, author or repository"
+            value={query}
+            onChange={(event) => onQueryChange(event.target.value)}
+          />
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function IssuesResults({
+  notice,
+  list,
+  shown,
+  shownKeys,
+  operator,
+  selection,
+  now,
+  setPending,
+}: {
+  notice: React.ReactElement | null;
+  list: PagedList<GithubIssueItem>;
+  shown: GithubIssueItem[];
+  shownKeys: string[];
+  operator: boolean;
+  selection: Selection;
+  now: () => Date;
+  setPending: React.Dispatch<React.SetStateAction<PendingAction>>;
+}): React.ReactElement | null {
+  if (notice !== null) return notice;
+  if (list.status !== 'ready') return null;
+  return (
+    <MasterDetail
+      label="issues"
+      title={`${String(shown.length)} ${shown.length === 1 ? 'issue' : 'issues'}`}
+      items={shown}
+      getKey={subjectKey}
+      rowPx={64}
+      renderRow={(issue) => <IssueRowSummary issue={issue} now={now()} />}
+      renderLead={
+        operator
+          ? (issue) => (
+              <RowCheckbox
+                label={`${issue.repository}#${String(issue.number)}`}
+                rowKey={subjectKey(issue)}
+                selection={selection}
+              />
+            )
+          : undefined
+      }
+      listHeader={operator ? <SelectAllShown keys={shownKeys} selection={selection} /> : undefined}
+      footer={<LoadMoreFooter list={list} />}
+      renderDetail={(issue) => (
+        <IssueDetail
+          issue={issue}
+          now={now()}
+          operator={operator}
+          onPick={(kind, subject) => setPending({ kind, subjects: [subject] })}
+        />
+      )}
+    />
   );
 }
 

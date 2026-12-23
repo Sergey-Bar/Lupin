@@ -1,7 +1,7 @@
 import { Hono } from 'hono';
 import { z } from 'zod';
 import { DomainError } from '../errors/domain-error.js';
-import type { ExecutionStore } from '../execution/types.js';
+import type { ExecutionRun, ExecutionStore } from '../execution/types.js';
 import { explainRun, type OwnerLookup } from './explain.js';
 import { answerQuestion } from './ask.js';
 import { narrate } from './narrate.js';
@@ -11,6 +11,51 @@ const ExplainBodySchema = z.object({ runId: z.string().min(1).max(200) });
 const AskBodySchema = z.object({ question: z.string().trim().min(1).max(500) });
 /** How many recent runs a question is answered from. */
 const ASK_RUNS = 50;
+
+interface ExplainOptions {
+  ownersFor?: (projectId: string) => Promise<OwnerLookup>;
+  log?: (message: string, fields: Record<string, unknown>) => void;
+}
+
+async function loadOwners(
+  projectId: string | null,
+  options: ExplainOptions,
+): Promise<OwnerLookup | undefined> {
+  if (projectId === null || options.ownersFor === undefined) return undefined;
+  return options.ownersFor(projectId).catch((error: unknown) => {
+    options.log?.('copilot: CODEOWNERS could not be read', {
+      projectId,
+      error: error instanceof Error ? error.message : String(error),
+    });
+    return undefined;
+  });
+}
+
+async function passedBeforeTests(
+  store: ExecutionStore,
+  workspaceId: string,
+  run: ExecutionRun,
+): Promise<Set<string>> {
+  const passedBefore = new Set<string>();
+  if (run.projectId === null) return passedBefore;
+  try {
+    const recent = await store.listRuns(workspaceId, run.projectId, { limit: 10 });
+    // The previous run on the same branch is the one piece of history a flake needs: a test
+    // that passed there and failed here has changed its answer, which is what flaky means.
+    const previous = recent.runs.find(
+      (candidate) =>
+        candidate.id !== run.id &&
+        candidate.branch === run.branch &&
+        (candidate.startedAt ?? '') < (run.startedAt ?? ''),
+    );
+    for (const test of previous?.tests ?? []) {
+      if (test.status === 'passed') passedBefore.add(test.id);
+    }
+  } catch {
+    // History is an enrichment: without it the class is `unknown`, not a failed request.
+  }
+  return passedBefore;
+}
 
 /**
  * The copilot's read side. `explain` answers from the run alone, through the rule engine,
@@ -34,38 +79,8 @@ export function createCopilotRoutes(options: {
     if (!parsed.success) throw new DomainError('VALIDATION_FAILED', 'Body needs a runId');
     const run = await options.store.getRun(parsed.data.runId, options.workspaceId);
     if (!run) throw new DomainError('RUN_NOT_FOUND', 'Run not found');
-    const projectId = run.projectId;
-    const owners =
-      projectId === null || options.ownersFor === undefined
-        ? undefined
-        : await options.ownersFor(projectId).catch((error: unknown) => {
-            options.log?.('copilot: CODEOWNERS could not be read', {
-              projectId,
-              error: error instanceof Error ? error.message : String(error),
-            });
-            return undefined;
-          });
-    // The previous run on the same branch is the one piece of history a flake needs: a test
-    // that passed there and failed here has changed its answer, which is what flaky means.
-    const passedBefore = new Set<string>();
-    if (run.projectId !== null) {
-      try {
-        const recent = await options.store.listRuns(options.workspaceId, run.projectId, {
-          limit: 10,
-        });
-        const previous = recent.runs.find(
-          (candidate) =>
-            candidate.id !== run.id &&
-            candidate.branch === run.branch &&
-            (candidate.startedAt ?? '') < (run.startedAt ?? ''),
-        );
-        for (const test of previous?.tests ?? []) {
-          if (test.status === 'passed') passedBefore.add(test.id);
-        }
-      } catch {
-        // History is an enrichment: without it the class is `unknown`, not a failed request.
-      }
-    }
+    const owners = await loadOwners(run.projectId, options);
+    const passedBefore = await passedBeforeTests(options.store, options.workspaceId, run);
     const explained = explainRun(run, owners, passedBefore);
     const narration = await narrate(
       {

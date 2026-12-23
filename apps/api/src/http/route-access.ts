@@ -117,6 +117,9 @@ export const PUBLIC_ROUTES: ReadonlySet<string> = new Set([
   // configured, and are rate-limited per client (`routes/oidc.ts`).
   'GET /api/v1/auth/oidc/start',
   'GET /api/v1/auth/oidc/callback',
+  // A share link is its own credential: the HMAC-signed token is verified before a
+  // workspace row is read, and every open is audited (`routes/share-links.ts`).
+  'GET /api/v1/share/:token',
 ]);
 
 /**

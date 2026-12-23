@@ -1,6 +1,7 @@
 {
   "$comment": [
-    "The 10/10 rubric (plan .kilo/plans/1795712849115-lupin-7-ten-out-of-ten-plan.md, task 1).",
+    "The 10/10 rubric (plan .kilo/plans/1795712849115-lupin-7-ten-out-of-ten-plan.md, task 1),",
+    "extended to twelve areas by plan .kilo/plans/1797406650327-lupin-7-five-ga-10-10-plan.md §4.",
     "",
     "Criteria, never results. Each `check` names a probe in `scripts/lib/scorecard.mjs`, and",
     "the probe reads the file that already owns the number: the coverage, mutation and",
@@ -89,20 +90,18 @@
       "id": "infra.postgres-18",
       "area": "infra",
       "statement": "The stack runs on PostgreSQL 18, rehearsed on the reference install.",
-      "check": { "probe": "ledger-closed", "ids": ["DEP-5"] },
-      "blockedExternal": {
-        "reason": "Closing it needs an RF-5 rehearsal recorded against PostgreSQL 18 on the reference install.",
-        "ledger": "DEP-5"
+      "check": {
+        "probe": "ledger-closed",
+        "ids": ["DEP-5"]
       }
     },
     {
       "id": "infra.node-26",
       "area": "infra",
       "statement": "The stack runs on Node 26 LTS, smoke-tested on a compose stack.",
-      "check": { "probe": "ledger-closed", "ids": ["RUNTIME-1"] },
-      "blockedExternal": {
-        "reason": "Closing it needs verify and smoke:local recorded on a compose stack running Node 26.",
-        "ledger": "RUNTIME-1"
+      "check": {
+        "probe": "ledger-closed",
+        "ids": ["RUNTIME-1"]
       }
     },
     {
@@ -202,23 +201,25 @@
         "probe": "register-status",
         "ids": ["tool.zap", "quality.security"],
         "want": "real"
-      },
-      "blockedExternal": {
-        "reason": "The adapter and runner path exist; closing it needs a ZAP scan recorded on a host that carries ZAP.",
-        "ledger": "BK-2"
       }
     },
     {
       "id": "integrations.jira-guide",
       "area": "integrations",
       "statement": "Jira has a setup guide of its own.",
-      "check": { "probe": "exists", "paths": ["site/guide/jira.md"] }
+      "check": {
+        "probe": "exists",
+        "paths": ["site/guide/jira.md"]
+      }
     },
     {
       "id": "backend.one-error-boundary",
       "area": "backend",
       "statement": "Every API failure goes through one error boundary that carries a request id.",
-      "check": { "probe": "exists", "paths": ["apps/api/src/errors/boundary.ts"] }
+      "check": {
+        "probe": "exists",
+        "paths": ["apps/api/src/errors/boundary.ts"]
+      }
     },
     {
       "id": "backend.run-status-atomic",
@@ -243,7 +244,10 @@
       "id": "backend.idempotent-creates",
       "area": "backend",
       "statement": "Create requests honour an Idempotency-Key, so a retried POST makes one record.",
-      "check": { "probe": "exists", "paths": ["apps/api/src/middleware/idempotency.ts"] }
+      "check": {
+        "probe": "exists",
+        "paths": ["apps/api/src/middleware/idempotency.ts"]
+      }
     },
     {
       "id": "backend.query-budget",
@@ -271,7 +275,9 @@
       "id": "backend.coverage-standard",
       "area": "backend",
       "statement": "Every measured package meets the standard coverage thresholds.",
-      "check": { "probe": "coverage-standard" }
+      "check": {
+        "probe": "coverage-standard"
+      }
     },
     {
       "id": "backend.mutation-packages",
@@ -292,9 +298,12 @@
       "id": "backend.mutation-apps",
       "area": "backend",
       "statement": "The API and the worker meet the mutation target.",
-      "check": { "probe": "mutation-covers", "packages": ["apps/api", "apps/worker"] },
+      "check": {
+        "probe": "mutation-covers",
+        "packages": ["apps/api", "apps/worker"]
+      },
       "blockedExternal": {
-        "reason": "A mutation run over the API takes hours; its score needs a nightly job of its own to be measured.",
+        "reason": "The API has 37,377 mutants across 246 files and a full run projects about 18 hours on the development host; split-by-directory and merge tooling is in the tree but no measured API baseline is recorded yet. The worker score (76.96) is recorded and ratcheted.",
         "ledger": "MNT-205"
       }
     },
@@ -314,41 +323,56 @@
       "id": "backend.no-mock-capability",
       "area": "backend",
       "statement": "No capability in the register is a mock: each is real or removed.",
-      "check": { "probe": "register-none", "want": "mock" }
+      "check": {
+        "probe": "register-none",
+        "want": "mock"
+      }
     },
     {
       "id": "frontend.design-gates",
       "area": "frontend",
       "statement": "Every Tailwind class resolves, and colour is always a token.",
-      "check": { "probe": "exists", "paths": ["apps/web/src/theme-resolution.test.ts"] }
+      "check": {
+        "probe": "exists",
+        "paths": ["apps/web/src/theme-resolution.test.ts"]
+      }
     },
     {
       "id": "frontend.accessibility",
       "area": "frontend",
       "statement": "axe runs on every route in both themes and every state.",
-      "check": { "probe": "exists", "paths": ["tests/e2e/accessibility/routes.spec.ts"] }
+      "check": {
+        "probe": "exists",
+        "paths": ["tests/e2e/accessibility/routes.spec.ts"]
+      }
     },
     {
       "id": "frontend.complexity",
       "area": "frontend",
       "statement": "No function is over the complexity ceiling of 10.",
-      "check": { "probe": "complexity-clean", "ceiling": 10 }
+      "check": {
+        "probe": "complexity-clean",
+        "ceiling": 10
+      }
     },
     {
       "id": "frontend.home-render-budget",
       "area": "frontend",
       "statement": "Home, the first screen, is inside the recorded rendering budget.",
-      "check": { "probe": "render-route", "routes": ["/dashboard/now"] },
-      "blockedExternal": {
-        "reason": "Closing it needs pnpm render:baseline run on the reference install with /dashboard/now added to the measured routes.",
-        "ledger": "PERF-2"
+      "check": {
+        "probe": "render-route",
+        "routes": ["/dashboard/now"]
       }
     },
     {
       "id": "frontend.bundle-budget",
       "area": "frontend",
       "statement": "The web bundle has a size budget that blocks a pull request.",
-      "check": { "probe": "tier", "script": "bundle:budget", "tier": "pr-blocking" }
+      "check": {
+        "probe": "tier",
+        "script": "bundle:budget",
+        "tier": "pr-blocking"
+      }
     },
     {
       "id": "frontend.shared-states",
@@ -366,31 +390,46 @@
       "id": "ux.quality-pulse",
       "area": "ux",
       "statement": "One pure model says whether quality got better or worse, and why.",
-      "check": { "probe": "exists", "paths": ["packages/reporting/src/quality-pulse.ts"] }
+      "check": {
+        "probe": "exists",
+        "paths": ["packages/reporting/src/quality-pulse.ts"]
+      }
     },
     {
       "id": "ux.self-checks",
       "area": "ux",
       "statement": "The app notices its own problems: stale data, failing connectors, an offline runner, an old backup.",
-      "check": { "probe": "exists", "paths": ["packages/reporting/src/self-checks.ts"] }
+      "check": {
+        "probe": "exists",
+        "paths": ["packages/reporting/src/self-checks.ts"]
+      }
     },
     {
       "id": "ux.glossary",
       "area": "ux",
       "statement": "Every term the interface uses is explained in one glossary.",
-      "check": { "probe": "exists", "paths": ["site/guide/glossary.md"] }
+      "check": {
+        "probe": "exists",
+        "paths": ["site/guide/glossary.md"]
+      }
     },
     {
       "id": "ux.task-scenarios",
       "area": "ux",
       "statement": "The core QA jobs are tested as timed task scenarios.",
-      "check": { "probe": "exists", "paths": ["tests/e2e/usability/tasks.spec.ts"] }
+      "check": {
+        "probe": "exists",
+        "paths": ["tests/e2e/usability/tasks.spec.ts"]
+      }
     },
     {
       "id": "ux.route-states",
       "area": "ux",
       "statement": "The route-state and design-world-class debt (UI-1) is closed.",
-      "check": { "probe": "ledger-closed", "ids": ["UI-1"] }
+      "check": {
+        "probe": "ledger-closed",
+        "ids": ["UI-1"]
+      }
     },
     {
       "id": "setup.one-command-start",
@@ -426,7 +465,481 @@
       "id": "setup.five-minutes",
       "area": "setup",
       "statement": "A five-minute guide takes a new user from download to a first result.",
-      "check": { "probe": "exists", "paths": ["site/guide/five-minutes.md"] }
+      "check": {
+        "probe": "exists",
+        "paths": ["site/guide/five-minutes.md"]
+      }
+    },
+    {
+      "id": "security.sso-scim",
+      "area": "security",
+      "statement": "OIDC, SAML and SCIM are proven against a real identity provider, not only an in-process fake.",
+      "check": {
+        "probe": "ledger-closed",
+        "ids": ["IDP-1"]
+      }
+    },
+    {
+      "id": "security.audit-chain",
+      "area": "security",
+      "statement": "The hash-chained audit trail is exported with its head and every installation's chain is verified by a CI step.",
+      "check": {
+        "probe": "workflow-runs",
+        "command": "pnpm audit:verify"
+      }
+    },
+    {
+      "id": "security.tenancy-matrix",
+      "area": "security",
+      "statement": "A generated cross-workspace isolation matrix covers every workspace-scoped route and is checked in CI.",
+      "check": {
+        "probe": "exists",
+        "paths": ["docs/quality/isolation-matrix.json"]
+      }
+    },
+    {
+      "id": "security.supply-chain",
+      "area": "security",
+      "statement": "Every release image carries an SBOM, SLSA provenance and a cosign signature, and no high-severity dependency advisory stays open.",
+      "check": {
+        "probe": "ledger-closed",
+        "ids": ["REL-6"]
+      }
+    },
+    {
+      "id": "security.headers",
+      "area": "security",
+      "statement": "Every served surface sends a CSP with a script policy beside the security headers, not frame-ancestors alone.",
+      "check": {
+        "probe": "contains",
+        "path": "infra/nginx/web.conf",
+        "pattern": "script-src"
+      }
+    },
+    {
+      "id": "security.secret-rotation",
+      "area": "security",
+      "statement": "Secret and vault-key rotation covers every workspace, not only the installation's own.",
+      "check": {
+        "probe": "ledger-closed",
+        "ids": ["W7-23"]
+      }
+    },
+    {
+      "id": "scale.partitioning",
+      "area": "scale",
+      "statement": "Runs, tests, events, audit and artifacts have partition or archival migrations backed by retention.",
+      "check": {
+        "probe": "dir-contains",
+        "dir": "packages/db/drizzle",
+        "pattern": "PARTITION BY"
+      }
+    },
+    {
+      "id": "scale.query-budget",
+      "area": "scale",
+      "statement": "Every hot read path has a query-count budget recorded in one checked manifest.",
+      "check": {
+        "probe": "exists",
+        "paths": ["docs/quality/query-budgets.json"]
+      }
+    },
+    {
+      "id": "scale.queue-fairness",
+      "area": "scale",
+      "statement": "The durable queue enforces priorities, fairness and backpressure and parks exhausted jobs in a dead-letter table.",
+      "check": {
+        "probe": "dir-contains",
+        "dir": "packages/db/drizzle",
+        "pattern": "dead_letter"
+      }
+    },
+    {
+      "id": "scale.benchmark-slo",
+      "area": "scale",
+      "statement": "A recorded synthetic-volume benchmark shows the workload inside the SLOs.",
+      "check": {
+        "probe": "exists",
+        "paths": ["docs/quality/benchmark-slo.json"]
+      }
+    },
+    {
+      "id": "scale.ha-dr",
+      "area": "scale",
+      "statement": "The operations runbooks state the RPO and RTO and link a recorded disaster-recovery drill.",
+      "check": {
+        "probe": "contains",
+        "path": "docs/operations/runbooks.md",
+        "pattern": "\\bRPO\\b[\\s\\S]*\\bRTO\\b"
+      }
+    },
+    {
+      "id": "scale.soak",
+      "area": "scale",
+      "statement": "A 24-hour soak against a released image is recorded with its SLO readings.",
+      "check": {
+        "probe": "ledger-closed",
+        "ids": ["SCALE-1"]
+      }
+    },
+    {
+      "id": "intelligence.eval-gate",
+      "area": "intelligence",
+      "statement": "An eval regression gate runs in CI on every change.",
+      "check": {
+        "probe": "workflow-runs",
+        "command": "pnpm eval:gate"
+      }
+    },
+    {
+      "id": "intelligence.diagnosis-corpus",
+      "area": "intelligence",
+      "statement": "A seeded failure corpus measures diagnosis precision and recall against stated targets.",
+      "check": {
+        "probe": "exists",
+        "paths": ["docs/quality/diagnosis-corpus.json"]
+      }
+    },
+    {
+      "id": "intelligence.citations",
+      "area": "intelligence",
+      "statement": "Every Ask Lupin answer cites the evidence it read and refuses an uncited number.",
+      "check": {
+        "probe": "contains",
+        "path": "apps/api/src/services/copilot-service.ts",
+        "pattern": "uncited"
+      }
+    },
+    {
+      "id": "intelligence.local-model",
+      "area": "intelligence",
+      "statement": "The local-model path is tested and its transcript recorded, with zero egress by default.",
+      "check": {
+        "probe": "exists",
+        "paths": ["docs/quality/local-model-transcript.md"]
+      }
+    },
+    {
+      "id": "intelligence.impact-precision",
+      "area": "intelligence",
+      "statement": "Predictive impact selection has a missed-failure review loop and a recorded precision measurement.",
+      "check": {
+        "probe": "exists",
+        "paths": ["docs/quality/impact-precision.json"]
+      }
+    },
+    {
+      "id": "intelligence.agent-audit",
+      "area": "intelligence",
+      "statement": "Every agent action is audited, including high-risk action approvals.",
+      "check": {
+        "probe": "contains",
+        "path": "apps/api/src/routes/agents.ts",
+        "pattern": "options\\.audit"
+      }
+    },
+    {
+      "id": "test-management.case-versioning",
+      "area": "test-management",
+      "statement": "Test case versions expose a field diff, with a version and diff test.",
+      "check": {
+        "probe": "contains",
+        "path": "apps/api/src/routes/quality-desk.ts",
+        "pattern": "\\bdiff\\b"
+      }
+    },
+    {
+      "id": "test-management.traceability",
+      "area": "test-management",
+      "statement": "A traceability completeness gate reports unproven requirements in CI.",
+      "check": {
+        "probe": "script",
+        "name": "traceability:check"
+      }
+    },
+    {
+      "id": "test-management.import-roundtrip",
+      "area": "test-management",
+      "statement": "Native fixtures round-trip each incumbent: TestRail, Xray, QTest, Zephyr and Azure Test Plans.",
+      "check": {
+        "probe": "exists",
+        "paths": [
+          "tests/fixtures/tms/testrail.json",
+          "tests/fixtures/tms/xray.json",
+          "tests/fixtures/tms/qtest.json",
+          "tests/fixtures/tms/zephyr.json",
+          "tests/fixtures/tms/azure.json"
+        ]
+      }
+    },
+    {
+      "id": "test-management.exploratory",
+      "area": "test-management",
+      "statement": "Exploratory sessions have a session model and an end-to-end journey.",
+      "check": {
+        "probe": "exists",
+        "paths": ["tests/e2e/product/exploratory-session.spec.ts"]
+      }
+    },
+    {
+      "id": "test-management.workflow",
+      "area": "test-management",
+      "statement": "Cases support custom fields and custom workflow states.",
+      "check": {
+        "probe": "dir-contains",
+        "dir": "packages/db/drizzle",
+        "pattern": "custom_field"
+      }
+    },
+    {
+      "id": "test-management.collaboration",
+      "area": "test-management",
+      "statement": "Comments and approvals on cases are stored and audited.",
+      "check": {
+        "probe": "dir-contains",
+        "dir": "packages/db/drizzle",
+        "pattern": "case_comments|case_approvals"
+      }
+    },
+    {
+      "id": "evidence.proof-verify",
+      "area": "evidence",
+      "statement": "`lupin proof verify` verifies an exported proof offline.",
+      "check": {
+        "probe": "exists",
+        "paths": ["tools/lupin-cli/src/proof-verify.ts"]
+      }
+    },
+    {
+      "id": "evidence.visual-review",
+      "area": "evidence",
+      "statement": "Visual review records approve and reject decisions against baselines, audited.",
+      "check": {
+        "probe": "register-status",
+        "ids": ["quality.visual-review"],
+        "want": "real"
+      }
+    },
+    {
+      "id": "evidence.share-redaction",
+      "area": "evidence",
+      "statement": "Share links are signed, expire, revoke and redact, with access audited.",
+      "check": {
+        "probe": "register-status",
+        "ids": ["reporting.share-links"],
+        "want": "real"
+      }
+    },
+    {
+      "id": "evidence.report-export",
+      "area": "evidence",
+      "statement": "Reports export as PDF, HTML, CSV and JSON and can be scheduled.",
+      "check": {
+        "probe": "exists",
+        "paths": ["packages/reporting/src/report-pdf.ts"]
+      }
+    },
+    {
+      "id": "evidence.dashboard-templates",
+      "area": "evidence",
+      "statement": "A validated YAML gallery of dashboard templates ships.",
+      "check": {
+        "probe": "count-at-least",
+        "dir": "dashboards/templates",
+        "pattern": "\\.ya?ml$",
+        "min": 1
+      }
+    },
+    {
+      "id": "evidence.a11y-report",
+      "area": "evidence",
+      "statement": "A WCAG 2.2 AA evidence report is rendered from axe and performance results.",
+      "check": {
+        "probe": "exists",
+        "paths": ["packages/reporting/src/accessibility-report.ts"]
+      }
+    },
+    {
+      "id": "platform.openapi-versioned",
+      "area": "platform",
+      "statement": "The public API is OpenAPI 3.1 with a documented versioning and deprecation policy.",
+      "check": {
+        "probe": "exists",
+        "paths": ["docs/operations/api-versioning.md"]
+      }
+    },
+    {
+      "id": "platform.sdk-conformance",
+      "area": "platform",
+      "statement": "Typed SDKs in TypeScript, Python, Go and Java pass a conformance suite.",
+      "check": {
+        "probe": "count-at-least",
+        "dir": "packages/sdk",
+        "pattern": "package\\.json$",
+        "min": 4
+      }
+    },
+    {
+      "id": "platform.marketplace",
+      "area": "platform",
+      "statement": "A signed plugin and recipe catalog ships with a conformance suite, OCI layout distribution, a sandboxed runtime and a marketplace screen.",
+      "check": {
+        "probe": "exists",
+        "paths": [
+          "packages/plugin-sdk/package.json",
+          "packages/plugin-sdk/src/catalog.mjs",
+          "packages/plugin-sdk/src/oci-layout.mjs",
+          "packages/plugin-sdk/src/sandbox.mjs",
+          "packages/plugin-sdk/src/conformance.test.mjs",
+          "tools/lupin-cli/src/recipe-command.ts",
+          "tools/lupin-cli/src/recipe-layout.ts",
+          "apps/api/src/routes/marketplace.ts",
+          "apps/web/src/components/Marketplace.tsx"
+        ]
+      }
+    },
+    {
+      "id": "platform.webhooks-signed",
+      "area": "platform",
+      "statement": "Outbound webhooks are signed and published in an event catalog.",
+      "check": {
+        "probe": "exists",
+        "paths": ["packages/shared-contracts/src/schemas/webhook-events.ts"]
+      }
+    },
+    {
+      "id": "platform.mcp-write",
+      "area": "platform",
+      "statement": "MCP write tools are opt-in, scoped and audited.",
+      "check": {
+        "probe": "exists",
+        "paths": ["apps/api/src/mcp/write-tools.ts"]
+      }
+    },
+    {
+      "id": "platform.cli-parity",
+      "area": "platform",
+      "statement": "Every API capability has a CLI or CI path, recorded in one parity matrix.",
+      "check": {
+        "probe": "exists",
+        "paths": ["docs/quality/cli-parity.json"]
+      }
+    },
+    {
+      "id": "platform.i18n",
+      "area": "platform",
+      "statement": "The interface ships in 20 locales, including right-to-left ones, with locale formatting and timezones.",
+      "check": {
+        "probe": "count-at-least",
+        "dir": "apps/web/src/locales",
+        "pattern": "\\.json$",
+        "min": 20
+      }
+    },
+    {
+      "id": "platform.mobile",
+      "area": "platform",
+      "statement": "The mobile shell module carries an offline approvals queue and push-subscription helpers alongside a web app manifest.",
+      "check": {
+        "probe": "exists",
+        "paths": ["apps/mobile/package.json"]
+      }
+    },
+    {
+      "id": "intelligence.model-profiles",
+      "area": "intelligence",
+      "statement": "Per-workspace model profiles persist several named configurations, require approval before selection, enforce one active profile and share one reader between the gateway and the UI.",
+      "check": {
+        "probe": "register-status",
+        "ids": ["ai.model-profiles"],
+        "want": "real"
+      }
+    },
+    {
+      "id": "platform.marketplace-cli",
+      "area": "platform",
+      "statement": "A signed plugin and recipe catalog can be verified and a recipe installed offline from the CLI.",
+      "check": {
+        "probe": "contains",
+        "path": "site/guide/cli.md",
+        "pattern": "lupin recipe verify[\\s\\S]*lupin recipe add"
+      }
+    },
+    {
+      "id": "platform.i18n-control",
+      "area": "platform",
+      "statement": "A reader chooses a language in Appearance, and the choice sets the document language and direction and translates the navigation labels.",
+      "check": {
+        "probe": "contains",
+        "path": "apps/web/src/components/Settings.tsx",
+        "pattern": "language-select[\\s\\S]*LOCALE_IDS"
+      }
+    },
+    {
+      "id": "intelligence.ai-governance",
+      "area": "intelligence",
+      "statement": "Outbound model prompts are redacted, a failed active profile can fall back to the installation provider, and a zero-data-retention profile never falls back.",
+      "check": {
+        "probe": "contains",
+        "path": "apps/api/src/observability/live-ai-gateway.ts",
+        "pattern": "redactSecrets[\\s\\S]*zeroDataRetention[\\s\\S]*onFallback"
+      }
+    },
+    {
+      "id": "platform.sdk-gate",
+      "area": "platform",
+      "statement": "One command reads the SDK descriptors and runs all four language conformance suites, and a CI job installs every toolchain.",
+      "check": {
+        "probe": "contains",
+        "path": "package.json",
+        "pattern": "sdk:conformance[\\s\\S]*sdk-conformance\\.mjs"
+      }
+    },
+    {
+      "id": "evidence.tco-calculator",
+      "area": "evidence",
+      "statement": "A pure TCO calculator compares self-hosted and managed monthly cost from operator-supplied prices and refuses impossible inputs.",
+      "check": {
+        "probe": "exists",
+        "paths": ["packages/reporting/src/tco.ts", "packages/reporting/src/tco.test.ts"]
+      }
+    },
+    {
+      "id": "scale.kubernetes-ha",
+      "area": "scale",
+      "statement": "An opt-in Helm chart deploys multi-node API, worker and web replicas with autoscaling, disruption budgets, a pre-upgrade migration hook, a backup CronJob and secrets by reference, and a gate lints and renders it.",
+      "check": {
+        "probe": "exists",
+        "paths": [
+          "infra/helm/lupin/Chart.yaml",
+          "infra/helm/lupin/values.yaml",
+          "infra/helm/lupin/values.schema.json",
+          "infra/helm/lupin/templates/api-deployment.yaml",
+          "infra/helm/lupin/templates/worker-deployment.yaml",
+          "infra/helm/lupin/templates/web-deployment.yaml",
+          "infra/helm/lupin/templates/hpa.yaml",
+          "infra/helm/lupin/templates/pdb.yaml",
+          "infra/helm/lupin/templates/migrate-job.yaml",
+          "infra/helm/lupin/templates/backup-cronjob.yaml",
+          "scripts/helm-verify.mjs",
+          "docs/operations/ha.md"
+        ]
+      }
+    },
+    {
+      "id": "platform.mobile-devices",
+      "area": "platform",
+      "statement": "A device matrix contract validates offline and through the API, names the four device-cloud hubs, and previews W3C capabilities for Appium devices.",
+      "check": {
+        "probe": "exists",
+        "paths": [
+          "packages/shared-contracts/src/schemas/mobile.ts",
+          "apps/api/src/services/device-clouds.ts",
+          "apps/api/src/routes/mobile.ts",
+          "tools/lupin-cli/src/mobile-command.ts",
+          "site/guide/mobile.md"
+        ]
+      }
     }
   ]
 }

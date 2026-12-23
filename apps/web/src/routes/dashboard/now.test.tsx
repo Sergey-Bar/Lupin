@@ -7,7 +7,7 @@ import { Route } from './now.js';
 /**
  * The landing route. `/` redirects here (AGENTS.md, "Landing page"), so this file is the
  * first thing a person opens. What it owns is where it is mounted and that it builds the
- * three sources `Now` ranks from â€” runs, the portfolio and the deliveries â€” from the real
+ * three sources `Now` ranks from — runs, the portfolio and the deliveries — from the real
  * clients. The screen itself is tested in `components/Now.test.tsx`.
  */
 const RENDER_TIMEOUT_MS = 15_000;
@@ -39,6 +39,16 @@ function stubFetch(): string[] {
     }),
   );
   return asked;
+}
+
+function retryResponseBody(url: string, failing: ReturnType<typeof makeRun>): string {
+  if (url.includes('/api/v1/cockpit')) return JSON.stringify(cockpitFixture());
+  if (url.endsWith('/retry')) {
+    return JSON.stringify(makeRun({ id: 'again', retryOfRunId: 'red-run', attempt: 2 }));
+  }
+  if (url.includes('/api/v1/runs')) return JSON.stringify([failing]);
+  if (url.endsWith('/api/v1/projects')) return JSON.stringify({ projects: PROJECTS });
+  return '[]';
 }
 
 afterEach(() => {
@@ -110,7 +120,7 @@ describe('the Now route', () => {
     RENDER_TIMEOUT_MS * 2,
   );
   it(
-    'asks about the project the address names, and follows the sidebarâ€™s scope',
+    'asks about the project the address names, and follows the sidebar’s scope',
     async () => {
       localStorage.clear();
       // The full column: on the icon rail the scope is a button that opens it.
@@ -173,15 +183,7 @@ describe('the Now route', () => {
         vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
           const url = String(input);
           if (init?.method === 'POST') posted.push({ url, body: init.body });
-          const body = url.includes('/api/v1/cockpit')
-            ? JSON.stringify(cockpitFixture())
-            : url.endsWith('/retry')
-              ? JSON.stringify(makeRun({ id: 'again', retryOfRunId: 'red-run', attempt: 2 }))
-              : url.includes('/api/v1/runs')
-                ? JSON.stringify([failing])
-                : url.endsWith('/api/v1/projects')
-                  ? JSON.stringify({ projects: PROJECTS })
-                  : '[]';
+          const body = retryResponseBody(url, failing);
           return new Response(body, {
             status: 200,
             headers: { 'Content-Type': 'application/json' },

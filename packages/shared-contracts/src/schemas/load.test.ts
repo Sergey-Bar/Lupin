@@ -1,4 +1,4 @@
-﻿import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import {
   LOAD_DEFAULT_DURATION_SECONDS,
   LOAD_DEFAULT_VUS,

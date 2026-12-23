@@ -35,7 +35,7 @@ $EnvFile = Join-Path $PSScriptRoot '.env'
 $EnvEncoding = New-Object System.Text.UTF8Encoding $false
 
 function Fail([string]$Message) {
-  [Console]::Error.WriteLine("lupin: $Message")
+  Write-Output "lupin: $Message"
   exit 1
 }
 
@@ -280,6 +280,52 @@ function Write-NextStep([string]$Name) {
   }
 }
 
+function Get-LegacyPostgres {
+  $composeArgs = Get-ComposeArgs
+  $ErrorActionPreference = 'Continue'
+  $rows = @(& $Docker @composeArgs ps -q postgres 2>$null)
+  if ($LASTEXITCODE -ne 0) { return $null }
+  $id = (@($rows) -join ' ').Trim()
+  if (-not $id) { return $null }
+  $mounts = (@(& $Docker inspect --format '{{range .Mounts}}{{.Destination}} {{end}}' $id 2>$null) -join ' ')
+  if ($mounts -match '/var/lib/postgresql/data') { return $id }
+  return $null
+}
+
+# PostgreSQL 18 mounts the parent directory. A running 16 container still mounts
+# /var/lib/postgresql/data; dump it before the new stack replaces it, restore into the new
+# 18 volume and leave the old volume untouched for rollback.
+function Upgrade-Postgres {
+  $legacy = Get-LegacyPostgres
+  if (-not $legacy) { return }
+  Write-Output 'Upgrading PostgreSQL 16 data to 18 (the old volume is kept for rollback)...'
+  $backupDir = Join-Path $PSScriptRoot 'backups'
+  New-Item -ItemType Directory -Force -Path $backupDir | Out-Null
+  $dump = Join-Path $backupDir '.postgres-upgrade.dump'
+  Invoke-ComposeQuietly stop api worker runner web edge migrate
+  Invoke-Compose exec -T postgres pg_dump -U lupin -d lupin -Fc -f /tmp/lupin-upgrade.dump
+  Invoke-Compose cp postgres:/tmp/lupin-upgrade.dump $dump
+  Invoke-ComposeQuietly exec -T postgres rm -f /tmp/lupin-upgrade.dump
+  Invoke-ComposeQuietly stop postgres
+  Invoke-Compose up -d postgres
+  $ready = $false
+  for ($i = 0; $i -lt 30; $i++) {
+    $ErrorActionPreference = 'Continue'
+    $composeArgs = Get-ComposeArgs
+    & $Docker @composeArgs exec -T postgres pg_isready -U lupin -d lupin *> $null
+    if ($LASTEXITCODE -eq 0) { $ready = $true; break }
+    Start-Sleep -Seconds 2
+  }
+  if (-not $ready) {
+    Fail 'The new PostgreSQL 18 database did not become ready; the old PostgreSQL 16 volume is untouched.'
+  }
+  Invoke-Compose cp $dump postgres:/tmp/lupin-upgrade.dump
+  Invoke-Compose exec -T postgres pg_restore -U lupin -d lupin --no-owner --exit-on-error /tmp/lupin-upgrade.dump
+  Invoke-ComposeQuietly exec -T postgres rm -f /tmp/lupin-upgrade.dump
+  Remove-Item -Force -ErrorAction SilentlyContinue $dump
+  Write-Output 'PostgreSQL 18 is ready with the PostgreSQL 16 data. The old volume is kept for rollback.'
+}
+
 function Start-Lupin([string[]]$Options = @()) {
   Assert-Docker
   Initialize-EnvFile
@@ -323,6 +369,7 @@ function Start-Lupin([string[]]$Options = @()) {
   # Remote access turned off: the tunnel an earlier start left running is removed, or it would
   # go on publishing the install. Nothing to remove is the usual case, so it is quiet.
   if ((Get-Setting 'LUPIN_REMOTE' '') -ne 'cloudflare') { Invoke-ComposeQuietly rm --stop --force cloudflared }
+  Upgrade-Postgres
   $port = Get-Setting 'LUPIN_PORT' '8080'
   $base = "http://localhost:$port"
   Write-Output 'Downloading the Lupin images (the first run takes a few minutes)...'

@@ -491,6 +491,53 @@ function runGeneratorIn(workingDirectory) {
   return result.stdout;
 }
 
+const UNUSED_CLAIM =
+  /\b[a-z ]{0,12}?(?:unused|not used|never used|no longer used|dead|unreferenced|obsolete)\b/gi;
+
+/**
+ * @param {string} doc
+ * @returns {string[]}
+ */
+function unusedClaimsIn(doc) {
+  // Quoted runs are removed *before* scanning, rather than each match being
+  // checked for an enclosing quote.
+  //
+  // That is the honest reading of the rule: a claim written between quotation
+  // marks is a *recorded* claim, whatever the distance between the quote and the
+  // word. Decision D20 in the v2 plan is "`vitest-axe` stays in both packages",
+  // justified by "v3 §8 Q4 says it is 'declared and unused'" — and three
+  // implementations of the window approach each reported that refutation as the
+  // claim it refutes, because the opening quote is several words from the word
+  // being matched. A document must be able to write down what a superseded plan
+  // wrongly said, or it cannot correct anything without tripping the gate.
+  const text = readFileSync(path.join(REPO_ROOT, doc), 'utf8');
+  // Struck-through text is removed for the same reason: a refutation is recorded
+  // by striking the claim out, and it necessarily repeats the claim it strikes.
+  const scannable = text.replace(/~~[^~]*~~/g, ' ').replace(/["“”'][\s\S]*?["“”']/g, ' ');
+  /** @type {string[]} */
+  const claims = [];
+  // Matched in a short window *after* each identifier, not per paragraph.
+  //
+  // A paragraph-scoped version of this gate reported `AGENTS.md`'s own lint rule
+  // — "Unused variables must be prefixed with `_`", with `` `any` `` in the same
+  // paragraph — as a claim that `any` is unused. A claim has to be *about the
+  // identifier*, so the phrase has to sit next to it rather than somewhere in the
+  // same block of prose.
+  for (const span of scannable.matchAll(/`([A-Za-z@][\w./@-]*)`/g)) {
+    const name = span[1] ?? '';
+    // A path is the other test's job; a bare identifier is a package or export.
+    if (name.includes('/')) continue;
+    const after = scannable.slice(span.index, span.index + span[0].length + 60);
+    UNUSED_CLAIM.lastIndex = 0;
+    const phrase = UNUSED_CLAIM.exec(after)?.[0]?.trim() ?? '';
+    if (!phrase) continue;
+    if (isImported(name)) {
+      claims.push(`${doc}: \`${name}\` is called ${phrase} but is imported`);
+    }
+  }
+  return claims;
+}
+
 test('no document calls something unused while the workspace still imports it', () => {
   // The general form of two ledger rows, and the durable fix RF-12 asks for.
   //
@@ -507,46 +554,7 @@ test('no document calls something unused while the workspace still imports it', 
   // Deliberately narrow about the phrasing, because a broad one produces noise and
   // a gate that cries wolf is switched off. The claim has to be a *named
   // identifier* next to a "not used" phrase.
-  const UNUSED_CLAIM =
-    /\b[a-z ]{0,12}?(?:unused|not used|never used|no longer used|dead|unreferenced|obsolete)\b/gi;
-
-  const falseClaims = [];
-  for (const doc of [...DOCS, ...PLAN_DOCS]) {
-    // Quoted runs are removed *before* scanning, rather than each match being
-    // checked for an enclosing quote.
-    //
-    // That is the honest reading of the rule: a claim written between quotation
-    // marks is a *recorded* claim, whatever the distance between the quote and the
-    // word. Decision D20 in the v2 plan is "`vitest-axe` stays in both packages",
-    // justified by "v3 §8 Q4 says it is 'declared and unused'" — and three
-    // implementations of the window approach each reported that refutation as the
-    // claim it refutes, because the opening quote is several words from the word
-    // being matched. A document must be able to write down what a superseded plan
-    // wrongly said, or it cannot correct anything without tripping the gate.
-    const text = readFileSync(path.join(REPO_ROOT, doc), 'utf8');
-    // Struck-through text is removed for the same reason: a refutation is recorded
-    // by striking the claim out, and it necessarily repeats the claim it strikes.
-    const scannable = text.replace(/~~[^~]*~~/g, ' ').replace(/["“”'][\s\S]*?["“”']/g, ' ');
-    // Matched in a short window *after* each identifier, not per paragraph.
-    //
-    // A paragraph-scoped version of this gate reported `AGENTS.md`'s own lint rule
-    // — "Unused variables must be prefixed with `_`", with `` `any` `` in the same
-    // paragraph — as a claim that `any` is unused. A claim has to be *about the
-    // identifier*, so the phrase has to sit next to it rather than somewhere in the
-    // same block of prose.
-    for (const span of scannable.matchAll(/`([A-Za-z@][\w./@-]*)`/g)) {
-      const name = span[1] ?? '';
-      // A path is the other test's job; a bare identifier is a package or export.
-      if (name.includes('/')) continue;
-      const after = scannable.slice(span.index, span.index + span[0].length + 60);
-      UNUSED_CLAIM.lastIndex = 0;
-      const phrase = UNUSED_CLAIM.exec(after)?.[0]?.trim() ?? '';
-      if (!phrase) continue;
-      if (isImported(name)) {
-        falseClaims.push(`${doc}: \`${name}\` is called ${phrase} but is imported`);
-      }
-    }
-  }
+  const falseClaims = [...DOCS, ...PLAN_DOCS].flatMap(unusedClaimsIn);
 
   assert.deepEqual(
     falseClaims,
@@ -747,21 +755,29 @@ test('no document cites a path that does not exist', () => {
   assert.deepEqual(missing, [], `cited paths that do not exist:\n${missing.join('\n')}`);
 });
 
+/**
+ * @param {string} line
+ * @returns {string[]}
+ */
+function deadComponentRefs(line) {
+  /** @type {string[]} */
+  const dead = [];
+  const cells = line.split('|').map((cell) => cell.trim());
+  if (cells.length < 6 || cells[3] !== 'real') return dead;
+  for (const cited of (cells[5] ?? '').matchAll(/`(apps\/web\/src\/[^`]+\.tsx)`/g)) {
+    const file = cited[1] ?? '';
+    if (/\.test\.tsx$/.test(file) || file.includes('/routes/')) continue;
+    const name = path.basename(file, '.tsx');
+    if (!isImported(name)) dead.push(`${cells[1] ?? ''}: ${file}`);
+  }
+  return dead;
+}
+
 test('a real capability cites no web component that only its own test mounts', () => {
   // `reporting.explorer` was `real` on the strength of `RunExplorer.tsx`, which nothing in the
   // product rendered: its own test and the axe sweep were its only callers (ledger MNT-192).
   // A screen is evidence that a person can see the capability; a component no route mounts
   // is not.
-  const dead = [];
-  for (const line of readFileSync(REGISTER, 'utf8').split(/\r?\n/)) {
-    const cells = line.split('|').map((cell) => cell.trim());
-    if (cells.length < 6 || cells[3] !== 'real') continue;
-    for (const cited of (cells[5] ?? '').matchAll(/`(apps\/web\/src\/[^`]+\.tsx)`/g)) {
-      const file = cited[1] ?? '';
-      if (/\.test\.tsx$/.test(file) || file.includes('/routes/')) continue;
-      const name = path.basename(file, '.tsx');
-      if (!isImported(name)) dead.push(`${cells[1] ?? ''}: ${file}`);
-    }
-  }
+  const dead = readFileSync(REGISTER, 'utf8').split(/\r?\n/).flatMap(deadComponentRefs);
   assert.deepEqual(dead, [], `real rows citing components nothing mounts:\n${dead.join('\n')}`);
 });

@@ -9,12 +9,12 @@ truth for this page. A capability is not promoted because a page says it is.
 
 | Status       | Count | Meaning                                                                 |
 | ------------ | ----- | ----------------------------------------------------------------------- |
-| **real**     | 100   | implemented and exercised, with the stated qualification.               |
-| **missing**  | 4     | no usable implementation exists in the target.                          |
-| **deferred** | 6     | intentionally outside the launch scope pending a separate decision.     |
+| **real**     | 119   | implemented and exercised, with the stated qualification.               |
+| **missing**  | 1     | no usable implementation exists in the target.                          |
+| **deferred** | 2     | intentionally outside the launch scope pending a separate decision.     |
 | **obsolete** | 6     | retained only as historical residue and not part of the target product. |
 
-The rows to act on are `missing` (nothing usable exists yet) and `mock` (something exists but does not do the job). Today there are 4 `missing` and 0 `mock`.
+The rows to act on are `missing` (nothing usable exists yet) and `mock` (something exists but does not do the job). Today there are 1 `missing` and 0 `mock`.
 
 The numbers above are derived. To change one, edit the file this page names as
 its source, then run `pnpm site:generate`.
@@ -50,12 +50,13 @@ its source, then run `pnpm site:generate`.
 | **Isolation** of Playwright execution (pinned image, isolated runner)                                       | `missing`  |
 | JUnit producer adapter                                                                                      | `real`     |
 | **Evidence** from Playwright (events, artifacts, gates)                                                     | `real`     |
-| API quality domain                                                                                          | `deferred` |
-| Performance and load quality domain                                                                         | `deferred` |
+| API quality domain                                                                                          | `real`     |
+| Performance and load quality domain                                                                         | `real`     |
 | Load and performance quality domain                                                                         | `real`     |
 | Mobile quality domain                                                                                       | `deferred` |
+| Mobile device matrix validation and device-cloud hub contracts                                              | `real`     |
 | Accessibility quality domain: **ingestion** of axe-core results                                             | `real`     |
-| Security and SARIF quality domain                                                                           | `deferred` |
+| Security and SARIF quality domain                                                                           | `real`     |
 | Repository health grade, findings, triage and pull-request gate                                             | `real`     |
 | Dashboard: whether the product is better or worse than it was, and why                                      | `real`     |
 | Dashboard: pull requests worth a look                                                                       | `real`     |
@@ -104,10 +105,10 @@ its source, then run `pnpm site:generate`.
 | Duration-balanced CI sharding                                                                               | `real`     |
 | Allure results importer                                                                                     | `real`     |
 | k6 load execution and threshold adapter                                                                     | `real`     |
-| ZAP scan producer: an image that runs a scan                                                                | `missing`  |
+| ZAP scan producer: an image that runs a scan                                                                | `real`     |
 | ZAP XML import                                                                                              | `real`     |
 | Provider-backed chat completions                                                                            | `real`     |
-| Persisted conversations, messages and tool runs                                                             | `missing`  |
+| Persisted conversations, messages and tool runs                                                             | `real`     |
 | AI test proposals from surviving mutants and uncovered diff lines                                           | `real`     |
 | Browser/API/load/security/mobile agents (umbrella row)                                                      | `obsolete` |
 | `browser.run` through the execution pipeline                                                                | `real`     |
@@ -115,13 +116,13 @@ its source, then run `pnpm site:generate`.
 | `load.run` through the execution pipeline                                                                   | `real`     |
 | Dynamic Kilo and Ollama model catalog                                                                       | `real`     |
 | Choosing the model Lupin uses                                                                               | `real`     |
-| Model profiles and their approval                                                                           | `missing`  |
+| Model profiles and their approval                                                                           | `real`     |
 | GitHub, Jira, and Slack execution                                                                           | `real`     |
 | Version-encrypted vault storage                                                                             | `real`     |
 | Read-only MCP server over Streamable HTTP, and a stdio proxy for editors                                    | `real`     |
 | Upload CLI and the GitHub composite action                                                                  | `real`     |
 | Whole-tree scan of test source and CI workflows for the anti-patterns that make a green suite untrustworthy | `real`     |
-| Fingerprinted suppression policy                                                                            | `deferred` |
+| Fingerprinted suppression policy                                                                            | `real`     |
 | Product dashboard and KPIs                                                                                  | `real`     |
 | Webwright, MCP, legacy automation, and admin surfaces                                                       | `obsolete` |
 | Tauri desktop application                                                                                   | `obsolete` |
@@ -129,6 +130,7 @@ its source, then run `pnpm site:generate`.
 | One root governance command surface                                                                         | `real`     |
 | Automated repository-boundary validation                                                                    | `real`     |
 | Deployment profiles: solo, startup, team, enterprise (ADR-014)                                              | `real`     |
+| Opt-in Kubernetes/Helm HA deployment profile                                                                | `real`     |
 | Backup and restore of a local install                                                                       | `real`     |
 | Remote access through Cloudflare Tunnel and Cloudflare Access                                               | `real`     |
 | People, OIDC sign-in and per-workspace roles (team profile)                                                 | `real`     |
@@ -137,5 +139,15 @@ its source, then run `pnpm site:generate`.
 | Member management and the admin pages for people and the audit trail (team)                                 | `real`     |
 | SCIM 2.0 provisioning (enterprise)                                                                          | `real`     |
 | Several workspaces per install (team)                                                                       | `real`     |
+| The six-dimension Quality Index, its snapshots and its portfolio                                            | `real`     |
+| The Quality Desk: suites, cases, requirements, plans, manual runs and traceability                          | `real`     |
+| Saved dashboards and their widgets                                                                          | `real`     |
+| Alert rules and their fired and resolved events                                                             | `real`     |
+| Visual review of Playwright snapshot and diff artifacts                                                     | `real`     |
+| Signed, expiring, read-only share links for one dashboard or report                                         | `real`     |
+| Signed plugin and recipe catalog with OCI distribution, verification and a marketplace screen               | `real`     |
+| Twenty interface locales with a language preference and right-to-left direction                             | `real`     |
+| Typed SDKs (TypeScript, Python, Go, Java) with a read-from-descriptors conformance gate                     | `real`     |
+| Self-hosted versus managed TCO calculator from operator inputs                                              | `real`     |
 
 <!-- /generated -->

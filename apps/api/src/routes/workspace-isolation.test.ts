@@ -1,6 +1,5 @@
 import { readFileSync, readdirSync } from 'node:fs';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { app } from '../index.js';
 
@@ -29,7 +28,7 @@ import { app } from '../index.js';
  *     route lands.
  */
 
-const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..', '..', '..');
+const root = path.resolve(process.cwd(), '../..');
 
 /**
  * The installation key for the composed app.
@@ -257,6 +256,61 @@ const WORKSPACE_SCOPED_FAMILIES: ReadonlyArray<{
     family: 'quality index',
     files: ['services/quality-index-service.ts', 'services/quality-index-snapshot-service.ts'],
   },
+  // Smart tags read the execution store and the rules table with the bound workspace;
+  // `routes/projects.test.ts` proves another workspace reads the default rules, not ws-1's.
+  {
+    family: 'smart tags',
+    files: ['services/smart-tag-service.ts'],
+  }, // Test performance reads the execution store with the bound workspace; `projects.test.ts`
+  // proves another workspace's project is a 404 to the performance read.
+  {
+    family: 'test performance',
+    files: ['services/performance-trend-service.ts'],
+  },
+  // API quality reads the execution store with the bound workspace; `projects.test.ts`
+  // proves another workspace's project is a 404 to the collection read.
+  {
+    family: 'api quality',
+    files: ['services/api-quality-service.ts'],
+  }, // Accessibility reads the health findings with the bound workspace; `projects.test.ts`
+  // proves another workspace's project is a 404 to the accessibility read.
+  {
+    family: 'accessibility',
+    files: ['services/accessibility-service.ts'],
+  }, // Saved dashboards are workspace-scoped; `projects.test.ts` proves a foreign project id is a
+  // 404 and another workspace cannot read the dashboard.
+  {
+    family: 'dashboards',
+    files: ['services/dashboard-service.ts'],
+  }, // Alert rules and events are workspace-scoped; `projects.test.ts` proves a foreign project
+  // is a 404 to rule creation and another workspace cannot read the rule.
+  {
+    family: 'alerts',
+    files: ['services/alert-service.ts'],
+  }, // Copilot conversations are workspace-scoped; `projects.test.ts` proves a foreign
+  // conversation is a 404 to both the read and the message append.
+  {
+    family: 'conversations',
+    files: ['services/conversation-service.ts'],
+  },
+  // The Quality Desk is workspace-level by design; `quality-desk.test.ts` proves another
+  // workspace sees neither the case list nor the case itself.
+  {
+    family: 'quality desk',
+    files: ['routes/quality-desk.ts'],
+  },
+  // Visual reviews and share links are workspace-level; `evidence.test.ts` proves another
+  // workspace cannot read a review or a link, and that a token opens only its own link.
+  {
+    family: 'evidence collaboration',
+    files: ['routes/visual-review.ts', 'routes/share-links.ts'],
+  },
+  // Model profiles are workspace-level named provider configurations; `model-profiles.test.ts`
+  // proves another workspace cannot list, read, edit, approve, activate or delete one.
+  {
+    family: 'model profiles',
+    files: ['services/model-profile-service.ts', 'routes/model-profiles.ts'],
+  },
   // Change risk: what `lupin diff-guard` sent per commit, and each pull request's assessed risk
   // per head. `diff-guard-service.test.ts` and `change-risk-service.test.ts` prove another
   // workspace can neither write nor read either for a project, and that a commit or pull request
@@ -410,8 +464,8 @@ const WORKSPACE_SCOPED_FAMILIES: ReadonlyArray<{
   {
     // Both reporter write paths, claimed for the same reason: they now *write* a
     // workspace id. Before this gate's change they wrote NULL, and a run reported by a
-    // real producer was persisted and invisible to `GET /api/v1/runs` — the reporter →
-    // API → browser path end to end, which eleven E2E tests were asserting and could not
+    // real producer was persisted and invisible to `GET /api/v1/runs` — the reporter -
+    // API - browser path end to end, which eleven E2E tests were asserting and could not
     // see. `reporter-persistence.test.ts` pins the stamped value to the one the listing
     // filters on, and `run-repository.ts` holds the field and the single-tenant default.
     //
@@ -486,6 +540,20 @@ describe('the composed API refuses unauthenticated access everywhere it should',
 // against an in-process app — which is the only place a claim about who may read a
 // run is worth something.
 
+function workspaceScopeCheck(
+  file: string,
+  declared: ReadonlySet<string>,
+): { relative: string; isClaimed: boolean } | null {
+  const relative = path.relative(root, file).replaceAll('\\', '/');
+  if (!relative.startsWith('apps/api/src/')) return null;
+  if (file.includes(`${path.sep}test-support${path.sep}`)) return null;
+  if (relative.includes('/routes/execution/')) return null;
+  const source = readFileSync(file, 'utf8');
+  if (!/workspaceId|WORKSPACE_ID/.test(source)) return null;
+  if (relative.includes('.test.')) return null;
+  return { relative, isClaimed: claimsFamily(declared, relative) };
+}
+
 describe('every workspace-scoped family constrains on the workspace', () => {
   it('has a family entry for each module that names a workspace', () => {
     const declared = new Set(
@@ -500,17 +568,11 @@ describe('every workspace-scoped family constrains on the workspace', () => {
     // is covered by its entry point.
     const apiRoot = path.join(root, 'apps/api/src');
     for (const file of walkSources(apiRoot)) {
-      const relative = path.relative(root, file).replaceAll('\\', '/');
-      if (!relative.startsWith('apps/api/src/')) continue;
-      if (file.includes(`${path.sep}test-support${path.sep}`)) continue;
-      if (relative.includes('/routes/execution/')) continue;
-      const source = readFileSync(file, 'utf8');
-      if (!/workspaceId|WORKSPACE_ID/.test(source)) continue;
-      if (relative.includes('.test.')) continue;
-      const isClaimed = claimsFamily(declared, relative);
+      const checked = workspaceScopeCheck(file, declared);
+      if (checked === null) continue;
       expect(
-        isClaimed,
-        `${relative} reads a workspace id but is not claimed by a WORKSPACE_SCOPED_FAMILIES ` +
+        checked.isClaimed,
+        `${checked.relative} reads a workspace id but is not claimed by a WORKSPACE_SCOPED_FAMILIES ` +
           'entry. Add one, with the route that proves it does not read across.',
       ).toBe(true);
     }

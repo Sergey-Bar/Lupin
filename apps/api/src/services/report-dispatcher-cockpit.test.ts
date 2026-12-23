@@ -226,6 +226,57 @@ describe('the report with the cockpit', () => {
     }
   });
 
+  it('does not retry a status-line 5xx that may have followed a delivered message', async () => {
+    // The adapters mark a 5xx `retryable: true`, and `statusOf` used that flag alone, so a
+    // `telegram_500` went back to `pending` and a second dispatcher sent the same report
+    // again. The code is absent from NOTHING_WAS_SENT on purpose; the retry predicate has
+    // to consult that list, not the adapter's flag.
+    const { db, options } = await setup();
+    await seedCockpit(db);
+    const { adapter, calls } = scripted([refused('telegram_500', true), ok]);
+    const { outcomes } = await deliverTo(db, options, telegram, { telegram: adapter });
+    expect(outcomes).toMatchObject([{ status: 'failed', errorCode: 'telegram_500' }]);
+    expect(calls).toHaveLength(1);
+  });
+
+  it('keeps the lease alive while a slow send runs, so a second dispatcher cannot send it', async () => {
+    // The claim pushes `next_attempt_at` a lease into the future and nothing renewed it, so
+    // a compose-plus-send longer than the lease let a second dispatcher claim the `sending`
+    // row and send the same report. The header claims exactly-once; this holds it to that.
+    const { db, options } = await setup();
+    await seedCockpit(db);
+    const created = await createChannel(options, telegram);
+    await queueTestDelivery(options, created.id);
+    let release: () => void = () => undefined;
+    const gate = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    let calls = 0;
+    const slow: ConnectorAdapter = {
+      manifest: { name: 'slow', version: '1', operations: {} },
+      execute: async () => {
+        calls += 1;
+        await gate;
+        return ok;
+      },
+    };
+    const dispatcher = (): ReturnType<typeof createReportDispatcher> =>
+      createReportDispatcher({
+        db: db as never,
+        vaultSecret: VAULT,
+        adapters: { telegram: slow },
+        link: null,
+        leaseMs: 300,
+      });
+    const first = dispatcher().runOnce();
+    await new Promise((resolve) => setTimeout(resolve, 400));
+    const second = dispatcher().runOnce();
+    release();
+    const [, after] = await Promise.all([first, second]);
+    expect(calls).toBe(1);
+    expect(after).toEqual([]);
+  });
+
   it('retries a transient failure later and does not fall back to the text meanwhile', async () => {
     const { db, options } = await setup();
     await seedCockpit(db);
@@ -509,3 +560,5 @@ describe('loadCockpitDigest', () => {
     expect(digest?.image?.png.length).toBeGreaterThan(100);
   });
 });
+
+useOutboundResolver(async () => ['203.0.113.10']);

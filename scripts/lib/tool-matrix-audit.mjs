@@ -77,7 +77,7 @@ export function targetLevels(cell) {
     .replaceAll(/\([^)]*\)/gu, ' ')
     .split(/[,/]/u)
     .map((part) => part.trim())
-    .filter((part) => part !== '' && part !== '—' && part !== 'â€”');
+    .filter((part) => part !== '' && part !== '—');
 }
 
 /**
@@ -118,6 +118,30 @@ export function recipeIdForLabel(label) {
 }
 
 /**
+ * @param {{ tool: string, line: number, target: string, evidence: string }} row
+ * @param {Map<string, { id: string, support: string, image?: string | null, reportFormat?: string | null }>} recipesById
+ * @param {Readonly<Record<string, unknown>>} recordings
+ * @param {(path: string) => boolean} exists
+ * @param {{ execute: number, ingest: number, deferred: number }} counts
+ * @returns {Array<{ kind: string, tool: string, message: string }>}
+ */
+function auditRow(row, recipesById, recordings, exists, counts) {
+  /** @type {Array<{ kind: string, tool: string, message: string }>} */
+  const findings = [];
+  const levels = targetLevels(row.target);
+  findings.push(...levelFindings(row, levels, counts));
+  if (levels.length === 0) return findings;
+  findings.push(...evidenceFindings(row, exists));
+  const recipeId = recipeIdForLabel(row.tool);
+  const recipe = recipeId === undefined ? undefined : recipesById.get(recipeId);
+  if (levels.includes('execute')) {
+    if (recipe === undefined) findings.push(...recipeFindings(row, recipeId));
+    else findings.push(...recordingFindings(row, recipe, recordings[recipe.id], exists));
+  }
+  return findings;
+}
+
+/**
  * Audit the matrix against the recipe catalogue, the recordings and the tree.
  *
  * @param {object} input
@@ -145,16 +169,7 @@ export function auditToolMatrix(input) {
   }
 
   for (const row of rows) {
-    const levels = targetLevels(row.target);
-    findings.push(...levelFindings(row, levels, counts));
-    if (levels.length === 0) continue;
-    findings.push(...evidenceFindings(row, input.exists));
-    const recipeId = recipeIdForLabel(row.tool);
-    const recipe = recipeId === undefined ? undefined : recipesById.get(recipeId);
-    if (levels.includes('execute')) {
-      if (recipe === undefined) findings.push(...recipeFindings(row, recipeId));
-      else findings.push(...recordingFindings(row, recipe, recordings[recipe.id], input.exists));
-    }
+    findings.push(...auditRow(row, recipesById, recordings, input.exists, counts));
   }
   findings.push(...countFindings(counts, input.required));
   return { findings, counts };

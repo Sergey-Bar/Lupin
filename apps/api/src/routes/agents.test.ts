@@ -2,7 +2,8 @@ import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { AgentDomainSchema, AgentRequestSchema } from '@lupin/shared-contracts';
-import { createAgentRoutes } from './agents.js';
+import { createAgentRoutes, type AgentAuditRecord } from './agents.js';
+import type { ToolRegistry } from '@lupin/tool-sdk';
 
 /** The two sets the route used to hand-write, taken from the schemas that define them. */
 const DOMAINS = AgentDomainSchema.options;
@@ -100,5 +101,51 @@ describe('agent maturity routes', () => {
       await app.request('/api/v1/agents/browser/exfiltrate', { method: 'POST' })
     ).json()) as { code: string };
     expect(badAction.code).toBe('AGENT_ACTION_NOT_FOUND');
+  });
+
+  it('audits every dispatched action, refused and accepted, with the failure code', async () => {
+    const records: AgentAuditRecord[] = [];
+    const app = createAgentRoutes({
+      audit: async (record) => {
+        records.push(record);
+      },
+    });
+    await app.request('/api/v1/agents/browser/exfiltrate', { method: 'POST' });
+    const registry = {
+      register: () => undefined,
+      has: () => true,
+      configuredDomains: () => ['browser'],
+      dispatch: async () => ({ ok: true, value: { note: 'accepted' }, attempts: 1 }),
+    } as unknown as ToolRegistry;
+    const accepting = createAgentRoutes({
+      registry,
+      audit: async (record) => {
+        records.push(record);
+      },
+    });
+    const response = await accepting.request('/api/v1/agents/browser/run', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({}),
+    });
+    expect(response.status).toBe(200);
+    expect(records).toEqual([
+      {
+        actor: 'system',
+        domain: 'browser',
+        action: 'exfiltrate',
+        outcome: 'refused',
+        code: 'AGENT_ACTION_NOT_FOUND',
+        attempts: 0,
+      },
+      {
+        actor: 'system',
+        domain: 'browser',
+        action: 'run',
+        outcome: 'accepted',
+        code: null,
+        attempts: 1,
+      },
+    ]);
   });
 });

@@ -47,14 +47,17 @@ describe('telegram adapter', () => {
     expect(result.data).toEqual({ username: 'lupin_bot' });
   });
 
-  it('retries a rate-limit refusal, which sent nothing, even though sending is not idempotent', async () => {
+  it('carries the delay a rate-limit refusal names instead of retrying immediately', async () => {
+    // Telegram names the delay in `parameters.retry_after`; reading it only to classify
+    // 429 made the SDK retry after its 100 ms backoff, before Telegram said to.
     const calls = stubFetch([
       { status: 429, body: { ok: false, error_code: 429, parameters: { retry_after: 1 } } },
       { status: 200, body: { ok: true, result: {} } },
     ]);
     const result = await telegramAdapter.execute(send, 't');
-    expect(result).toMatchObject({ status: 'ok', attempts: 2 });
-    expect(calls).toHaveLength(2);
+    expect(result.status).toBe('error');
+    if (result.status === 'error') expect(result.error?.retryAt).toBeDefined();
+    expect(calls).toHaveLength(1);
   });
 
   it('does not retry a 502 with no answer on a send, which may already have been delivered', async () => {

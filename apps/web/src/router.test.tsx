@@ -11,7 +11,7 @@ import { PREFERENCES_KEY } from './theme/preferences.js';
  *
  * This test timed out intermittently under load. The assertion is a render that
  * normally takes single-digit milliseconds, so a failure meant the event loop
- * was busy, not that the route was wrong â€” and a red test here is a lie about
+ * was busy, not that the route was wrong — and a red test here is a lie about
  * the product. The assertion is unchanged; only the time it is allowed to take.
  *
  * The budget has to be set on the *test*, not only on `waitFor`: Vitest's own
@@ -168,7 +168,7 @@ describe('router', { timeout: TEST_TIMEOUT_MS }, () => {
   it('names the browser tab after the page, then the product', async () => {
     mockAuthenticatedApi();
     render(<MemoryRouter initialEntries={['/dashboard/now']} />);
-    await waitFor(() => expect(document.title).toMatch(/^.+ · Lupin$/), {
+    await waitFor(() => expect(document.title).toMatch(/^.+ \u00b7 Lupin$/u), {
       timeout: RENDER_TIMEOUT_MS,
     });
   });
@@ -268,5 +268,194 @@ describe('the consolidated repository page', () => {
     mockAuthenticatedApi();
     render(<MemoryRouter initialEntries={['/dashboard/repo/p1/overview']} />);
     expect(await screen.findByRole('heading', { name: 'Repository health' })).toBeInTheDocument();
+  });
+});
+
+describe('the Quality Desk routes', () => {
+  const CASE_ID = '00000000-0000-4000-8000-0000000000a1';
+  const PLAN_ID = '00000000-0000-4000-8000-0000000000b1';
+  const CASE = {
+    id: CASE_ID,
+    suiteId: null,
+    title: 'Checkout case',
+    steps: [],
+    expected: null,
+    priority: 'medium',
+    type: 'functional',
+    status: 'active',
+    owner: null,
+    tags: [],
+    customFields: {},
+    workflowState: null,
+    version: 1,
+    deletedAt: null,
+  };
+  const RULES = {
+    flaky: { enabled: true, thresholds: {} },
+    'new-failure': { enabled: true, thresholds: {} },
+    'always-failing': { enabled: true, thresholds: {} },
+    slow: { enabled: true, thresholds: {} },
+    'performance-anomaly': { enabled: true, thresholds: {} },
+  };
+  function json(body: unknown): Response {
+    return new Response(JSON.stringify(body), {
+      status: 200,
+      headers: { 'content-type': 'application/json' },
+    });
+  }
+  function mockDeskApi(): void {
+    const responses: Array<{ match: string; kind: 'ends' | 'includes'; body: unknown }> = [
+      { match: '/api/v1/auth/session', kind: 'ends', body: {} },
+      { match: '/api/v1/projects', kind: 'ends', body: { projects: [] } },
+      {
+        match: '/api/v1/tests/smart-tags',
+        kind: 'includes',
+        body: { window: '7d', tests: [], rules: RULES },
+      },
+      { match: '/api/v1/cases', kind: 'ends', body: { cases: [CASE] } },
+      {
+        match: `/api/v1/cases/${CASE_ID}`,
+        kind: 'ends',
+        body: { case: CASE, history: [], automationLinks: [] },
+      },
+      {
+        match: '/api/v1/plans',
+        kind: 'ends',
+        body: { plans: [{ id: PLAN_ID, name: 'Release 6.0', release: null, status: 'active' }] },
+      },
+      {
+        match: `/api/v1/plans/${PLAN_ID}`,
+        kind: 'ends',
+        body: {
+          plan: { id: PLAN_ID, name: 'Release 6.0', release: null, status: 'active' },
+          cases: [],
+        },
+      },
+      { match: '/api/v1/requirements', kind: 'ends', body: { requirements: [] } },
+      { match: '/api/v1/exploratory', kind: 'ends', body: { sessions: [] } },
+      {
+        match: '/api/v1/traceability',
+        kind: 'ends',
+        body: {
+          requirements: [],
+          gaps: {
+            requirementsWithoutCases: [],
+            casesWithoutRequirement: [],
+            casesWithoutResult: [],
+          },
+        },
+      },
+      { match: '/api/v1/dashboards', kind: 'ends', body: { dashboards: [] } },
+      {
+        match: '/api/v1/dashboards/',
+        kind: 'includes',
+        body: {
+          id: '00000000-0000-4000-8000-0000000000a1',
+          projectId: null,
+          name: 'Release',
+          slug: 'release',
+          config: { widgets: [] },
+          createdBy: null,
+          createdAt: '2026-12-12T00:00:00.000Z',
+          updatedAt: '2026-12-12T00:00:00.000Z',
+        },
+      },
+    ];
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (input: RequestInfo | URL) => {
+        const url = String(input);
+        const hit = responses.find((entry) =>
+          entry.kind === 'ends' ? url.endsWith(entry.match) : url.includes(entry.match),
+        );
+        return json(hit === undefined ? { error: { message: 'not found' } } : hit.body);
+      }),
+    );
+  }
+
+  it('opens the Quality Desk with its cases and gaps', async () => {
+    mockDeskApi();
+    render(<MemoryRouter initialEntries={['/dashboard/tests/desk']} />);
+    expect(
+      await screen.findByTestId('quality-desk-page', undefined, { timeout: RENDER_TIMEOUT_MS }),
+    ).toBeInTheDocument();
+    expect(screen.getByText('Quality desk')).toBeInTheDocument();
+  });
+
+  it('opens Test Health and says there is no project rather than an empty table', async () => {
+    mockDeskApi();
+    render(<MemoryRouter initialEntries={['/dashboard/tests/health']} />);
+    expect(
+      await screen.findByTestId('tests-health-empty', undefined, { timeout: RENDER_TIMEOUT_MS }),
+    ).toBeInTheDocument();
+  });
+  it('opens Test Performance and asks for a project', async () => {
+    mockDeskApi();
+    render(<MemoryRouter initialEntries={['/dashboard/tests/performance']} />);
+    expect(
+      await screen.findByTestId('performance-trend-empty', undefined, {
+        timeout: RENDER_TIMEOUT_MS,
+      }),
+    ).toBeInTheDocument();
+  });
+
+  it('opens API quality and asks for a project', async () => {
+    mockDeskApi();
+    render(<MemoryRouter initialEntries={['/dashboard/tests/api-quality']} />);
+    expect(
+      await screen.findByTestId('api-quality-empty', undefined, { timeout: RENDER_TIMEOUT_MS }),
+    ).toBeInTheDocument();
+  });
+  it('opens Accessibility and asks for a project', async () => {
+    mockDeskApi();
+    render(<MemoryRouter initialEntries={['/dashboard/tests/accessibility']} />);
+    expect(
+      await screen.findByTestId('accessibility-empty', undefined, { timeout: RENDER_TIMEOUT_MS }),
+    ).toBeInTheDocument();
+  });
+  it('opens Alerts and asks for a project', async () => {
+    mockDeskApi();
+    render(<MemoryRouter initialEntries={['/dashboard/alerts']} />);
+    expect(
+      await screen.findByTestId('alerts-empty', undefined, { timeout: RENDER_TIMEOUT_MS }),
+    ).toBeInTheDocument();
+  });
+
+  it('opens the saved dashboards list', async () => {
+    mockDeskApi();
+    render(<MemoryRouter initialEntries={['/dashboard/dashboards']} />);
+    expect(
+      await screen.findByTestId('dashboards-page', undefined, { timeout: RENDER_TIMEOUT_MS }),
+    ).toBeInTheDocument();
+  });
+
+  it('opens one saved dashboard from its address', async () => {
+    mockDeskApi();
+    render(
+      <MemoryRouter
+        initialEntries={['/dashboard/dashboards/00000000-0000-4000-8000-0000000000a1']}
+      />,
+    );
+    expect(
+      await screen.findByTestId('dashboard-view-page', undefined, { timeout: RENDER_TIMEOUT_MS }),
+    ).toBeInTheDocument();
+  });
+
+  it('opens one case from its address', async () => {
+    mockDeskApi();
+    render(<MemoryRouter initialEntries={[`/dashboard/tests/cases/${CASE_ID}`]} />);
+    expect(
+      await screen.findByTestId('case-detail-page', undefined, { timeout: RENDER_TIMEOUT_MS }),
+    ).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Checkout case' })).toBeInTheDocument();
+  });
+
+  it('opens one plan from its address', async () => {
+    mockDeskApi();
+    render(<MemoryRouter initialEntries={[`/dashboard/tests/plans/${PLAN_ID}`]} />);
+    expect(
+      await screen.findByTestId('plan-execution-page', undefined, { timeout: RENDER_TIMEOUT_MS }),
+    ).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Release 6.0' })).toBeInTheDocument();
   });
 });

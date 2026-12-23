@@ -94,22 +94,23 @@ function isoOf(value: unknown, fallback: string): string {
     : fallback;
 }
 
-function resultsOf(document: string): AllureResult[] {
-  let parsed: unknown;
+function parseAllureJson(document: string): unknown {
   try {
-    parsed = JSON.parse(document);
+    return JSON.parse(document);
   } catch (cause) {
     throw new Error('Allure results are not valid JSON', { cause });
   }
-  const list = Array.isArray(parsed)
-    ? (parsed as unknown[])
-    : typeof parsed === 'object' &&
-        parsed !== null &&
-        Array.isArray((parsed as AllureResult & { results?: unknown }).results)
-      ? (parsed as { results: unknown[] }).results
-      : typeof parsed === 'object' && parsed !== null
-        ? [parsed]
-        : null;
+}
+
+function resultsListOf(parsed: unknown): unknown[] | null {
+  if (Array.isArray(parsed)) return parsed as unknown[];
+  if (typeof parsed !== 'object' || parsed === null) return null;
+  const results = (parsed as AllureResult & { results?: unknown }).results;
+  return Array.isArray(results) ? results : [parsed];
+}
+
+function resultsOf(document: string): AllureResult[] {
+  const list = resultsListOf(parseAllureJson(document));
   if (list === null) throw new Error('Allure results are not a JSON object or array');
   if (list.length > MAX_RESULTS)
     throw new Error(`Allure results hold more than ${String(MAX_RESULTS)} results`);

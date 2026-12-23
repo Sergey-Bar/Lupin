@@ -483,6 +483,16 @@ export class RunnerService {
           const draft = this.reporterEvent(claim, event);
           if (draft) await this.event(claim, state, draft);
         },
+        // The adapter redacts before it calls this; the event queue assigns the sequence and
+        // posts a bounded batch, so a running job's output reaches the page before it ends
+        // (MNT-207). A failure to post is logged; it must not abort the job it describes.
+        onLog: (stream, lines) => {
+          if (lines.length === 0) return;
+          void this.event(claim, state, {
+            type: 'run.log',
+            payload: { stream, lines: [...lines] },
+          }).catch(this.onError);
+        },
       });
       workspacePath = result.workspacePath;
       await state.eventChain;
@@ -494,25 +504,42 @@ export class RunnerService {
       await this.completionEvent(claim, state, completion, artifactIds);
       await complete(completion);
     } catch (error) {
-      if (completionAttempted) {
-        this.onError(error);
-      } else {
-        const status = failureStatus(state.controller.signal.aborted, error);
-        const message = error instanceof Error ? error.message : 'Runner execution failed';
-        const completion = terminal(claim, status, this.now(), {
-          code: FAILURE_CODES[status],
-          message,
-        });
-        await this.completionEvent(claim, state, completion, []).catch(this.onError);
-        await complete(completion).catch(this.onError);
-      }
+      await this.handleExecutionFailure(claim, state, error, completionAttempted, complete);
     } finally {
-      if (workspacePath && this.options.executor.cleanup) {
-        await this.options.executor.cleanup(workspacePath).catch(this.onError);
-      }
-      // A clone of an untrusted repository is never kept for the next job.
-      await this.removeClone(checkoutPath);
+      await this.cleanupExecution(workspacePath, checkoutPath);
     }
+  }
+
+  private async handleExecutionFailure(
+    claim: JobClaim,
+    state: ActiveJob,
+    error: unknown,
+    completionAttempted: boolean,
+    complete: (completion: JobCompletion) => Promise<void>,
+  ): Promise<void> {
+    if (completionAttempted) {
+      this.onError(error);
+      return;
+    }
+    const status = failureStatus(state.controller.signal.aborted, error);
+    const message = error instanceof Error ? error.message : 'Runner execution failed';
+    const completion = terminal(claim, status, this.now(), {
+      code: FAILURE_CODES[status],
+      message,
+    });
+    await this.completionEvent(claim, state, completion, []).catch(this.onError);
+    await complete(completion).catch(this.onError);
+  }
+
+  private async cleanupExecution(
+    workspacePath: string | undefined,
+    checkoutPath: string | undefined,
+  ): Promise<void> {
+    if (workspacePath && this.options.executor.cleanup) {
+      await this.options.executor.cleanup(workspacePath).catch(this.onError);
+    }
+    // A clone of an untrusted repository is never kept for the next job.
+    await this.removeClone(checkoutPath);
   }
 
   private async removeClone(path: string | undefined): Promise<void> {

@@ -70,8 +70,10 @@ import { registerBrowserAgent } from './agents/browser-adapter.js';
 import { registerLoadAgent } from './agents/load-adapter.js';
 import { registerSecurityAgent } from './agents/security-adapter.js';
 import { createChatRoutes } from './routes/chat.js';
+import { appendMessage } from './services/conversation-service.js';
 import { createCopilotRoutes } from './copilot/routes.js';
 import { createLiveAiGateway } from './observability/live-ai-gateway.js';
+import { activeModelProfile } from './services/model-profile-service.js';
 import { createSettingsService } from './services/settings-service.js';
 import { createSettingTesters } from './services/settings-testers.js';
 import { createSettingsRoutes, mayChangeInstallation } from './routes/settings.js';
@@ -94,17 +96,12 @@ import type { ExecutionStore } from './execution/types.js';
 // Post-MVP: Remove InMemoryRunRepository fallback entirely (issue #TBD).
 import { InMemoryRunRepository } from './repositories/in-memory-run-repository.js';
 import { DrizzleRunRepository } from './repositories/drizzle-run-repository.js';
-import {
-  createDbResources,
-  DrizzleInstallationKeyStore,
-  DrizzleSessionStore,
-  workspaces,
-} from '@lupin/db';
+import { createDbResources, DrizzleInstallationKeyStore, DrizzleSessionStore } from '@lupin/db';
 import { ingestScanArtifact } from './services/repo-health-service.js';
 import { snapshotQualityIndexes } from './services/quality-index-snapshot-job.js';
 import { poolCapabilities } from './services/runner-pool.js';
 import { readGitToken } from './services/git-credential-service.js';
-import { rotateVaultSecrets } from './services/vault-secrets.js';
+import { rotateAllVaultSecrets } from './services/vault-secrets.js';
 import { authenticateToken, recordAudit } from './services/access-service.js';
 import {
   alertsFor,
@@ -129,6 +126,8 @@ import { getCookie } from 'hono/cookie';
 import { DEFAULT_IGNORED, fileSystemView, ownerOf, parseCodeowners } from '@lupin/projects';
 import { createRepoScanner } from './services/repo-scan-service.js';
 import { createProjectsRoutes } from './routes/projects.js';
+import { createMarketplaceRoutes } from './routes/marketplace.js';
+import { createMobileRoutes } from './routes/mobile.js';
 import {
   discoverProjectAtBoot,
   ensureWorkspace,
@@ -491,8 +490,24 @@ function selfGateways(workspaceId: string): {
   if (databaseResources === undefined)
     return { chat: aiGateway, testProposals: aiGateway, briefing: aiGateway };
   const spans = { db: databaseResources.db as never, workspaceId };
+  const activeProfile = () => activeModelProfile(databaseResources.db as never, workspaceId);
   const instrumented = (agent: string, what: string) =>
     createLiveAiGateway(settingsService, {
+      activeProfile,
+      onFallback: (from, to) => {
+        logger.warn('AI provider fallback used', { from, to, workspaceId });
+        void recordAudit(spans, {
+          actor: 'system',
+          action: 'ai.provider-fallback',
+          resourceType: 'workspace',
+          resourceId: workspaceId,
+          details: { from, to },
+        }).catch((error: unknown) =>
+          logger.warn('AI fallback audit row could not be recorded', {
+            error: String(error),
+          }),
+        );
+      },
       decorate: (gateway, provider) =>
         budgetedGateway(
           spans,
@@ -1102,6 +1117,8 @@ function buildWorkspace(workspaceId: string) {
 
   function mount(target: Hono): void {
     applyRouteAccess(target, access);
+    target.route('/', createMarketplaceRoutes({ access }));
+    target.route('/', createMobileRoutes({ access }));
     target.route(
       '/',
       createReporterRoutes(runtimeConfig.reporterSecret, {
@@ -1173,7 +1190,41 @@ function buildWorkspace(workspaceId: string) {
             }),
       }),
     );
-    target.route('/', createAgentRoutes({ registry: agentRegistry }));
+    target.route(
+      '/',
+      createAgentRoutes({
+        registry: agentRegistry,
+        access,
+        ...(databaseResources === undefined
+          ? {}
+          : {
+              audit: async (record) => {
+                try {
+                  await recordAudit(
+                    { db: databaseResources.db as never, workspaceId },
+                    {
+                      actor: record.actor,
+                      action: `agent.${record.domain}.${record.action}`,
+                      resourceType: 'agent_action',
+                      resourceId: `${record.domain}.${record.action}`,
+                      details: {
+                        outcome: record.outcome,
+                        code: record.code,
+                        attempts: record.attempts,
+                      },
+                    },
+                  );
+                } catch (error) {
+                  logger.error('agent action audit could not be recorded', {
+                    domain: record.domain,
+                    action: record.action,
+                    error: messageOf(error),
+                  });
+                }
+              },
+            }),
+      }),
+    );
     target.route(
       '/',
       createAnalyticsTrendRoutes({
@@ -1210,7 +1261,25 @@ function buildWorkspace(workspaceId: string) {
             }),
       }),
     );
-    target.route('/', createChatRoutes({ gateway: gateways.chat }));
+    target.route(
+      '/',
+      createChatRoutes({
+        gateway: gateways.chat,
+        ...(databaseResources === undefined
+          ? {}
+          : {
+              conversations: {
+                append: async (conversationId, role, content) => {
+                  await appendMessage(
+                    { db: databaseResources.db as never, workspaceId },
+                    conversationId,
+                    { role, content },
+                  );
+                },
+              },
+            }),
+      }),
+    );
     target.route(
       '/',
       createCopilotRoutes({
@@ -1305,6 +1374,7 @@ function buildWorkspace(workspaceId: string) {
           defaultWorkspace,
 
           vaultSecret: runtimeConfig.vaultSecret,
+          mcpWrite: runtimeConfig.mcpWrite === true,
           // The built-in eval runner uses the raw gateway: its runs are eval runs, not chat.
           agents: {
             gateway: evalGateway,
@@ -1856,14 +1926,13 @@ if (databaseResources !== undefined) {
     previousVaultSecret !== '' &&
     runtimeConfig.vaultSecret !== undefined
   ) {
-    const all = await databaseResources.db.select({ id: workspaces.id }).from(workspaces);
-    for (const { id } of all) {
-      const rotation = await rotateVaultSecrets(
-        { ...registry, workspaceId: id, actor: 'system:boot' },
-        previousVaultSecret,
-        runtimeConfig.vaultSecret,
-      );
-      logger.info('vault rotation checked', { workspaceId: id, ...rotation });
+    const rotations = await rotateAllVaultSecrets(
+      { db: databaseResources.db as never, actor: 'system:boot' },
+      previousVaultSecret,
+      runtimeConfig.vaultSecret,
+    );
+    for (const rotation of rotations) {
+      logger.info('vault rotation checked', { ...rotation });
     }
   }
   await discoverProjectAtBoot(registry, runtimeConfig.projectRoot, logger);

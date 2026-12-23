@@ -137,18 +137,20 @@ function evidenceFor(
     const bytes = Buffer.from(attachment.body, 'base64');
     return [
       {
-        // The name is the only segment an outside party can choose, and it is
-        // interpolated rather than escaped, so a name containing `?` or `#` changed
-        // the URI that got *recorded*: `report?x=1` parses as a path segment `report`
-        // with a query, and `dir/file` adds a segment. The evidence URI is what a
-        // reader follows, so a crafted name makes it resolve to the wrong artifact or
-        // to nothing, silently. The name arrives inside a Playwright report uploaded
-        // by a build — a pull request controls it.
+        // The name is the only segment an outside party can choose *inside the report*,
+        // and it is interpolated rather than escaped, so a name containing `?` or `#`
+        // changed the URI that got *recorded*: `report?x=1` parses as a path segment
+        // `report` with a query, and `dir/file` adds a segment. The evidence URI is what
+        // a reader follows, so a crafted name makes it resolve to the wrong artifact or
+        // to nothing, silently.
         //
-        // The other segments are not encoded because they are ours: a run id we
-        // generate and three indices. Encoding them would be noise, and pretending
-        // otherwise would be a claim that is not currently true.
-        uri: `artifact://${runId}/${testIndex}/${attemptIndex}/${attachmentIndex}/${encodeURIComponent(attachment.name)}`,
+        // The run id is encoded for the same reason, because the claim that it is "ours"
+        // was false on the upload door: `runId` is an optional multipart field and the
+        // document's own field is `min(1)`, so a caller could put `/`, `?` or `#` in it
+        // and restructure the reference. Encoding a uuid changes nothing; encoding
+        // `sha256:…` produces a stable, readable reference rather than one with a bare
+        // colon. The three indices are written from numbers and are ours.
+        uri: `artifact://${encodeURIComponent(runId)}/${testIndex}/${attemptIndex}/${attachmentIndex}/${encodeURIComponent(attachment.name)}`,
         mediaType: attachment.contentType ?? 'application/octet-stream',
         byteSize: bytes.byteLength,
         digest: createHash('sha256').update(bytes).digest('hex'),

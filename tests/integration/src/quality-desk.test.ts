@@ -129,4 +129,62 @@ describe('quality desk lifecycle', () => {
       ),
     ).rejects.toThrow();
   });
+
+  it('keeps workflow states, comments and approvals fenced to their workspace', async () => {
+    const caseId = '00000000-0000-4000-8000-0000000000c3';
+    await client.query(
+      `INSERT INTO test_case_workflow_states (id, workspace_id, name, label)
+       VALUES (gen_random_uuid(), $1, $2, $3)`,
+      [WORKSPACE_A, 'in-review', 'In review'],
+    );
+    await client.query(
+      `INSERT INTO test_cases (id, workspace_id, title, custom_fields, workflow_state)
+       VALUES ($1, $2, $3, $4::jsonb, $5)`,
+      [
+        caseId,
+        WORKSPACE_A,
+        'Collaborative case',
+        JSON.stringify({ component: 'checkout' }),
+        'in-review',
+      ],
+    );
+    await client.query(
+      `INSERT INTO case_comments (id, workspace_id, case_id, author, body)
+       VALUES (gen_random_uuid(), $1, $2, $3, $4)`,
+      [WORKSPACE_A, caseId, 'user:operator', 'Please review'],
+    );
+    await client.query(
+      `INSERT INTO case_approvals (id, workspace_id, case_id, requested_by)
+       VALUES (gen_random_uuid(), $1, $2, $3)`,
+      [WORKSPACE_A, caseId, 'user:operator'],
+    );
+
+    const statesInB = await client.query<{ name: string }>(
+      `SELECT name FROM test_case_workflow_states WHERE workspace_id = $1`,
+      [WORKSPACE_B],
+    );
+    const commentsInB = await client.query<{ body: string }>(
+      `SELECT body FROM case_comments WHERE workspace_id = $1`,
+      [WORKSPACE_B],
+    );
+    const approvalsInB = await client.query<{ status: string }>(
+      `SELECT status FROM case_approvals WHERE workspace_id = $1`,
+      [WORKSPACE_B],
+    );
+    expect(statesInB.rows).toEqual([]);
+    expect(commentsInB.rows).toEqual([]);
+    expect(approvalsInB.rows).toEqual([]);
+
+    await client.query(`DELETE FROM test_cases WHERE id = $1`, [caseId]);
+    const comments = await client.query<{ id: string }>(
+      `SELECT id FROM case_comments WHERE case_id = $1`,
+      [caseId],
+    );
+    const approvals = await client.query<{ id: string }>(
+      `SELECT id FROM case_approvals WHERE case_id = $1`,
+      [caseId],
+    );
+    expect(comments.rows).toEqual([]);
+    expect(approvals.rows).toEqual([]);
+  });
 });

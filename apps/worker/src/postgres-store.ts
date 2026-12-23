@@ -82,6 +82,83 @@ function requiredString(value: unknown, field: string): string {
   return value;
 }
 
+function assertScheduleWorkspace(row: ScheduleRow, declaredWorkspaceId: string): void {
+  // The tenant comes from the **column**, never from the JSONB.
+  //
+  // Before `0015_schedule_workspace_scope.sql` the workspace existed only as
+  // `run_options->'request'->>'workspaceId'`, so the value a run executed in was
+  // whatever a writer put in an untyped blob, and this function had nothing to
+  // validate it against. Now the column is authoritative and the JSONB is a second
+  // opinion, so a row where the two disagree is a defect rather than a run in
+  // whichever workspace the blob claimed.
+  //
+  // Refusing is the only safe response. Silently preferring the column would mean a
+  // row whose payload disagrees still runs — in a workspace its author did not name
+  // — and the disagreement would stay invisible forever. Throwing stops the whole
+  // poll, which is blunt on purpose: a schedule that cannot be trusted must not be
+  // enqueued, and a loud failure is recoverable where a cross-tenant run is not.
+  if (declaredWorkspaceId !== row.workspace_id) {
+    throw new Error(
+      `Schedule ${row.id} declares workspace ${row.workspace_id} but its run_options ` +
+        `name ${declaredWorkspaceId}. The workspace column is authoritative; the ` +
+        'run_options disagree and the row must be repaired before it can run.',
+    );
+  }
+}
+
+function misfirePolicyOf(row: ScheduleRow, value: unknown): WorkerSchedule['misfirePolicy'] {
+  if (value === undefined) return 'run_once';
+  if (value === 'skip' || value === 'run_once' || value === 'catch_up') return value;
+  throw new Error(`Schedule ${row.id} has an invalid misfire policy`);
+}
+
+function workerScheduleRequest(
+  row: ScheduleRow,
+  request: Record<string, unknown>,
+): WorkerSchedule['request'] {
+  return {
+    workspaceId: row.workspace_id,
+    projectId: requiredString(request['projectId'], 'projectId'),
+    // A repository-health scan is about a branch's current state: it has no release,
+    // no environment, and no commit until the checkout says which one it read. Every
+    // other schedule still names all three.
+    environmentId: releaseScoped(request, 'environmentId'),
+    releaseId: releaseScoped(request, 'releaseId'),
+    branch: requiredString(request['branch'], 'branch'),
+    commit: releaseScoped(request, 'commit'),
+    testType: typeof request['testType'] === 'string' ? request['testType'] : undefined,
+    framework: typeof request['framework'] === 'string' ? request['framework'] : undefined,
+    suite: typeof request['suite'] === 'string' ? request['suite'] : undefined,
+    selection: strings(request['selection']),
+    timeoutMs: typeof request['timeoutMs'] === 'number' ? request['timeoutMs'] : undefined,
+    priority: typeof request['priority'] === 'number' ? request['priority'] : undefined,
+    requiredCapabilities: strings(request['requiredCapabilities']),
+    labels: strings(request['labels']),
+    configuration: record(request['configuration']),
+    policyId: typeof request['policyId'] === 'string' ? request['policyId'] : undefined,
+  };
+}
+
+function workerScheduleFromRow(row: ScheduleRow): WorkerSchedule {
+  const options = record(row.run_options);
+  const request = { ...options, ...record(options['request']) };
+  const declaredWorkspaceId = requiredString(request['workspaceId'], 'workspaceId');
+  assertScheduleWorkspace(row, declaredWorkspaceId);
+  const misfirePolicy = misfirePolicyOf(row, options['misfirePolicy']);
+  return {
+    id: row.id,
+    cronExpr: row.cron_expr,
+    timezone: typeof options['timezone'] === 'string' ? options['timezone'] : 'UTC',
+    enabled: row.enabled,
+    nextRunAt: row.next_run_at.toISOString(),
+    request: workerScheduleRequest(row, request),
+    misfirePolicy,
+    ...(options['blackoutWindows'] === undefined
+      ? {}
+      : { blackoutWindows: options['blackoutWindows'] }),
+  } satisfies WorkerSchedule;
+}
+
 /** A schedule's quiet hours, as the API wrote them; anything else is none. */
 function quietHoursOf(value: unknown): { start: number; end: number } | null {
   const hours = record(value);
@@ -107,7 +184,7 @@ function terminalJobState(status: JobResultStatus): 'completed' | 'failed' | 'ca
 /**
  * Folds the worker's result vocabulary into a run phase.
  *
- * The worker's vocabulary is **not** a phase vocabulary â€” `JobResultStatus` names
+ * The worker's vocabulary is **not** a phase vocabulary — `JobResultStatus` names
  * job outcomes, and `'completed'` is not a `RunPhase`. So the fold belongs here,
  * where the vocabulary is known, while the derivation that follows belongs in
  * `@lupin/orchestration`.
@@ -115,7 +192,7 @@ function terminalJobState(status: JobResultStatus): 'completed' | 'failed' | 'ca
  * It is a closed, total map with no fallthrough, because a fallthrough is what
  * produced the defect: an unmatched status became `phase: status,
  * outcome: status`, and `'requeue'` is not a phase at all, so the pair violated
- * `runs_phase_outcome_check` â€” an unhandled 500 on the recovery path for a
+ * `runs_phase_outcome_check` — an unhandled 500 on the recovery path for a
  * well-formed request.
  */
 function phaseForResult(status: JobResultStatus): RunPhase {
@@ -145,7 +222,7 @@ function phaseForResult(status: JobResultStatus): RunPhase {
  * The run triple for a finished job, derived as one value.
  *
  * `deriveRunState` is the authority and writes `phase`, `outcome` and `status`
- * together, which is what makes `runs_phase_outcome_check` unreachable â€” the same
+ * together, which is what makes `runs_phase_outcome_check` unreachable — the same
  * thing `drizzle-execution-store.ts` does, and what this path did not.
  */
 function terminalRunState(status: JobResultStatus): DerivedRunState {
@@ -448,73 +525,7 @@ export class PostgresExecutionStore implements ExecutionStore {
        LIMIT $2`,
       [now, limit],
     );
-    return result.rows.map((row) => {
-      const options = record(row.run_options);
-      const request = { ...options, ...record(options['request']) };
-      const declaredWorkspaceId = requiredString(request['workspaceId'], 'workspaceId');
-      // The tenant comes from the **column**, never from the JSONB.
-      //
-      // Before `0015_schedule_workspace_scope.sql` the workspace existed only as
-      // `run_options->'request'->>'workspaceId'`, so the value a run executed in was
-      // whatever a writer put in an untyped blob, and this function had nothing to
-      // validate it against. Now the column is authoritative and the JSONB is a second
-      // opinion, so a row where the two disagree is a defect rather than a run in
-      // whichever workspace the blob claimed.
-      //
-      // Refusing is the only safe response. Silently preferring the column would mean a
-      // row whose payload disagrees still runs â€” in a workspace its author did not name
-      // â€” and the disagreement would stay invisible forever. Throwing stops the whole
-      // poll, which is blunt on purpose: a schedule that cannot be trusted must not be
-      // enqueued, and a loud failure is recoverable where a cross-tenant run is not.
-      if (declaredWorkspaceId !== row.workspace_id) {
-        throw new Error(
-          `Schedule ${row.id} declares workspace ${row.workspace_id} but its run_options ` +
-            `name ${declaredWorkspaceId}. The workspace column is authoritative; the ` +
-            'run_options disagree and the row must be repaired before it can run.',
-        );
-      }
-      const misfirePolicy = options['misfirePolicy'];
-      if (
-        misfirePolicy !== undefined &&
-        misfirePolicy !== 'skip' &&
-        misfirePolicy !== 'run_once' &&
-        misfirePolicy !== 'catch_up'
-      ) {
-        throw new Error(`Schedule ${row.id} has an invalid misfire policy`);
-      }
-      return {
-        id: row.id,
-        cronExpr: row.cron_expr,
-        timezone: typeof options['timezone'] === 'string' ? options['timezone'] : 'UTC',
-        enabled: row.enabled,
-        nextRunAt: row.next_run_at.toISOString(),
-        request: {
-          workspaceId: row.workspace_id,
-          projectId: requiredString(request['projectId'], 'projectId'),
-          // A repository-health scan is about a branch's current state: it has no release,
-          // no environment, and no commit until the checkout says which one it read. Every
-          // other schedule still names all three.
-          environmentId: releaseScoped(request, 'environmentId'),
-          releaseId: releaseScoped(request, 'releaseId'),
-          branch: requiredString(request['branch'], 'branch'),
-          commit: releaseScoped(request, 'commit'),
-          testType: typeof request['testType'] === 'string' ? request['testType'] : undefined,
-          framework: typeof request['framework'] === 'string' ? request['framework'] : undefined,
-          suite: typeof request['suite'] === 'string' ? request['suite'] : undefined,
-          selection: strings(request['selection']),
-          timeoutMs: typeof request['timeoutMs'] === 'number' ? request['timeoutMs'] : undefined,
-          priority: typeof request['priority'] === 'number' ? request['priority'] : undefined,
-          requiredCapabilities: strings(request['requiredCapabilities']),
-          labels: strings(request['labels']),
-          configuration: record(request['configuration']),
-          policyId: typeof request['policyId'] === 'string' ? request['policyId'] : undefined,
-        },
-        misfirePolicy: misfirePolicy ?? 'run_once',
-        ...(options['blackoutWindows'] === undefined
-          ? {}
-          : { blackoutWindows: options['blackoutWindows'] }),
-      } satisfies WorkerSchedule;
-    });
+    return result.rows.map(workerScheduleFromRow);
   }
 
   async listDueReportSchedules(now: Date, limit: number): Promise<ReportSchedule[]> {

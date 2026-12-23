@@ -173,6 +173,25 @@ describe('InMemorySessionService argument and encapsulation guarantees', () => {
     expect(sessions.validate(token)?.installationId).toBe('installation-1');
   });
 
+  it('hands back a copy from validate as well, so a reader cannot extend a session', () => {
+    // `issue` was fixed for S-3 and `validate` was not: it returned the object in the
+    // map, and every request's middleware keeps that value. Writing `expiresAt` or
+    // `revokedAt` on it changed the store.
+    const sessions = new InMemorySessionService('a-secret', 60_000);
+    const { token } = sessions.issue('installation-1');
+    const seen = sessions.validate(token);
+    expect(seen).toBeDefined();
+    const expiry = seen?.expiresAt.getTime() ?? 0;
+    if (seen !== undefined) {
+      seen.expiresAt = new Date(Date.now() + 365 * 24 * 60 * 60 * 1000);
+      seen.installationId = 'installation-somebody-else';
+      seen.revokedAt = new Date();
+    }
+    const again = sessions.validate(token);
+    expect(again?.installationId).toBe('installation-1');
+    expect(again?.expiresAt.getTime()).toBe(expiry);
+  });
+
   it('does not let a caller un-revoke a session through the record it was given', () => {
     // The same aliasing, reached through revocation rather than expiry. `revoke`
     // mutates the stored record, and a caller holding a reference to it could have

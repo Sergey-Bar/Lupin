@@ -1,0 +1,18 @@
+{
+  "name": "com.lupin.sdk",
+  "version": "7.0.0",
+  "description": "Typed Java client for the Lupin API",
+  "language": "java",
+  "packageDir": "packages/sdk/java",
+  "requiredTools": ["javac", "java"],
+  "testCommands": [
+    [
+      "javac",
+      "-d",
+      "out",
+      "src/main/java/com/lupin/sdk/LupinClient.java",
+      "src/test/java/com/lupin/sdk/ConformanceTest.java"
+    ],
+    ["java", "-cp", "out", "com.lupin.sdk.ConformanceTest"]
+  ]
+}

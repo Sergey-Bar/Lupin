@@ -47,6 +47,7 @@ import {
   planEventBatch,
   refuseBatch,
   runStatusFor,
+  type PlannedEvent,
 } from './execution-derivations.js';
 import { resolveSummary } from './summary.js';
 import { evidenceDomainsFor } from '../services/gate-evidence.js';
@@ -111,6 +112,11 @@ interface OutboxAppend {
   occurredAt: Date;
   payload: Record<string, unknown>;
 }
+
+type CompletionTarget =
+  | { kind: 'missing' }
+  | { kind: 'duplicate'; job: ExecutionJob }
+  | { kind: 'ready'; job: ExecutionJob; workspaceId: string };
 
 function nowDate(options: ExecutionStoreOptions): Date {
   return options.now ? options.now() : new Date();
@@ -649,31 +655,26 @@ export class DrizzleExecutionStore implements ExecutionStore {
     if (!retryOfRunId) return 1;
     return ((await this.getRun(retryOfRunId, workspaceId))?.attempt ?? 0) + 1;
   }
-  async createRun(
+  private buildRunValues(
     input: CreateRunInput,
-    idempotencyKey: string,
-    workspaceId = 'default-workspace',
-  ): Promise<CreateRunResult> {
-    const duplicate = await this.existingRunResult(workspaceId, idempotencyKey);
-    if (duplicate) return duplicate;
-    const timestamp = nowDate(this.options);
-    const id = randomUUID();
-    const projectId = input.projectId ? uuidFor(input.projectId) : null;
-    const environmentId = input.environmentId ? uuidFor(input.environmentId) : null;
-    const releaseId = input.releaseId ? uuidFor(input.releaseId) : null;
-    const policyId = input.policyId ? uuidFor(input.policyId) : null;
-    const attempt = await this.nextAttempt(input.retryOfRunId, workspaceId);
-    const jobId = randomUUID();
-    const runValues = {
-      id,
+    generated: {
+      id: string;
+      workspaceId: string;
+      timestamp: Date;
+      attempt: number;
+      idempotencyKey: string;
+    },
+  ) {
+    return {
+      id: generated.id,
       externalId: input.externalId ?? null,
-      startedAt: timestamp,
+      startedAt: generated.timestamp,
       finishedAt: null,
       completedAt: null,
       status: 'running' as const,
       phase: 'queued' as const,
       outcome: null,
-      attempt,
+      attempt: generated.attempt,
       priority: input.priority ?? 0,
       total: 0,
       passed: 0,
@@ -689,49 +690,104 @@ export class DrizzleExecutionStore implements ExecutionStore {
       framework: input.framework ?? 'playwright',
       adapterVersion: input.adapterVersion ?? '1',
       testType: input.testType ?? 'browser',
-      projectId,
-      environmentId,
-      releaseId,
+      projectId: input.projectId ? uuidFor(input.projectId) : null,
+      environmentId: input.environmentId ? uuidFor(input.environmentId) : null,
+      releaseId: input.releaseId ? uuidFor(input.releaseId) : null,
       suite: input.suite ?? null,
       selection: input.selection ?? [],
       requiredCapabilities: input.requiredCapabilities ?? ['playwright'],
       labels: input.labels ?? [],
       timeoutMs: input.timeoutMs ?? 1_800_000,
-      policyId,
-      idempotencyKey: idempotencyKey.trim(),
+      policyId: input.policyId ? uuidFor(input.policyId) : null,
+      idempotencyKey: generated.idempotencyKey.trim(),
       retryOfRunId: input.retryOfRunId ?? null,
       eventSequence: 0,
       rawEvidenceRefs: [],
-      workspaceId,
+      workspaceId: generated.workspaceId,
       config: input.configuration ?? {},
       metadata: input.metadata ?? {},
-      createdAt: timestamp,
-      updatedAt: timestamp,
+      createdAt: generated.timestamp,
+      updatedAt: generated.timestamp,
     };
-    const jobValues = {
-      id: jobId,
-      workspaceId,
-      runId: id,
-      attempt,
+  }
+
+  private buildJobValues(
+    input: CreateRunInput,
+    generated: {
+      id: string;
+      jobId: string;
+      workspaceId: string;
+      timestamp: Date;
+      attempt: number;
+      idempotencyKey: string;
+      projectId: string | null;
+      environmentId: string | null;
+      releaseId: string | null;
+    },
+  ) {
+    return {
+      id: generated.jobId,
+      workspaceId: generated.workspaceId,
+      runId: generated.id,
+      attempt: generated.attempt,
       priority: input.priority ?? 0,
       state: 'queued' as const,
-      availableAt: input.availableAt ? new Date(input.availableAt) : timestamp,
+      availableAt: input.availableAt ? new Date(input.availableAt) : generated.timestamp,
       requiredCapabilities: input.requiredCapabilities ?? ['playwright'],
       labels: input.labels ?? [],
       timeoutMs: input.timeoutMs ?? 1_800_000,
       spec: {
-        projectId,
-        environmentId,
-        releaseId,
+        projectId: generated.projectId,
+        environmentId: generated.environmentId,
+        releaseId: generated.releaseId,
         suite: input.suite ?? null,
         selection: input.selection ?? [],
         configuration: input.configuration ?? {},
       },
       fencingToken: 0,
-      idempotencyKey: `${idempotencyKey}:attempt:${attempt}`,
-      createdAt: timestamp,
-      updatedAt: timestamp,
+      idempotencyKey: `${generated.idempotencyKey}:attempt:${generated.attempt}`,
+      createdAt: generated.timestamp,
+      updatedAt: generated.timestamp,
     };
+  }
+
+  private async racedRunResult(
+    workspaceId: string,
+    idempotencyKey: string,
+  ): Promise<CreateRunResult | null> {
+    const raced = await this.findByIdempotency(workspaceId, idempotencyKey);
+    if (!raced) return null;
+    const racedId = stringValue(raced.id);
+    const job = (
+      await this.db.select().from(executionJobs).where(eq(executionJobs.runId, racedId)).limit(1)
+    )[0];
+    if (!job) return null;
+    return {
+      run: (await this.getRun(racedId, workspaceId)) as ExecutionRun,
+      job: mapJob(rowValue(job)),
+      duplicate: true,
+    };
+  }
+
+  async createRun(
+    input: CreateRunInput,
+    idempotencyKey: string,
+    workspaceId = 'default-workspace',
+  ): Promise<CreateRunResult> {
+    const duplicate = await this.existingRunResult(workspaceId, idempotencyKey);
+    if (duplicate) return duplicate;
+    const timestamp = nowDate(this.options);
+    const id = randomUUID();
+    const attempt = await this.nextAttempt(input.retryOfRunId, workspaceId);
+    const jobId = randomUUID();
+    const generated = { id, jobId, workspaceId, timestamp, attempt, idempotencyKey };
+    const runValues = this.buildRunValues(input, generated);
+    const jobValues = this.buildJobValues(input, {
+      ...generated,
+      projectId: runValues.projectId,
+      environmentId: runValues.environmentId,
+      releaseId: runValues.releaseId,
+    });
     try {
       await this.db.transaction(async (tx) => {
         await tx.insert(runs).values(runValues);
@@ -755,23 +811,8 @@ export class DrizzleExecutionStore implements ExecutionStore {
         });
       });
     } catch (error) {
-      const raced = await this.findByIdempotency(workspaceId, idempotencyKey);
-      if (raced) {
-        const racedId = stringValue(raced.id);
-        const job = (
-          await this.db
-            .select()
-            .from(executionJobs)
-            .where(eq(executionJobs.runId, racedId))
-            .limit(1)
-        )[0];
-        if (job)
-          return {
-            run: (await this.getRun(racedId, workspaceId)) as ExecutionRun,
-            job: mapJob(rowValue(job)),
-            duplicate: true,
-          };
-      }
+      const raced = await this.racedRunResult(workspaceId, idempotencyKey);
+      if (raced) return raced;
       throw error;
     }
     return {
@@ -1202,157 +1243,213 @@ export class DrizzleExecutionStore implements ExecutionStore {
     inputs: ExecutionEventInput[],
     workspaceId?: string,
   ): Promise<EventApplyResult[]> {
-    return this.db.transaction(async (tx) => {
-      const jobRow = (
-        await tx
-          .select()
-          .from(executionJobs)
-          .where(jobScope(eq(executionJobs.id, jobId), workspaceId))
-          .limit(1)
-      )[0];
-      const job = jobRow ? mapJob(rowValue(jobRow)) : null;
-      if (
-        !job ||
-        job.state !== 'leased' ||
-        job.leaseId !== leaseId ||
-        job.fencingToken !== fencingToken
-      )
-        return refuseBatch(inputs, 'stale_lease');
+    return this.db.transaction((tx) =>
+      this.applyEventBatch(tx, jobId, leaseId, fencingToken, inputs, workspaceId),
+    );
+  }
 
-      const runRow = (await tx.select().from(runs).where(eq(runs.id, job.runId)).limit(1))[0];
-      if (!runRow) return refuseBatch(inputs, 'run_not_found');
+  private async leasedEventJob(
+    tx: ExecutionTransaction,
+    jobId: string,
+    leaseId: string,
+    fencingToken: number,
+    workspaceId: string | undefined,
+  ): Promise<ExecutionJob | null> {
+    const jobRow = (
+      await tx
+        .select()
+        .from(executionJobs)
+        .where(jobScope(eq(executionJobs.id, jobId), workspaceId))
+        .limit(1)
+    )[0];
+    const job = jobRow ? mapJob(rowValue(jobRow)) : null;
+    if (
+      !job ||
+      job.state !== 'leased' ||
+      job.leaseId !== leaseId ||
+      job.fencingToken !== fencingToken
+    ) {
+      return null;
+    }
+    return job;
+  }
 
-      // Scoped to the batch's own event keys.
-      //
-      // This used to read every event for the run, so the cost of appending grew
-      // with the run's history rather than with the batch — a long run got slower
-      // to append to on every call.
-      //
-      // Scoped by `event_key` and nothing else. `event_key` is
-      // `${runId}:${eventId}`, so the list is already run-scoped and dropping
-      // `workspace_id` costs no selectivity — but it is what makes the read
-      // bounded. With `(workspace_id, event_id)` in the predicate as well, the
-      // planner still preferred the workspace-wide index and applied the key as a
-      // filter, which reads every event in the workspace. `run_events_event_key_idx`
-      // leads on exactly this column, so the bound is a property of the statement
-      // rather than of the planner's mood.
-      const eventWorkspaceId = stringValue(runRow['workspaceId'], 'default-workspace');
-      const batchKeys = inputs.map((input) => `${job.runId}:${input.eventId}`);
-      const existing = (
-        await tx
-          .select()
-          .from(runEvents)
-          // Bounded by `JobEventBatchSchema.events.max(500)` at the request boundary; a
-          // call keeps the argument opaque to `no-unbounded-list-in-query`, which cannot
-          // match a call and so cannot report a list it cannot read.
-          .where(
-            inArray(runEvents.eventKey, batchKeys.length > 0 ? oneEventBatch(batchKeys) : ['']),
-          )
-      ).map((row) => rowValue(row));
-      // Its own question now, answered by `run_events_terminal_idx` — a partial
-      // index holding only the rows it can match. Reading the answer out of the
-      // dedupe map above would have been free but wrong: that map is scoped to
-      // this batch, so a run.completed appended by an earlier batch would be
-      // invisible and the run would accept a second terminal event.
-      const alreadyTerminal = (
-        await tx
-          .select({ eventId: runEvents.eventId })
-          .from(runEvents)
-          .where(and(eq(runEvents.runId, job.runId), eq(runEvents.type, 'run.completed')))
-          .limit(1)
-      ).length;
-      // What is allowed is decided by `planEventBatch`, which touches no database.
-      const plan = planEventBatch({
-        inputs,
-        runId: job.runId,
-        storedHashes: new Map(
-          existing.map((event) => [stringValue(event['eventKey']), stringValue(event['hash'])]),
-        ),
-        nextSequence: numberValue(runRow['eventSequence']) + 1,
-        alreadyTerminal: alreadyTerminal > 0,
-        hashOf: eventDigest,
-      });
-      if (plan.kind === 'conflict') return plan.results;
-      const prepared = plan.events;
-      const results: EventApplyResult[] = [];
-      const outboxBatch: OutboxAppend[] = [];
-      // One run row per batch, written once after the loop.
-      //
-      // Every item here belongs to the same job and therefore the same run, so the
-      // loop used to issue an `UPDATE runs SET event_sequence = <sequence>` per
-      // item and the phase update per phase-bearing item: N round trips for one
-      // row, growing with the batch size, of which only the last write survived
-      // (ledger Q-49).
-      //
-      // Both are accumulated and applied once. "Last wins" is what the sequential
-      // writes did, and it is preserved exactly — including the case where a
-      // terminal phase is followed by a non-terminal one, which nulls the
-      // timestamps, because the accumulator takes the last *phase-bearing* item
-      // rather than the last item.
-      let lastSequence: number | undefined;
-      let derivedState: ReturnType<typeof deriveRunState> | undefined;
-      for (const item of prepared) {
-        const { input } = item;
-        if (item.duplicate) {
-          results.push({
-            eventId: input.eventId,
-            sequence: input.sequence,
-            status: 'duplicate',
-            hash: item.hash,
-          });
-          continue;
-        }
-        const occurredAt = input.occurredAt ? new Date(input.occurredAt) : nowDate(this.options);
-        await tx.insert(runEvents).values({
-          eventId: input.eventId,
-          runId: job.runId,
-          workspaceId: eventWorkspaceId,
-          jobId,
-          sequence: input.sequence,
-          source: 'runner',
-          eventKey: item.eventKey,
-          hash: item.hash,
-          type: input.type,
-          payload: input.payload ?? {},
-          leaseId,
-          fencingToken,
-          occurredAt,
-          receivedAt: nowDate(this.options),
-        });
+  private async eventBatchPlan(
+    tx: ExecutionTransaction,
+    job: ExecutionJob,
+    runRow: typeof runs.$inferSelect,
+    inputs: readonly ExecutionEventInput[],
+  ): Promise<ReturnType<typeof planEventBatch>> {
+    // Scoped to the batch's own event keys.
+    //
+    // This used to read every event for the run, so the cost of appending grew
+    // with the run's history rather than with the batch — a long run got slower
+    // to append to on every call.
+    //
+    // Scoped by `event_key` and nothing else. `event_key` is
+    // `${runId}:${eventId}`, so the list is already run-scoped and dropping
+    // `workspace_id` costs no selectivity — but it is what makes the read
+    // bounded. With `(workspace_id, event_id)` in the predicate as well, the
+    // planner still preferred the workspace-wide index and applied the key as a
+    // filter, which reads every event in the workspace. `run_events_event_key_idx`
+    // leads on exactly this column, so the bound is a property of the statement
+    // rather than of the planner's mood.
+    const batchKeys = inputs.map((input) => `${job.runId}:${input.eventId}`);
+    const existing = (
+      await tx
+        .select()
+        .from(runEvents)
+        // Bounded by `JobEventBatchSchema.events.max(500)` at the request boundary; a
+        // call keeps the argument opaque to `no-unbounded-list-in-query`, which cannot
+        // match a call and so cannot report a list it cannot read.
+        .where(inArray(runEvents.eventKey, batchKeys.length > 0 ? oneEventBatch(batchKeys) : ['']))
+    ).map((row) => rowValue(row));
+    // Its own question now, answered by `run_events_terminal_idx` — a partial
+    // index holding only the rows it can match. Reading the answer out of the
+    // dedupe map above would have been free but wrong: that map is scoped to
+    // this batch, so a run.completed appended by an earlier batch would be
+    // invisible and the run would accept a second terminal event.
+    const alreadyTerminal = (
+      await tx
+        .select({ eventId: runEvents.eventId })
+        .from(runEvents)
+        .where(and(eq(runEvents.runId, job.runId), eq(runEvents.type, 'run.completed')))
+        .limit(1)
+    ).length;
+    // What is allowed is decided by `planEventBatch`, which touches no database.
+    return planEventBatch({
+      inputs,
+      runId: job.runId,
+      storedHashes: new Map(
+        existing.map((event) => [stringValue(event['eventKey']), stringValue(event['hash'])]),
+      ),
+      nextSequence: numberValue(runRow['eventSequence']) + 1,
+      alreadyTerminal: alreadyTerminal > 0,
+      hashOf: eventDigest,
+    });
+  }
+
+  private async insertPreparedEvents(
+    tx: ExecutionTransaction,
+    jobId: string,
+    job: ExecutionJob,
+    leaseId: string,
+    fencingToken: number,
+    eventWorkspaceId: string,
+    prepared: readonly PlannedEvent[],
+  ): Promise<{
+    results: EventApplyResult[];
+    outboxBatch: OutboxAppend[];
+    lastSequence: number | undefined;
+    derivedState: ReturnType<typeof deriveRunState> | undefined;
+  }> {
+    const results: EventApplyResult[] = [];
+    const outboxBatch: OutboxAppend[] = [];
+    // One run row per batch, written once after the loop.
+    //
+    // Every item here belongs to the same job and therefore the same run, so the
+    // loop used to issue an `UPDATE runs SET event_sequence = <sequence>` per
+    // item and the phase update per phase-bearing item: N round trips for one
+    // row, growing with the batch size, of which only the last write survived
+    // (ledger Q-49).
+    //
+    // Both are accumulated and applied once. "Last wins" is what the sequential
+    // writes did, and it is preserved exactly — including the case where a
+    // terminal phase is followed by a non-terminal one, which nulls the
+    // timestamps, because the accumulator takes the last *phase-bearing* item
+    // rather than the last item.
+    let lastSequence: number | undefined;
+    let derivedState: ReturnType<typeof deriveRunState> | undefined;
+    for (const item of prepared) {
+      const { input } = item;
+      if (item.duplicate) {
         results.push({
           eventId: input.eventId,
           sequence: input.sequence,
-          status: 'accepted',
+          status: 'duplicate',
           hash: item.hash,
         });
-        outboxBatch.push({
-          workspaceId: eventWorkspaceId,
-          aggregateId: job.runId,
-          eventType: 'execution.event.appended',
-          dedupeKey: `execution:${eventWorkspaceId}:event.appended:${item.eventKey}`,
-          occurredAt,
-          payload: {
-            runId: job.runId,
-            jobId,
-            eventId: input.eventId,
-            sequence: input.sequence,
-            type: input.type,
-            occurredAt: occurredAt.toISOString(),
-            leaseId,
-            fencingToken,
-            payload: input.payload ?? {},
-          },
-        });
-        lastSequence = input.sequence;
-        derivedState = eventRunState(input) ?? derivedState;
-        await this.upsertTestFromEvent(tx, job.runId, eventWorkspaceId, input);
+        continue;
       }
-      if (lastSequence !== undefined) {
-        await this.applyBatchToRun(tx, job.runId, lastSequence, derivedState);
-      }
-      await this.appendOutboxBatch(tx, outboxBatch);
-      return results;
-    });
+      const occurredAt = input.occurredAt ? new Date(input.occurredAt) : nowDate(this.options);
+      await tx.insert(runEvents).values({
+        eventId: input.eventId,
+        runId: job.runId,
+        workspaceId: eventWorkspaceId,
+        jobId,
+        sequence: input.sequence,
+        source: 'runner',
+        eventKey: item.eventKey,
+        hash: item.hash,
+        type: input.type,
+        payload: input.payload ?? {},
+        leaseId,
+        fencingToken,
+        occurredAt,
+        receivedAt: nowDate(this.options),
+      });
+      results.push({
+        eventId: input.eventId,
+        sequence: input.sequence,
+        status: 'accepted',
+        hash: item.hash,
+      });
+      outboxBatch.push({
+        workspaceId: eventWorkspaceId,
+        aggregateId: job.runId,
+        eventType: 'execution.event.appended',
+        dedupeKey: `execution:${eventWorkspaceId}:event.appended:${item.eventKey}`,
+        occurredAt,
+        payload: {
+          runId: job.runId,
+          jobId,
+          eventId: input.eventId,
+          sequence: input.sequence,
+          type: input.type,
+          occurredAt: occurredAt.toISOString(),
+          leaseId,
+          fencingToken,
+          payload: input.payload ?? {},
+        },
+      });
+      lastSequence = input.sequence;
+      derivedState = eventRunState(input) ?? derivedState;
+      await this.upsertTestFromEvent(tx, job.runId, eventWorkspaceId, input);
+    }
+    return { results, outboxBatch, lastSequence, derivedState };
+  }
+
+  private async applyEventBatch(
+    tx: ExecutionTransaction,
+    jobId: string,
+    leaseId: string,
+    fencingToken: number,
+    inputs: ExecutionEventInput[],
+    workspaceId: string | undefined,
+  ): Promise<EventApplyResult[]> {
+    const job = await this.leasedEventJob(tx, jobId, leaseId, fencingToken, workspaceId);
+    if (!job) return refuseBatch(inputs, 'stale_lease');
+
+    const runRow = (await tx.select().from(runs).where(eq(runs.id, job.runId)).limit(1))[0];
+    if (!runRow) return refuseBatch(inputs, 'run_not_found');
+
+    const eventWorkspaceId = stringValue(runRow['workspaceId'], 'default-workspace');
+    const plan = await this.eventBatchPlan(tx, job, runRow, inputs);
+    if (plan.kind === 'conflict') return plan.results;
+    const applied = await this.insertPreparedEvents(
+      tx,
+      jobId,
+      job,
+      leaseId,
+      fencingToken,
+      eventWorkspaceId,
+      plan.events,
+    );
+    if (applied.lastSequence !== undefined) {
+      await this.applyBatchToRun(tx, job.runId, applied.lastSequence, applied.derivedState);
+    }
+    await this.appendOutboxBatch(tx, applied.outboxBatch);
+    return applied.results;
   }
 
   /**
@@ -1484,6 +1581,146 @@ export class DrizzleExecutionStore implements ExecutionStore {
     };
   }
 
+  private async completionTarget(
+    tx: ExecutionTransaction,
+    jobId: string,
+    completion: JobCompletionInput,
+    workspaceId: string | undefined,
+    previousHash: string | undefined,
+    completionHash: string,
+  ): Promise<CompletionTarget> {
+    const jobRow = (
+      await tx
+        .select()
+        .from(executionJobs)
+        .where(jobScope(eq(executionJobs.id, jobId), workspaceId))
+        .limit(1)
+    )[0];
+    if (!jobRow) return { kind: 'missing' };
+    const jobRecord = rowValue(jobRow);
+    const job = mapJob(jobRecord);
+    const storedHash = nullableString(jobRecord['completionHash']);
+    const effectivePreviousHash = storedHash ?? previousHash;
+    if (effectivePreviousHash && effectivePreviousHash !== completionHash) {
+      return { kind: 'missing' };
+    }
+    // Fenced inside the transaction as well as at the route: the route's check is
+    // defence against a caller, and this is defence against a caller that got here
+    // anyway. `runner-lifecycle.drizzle.test.ts` asserts it directly, because
+    // without that assertion this line could be deleted and nothing would fail.
+    if (job.leaseId !== completion.leaseId || job.fencingToken !== completion.fencingToken) {
+      return { kind: 'missing' };
+    }
+    // A **duplicate** is not a stale write, and it is answered before any lease
+    // question. The first completion already moved the job to `completed` and cleared
+    // its lease, so a retry of the identical payload arrives with no lease at all — and
+    // refusing it would break the idempotency contract the duplicate short-circuit
+    // exists to provide. Re-running a lease predicate against a job that already
+    // finished answers a question that no longer has a meaning.
+    if (effectivePreviousHash) return { kind: 'duplicate', job };
+
+    // **And the lease must still be live.** A token check alone cannot see an expired
+    // lease, because nothing bumps the token when a lease simply runs out — and
+    // reaping is *lazy*, running inside `claimJob` rather than on a timer. So between
+    // a lease expiring and the next runner claiming, the row still advertises a valid
+    // lease with its original token, and a runner returning from a long GC pause or a
+    // network partition lands exactly there. It would then write the run's terminal
+    // state over whatever the requeued job went on to do.
+    //
+    // The worker's store has always had this predicate (`lease_expires_at > now()` in
+    // its `UPDATE`), and the two stores disagreeing about the same invariant with
+    // nothing comparing them is what ledger **RUN-1** records. So the comparison is
+    // here too, and `runner-lifecycle.drizzle.test.ts` asserts it with the reaper
+    // deliberately *not* run — otherwise reaping nulls `leaseId` and the line above
+    // refuses the write, which would make this assertion pass if it were deleted.
+    //
+    // Compared as parsed time: `mapJob` hands back an ISO string, not a `Date`.
+    if (!leaseIsLive(job.leaseExpiresAt, nowDate(this.options).getTime())) {
+      return { kind: 'missing' };
+    }
+    return {
+      kind: 'ready',
+      job,
+      workspaceId: stringValue(jobRecord['workspaceId'], 'default-workspace'),
+    };
+  }
+
+  private async writeCompletionTests(
+    tx: ExecutionTransaction,
+    job: ExecutionJob,
+    completion: JobCompletionInput,
+  ): Promise<void> {
+    if (!completion.tests) return;
+    for (const test of completion.tests) {
+      // **Why the test failed**, from the runner that reported it.
+      //
+      // `ExecutionTestResult.error` has existed for as long as the job-completion
+      // payload has, and `CanonicalTestResultSchema` declares it, and the run-detail
+      // page has rendered `test-error-<id>` since before any of this — but this
+      // writer did not persist it. So a runner reporting a failure with a reason
+      // produced a `tests` row with a status and no reason, and the dashboard
+      // rendered a red row with nothing on it.
+      //
+      // This is the **fourth** write path to the same gap: the reporter event
+      // (`test:end`), the reporter upload, and now the job completion. All three
+      // now write it and all three read it back through `mapTest`, and the bound is
+      // the reporter's `normaliseFailure` — which this path reuses rather than
+      // re-deriving, so an untrusted payload is bounded identically whichever door
+      // it arrives at.
+      const failure = normaliseFailure({
+        code: test.error?.code,
+        message: test.error?.message,
+      });
+      await tx
+        .insert(tests)
+        .values({
+          id: test.id,
+          runId: job.runId,
+          // The job's workspace, which `createRun` wrote from the run's own.
+          workspaceId: job.workspaceId,
+          title: test.title,
+          file: test.file ?? '',
+          stableId: storedTestIdentity(test),
+          status: dbTestStatus(test.status),
+          durationMs: test.durationMs ?? null,
+          retryCount: Math.max(0, (test.attempt ?? 1) - 1),
+          ...failure,
+        })
+        .onConflictDoUpdate({
+          target: [tests.id, tests.runId],
+          set: {
+            title: test.title,
+            stableId: storedTestIdentity(test),
+            status: dbTestStatus(test.status),
+            durationMs: test.durationMs ?? null,
+            // On conflict as well as insert: a retry reported over the same
+            // (testId, runId) must replace the previous attempt's reason rather than
+            // leaving the first failure on screen next to a passing retry.
+            ...failure,
+          },
+        });
+    }
+  }
+
+  private async completionRecordedTests(
+    tx: ExecutionTransaction,
+    job: ExecutionJob,
+    completion: JobCompletionInput,
+  ): Promise<ExecutionTestResult[]> {
+    // **The tests the run recorded, when the completion lists none.** The shipped runner
+    // reports each test as a `test.*` event while it runs and then completes with
+    // `summary: null` and no `tests`, because the results are already here. Counting only
+    // the completion's list made such a run read Total 0 / Passed 0 beside a passing test,
+    // and stored it as `interrupted` for having "reported nothing". Read inside this
+    // transaction, so the events and the completion are one snapshot.
+    if (completion.tests && completion.tests.length > 0) return completion.tests;
+    const rows = await tx
+      .select()
+      .from(tests)
+      .where(and(eq(tests.workspaceId, job.workspaceId), eq(tests.runId, job.runId)));
+    return rows.map((row) => mapTest(rowValue(row)));
+  }
+
   async completeJob(
     jobId: string,
     completion: JobCompletionInput,
@@ -1492,50 +1729,17 @@ export class DrizzleExecutionStore implements ExecutionStore {
     const completionHash = digest(completion);
     const previousHash = this.completionHashes.get(jobId);
     const result = await this.db.transaction(async (tx) => {
-      const jobRow = (
-        await tx
-          .select()
-          .from(executionJobs)
-          .where(jobScope(eq(executionJobs.id, jobId), workspaceId))
-          .limit(1)
-      )[0];
-      if (!jobRow) return null;
-      const jobRecord = rowValue(jobRow);
-      const job = mapJob(jobRecord);
-      const storedHash = nullableString(jobRecord['completionHash']);
-      const effectivePreviousHash = storedHash ?? previousHash;
-      if (effectivePreviousHash && effectivePreviousHash !== completionHash) return null;
-      // Fenced inside the transaction as well as at the route: the route's check is
-      // defence against a caller, and this is defence against a caller that got here
-      // anyway. `runner-lifecycle.drizzle.test.ts` asserts it directly, because
-      // without that assertion this line could be deleted and nothing would fail.
-      if (job.leaseId !== completion.leaseId || job.fencingToken !== completion.fencingToken)
-        return null;
-      // A **duplicate** is not a stale write, and it is answered before any lease
-      // question. The first completion already moved the job to `completed` and cleared
-      // its lease, so a retry of the identical payload arrives with no lease at all — and
-      // refusing it would break the idempotency contract the duplicate short-circuit
-      // exists to provide. Re-running a lease predicate against a job that already
-      // finished answers a question that no longer has a meaning.
-      if (effectivePreviousHash) return { runId: job.runId, duplicate: true };
-
-      // **And the lease must still be live.** A token check alone cannot see an expired
-      // lease, because nothing bumps the token when a lease simply runs out — and
-      // reaping is *lazy*, running inside `claimJob` rather than on a timer. So between
-      // a lease expiring and the next runner claiming, the row still advertises a valid
-      // lease with its original token, and a runner returning from a long GC pause or a
-      // network partition lands exactly there. It would then write the run's terminal
-      // state over whatever the requeued job went on to do.
-      //
-      // The worker's store has always had this predicate (`lease_expires_at > now()` in
-      // its `UPDATE`), and the two stores disagreeing about the same invariant with
-      // nothing comparing them is what ledger **RUN-1** records. So the comparison is
-      // here too, and `runner-lifecycle.drizzle.test.ts` asserts it with the reaper
-      // deliberately *not* run — otherwise reaping nulls `leaseId` and the line above
-      // refuses the write, which would make this assertion pass if it were deleted.
-      //
-      // Compared as parsed time: `mapJob` hands back an ISO string, not a `Date`.
-      if (!leaseIsLive(job.leaseExpiresAt, nowDate(this.options).getTime())) return null;
+      const target = await this.completionTarget(
+        tx,
+        jobId,
+        completion,
+        workspaceId,
+        previousHash,
+        completionHash,
+      );
+      if (target.kind === 'missing') return null;
+      if (target.kind === 'duplicate') return { runId: target.job.runId, duplicate: true };
+      const { job } = target;
 
       const timestamp = nowDate(this.options);
       const status = completionStatus(completion);
@@ -1546,57 +1750,7 @@ export class DrizzleExecutionStore implements ExecutionStore {
       // together — writing them independently is what made
       // `runs_phase_outcome_check` reachable by a client choice.
       const derived = deriveRunState(phase, outcome);
-      if (completion.tests) {
-        for (const test of completion.tests) {
-          // **Why the test failed**, from the runner that reported it.
-          //
-          // `ExecutionTestResult.error` has existed for as long as the job-completion
-          // payload has, and `CanonicalTestResultSchema` declares it, and the run-detail
-          // page has rendered `test-error-<id>` since before any of this — but this
-          // writer did not persist it. So a runner reporting a failure with a reason
-          // produced a `tests` row with a status and no reason, and the dashboard
-          // rendered a red row with nothing on it.
-          //
-          // This is the **fourth** write path to the same gap: the reporter event
-          // (`test:end`), the reporter upload, and now the job completion. All three
-          // now write it and all three read it back through `mapTest`, and the bound is
-          // the reporter's `normaliseFailure` — which this path reuses rather than
-          // re-deriving, so an untrusted payload is bounded identically whichever door
-          // it arrives at.
-          const failure = normaliseFailure({
-            code: test.error?.code,
-            message: test.error?.message,
-          });
-          await tx
-            .insert(tests)
-            .values({
-              id: test.id,
-              runId: job.runId,
-              // The job's workspace, which `createRun` wrote from the run's own.
-              workspaceId: job.workspaceId,
-              title: test.title,
-              file: test.file ?? '',
-              stableId: storedTestIdentity(test),
-              status: dbTestStatus(test.status),
-              durationMs: test.durationMs ?? null,
-              retryCount: Math.max(0, (test.attempt ?? 1) - 1),
-              ...failure,
-            })
-            .onConflictDoUpdate({
-              target: [tests.id, tests.runId],
-              set: {
-                title: test.title,
-                stableId: storedTestIdentity(test),
-                status: dbTestStatus(test.status),
-                durationMs: test.durationMs ?? null,
-                // On conflict as well as insert: a retry reported over the same
-                // (testId, runId) must replace the previous attempt's reason rather than
-                // leaving the first failure on screen next to a passing retry.
-                ...failure,
-              },
-            });
-        }
-      }
+      await this.writeCompletionTests(tx, job, completion);
       await tx
         .update(executionJobs)
         .set({
@@ -1609,21 +1763,7 @@ export class DrizzleExecutionStore implements ExecutionStore {
           errorMessage: completion.error?.message ?? null,
         })
         .where(eq(executionJobs.id, jobId));
-      // **The tests the run recorded, when the completion lists none.** The shipped runner
-      // reports each test as a `test.*` event while it runs and then completes with
-      // `summary: null` and no `tests`, because the results are already here. Counting only
-      // the completion's list made such a run read Total 0 / Passed 0 beside a passing test,
-      // and stored it as `interrupted` for having "reported nothing". Read inside this
-      // transaction, so the events and the completion are one snapshot.
-      const recordedTests =
-        completion.tests && completion.tests.length > 0
-          ? completion.tests
-          : (
-              await tx
-                .select()
-                .from(tests)
-                .where(and(eq(tests.workspaceId, job.workspaceId), eq(tests.runId, job.runId)))
-            ).map((row) => mapTest(rowValue(row)));
+      const recordedTests = await this.completionRecordedTests(tx, job, completion);
       // A run with no tests, a zero total and no recorded pass has produced no
       // evidence, so `passed` is not available to it (see `runStatusFor`).
       const runStatus = runStatusFor(derived, { ...completion, tests: recordedTests });
@@ -1653,7 +1793,7 @@ export class DrizzleExecutionStore implements ExecutionStore {
           durationMs: summary.durationMs,
         })
         .where(eq(runs.id, job.runId));
-      const jobWorkspaceId = stringValue(jobRecord['workspaceId'], 'default-workspace');
+      const jobWorkspaceId = target.workspaceId;
       await this.appendOutbox(tx, {
         workspaceId: jobWorkspaceId,
         aggregateId: job.runId,

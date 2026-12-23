@@ -237,4 +237,16 @@ describe('durable realtime contract', () => {
       }).sequence,
     ).toBe(4);
   });
+
+  it('falls back to an empty run id when the payload does not name one', () => {
+    const frame = toDurableSseFrame({
+      sequence: 16,
+      eventId: 'outbox-16',
+      eventVersion: 1,
+      eventType: 'future.internal',
+      occurredAt: new Date('2026-01-01T00:00:00.000Z'),
+      payload: {},
+    });
+    expect(frame.data.runId).toBe('');
+  });
 });

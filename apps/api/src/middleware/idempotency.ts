@@ -74,6 +74,48 @@ function readKey(context: Context): string | undefined {
   return key;
 }
 
+function replayEntry(context: Context, seen: Entry, fingerprint: string): Response {
+  if (seen.fingerprint !== fingerprint) {
+    throw new DomainError(
+      ErrorCode.IDEMPOTENCY_KEY_REUSED,
+      'This Idempotency-Key was used for a different request',
+    );
+  }
+  if (seen.state === 'running') {
+    throw new DomainError(
+      ErrorCode.IDEMPOTENCY_KEY_IN_FLIGHT,
+      'The first request with this Idempotency-Key has not finished',
+    );
+  }
+  context.header('x-idempotent-replay', 'true');
+  if (seen.contentType !== null) context.header('content-type', seen.contentType);
+  return context.body(seen.body, seen.status as 200);
+}
+
+async function settleResponse(
+  context: Context,
+  entries: Map<string, Entry>,
+  slot: string,
+  fingerprint: string,
+  at: number,
+): Promise<void> {
+  const response = context.res;
+  if (response.status < 200 || response.status >= 300) {
+    entries.delete(slot);
+    return;
+  }
+  const body = await response.clone().text();
+  entries.set(slot, {
+    state: 'done',
+    fingerprint,
+    at,
+    status: response.status,
+    contentType: response.headers.get('content-type'),
+    body,
+  });
+  context.header('x-idempotent-replay', 'false');
+}
+
 export function createIdempotency(options: IdempotencyOptions = {}): MiddlewareHandler {
   const ttlMs = options.ttlMs ?? 24 * 60 * 60 * 1000;
   const maxEntries = options.maxEntries ?? 1000;
@@ -105,24 +147,7 @@ export function createIdempotency(options: IdempotencyOptions = {}): MiddlewareH
     // the raw stream, and a consumed one is a locked one.
     const fingerprint = sha256(await context.req.raw.clone().text());
     const seen = entries.get(slot);
-
-    if (seen !== undefined) {
-      if (seen.fingerprint !== fingerprint) {
-        throw new DomainError(
-          ErrorCode.IDEMPOTENCY_KEY_REUSED,
-          'This Idempotency-Key was used for a different request',
-        );
-      }
-      if (seen.state === 'running') {
-        throw new DomainError(
-          ErrorCode.IDEMPOTENCY_KEY_IN_FLIGHT,
-          'The first request with this Idempotency-Key has not finished',
-        );
-      }
-      context.header('x-idempotent-replay', 'true');
-      if (seen.contentType !== null) context.header('content-type', seen.contentType);
-      return context.body(seen.body, seen.status as 200);
-    }
+    if (seen !== undefined) return replayEntry(context, seen, fingerprint);
 
     entries.set(slot, { state: 'running', fingerprint, at });
     try {
@@ -131,21 +156,7 @@ export function createIdempotency(options: IdempotencyOptions = {}): MiddlewareH
       entries.delete(slot);
       throw error;
     }
-    const response = context.res;
-    if (response.status < 200 || response.status >= 300) {
-      entries.delete(slot);
-      return;
-    }
-    const body = await response.clone().text();
-    entries.set(slot, {
-      state: 'done',
-      fingerprint,
-      at,
-      status: response.status,
-      contentType: response.headers.get('content-type'),
-      body,
-    });
-    context.header('x-idempotent-replay', 'false');
+    await settleResponse(context, entries, slot, fingerprint, at);
   };
 }
 

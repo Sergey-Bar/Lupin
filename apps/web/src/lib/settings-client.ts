@@ -1,9 +1,16 @@
 import { z } from 'zod/v4';
 import {
+  MarketplaceCatalogResponseSchema,
+  ModelProfileListSchema,
+  ModelProfileSchema,
   OnboardingSchema,
   SettingReadSchema,
   SettingsListSchema,
   SettingTestResultSchema,
+  type MarketplaceCatalogResponse,
+  type ModelProfile,
+  type ModelProfileBody,
+  type ModelProfilePatch,
   type Onboarding,
   type SettingRead,
   type SettingTestResult,
@@ -107,6 +114,15 @@ export interface SettingsClient {
    * model setting. Optional so a screen that never asks needs no stub for it.
    */
   listModelIds?(): Promise<string[]>;
+  listModelProfiles(): Promise<ModelProfile[]>;
+  createModelProfile(body: ModelProfileBody): Promise<ModelProfile>;
+  updateModelProfile(id: string, body: ModelProfilePatch): Promise<ModelProfile>;
+  deleteModelProfile(id: string): Promise<void>;
+  approveModelProfile(id: string, note?: string): Promise<ModelProfile>;
+  rejectModelProfile(id: string, reason: string): Promise<ModelProfile>;
+  activateModelProfile(id: string): Promise<ModelProfile>;
+  /** The shipped plugin and recipe catalog, returned only after its signature verified. */
+  getMarketplaceCatalog(): Promise<MarketplaceCatalogResponse>;
 }
 
 /** `GET /api/v1/chat/models`: only the id is read, so a provider's extra fields are its own. */
@@ -132,25 +148,36 @@ export const IdentityDraftStatusSchema = z.object({
 });
 export type IdentityDraftStatus = z.infer<typeof IdentityDraftStatusSchema>;
 
+function errorPayload(body: unknown): unknown {
+  if (typeof body !== 'object' || body === null || !('error' in body)) return null;
+  return (body as { error: unknown }).error;
+}
+
+function errorParts(
+  error: unknown,
+): { message: string | null; code: string | null; fix: string | null } | null {
+  if (typeof error !== 'object' || error === null) return null;
+  const { code, message, details } = error as {
+    code?: unknown;
+    message?: unknown;
+    details?: { fix?: unknown };
+  };
+  return {
+    message: typeof message === 'string' && message !== '' ? message : null,
+    code: typeof code === 'string' ? code : null,
+    fix: typeof details?.fix === 'string' ? details.fix : null,
+  };
+}
+
 function errorOf(body: unknown, status: number): SettingsApiError {
-  const error =
-    typeof body === 'object' && body !== null && 'error' in body
-      ? (body as { error: unknown }).error
-      : null;
-  if (typeof error === 'object' && error !== null) {
-    const { code, message, details } = error as {
-      code?: unknown;
-      message?: unknown;
-      details?: { fix?: unknown };
-    };
-    return new SettingsApiError(
-      status,
-      typeof message === 'string' && message !== '' ? message : `HTTP ${String(status)}`,
-      typeof code === 'string' ? code : null,
-      typeof details?.fix === 'string' ? details.fix : null,
-    );
-  }
-  return new SettingsApiError(status, `HTTP ${String(status)}`, null, null);
+  const parts = errorParts(errorPayload(body));
+  if (parts === null) return new SettingsApiError(status, `HTTP ${String(status)}`, null, null);
+  return new SettingsApiError(
+    status,
+    parts.message ?? `HTTP ${String(status)}`,
+    parts.code,
+    parts.fix,
+  );
 }
 
 export function createSettingsClient(
@@ -186,6 +213,7 @@ export function createSettingsClient(
   const key = (value: string) => encodeURIComponent(value);
   const project = (id: string) => `/api/v1/projects/${encodeURIComponent(id)}`;
   const gate = (id: string) => `/api/v1/dashboard/quality-gates/${encodeURIComponent(id)}`;
+  const modelProfile = (id: string) => `/api/v1/ai/model-profiles/${encodeURIComponent(id)}`;
 
   return {
     listSettings: async () => (await call('GET', '/api/v1/settings', SettingsListSchema)).settings,
@@ -252,6 +280,34 @@ export function createSettingsClient(
     identityApply: async (id) => {
       await call('POST', '/api/v1/settings/identity/apply', OkSchema, { draftId: id });
     },
+    listModelProfiles: async () =>
+      (await call('GET', '/api/v1/ai/model-profiles', ModelProfileListSchema)).profiles,
+    getMarketplaceCatalog: () =>
+      call('GET', '/api/v1/marketplace/catalog', MarketplaceCatalogResponseSchema),
+    createModelProfile: (body) =>
+      call('POST', '/api/v1/ai/model-profiles', ModelProfileSchema, body),
+    updateModelProfile: (id, body) => call('PATCH', modelProfile(id), ModelProfileSchema, body),
+    deleteModelProfile: async (id) => {
+      const response = await fetchImpl(`${baseUrl}${modelProfile(id)}`, {
+        method: 'DELETE',
+        credentials: 'include',
+      });
+      if (!response.ok) {
+        const json: unknown = await response.json().catch(() => null);
+        throw errorOf(json, response.status);
+      }
+    },
+    approveModelProfile: (id, note) =>
+      call(
+        'POST',
+        `${modelProfile(id)}/approve`,
+        ModelProfileSchema,
+        note === undefined || note === '' ? {} : { reason: note },
+      ),
+    rejectModelProfile: (id, reason) =>
+      call('POST', `${modelProfile(id)}/reject`, ModelProfileSchema, { reason }),
+    activateModelProfile: (id) =>
+      call('POST', `${modelProfile(id)}/activate`, ModelProfileSchema, {}),
   };
 }
 

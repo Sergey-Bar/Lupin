@@ -9,6 +9,8 @@ import {
   type ReactNode,
 } from 'react';
 import { Button, Input, X } from '@lupin/ui';
+import type { MessageView } from '@lupin/shared-contracts';
+import { createConversationClient, type ConversationClient } from '../lib/conversation-client.js';
 import { createCopilotClient, type QuestionAnswer } from '../lib/copilot-client.js';
 
 /**
@@ -35,16 +37,93 @@ export function useCopilot(): CopilotContextValue | null {
 
 const defaultAsk = (question: string) => createCopilotClient().ask(question);
 
+function textAnswer(text: string): QuestionAnswer {
+  return { source: 'rules', answer: text, citations: [], links: [] };
+}
+
+function restoredThread(messages: readonly MessageView[]): ThreadEntry[] {
+  const entries: ThreadEntry[] = [];
+  let nextId = 0;
+  for (const message of messages) {
+    if (message.role === 'user') {
+      entries.push({ id: nextId++, question: message.content, answer: 'loading' });
+      continue;
+    }
+    const answer = textAnswer(message.content);
+    const last = entries[entries.length - 1];
+    if (last === undefined) entries.push({ id: nextId++, question: message.role, answer });
+    else if (typeof last.answer === 'object') {
+      last.answer = textAnswer(`${last.answer.answer}\n${message.content}`);
+    } else last.answer = answer;
+  }
+  return entries.map((entry) =>
+    entry.answer === 'loading' ? { ...entry, answer: textAnswer('') } : entry,
+  );
+}
+
+async function saveTurn(
+  client: ConversationClient,
+  conversationRef: { current: string | null },
+  question: string,
+  answer: ThreadEntry['answer'],
+): Promise<void> {
+  try {
+    let conversationId = conversationRef.current;
+    if (conversationId === null) {
+      const created = await client.create(question.slice(0, 200));
+      conversationId = created.id;
+      conversationRef.current = conversationId;
+    }
+    await client.append(conversationId, { role: 'user', content: question });
+    if (typeof answer === 'object') {
+      await client.append(conversationId, { role: 'assistant', content: answer.answer });
+    }
+  } catch {
+    // Persistence is enrichment: an answer still renders when history cannot be saved.
+  }
+}
+
 export function CopilotProvider({
   children,
   askImpl = defaultAsk,
+  conversationClient,
 }: {
   children: ReactNode;
   askImpl?: (question: string) => Promise<QuestionAnswer>;
+  conversationClient?: ConversationClient;
 }) {
   const [open, setOpen] = useState(false);
   const [thread, setThread] = useState<ThreadEntry[]>([]);
   const next = useRef(0);
+  const conversationRef = useRef<string | null>(null);
+  const client = useMemo(
+    () => conversationClient ?? createConversationClient(),
+    [conversationClient],
+  );
+
+  useEffect(() => {
+    let cancelled = false;
+    void (async () => {
+      try {
+        const conversations = await client.list();
+        const newest = conversations[0];
+        if (newest === undefined) return;
+        const detail = await client.get(newest.id);
+        if (cancelled) return;
+        const restored = restoredThread(detail.messages);
+        if (restored.length === 0) return;
+        conversationRef.current = detail.conversation.id;
+        next.current = restored.length;
+        setThread(restored);
+      } catch {
+        // History is optional; the panel remains usable with a fresh thread.
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [client]);
+
   const ask = useCallback(
     (question: string) => {
       const id = next.current++;
@@ -54,9 +133,13 @@ export function CopilotProvider({
         setThread((entries) =>
           entries.map((entry) => (entry.id === id ? { ...entry, answer } : entry)),
         );
-      askImpl(question).then(settle, () => settle('error'));
+      const answer = askImpl(question).catch(() => 'error' as const);
+      void answer.then((resolved) => {
+        settle(resolved);
+        void saveTurn(client, conversationRef, question, resolved);
+      });
     },
-    [askImpl],
+    [askImpl, client],
   );
   const value = useMemo(() => ({ ask }), [ask]);
   const close = useCallback(() => setOpen(false), []);

@@ -28,9 +28,15 @@ import { z } from 'zod';
 import { DomainError } from '../errors/domain-error.js';
 import type { AiGateway, CompletionChunk } from '@lupin/automation';
 
+export interface ChatConversationStore {
+  append(conversationId: string, role: 'user' | 'assistant', content: string): Promise<void>;
+}
+
 export interface ChatRoutesOptions {
   /** The configured gateway. Which one is the composition root's decision. */
   gateway: AiGateway;
+  /** Persistence for a saved conversation; absent on an install without a database. */
+  conversations?: ChatConversationStore;
 }
 
 /** The largest chat request accepted, in bytes. */
@@ -54,6 +60,8 @@ const CompletionRequestSchema = z.object({
   // that did not send tools, which is most of them. The count limit is only
   // meaningful on the field that exists.
   tools: z.array(z.unknown()).max(64).optional(),
+  /** A saved conversation this turn belongs to; absent leaves the turn unsaved. */
+  conversationId: z.string().min(1).max(100).optional(),
 });
 
 export function createChatRoutes(options: ChatRoutesOptions): Hono {
@@ -92,6 +100,7 @@ export function createChatRoutes(options: ChatRoutesOptions): Hono {
     if (Number.isFinite(declared) && declared > MAX_CHAT_BODY_BYTES) {
       throw new DomainError('VALIDATION_FAILED', 'Request body is too large');
     }
+    let assistantText = '';
     let body: unknown;
     try {
       body = await c.req.json();
@@ -107,7 +116,9 @@ export function createChatRoutes(options: ChatRoutesOptions): Hono {
         parsed.error.issues[0]?.message ?? 'Request is invalid',
       );
     }
-    const { model, messages, tools } = parsed.data;
+    const { model, messages, tools, conversationId } = parsed.data;
+    const store = options.conversations;
+    await saveUserTurn(store, conversationId, messages);
     // One controller per request, so an abandoned or timed-out response releases
     // the provider call rather than leaving it streaming into nothing.
     const controller = new AbortController();
@@ -124,6 +135,7 @@ export function createChatRoutes(options: ChatRoutesOptions): Hono {
         () => controller.abort(new Error('chat deadline exceeded')),
         CHAT_TIMEOUT_MS,
       );
+      let finishReason = 'stop';
       try {
         for await (const chunk of options.gateway.streamCompletion({
           model,
@@ -131,11 +143,25 @@ export function createChatRoutes(options: ChatRoutesOptions): Hono {
           tools,
           signal: controller.signal,
         })) {
+          // The provider's terminal chunk is recorded, not forwarded. Forwarding it
+          // would put `done` on the wire before the assistant turn is saved, and a
+          // client keyed on that frame would record a turn the database does not
+          // have if the save then failed. The one terminal frame is written below,
+          // and only after the save succeeded.
+          if (chunk.type === 'done') {
+            finishReason = chunk.finishReason;
+            continue;
+          }
           await writeChunk(stream, chunk);
+          if (chunk.type === 'text') assistantText += chunk.text;
         }
         // The frame that says "this finished". Its absence is what makes a broken
-        // stream indistinguishable from a short one.
-        await stream.writeSSE({ event: 'done', data: JSON.stringify({ finishReason: 'stop' }) });
+        // stream indistinguishable from a short one, so it is written only when the
+        // turn was actually saved: an `error` frame followed by `done` tells a client
+        // the reply is durable when the database never received it.
+        if (await saveAssistantTurn(store, conversationId, assistantText, stream)) {
+          await stream.writeSSE({ event: 'done', data: JSON.stringify({ finishReason }) });
+        }
       } catch (cause) {
         // The partial text is already on the wire and stays there. Dropping it
         // would discard what the reader already paid for, and the `error` frame
@@ -154,6 +180,52 @@ export function createChatRoutes(options: ChatRoutesOptions): Hono {
   });
 
   return app;
+}
+
+type ChatStream = Parameters<typeof writeChunk>[0];
+
+/**
+ * Persist the new user turn before the provider call. Doing it first means a conversation
+ * from another workspace is a 404 and no tokens are spent on a turn that could never be saved.
+ */
+async function saveUserTurn(
+  store: ChatConversationStore | undefined,
+  conversationId: string | undefined,
+  messages: readonly { role: string; content: string }[],
+): Promise<void> {
+  const last = [...messages].reverse().find((message) => message.role === 'user');
+  if (store === undefined || conversationId === undefined || last === undefined) return;
+  await store.append(conversationId, 'user', last.content);
+}
+
+/**
+ * Persist the assistant turn after the stream. A failure is an `error` frame, not a discarded
+ * answer: the text is already on the wire and the reader keeps what it paid for.
+ *
+ * Returns `false` when the save failed, so the caller does not send the terminal frame.
+ * The version this replaced caught the failure here and returned as if it had worked, and
+ * the caller then wrote `done` — a turn the database does not have, reported as complete.
+ */
+async function saveAssistantTurn(
+  store: ChatConversationStore | undefined,
+  conversationId: string | undefined,
+  text: string,
+  stream: ChatStream,
+): Promise<boolean> {
+  if (store === undefined || conversationId === undefined || text === '') return true;
+  try {
+    await store.append(conversationId, 'assistant', text);
+    return true;
+  } catch (cause) {
+    await stream.writeSSE({
+      event: 'error',
+      data: JSON.stringify({
+        code: 'CHAT_PERSIST_FAILED',
+        message: cause instanceof Error ? cause.message : 'the conversation was not saved',
+      }),
+    });
+    return false;
+  }
 }
 
 /**

@@ -15,6 +15,7 @@ import { PageFrame, PageHeader } from '../../components/kit.js';
 import { Responsive } from '../../components/responsive.js';
 import { ScoreImpactBanner } from '../../components/ScoreImpactBanner.js';
 import { RunVerdict } from '../../components/run-detail/evidence.js';
+import { LiveLogs } from '../../components/run-detail/LiveLogs.js';
 import {
   type RunDetailState,
   SummaryPanels,
@@ -129,6 +130,7 @@ export function RunDetailPage({
     />
   );
   const eventPanel = <EventPanel events={events} />;
+  const liveLogs = <LiveLogs events={events} />;
   const gatePanel = <GatePanel gate={gate} readiness={readiness} />;
   return (
     <PageFrame data-testid="run-detail-page">
@@ -187,6 +189,7 @@ export function RunDetailPage({
               <div className="flex min-h-0 flex-col gap-3">
                 {artifactPanel}
                 {eventPanel}
+                {liveLogs}
               </div>
               <div className="flex min-h-0 flex-col gap-3">{gatePanel}</div>
             </div>
@@ -201,6 +204,7 @@ export function RunDetailPage({
           { id: 'tests', label: 'Tests', node: tests },
           { id: 'artifacts', label: 'Artifacts', node: artifactPanel },
           { id: 'events', label: 'Events', node: eventPanel },
+          { id: 'logs', label: 'Logs', node: liveLogs },
           {
             id: 'gate',
             label: 'Gate',

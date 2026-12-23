@@ -7,7 +7,7 @@ import type { ExecutionRouteContext } from './shared.js';
  *
  * The Tools grid and `lupin tools` both read this: the level a tool is advertised at is the
  * level its recipe declares, and a `deferred` row answers with the reason the matrix gives
- * rather than disappearing. Nothing here is a last-run reading â€” that lives with the runs a
+ * rather than disappearing. Nothing here is a last-run reading — that lives with the runs a
  * tool produced, so a missing reading stays missing rather than becoming a zero.
  */
 export function registerToolRoutes(app: Hono, _context: ExecutionRouteContext): void {

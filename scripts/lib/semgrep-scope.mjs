@@ -51,6 +51,7 @@ export const SEMGREP_SCOPE = [
   'apps/web/src',
   'apps/runner/src',
   'apps/worker/src',
+  'apps/mobile/src',
   // `apps/tui` joined the list when it was added, and the config check failed
   // immediately — which is the list doing the job it was written for. A terminal
   // holds a repository path and spawns processes, so it is exactly the kind of

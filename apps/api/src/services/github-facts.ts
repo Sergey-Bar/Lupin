@@ -24,26 +24,39 @@ interface ReviewLike {
  * review, a pending one is unsubmitted, and a comment changes nothing. One open objection
  * outweighs any number of approvals, because that is what GitHub's branch protection enforces.
  */
+const DECISIVE_REVIEW_STATES: ReadonlySet<string> = new Set([
+  'APPROVED',
+  'CHANGES_REQUESTED',
+  'DISMISSED',
+]);
+
+function countedReview(
+  review: ReviewLike,
+  author: string | null,
+): { key: string; state: string; at: number } | null {
+  const login = review.user?.login;
+  if (!isHumanReviewer(login, author)) return null;
+  if (review.submitted_at === null || review.submitted_at === undefined) return null;
+  if (!DECISIVE_REVIEW_STATES.has(review.state)) return null;
+  return {
+    key: (login as string).toLowerCase(),
+    state: review.state,
+    at: Date.parse(review.submitted_at),
+  };
+}
+
 export function reviewDecision(
   reviews: readonly ReviewLike[],
   author: string | null,
 ): ReviewDecision {
   const latest = new Map<string, { state: string; at: number }>();
   for (const review of reviews) {
-    const login = review.user?.login;
-    if (!isHumanReviewer(login, author)) continue;
-    if (review.submitted_at === null || review.submitted_at === undefined) continue;
-    if (
-      review.state !== 'APPROVED' &&
-      review.state !== 'CHANGES_REQUESTED' &&
-      review.state !== 'DISMISSED'
-    ) {
-      continue;
+    const counted = countedReview(review, author);
+    if (counted === null) continue;
+    const known = latest.get(counted.key);
+    if (known === undefined || counted.at >= known.at) {
+      latest.set(counted.key, { state: counted.state, at: counted.at });
     }
-    const at = Date.parse(review.submitted_at);
-    const key = (login as string).toLowerCase();
-    const known = latest.get(key);
-    if (known === undefined || at >= known.at) latest.set(key, { state: review.state, at });
   }
   const states = [...latest.values()].map((entry) => entry.state);
   if (states.includes('CHANGES_REQUESTED')) return 'changes_requested';

@@ -54,6 +54,25 @@ export function duplicateKeys(source) {
 }
 
 /**
+ * @param {string} char
+ * @param {number} depth
+ * @param {{ seenAtDepth: Map<number, Set<string>> }} state
+ * @returns {number}
+ */
+function adjustDepth(char, depth, state) {
+  if (char === '{' || char === '[') {
+    const next = depth + 1;
+    state.seenAtDepth.delete(next);
+    return next;
+  }
+  if (char === '}' || char === ']') {
+    state.seenAtDepth.delete(depth);
+    return depth - 1;
+  }
+  return depth;
+}
+
+/**
  * Walks one line, reporting each key found and returning the depth after it.
  *
  * Left to right, so a key nested inside a value on the same line is attributed to
@@ -90,13 +109,7 @@ function walkLine(line, state) {
       cursor = end + 1;
       continue;
     }
-    if (char === '{' || char === '[') {
-      depth += 1;
-      state.seenAtDepth.delete(depth);
-    } else if (char === '}' || char === ']') {
-      state.seenAtDepth.delete(depth);
-      depth -= 1;
-    }
+    depth = adjustDepth(char ?? '', depth, state);
     cursor += 1;
   }
   return depth;

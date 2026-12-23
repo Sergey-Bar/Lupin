@@ -201,7 +201,12 @@ describe('closing the HTTP server', () => {
   });
 
   it('lets a request that is already being answered finish', async () => {
+    let started: (() => void) | undefined;
+    const inFlight = new Promise<void>((resolve) => {
+      started = resolve;
+    });
     const server = await listen((_req, res) => {
+      started?.();
       setTimeout(() => res.end('finished'), 100);
     });
     const body = new Promise<string>((resolve, reject) => {
@@ -213,7 +218,7 @@ describe('closing the HTTP server', () => {
         .on('error', reject)
         .end();
     });
-    await new Promise((resolve) => setTimeout(resolve, 30));
+    await inFlight;
 
     await closeHttpServer(server, 2_000);
 

@@ -26,6 +26,9 @@ interface HarnessOptions {
   finished?: Record<string, unknown>;
   phases?: string[];
   omitSleep?: boolean;
+  tools?: unknown[];
+  toolsBody?: unknown;
+  runTool?: (args: readonly string[]) => { status: number; stdout: string; stderr: string };
 }
 
 /** The fixture's answer to one request, in the order the run command asks. */
@@ -77,12 +80,16 @@ function harness(options: HarnessOptions = {}) {
       const method = init?.method ?? 'GET';
       const body = typeof init?.body === 'string' ? (JSON.parse(init.body) as unknown) : undefined;
       calls.push({ method, path: url.pathname, ...(body === undefined ? {} : { body }) });
+      if (url.pathname === '/api/v1/tools') {
+        return json('toolsBody' in options ? options.toolsBody : { tools: options.tools ?? [] });
+      }
       return respond(options, url, method, polls);
     }) as unknown as typeof fetch,
     now: () => new Date('2026-11-11T00:00:00Z'),
     out: (line: string) => out.push(line),
     err: (line: string) => err.push(line),
     ...(options.omitSleep === true ? {} : { sleep: async () => undefined }),
+    ...(options.runTool === undefined ? {} : { runTool: options.runTool }),
   };
   return { io, out, err, calls };
 }
@@ -246,5 +253,56 @@ describe('lupin run', () => {
     });
     expect(await run(['run', '--yes'], io)).toBe(EXIT.refused);
     expect(out).toContain('k6-load: complete');
+  });
+
+  it('refuses to start offline when a recipe image is not local', async () => {
+    const image = `grafana/k6@sha256:${'b'.repeat(64)}`;
+    const { io, err, calls } = harness({
+      tools: [{ id: 'k6-load', image }],
+      runTool: () => ({ status: 1, stdout: '', stderr: 'no such image' }),
+    });
+    expect(await run(['run', '--offline', '--yes'], io)).toBe(EXIT.refused);
+    expect(err.join('\n')).toContain('lupin tools pull');
+    expect(err.join('\n')).toContain('k6-load');
+    expect(calls.some((call) => call.method === 'POST' && call.path === '/api/v1/runs')).toBe(
+      false,
+    );
+  });
+
+  it('starts offline when every recipe image is already local', async () => {
+    const image = `grafana/k6@sha256:${'b'.repeat(64)}`;
+    const { io, calls } = harness({
+      tools: [{ id: 'k6-load', image }],
+      runTool: () => ({ status: 0, stdout: '', stderr: '' }),
+    });
+    expect(await run(['run', '--offline', '--yes'], io)).toBe(EXIT.ok);
+    expect(calls.some((call) => call.method === 'POST' && call.path === '/api/v1/runs')).toBe(true);
+  });
+});
+
+describe('lupin run offline catalogue handling', () => {
+  it('ignores malformed catalogue rows instead of calling them missing', async () => {
+    const image = `grafana/k6@sha256:${'b'.repeat(64)}`;
+    let called = 0;
+    const { io } = harness({
+      toolsBody: {
+        tools: [null, { id: 'k6-load' }, { id: 'k6-load', image: '' }, { id: 'k6-load', image }],
+      },
+      runTool: () => {
+        called += 1;
+        return { status: 0, stdout: '', stderr: '' };
+      },
+    });
+    expect(await run(['run', '--offline', '--yes'], io)).toBe(EXIT.ok);
+    expect(called).toBe(1);
+  });
+
+  it('starts offline when the catalogue is not an object at all', async () => {
+    const { io, calls } = harness({
+      toolsBody: null,
+      runTool: () => ({ status: 1, stdout: '', stderr: '' }),
+    });
+    expect(await run(['run', '--offline', '--yes'], io)).toBe(EXIT.ok);
+    expect(calls.some((call) => call.method === 'POST' && call.path === '/api/v1/runs')).toBe(true);
   });
 });

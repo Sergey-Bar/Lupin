@@ -107,3 +107,94 @@ Every open or partial row above maps to exactly one plan C task group, so no ite
 | Plan A residual: 129 complexity offenders, `MNT-205`, `PERF-2`                                     | C7.1                  |
 | Plan A residual: live logs and recorded ZAP run                                                    | C3.6, C4.6            |
 | Plan B residual: runner in the bundle, setup repo detection, state-matrix gate, DB-backed baseline | C5.1, C2.7, C0.2/C7.5 |
+
+## Plan D — 6.0 GA closure (2026-12-15)
+
+`.kilo/plans/1797312276629-lupin-6-ga-closure.md` supersedes plan C's wave order for `6.0.0`. It
+keeps plan C's product scope: the QA gaps, Liquid Glass v5, the PWA and the parity pack. This
+section is the reconciliation plan D's H1 asks for: every item above that is still open or partial,
+and every open or `debt` row of `docs/quality/findings-ledger.json`, maps to exactly one task of
+the H/Q/D/P/X/R gates. An item appears once. A row marked `done` above keeps the evidence it
+already names and is not counted again here. The C task IDs in the tables above remain the history
+of how the gates got here; for an item still open, the plan D task below is the authority.
+
+| Open item                                                                       | Recorded in                                          | One plan D task |
+| ------------------------------------------------------------------------------- | ---------------------------------------------------- | --------------- |
+| Live logs on a running job, already fixed                                       | plan A12 (partial), ledger `MNT-207` (fixed)         | H3              |
+| No recorded ZAP scan                                                            | plan A12 (partial), ledger `BK-2` (debt)             | H3              |
+| Home has no rendering ceiling                                                   | plan A15 and B-4.4 (partial), ledger `PERF-2` (open) | D3              |
+| Scorecard is still reporting-only                                               | plan A20 (open)                                      | R3              |
+| `frontend.complexity` fails on the recorded offender count                      | ledger `Q-1` (debt)                                  | H5              |
+| No database-backed baseline was recorded here                                   | plan B-W0.2 (open)                                   | H1              |
+| Product E2E at its raised ceiling                                               | plan D current state                                 | H4              |
+| `test:integration` and `site-doctor` re-walk the tree per process               | plan D current state, ledger `D-4` (debt)            | H4              |
+| The real-k6 tests can exhaust their 60 s budget under full-tree concurrency     | ledger `MNT-215` (debt)                              | H4              |
+| The release bundle carries no runner                                            | plan B-1.3 (partial)                                 | R1              |
+| Setup does not select projects or tools                                         | plan B-1.4 (open)                                    | Q6              |
+| The state matrix has no node:test that fails on drift                           | plan B-4.3 (partial)                                 | D1              |
+| `packages/shared-contracts` mutation below its floor                            | ledger `MNT-210` (open)                              | H3              |
+| No API mutation score                                                           | ledger `MNT-205` (open; worker 76.96 recorded)       | H3              |
+| StrykerJS runs no test against a mutant on Vitest 5                             | ledger `MNT-90` (debt)                               | H3              |
+| Pooled eval attempts overstate the comparison                                   | ledger `W7-22` (debt)                                | H3              |
+| Boot-time vault rotation re-seals the default workspace only                    | ledger `W7-23` (debt)                                | H3              |
+| Node 26 is LTS and the tree is still pinned to 24                               | ledger `RUNTIME-1` (open)                            | H4              |
+| PostgreSQL 18 waits on the RF-5 rehearsal                                       | ledger `DEP-5` (open)                                | H4              |
+| TypeScript 7 waits on typescript-eslint                                         | ledger `DEP-4` (open)                                | H4              |
+| `eslint-plugin-jsx-a11y` minimatch override                                     | ledger `MNT-169` (debt)                              | H4              |
+| The picomatch ReDoS has no patched release                                      | ledger `REL-6` (debt)                                | H4              |
+| `skill-scan` never ran in CI                                                    | ledger `MNT-30` (debt)                               | H4              |
+| Dependency-Check needs an NVD API key                                           | ledger `MNT-213` (debt)                              | R2              |
+| A third of the dashboard schema has no reader                                   | ledger `C-6` (debt)                                  | Q5              |
+| The Quality Index routes have no rendering ceiling                              | ledger `MNT-214` (debt)                              | D6              |
+| The capability register describes the QA surfaces as they were before the waves | plan D current state                                 | H2              |
+
+**What this does to the ledger.** `MNT-207` and `MNT-211` stay closed: H3 re-checks that their
+evidence paths still exist. `PERF-2`, `MNT-205`, `RUNTIME-1`, `DEP-5` and `DEP-4` remain open
+under plan D's decision 2 until their named measurement runs; none is claimed green. Every debt
+row keeps its owner and removal condition, so none becomes an unexplained defect.
+
+## Plan E — the five GA releases of 6.x (2026-12-16)
+
+`.kilo/plans/1797333974632-lupin-6-five-ga-releases.md` (plan E) supersedes the **numbering** of
+`.kilo/plans/1797071604854-five-major-versions-6-10-plan.md` for this release line: the five majors
+are re-cut as 6.0.0 through 6.4.0, and there is no 7.0 release inside the programme. Plan D's gate
+letters (H/Q/D/P/X/R) are unchanged, so a task below names the plan D gate it executes and the
+ledger row it moves. An item appears once; the C and D tables above remain the history, and for an
+item still open, the plan E slice is the authority.
+
+| Plan E slice                     | Executes    | Moves / records                                                                                                     | Evidence                                                                                          |
+| -------------------------------- | ----------- | ------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------- |
+| 6.0-a H3                         | H3          | `MNT-210` fresh mutation run; `MNT-205` nightly lane; `SCALE-1`, `SCALE-2`, `SCALE-3`, `IDP-1` recorded as external | `packages/shared-contracts/reports/mutation/mutation.json`; `docs/quality/mutation-baseline.json` |
+| 6.0-b H4                         | H4          | `RUNTIME-1`, `DEP-4`, `DEP-5` stay open with their commands; open dependency PRs                                    | PR list in plan E §5.2, no ledger row until a PR is rebased and reproduced                        |
+| 6.0-c H4                         | H4          | E2E split, `site-doctor` reuse, integration cap; `D-4`                                                              | before/after runtimes recorded in the PR                                                          |
+| 6.0-d H5                         | H5          | `Q-1` complexity, the encoding gate (this commit), janitor, stale docs and dead exports                             | `scripts/lib/encoding-integrity.mjs`; `docs/quality/complexity-baseline.json`                     |
+| 6.0-e H6                         | H6          | query/index/render budgets; `MNT-214`, `PERF-2` remain external                                                     | index migrations and a recorded reference run                                                     |
+| 6.0-f release                    | R3, R5, M9  | `6.0.0`, SBOM, checksums, signed images, offline bundle and egress test                                             | release notes; `pnpm verify:release`                                                              |
+| 6.1 Q1, Q2, X4, D1–D3            | Q, X, D     | visual review, share links, proof bundle, design v5 tokens                                                          | e2e and proof verify                                                                              |
+| 6.2 Q3, Q4, X5, X7, D4           | Q, X, D     | the remaining `mock` capability becomes `real`; model approval; cited answers                                       | capability register                                                                               |
+| 6.3 P1–P5, X2, X8, X9, Q5, D4/D5 | P, X, Q, D  | PWA approvals, trace viewer, collaboration, search, dashboards                                                      | mobile and accessibility e2e                                                                      |
+| 6.4 X1, X3, X6, Q6, R1/R2/R4/R5  | X, Q, R, H6 | impact, imports/exports, gate-as-code, first run, scale proof                                                       | import fixtures; reference-install transcript                                                     |
+
+**The numbering rule.** A row that plan D recorded as "C7.1" or "H3" keeps that ID in history; a
+new slice ID never renames it. Where plan E re-cuts a plan D item, the plan E row says which gate
+it executes. The old 7.0/8.0 themes (analysis depth, manual collaboration, imports) fold into
+6.2–6.4; the old 9.0/10.0 postures (multi-workspace volume, plugin marketplace) are deferred
+beyond 6.4 with an ADR named in plan E §10.
+
+**What this adds to the ledger.** Four rows now record checks that were only named in prose:
+`SCALE-1` (24-hour soak), `SCALE-2` (N-1 upgrade for 5.2 to 6.0), `SCALE-3` (backup and restore
+drill on a released image) and `IDP-1` (one real OIDC/SAML/SCIM flow). Each carries an owner, the
+reference command or procedure, and a removal condition naming a thing that could happen. Each is
+`open`, so none can be read as a pass. `PERF-2` now names its exact command as well.
+
+## Measured runtimes (2026-12-17, corrected 2026-12-18)
+
+The suite was measured three times at Node's default file concurrency — 1,176 tests and 0
+failures each, in 261 s, ~200 s and 223 s — against 57 m 28 s with `--test-concurrency=1`.
+A later full run at default concurrency **failed four `site-doctor` check-8 tests** that pass
+when the site tests run alone, so the flag's condition was met in the opposite direction: the
+site fixtures do not tolerate sharing a process with the rest of the suite.
+
+`test:integration` is now two invocations. The site tests keep `--test-concurrency=1`; the
+gate meta-tests run at the default and keep the measured speed. `D-4` stays a debt row for the
+site group and records the collision.

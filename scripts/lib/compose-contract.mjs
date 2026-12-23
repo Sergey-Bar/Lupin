@@ -49,6 +49,35 @@ export const REQUIRED_OBJECT_STORE_VARIABLES = [
 /** The image whose startup policy enforces the contract above. */
 const API_DOCKERFILE = /(^|\/)api\.Dockerfile$/;
 
+/** @param {string} char @returns {boolean} */
+function isQuote(char) {
+  return char === '"' || char === "'";
+}
+
+/** @param {string} line @param {number} index @returns {boolean} */
+function opensComment(line, index) {
+  const char = line[index] ?? '';
+  return char === '#' && (index === 0 || /\s/.test(line[index - 1] ?? ''));
+}
+
+/** @param {string} line @returns {number} */
+function commentStart(line) {
+  let quote = '';
+  for (let index = 0; index < line.length; index += 1) {
+    const char = line[index] ?? '';
+    if (quote !== '') {
+      quote = char === quote ? '' : quote;
+      continue;
+    }
+    if (isQuote(char)) {
+      quote = char;
+      continue;
+    }
+    if (opensComment(line, index)) return index;
+  }
+  return -1;
+}
+
 /**
  * Strip a trailing comment that is not inside quotes.
  *
@@ -61,22 +90,8 @@ const API_DOCKERFILE = /(^|\/)api\.Dockerfile$/;
  * @returns {string}
  */
 function stripComment(line) {
-  let quote = '';
-  for (let index = 0; index < line.length; index += 1) {
-    const char = line[index] ?? '';
-    if (quote !== '') {
-      if (char === quote) quote = '';
-      continue;
-    }
-    if (char === '"' || char === "'") {
-      quote = char;
-      continue;
-    }
-    if (char === '#' && (index === 0 || /\s/.test(line[index - 1] ?? ''))) {
-      return line.slice(0, index);
-    }
-  }
-  return line;
+  const start = commentStart(line);
+  return start === -1 ? line : line.slice(0, start);
 }
 
 /**
@@ -275,16 +290,12 @@ export function enforcesObjectStorePolicy(text, serviceName) {
  * @returns {string[]}
  */
 export function serviceNames(text) {
+  const lines = text.split(/\r?\n/).map(stripComment);
+  const start = lines.findIndex((line) => /^services\s*:\s*$/.test(line));
+  if (start === -1) return [];
   /** @type {string[]} */
   const names = [];
-  let inServices = false;
-  for (const raw of text.split(/\r?\n/)) {
-    const line = stripComment(raw);
-    if (/^services\s*:\s*$/.test(line)) {
-      inServices = true;
-      continue;
-    }
-    if (!inServices) continue;
+  for (const line of lines.slice(start + 1)) {
     const indent = indentOf(line);
     if (indent === null) continue;
     if (indent === 0) break;
@@ -408,6 +419,54 @@ export function serviceScalar(text, serviceName, key) {
 }
 
 /**
+ * @param {string} file
+ * @param {string} service
+ * @param {string | null} image
+ * @returns {string[]}
+ */
+function imageTagProblems(file, service, image) {
+  if (image !== null && !image.includes('${') && !/:[^/]+$/.test(image)) {
+    return [
+      `${file}: service \`${service}\` uses image \`${image}\` with no tag, which is ` +
+        'whatever the registry serves today. Pin a version.',
+    ];
+  }
+  if (image !== null && image.endsWith(':latest')) {
+    return [`${file}: service \`${service}\` pins \`${image}\`, which is not a version.`];
+  }
+  return [];
+}
+
+/**
+ * @param {string} file
+ * @param {string} service
+ * @param {string} text
+ * @returns {string[]}
+ */
+function serviceBootProblems(file, service, text) {
+  /** @type {string[]} */
+  const problems = [];
+  if (serviceScalar(text, service, 'pull_policy') === 'never') {
+    problems.push(
+      `${file}: service \`${service}\` sets pull_policy: never, so it cannot start on a ` +
+        'machine that does not already hold the image. Remove it.',
+    );
+  }
+  problems.push(...imageTagProblems(file, service, serviceScalar(text, service, 'image')));
+  if (!enforcesObjectStorePolicy(text, service)) return problems;
+  const environment = environmentMap(text, service);
+  const missing = REQUIRED_PRODUCTION_VARIABLES.filter((name) => !environment.has(name));
+  if (missing.length > 0) {
+    problems.push(
+      `${file}: service \`${service}\` sets NODE_ENV: production but does not declare ` +
+        `${missing.join(', ')}, which the API refuses to boot without ` +
+        '(`apps/api/src/startup-policy.ts`, `NO_INSTALLATION_KEY` in `apps/api/src/index.ts`).',
+    );
+  }
+  return problems;
+}
+
+/**
  * Every way a compose file would fail to start on a machine that has never run it.
  *
  * - `pull_policy: never` refuses to fetch an image the machine does not already have,
@@ -425,31 +484,7 @@ export function bootProblems(file, text) {
   /** @type {string[]} */
   const problems = [];
   for (const service of serviceNames(text)) {
-    if (serviceScalar(text, service, 'pull_policy') === 'never') {
-      problems.push(
-        `${file}: service \`${service}\` sets pull_policy: never, so it cannot start on a ` +
-          'machine that does not already hold the image. Remove it.',
-      );
-    }
-    const image = serviceScalar(text, service, 'image');
-    if (image !== null && !image.includes('${') && !/:[^/]+$/.test(image)) {
-      problems.push(
-        `${file}: service \`${service}\` uses image \`${image}\` with no tag, which is ` +
-          'whatever the registry serves today. Pin a version.',
-      );
-    } else if (image !== null && image.endsWith(':latest')) {
-      problems.push(`${file}: service \`${service}\` pins \`${image}\`, which is not a version.`);
-    }
-    if (!enforcesObjectStorePolicy(text, service)) continue;
-    const environment = environmentMap(text, service);
-    const missing = REQUIRED_PRODUCTION_VARIABLES.filter((name) => !environment.has(name));
-    if (missing.length > 0) {
-      problems.push(
-        `${file}: service \`${service}\` sets NODE_ENV: production but does not declare ` +
-          `${missing.join(', ')}, which the API refuses to boot without ` +
-          '(`apps/api/src/startup-policy.ts`, `NO_INSTALLATION_KEY` in `apps/api/src/index.ts`).',
-      );
-    }
+    problems.push(...serviceBootProblems(file, service, text));
   }
   return problems;
 }

@@ -99,15 +99,35 @@ rationale, model and token counts. `GET` on the same path lists the newest 50.
 - Each proposal spends model budget, so it is an operator action, and it is recorded as a GenAI
   span under the agent `lupin-test-proposals` on the [agent runtime](agents.md) page.
 
+## Model profiles
+
+The installation's model choice applies everywhere by default. A workspace can also keep
+named **model profiles** — one per provider (`ollama`, `vllm`, `openai-compatible`, `kilo`,
+`anthropic`, `google`), model, http(s) endpoint with optional temperature, max tokens
+and system prompt — on **Settings → AI provider**. Creating a profile leaves it **pending**;
+an admin approves or rejects it with a note, and only an approved profile can be **activated**.
+A workspace has at most one active profile: activating another deactivates the previous one.
+
+Editing an approved profile returns it to pending and deactivates it, so the configuration an
+admin reviewed is the one the gateway uses. While a profile is active it wins over the
+installation's `ai.model` and base URL for the workspace's chat, test proposals and briefing
+narration, and the gateway forces its model and sampling bounds. A profile may also be marked
+**Zero data retention**; when its provider fails before the first streamed chunk, an ordinary
+profile falls back once to the installation provider (recorded as an `ai.provider-fallback` audit
+event), while a zero-data-retention profile never falls back. Prompt content and the profile's
+system prompt pass through the product's secret redactor before any provider receives them. Every
+create, update, approval, rejection, activation and deletion is an audit event, and a profile of
+another workspace is not visible (`404`). If the active profile is deleted, the workspace falls
+back to its installation AI settings.
+
 ## Rotating the vault key
 
 Tracker and git tokens live in the vault. To rotate its secret, start the API once with the new
-`VAULT_SECRET` and the old one as `VAULT_SECRET_PREVIOUS`: every entry is re-sealed in one
-transaction, and a later start with both still set changes nothing. Remove
-`VAULT_SECRET_PREVIOUS` afterwards. An entry that opens under neither secret stops the start with
-nothing changed.
+`VAULT_SECRET` and the old one as `VAULT_SECRET_PREVIOUS`: every entry of every workspace is
+re-sealed in one transaction per workspace, and a later start with both still set changes
+nothing. Remove `VAULT_SECRET_PREVIOUS` afterwards. An entry that opens under neither secret
+stops the start with nothing changed in that workspace.
 
-Known limitation: the rotation re-seals the entries of the installation's own workspace
-(`WORKSPACE_ID`) only, so on a database several installations share under one `VAULT_SECRET`,
-start each with both secrets before removing `VAULT_SECRET_PREVIOUS` — and during a rolling
-restart, an instance still on the old secret cannot open an entry another has already re-sealed.
+During a rolling restart, an instance still on the old secret cannot open an entry another has
+already re-sealed, so restart every instance with both secrets set before removing
+`VAULT_SECRET_PREVIOUS` from one of them. A single-node install has no such window.
