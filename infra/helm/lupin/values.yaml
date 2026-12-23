@@ -1,0 +1,176 @@
+# Values for the opt-in Kubernetes/HA profile (ADR-019).
+#
+# The chart deploys the API, the worker and the web SPA as multi-replica Deployments in front
+# of an external, highly available PostgreSQL and an S3-compatible object store. It does not
+# schedule the runner: runners are the execution boundary and register with the API from the
+# hosts that hold their browsers, Docker and toolchains.
+
+# startup | team | enterprise. `solo` is single-node only and the API refuses it on a
+# non-loopback bind; the chart defaults to `team`.
+profile: team
+publicAppUrl: https://lupin.example.com
+workspaceId: default-workspace
+# Enforced is the profile default for startup/team/enterprise; the chart states it so a
+# mis-set profile cannot silently open the install.
+accessControl: enforced
+# Overrides the resource name prefix; declared in values.schema.json so a typo is refused.
+fullnameOverride: ''
+
+# One existing Secret holds every credential and connection string the production API
+# requires. Keys (each must exist in the Secret):
+#   DATABASE_URL, COOKIE_SECRET, LUPIN_API_KEY, REPORTER_SECRET, VAULT_SECRET,
+#   RUNNER_REGISTRATION_SECRET, LUPIN_INSTALLATION_KEY,
+#   OBJECT_STORE_ENDPOINT, OBJECT_STORE_BUCKET, OBJECT_STORE_REGION,
+#   OBJECT_STORE_ACCESS_KEY_ID, OBJECT_STORE_SECRET_ACCESS_KEY
+# Keep it out of values files and Helm release history: create it with your secret manager,
+# External Secrets or sealed-secrets.
+existingSecret: lupin-secrets
+
+# Non-secret environment added to the API container, for example OIDC_ISSUER, OIDC_CLIENT_ID,
+# OIDC_ALLOWED_DOMAINS, OTEL_EXPORTER_OTLP_ENDPOINT or CORS_ALLOWED_ORIGINS.
+env: {}
+
+objectStore:
+  # false for AWS S3; true for Ceph, SeaweedFS and other S3-compatible stores that need
+  # path-style addressing.
+  forcePathStyle: false
+
+# A sha256 digest is required for every image; the chart refuses to render without one and
+# `pnpm helm:verify` proves the refusal. Pin release digests in your values or with --set.
+images:
+  api:
+    repository: ghcr.io/sergey-bar/lupin-api
+    digest: ''
+    pullPolicy: IfNotPresent
+  worker:
+    repository: ghcr.io/sergey-bar/lupin-worker
+    digest: ''
+    pullPolicy: IfNotPresent
+  web:
+    repository: ghcr.io/sergey-bar/lupin-web
+    digest: ''
+    pullPolicy: IfNotPresent
+  migrate:
+    repository: ghcr.io/sergey-bar/lupin-migrate
+    digest: ''
+    pullPolicy: IfNotPresent
+  postgres:
+    repository: postgres
+    digest: 'sha256:8b91ad9fee480dd9c050dd82285299bd6922db2a7cf19afb00fdb936ec561ce5'
+    pullPolicy: IfNotPresent
+
+imagePullSecrets: []
+
+api:
+  replicas: 2
+  terminationGracePeriodSeconds: 30
+  resources:
+    requests:
+      cpu: 250m
+      memory: 512Mi
+    limits:
+      memory: 2Gi
+  autoscaling:
+    enabled: true
+    minReplicas: 2
+    maxReplicas: 10
+    targetCPUUtilizationPercentage: 70
+  podDisruptionBudget:
+    enabled: true
+    minAvailable: 1
+  nodeSelector: {}
+  tolerations: []
+  affinity: {}
+  # Empty renders a zone spread (ScheduleAnyway) and a host spread (DoNotSchedule), so two
+  # replicas never land on one node.
+  topologySpreadConstraints: []
+
+worker:
+  replicas: 2
+  capabilities: playwright
+  labels: hosted
+  slots: '2'
+  pollIntervalMs: '1000'
+  leaseDurationMs: '30000'
+  resources:
+    requests:
+      cpu: 250m
+      memory: 256Mi
+    limits:
+      memory: 1Gi
+  autoscaling:
+    enabled: true
+    minReplicas: 2
+    maxReplicas: 10
+    targetCPUUtilizationPercentage: 70
+  podDisruptionBudget:
+    enabled: true
+    minAvailable: 1
+  nodeSelector: {}
+  tolerations: []
+  affinity: {}
+  topologySpreadConstraints: []
+
+web:
+  replicas: 2
+  resources:
+    requests:
+      cpu: 50m
+      memory: 64Mi
+    limits:
+      memory: 256Mi
+  podDisruptionBudget:
+    enabled: true
+    minAvailable: 1
+  nodeSelector: {}
+  tolerations: []
+  affinity: {}
+  topologySpreadConstraints: []
+
+# The API Service is always named `api` because the web image's nginx proxies `/api/` to
+# `http://api:3000`. One release per namespace; the chart documents this in
+# docs/operations/ha.md. Only the port is configurable.
+apiService:
+  port: 3000
+
+serviceAccount:
+  create: true
+  name: ''
+  annotations: {}
+
+ingress:
+  enabled: true
+  className: nginx
+  annotations: {}
+  hosts:
+    - host: lupin.example.com
+      paths:
+        - path: /
+          pathType: Prefix
+  tls:
+    - secretName: lupin-tls
+      hosts:
+        - lupin.example.com
+
+migration:
+  enabled: true
+  backoffLimit: 3
+  activeDeadlineSeconds: 600
+  ttlSecondsAfterFinished: 3600
+
+backup:
+  enabled: true
+  # Every 15 minutes by default; set "*/5 * * * *" for a 5-minute RPO. The dump uses
+  # pg_dump -Fc from the postgres image and keeps backup.retentionDays days of files on the
+  # backup volume.
+  schedule: '*/15 * * * *'
+  retentionDays: 14
+  storage: 20Gi
+  storageClassName: ''
+  existingClaim: ''
+  resources:
+    requests:
+      cpu: 50m
+      memory: 128Mi
+    limits:
+      memory: 512Mi

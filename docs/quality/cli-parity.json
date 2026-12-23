@@ -3,9 +3,9 @@
   "what": "Every API route with the CLI command that calls it and the CI test that exercises it. A row with neither is a gap.",
   "sources": ["docs/quality/authz-matrix.json", "tools/lupin-cli/src/cli.ts"],
   "summary": {
-    "routes": 328,
+    "routes": 331,
     "withCli": 20,
-    "withCi": 328,
+    "withCi": 331,
     "gaps": 0
   },
   "commands": [
@@ -45,6 +45,11 @@
       "ci": "tools/lupin-cli/src/impact.test.ts"
     },
     {
+      "command": "mobile",
+      "calls": [],
+      "ci": "tools/lupin-cli/src/mobile-command.test.ts"
+    },
+    {
       "command": "proof",
       "calls": [],
       "ci": "tools/lupin-cli/src/proof-verify.test.ts"
@@ -57,7 +62,7 @@
     {
       "command": "recipe",
       "calls": [],
-      "ci": null
+      "ci": "tools/lupin-cli/src/recipe-command.test.ts"
     },
     {
       "command": "report",
@@ -133,8 +138,18 @@
       "exists": true
     },
     {
+      "command": "mobile",
+      "ci": "tools/lupin-cli/src/mobile-command.test.ts",
+      "exists": true
+    },
+    {
       "command": "proof",
       "ci": "tools/lupin-cli/src/proof-verify.test.ts",
+      "exists": true
+    },
+    {
+      "command": "recipe",
+      "ci": "tools/lupin-cli/src/recipe-command.test.ts",
       "exists": true
     }
   ],
@@ -717,6 +732,14 @@
     },
     {
       "method": "GET",
+      "path": "/api/v1/marketplace/catalog",
+      "access": "viewer",
+      "cli": [],
+      "ci": "apps/api/src/routes/marketplace.test.ts",
+      "parity": "ci"
+    },
+    {
+      "method": "GET",
       "path": "/api/v1/mcp",
       "access": "viewer",
       "cli": [],
@@ -729,6 +752,14 @@
       "access": "admin",
       "cli": [],
       "ci": "apps/api/src/routes/members.test.ts",
+      "parity": "ci"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/mobile/providers",
+      "access": "viewer",
+      "cli": [],
+      "ci": "apps/api/src/routes/mobile.test.ts",
       "parity": "ci"
     },
     {
@@ -2137,6 +2168,14 @@
       "access": "admin",
       "cli": [],
       "ci": "apps/api/src/routes/members.test.ts",
+      "parity": "ci"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/mobile/matrix/validate",
+      "access": "viewer",
+      "cli": [],
+      "ci": "apps/api/src/routes/mobile.test.ts",
       "parity": "ci"
     },
     {

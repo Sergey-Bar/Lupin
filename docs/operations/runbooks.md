@@ -24,6 +24,10 @@ until it is run there; this page defines the target, not a claimed measurement.
 
 ## Disaster recovery and RPO/RTO
 
+For the opt-in Kubernetes/HA profile, see [Kubernetes and HA profile](./ha.md) for its chart,
+backup CronJob and multi-region procedure; its RPO/RTO numbers are design targets until a
+cluster drill is recorded.
+
 The single-node profile targets an **RPO of 5 minutes** and an **RTO of 30 minutes**. The
 nightly `restore-drill` job in `.github/workflows/nightly.yml` is the recorded drill: it
 installs a release, writes a row, runs `./start.sh backup`, writes a second row, restores

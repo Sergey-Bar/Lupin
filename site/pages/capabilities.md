@@ -9,7 +9,7 @@ truth for this page. A capability is not promoted because a page says it is.
 
 | Status       | Count | Meaning                                                                 |
 | ------------ | ----- | ----------------------------------------------------------------------- |
-| **real**     | 117   | implemented and exercised, with the stated qualification.               |
+| **real**     | 119   | implemented and exercised, with the stated qualification.               |
 | **missing**  | 1     | no usable implementation exists in the target.                          |
 | **deferred** | 2     | intentionally outside the launch scope pending a separate decision.     |
 | **obsolete** | 6     | retained only as historical residue and not part of the target product. |
@@ -54,6 +54,7 @@ its source, then run `pnpm site:generate`.
 | Performance and load quality domain                                                                         | `real`     |
 | Load and performance quality domain                                                                         | `real`     |
 | Mobile quality domain                                                                                       | `deferred` |
+| Mobile device matrix validation and device-cloud hub contracts                                              | `real`     |
 | Accessibility quality domain: **ingestion** of axe-core results                                             | `real`     |
 | Security and SARIF quality domain                                                                           | `real`     |
 | Repository health grade, findings, triage and pull-request gate                                             | `real`     |
@@ -129,6 +130,7 @@ its source, then run `pnpm site:generate`.
 | One root governance command surface                                                                         | `real`     |
 | Automated repository-boundary validation                                                                    | `real`     |
 | Deployment profiles: solo, startup, team, enterprise (ADR-014)                                              | `real`     |
+| Opt-in Kubernetes/Helm HA deployment profile                                                                | `real`     |
 | Backup and restore of a local install                                                                       | `real`     |
 | Remote access through Cloudflare Tunnel and Cloudflare Access                                               | `real`     |
 | People, OIDC sign-in and per-workspace roles (team profile)                                                 | `real`     |
@@ -143,7 +145,7 @@ its source, then run `pnpm site:generate`.
 | Alert rules and their fired and resolved events                                                             | `real`     |
 | Visual review of Playwright snapshot and diff artifacts                                                     | `real`     |
 | Signed, expiring, read-only share links for one dashboard or report                                         | `real`     |
-| Signed plugin and recipe catalog verification and sandboxed installation                                    | `real`     |
+| Signed plugin and recipe catalog with OCI distribution, verification and a marketplace screen               | `real`     |
 | Twenty interface locales with a language preference and right-to-left direction                             | `real`     |
 | Typed SDKs (TypeScript, Python, Go, Java) with a read-from-descriptors conformance gate                     | `real`     |
 | Self-hosted versus managed TCO calculator from operator inputs                                              | `real`     |

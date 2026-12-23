@@ -9,7 +9,7 @@
   ],
   "summary": {
     "admin": 49,
-    "viewer": 158,
+    "viewer": 161,
     "operator": 71,
     "open": 17,
     "runner-credential": 7,
@@ -748,6 +748,13 @@
     },
     {
       "method": "GET",
+      "path": "/api/v1/marketplace/catalog",
+      "access": "viewer",
+      "evidenceTest": "apps/api/src/routes/marketplace.test.ts",
+      "composition": "always"
+    },
+    {
+      "method": "GET",
       "path": "/api/v1/mcp",
       "access": "viewer",
       "evidenceTest": "apps/api/src/routes/mcp.test.ts",
@@ -787,6 +794,20 @@
       "access": "admin",
       "evidenceTest": "apps/api/src/routes/members.test.ts",
       "composition": "database"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/mobile/matrix/validate",
+      "access": "viewer",
+      "evidenceTest": "apps/api/src/routes/mobile.test.ts",
+      "composition": "always"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/mobile/providers",
+      "access": "viewer",
+      "evidenceTest": "apps/api/src/routes/mobile.test.ts",
+      "composition": "always"
     },
     {
       "method": "GET",

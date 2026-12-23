@@ -1,9 +1,15 @@
 import { createHash, createPublicKey, verify } from 'node:crypto';
+import { existsSync } from 'node:fs';
 import { mkdir, readFile, rename, writeFile } from 'node:fs/promises';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { parseOptions } from './args.js';
+import { canonicalJson } from './canonical-json.js';
 import type { Io } from './commands.js';
 import { CliError, EXIT, usage, type ExitCode } from './errors.js';
+import { readRecipeLayout, writeRecipeLayout } from './recipe-layout.js';
+
+export { canonicalJson };
 
 /**
  * `lupin recipe verify` and `lupin recipe add` — signed plugin/recipe catalog verification
@@ -65,18 +71,6 @@ interface InstallFile {
 }
 
 /** Canonical JSON: sorted object keys, array order kept, no whitespace. */
-export function canonicalJson(value: unknown): string {
-  if (Array.isArray(value)) return `[${value.map(canonicalJson).join(',')}]`;
-  if (value !== null && typeof value === 'object') {
-    const record = value as Record<string, unknown>;
-    return `{${Object.keys(record)
-      .sort()
-      .map((key) => `${JSON.stringify(key)}:${canonicalJson(record[key])}`)
-      .join(',')}}`;
-  }
-  return JSON.stringify(value) ?? 'null';
-}
-
 export function verifyCatalogSignature(
   catalog: unknown,
   signature: string,
@@ -195,8 +189,24 @@ export function validateCatalog(input: unknown): PluginCatalog {
   return { version: CATALOG_VERSION, plugins, recipes };
 }
 
-function digestOfCatalog(catalog: PluginCatalog): string {
-  return `sha256:${createHash('sha256').update(canonicalJson(catalog), 'utf8').digest('hex')}`;
+/** The catalog shipped beside this CLI in the repository/install. */
+function shippedCatalogDirectory(): string {
+  return path.resolve(
+    path.dirname(fileURLToPath(import.meta.url)),
+    '../../../packages/plugin-sdk/catalog',
+  );
+}
+
+/** A stable identifier for a public key, so two spellings of one PEM compare equal. */
+function keyFingerprint(publicKeyPem: string, what: string): string {
+  let der: Buffer;
+  try {
+    der = createPublicKey(publicKeyPem).export({ type: 'spki', format: 'der' });
+  } catch (error) {
+    const detail = error instanceof Error ? error.message : String(error);
+    throw new CliError(`${what} is not a valid public key: ${detail}`, EXIT.gateFailed);
+  }
+  return `sha256:${createHash('sha256').update(der).digest('hex')}`;
 }
 
 async function readText(file: string, what: string): Promise<string> {
@@ -211,12 +221,65 @@ async function readText(file: string, what: string): Promise<string> {
 interface VerifiedCatalog {
   catalog: PluginCatalog;
   digest: string;
+  raw: unknown;
+  signature: string;
+  publicKeyPem: string;
+}
+
+function verifiedFromParts(raw: unknown, signature: string, publicKeyPem: string): VerifiedCatalog {
+  if (!verifyCatalogSignature(raw, signature, publicKeyPem)) {
+    throw new CliError('The catalog signature did not verify', EXIT.gateFailed);
+  }
+  const catalog = validateCatalog(raw);
+  // The digest covers what was signed — the raw catalog, canonicalised — so the CLI and the
+  // plugin SDK agree even if the catalog carries a field this validator ignores.
+  const digest = `sha256:${createHash('sha256').update(canonicalJson(raw), 'utf8').digest('hex')}`;
+  return { catalog, digest, raw, signature, publicKeyPem };
+}
+
+async function trustedPublicKey(io: Io, values: ReadonlyMap<string, string>): Promise<string> {
+  const flag = values.get('public-key');
+  const file =
+    flag === undefined
+      ? path.join(shippedCatalogDirectory(), 'public-key.pem')
+      : path.resolve(io.cwd, flag);
+  return readText(file, 'trusted public key');
 }
 
 async function loadVerified(io: Io, values: ReadonlyMap<string, string>): Promise<VerifiedCatalog> {
-  const catalogPath = path.resolve(io.cwd, values.get('catalog') ?? 'catalog.json');
-  const signaturePath = path.resolve(io.cwd, values.get('signature') ?? 'catalog.sig');
-  const publicKeyPath = path.resolve(io.cwd, values.get('public-key') ?? 'public-key.pem');
+  const layout = values.get('layout');
+  if (layout !== undefined) {
+    const fileOption = ['catalog', 'signature'].find((name) => values.has(name));
+    if (fileOption !== undefined) {
+      throw usage(
+        `Use --layout or --${fileOption}, not both: a layout carries the catalog and its signature`,
+      );
+    }
+    const trusted = await trustedPublicKey(io, values);
+    const fromLayout = await readRecipeLayout(path.resolve(io.cwd, layout));
+    if (
+      keyFingerprint(fromLayout.publicKeyPem, 'The layout public key') !==
+      keyFingerprint(trusted, 'The trusted public key')
+    ) {
+      throw new CliError(
+        'The layout public key does not match the trusted public key; pass --public-key with the key you trust',
+        EXIT.gateFailed,
+      );
+    }
+    return verifiedFromParts(fromLayout.catalog, fromLayout.signature, trusted);
+  }
+  const explicit = ['catalog', 'signature', 'public-key'].some((name) => values.has(name));
+  const cwdCatalog = ['catalog.json', 'catalog.sig', 'public-key.pem'].some((name) =>
+    existsSync(path.resolve(io.cwd, name)),
+  );
+  const base = explicit || cwdCatalog ? io.cwd : shippedCatalogDirectory();
+  const fileOf = (name: string, fallback: string): string => {
+    const value = values.get(name);
+    return value === undefined ? path.resolve(base, fallback) : path.resolve(io.cwd, value);
+  };
+  const catalogPath = fileOf('catalog', 'catalog.json');
+  const signaturePath = fileOf('signature', 'catalog.sig');
+  const publicKeyPath = fileOf('public-key', 'public-key.pem');
   const raw = await readText(catalogPath, 'catalog');
   let parsed: unknown;
   try {
@@ -226,12 +289,8 @@ async function loadVerified(io: Io, values: ReadonlyMap<string, string>): Promis
     throw new CliError(`The catalog is not valid JSON: ${detail}`, EXIT.gateFailed);
   }
   const signature = await readText(signaturePath, 'signature');
-  const publicKey = await readText(publicKeyPath, 'public key');
-  if (!verifyCatalogSignature(parsed, signature, publicKey)) {
-    throw new CliError('The catalog signature did not verify', EXIT.gateFailed);
-  }
-  const catalog = validateCatalog(parsed);
-  return { catalog, digest: digestOfCatalog(catalog) };
+  const publicKeyPem = await readText(publicKeyPath, 'public key');
+  return verifiedFromParts(parsed, signature, publicKeyPem);
 }
 
 function jsonOut(io: Io, value: unknown): void {
@@ -240,7 +299,7 @@ function jsonOut(io: Io, value: unknown): void {
 
 async function verifyCommand(argv: readonly string[], io: Io): Promise<ExitCode> {
   const parsed = parseOptions(argv, {
-    values: ['catalog', 'signature', 'public-key'],
+    values: ['catalog', 'signature', 'public-key', 'layout'],
     switches: ['json'],
   });
   const { catalog, digest } = await loadVerified(io, parsed.values);
@@ -305,7 +364,7 @@ async function readInstallFile(file: string, what: string): Promise<InstallFile>
 async function addCommand(argv: readonly string[], io: Io): Promise<ExitCode> {
   const { id: positional, rest } = recipeIdOf(argv);
   const parsed = parseOptions(rest, {
-    values: ['recipe', 'catalog', 'signature', 'public-key', 'out'],
+    values: ['recipe', 'catalog', 'signature', 'public-key', 'layout', 'out'],
     switches: ['json'],
   });
   const id = positional ?? parsed.values.get('recipe');
@@ -355,12 +414,43 @@ async function addCommand(argv: readonly string[], io: Io): Promise<ExitCode> {
 }
 
 /** `lupin recipe verify|add` — verify a signed catalog offline and install one recipe. */
+async function exportCommand(argv: readonly string[], io: Io): Promise<ExitCode> {
+  const parsed = parseOptions(argv, {
+    values: ['catalog', 'signature', 'public-key', 'layout', 'out'],
+    switches: ['json'],
+  });
+  const out = parsed.values.get('out');
+  if (out === undefined || out.trim() === '') throw usage('recipe export needs --out <layout-dir>');
+  const verified = await loadVerified(io, parsed.values);
+  const layoutDirectory = path.resolve(io.cwd, out);
+  const written = await writeRecipeLayout(layoutDirectory, {
+    catalog: verified.raw,
+    signature: verified.signature,
+    publicKeyPem: verified.publicKeyPem,
+  });
+  const relative = path.relative(io.cwd, layoutDirectory).replace(/\\/gu, '/');
+  if (parsed.switches.has('json')) {
+    jsonOut(io, {
+      layout: relative === '' ? '.' : relative,
+      manifestDigest: written.manifestDigest,
+      layerDigest: written.layerDigest,
+      catalogDigest: verified.digest,
+    });
+  } else {
+    io.out(
+      `Exported catalog layout to ${relative === '' ? '.' : relative} (${written.manifestDigest})`,
+    );
+  }
+  return EXIT.ok;
+}
+
 export async function recipe(argv: readonly string[], io: Io): Promise<ExitCode> {
   const [subcommand, ...rest] = argv;
   if (subcommand === 'verify') return verifyCommand(rest, io);
   if (subcommand === 'add') return addCommand(rest, io);
+  if (subcommand === 'export') return exportCommand(rest, io);
   if (subcommand === undefined) {
-    throw usage('recipe needs a subcommand: verify or add');
+    throw usage('recipe needs a subcommand: verify, add or export');
   }
   throw usage(`Unknown recipe subcommand: ${subcommand}`);
 }

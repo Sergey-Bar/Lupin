@@ -1,7 +1,7 @@
 # Gate inventory and graduation conditions — Wave 1.6
 
 **Written:** 2026-12-10. **Authority:** `scripts/gate-tooling.json` holds every tier;
-`pnpm verify` chains 13 steps, inside the 20-step budget recorded in the same file. This page
+`pnpm verify` chains 14 steps, inside the 20-step budget recorded in the same file. This page
 records what each reporting-only gate is waiting on so a green report is never mistaken for a
 graduated check.
 

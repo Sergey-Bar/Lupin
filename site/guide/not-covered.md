@@ -10,9 +10,11 @@ trusting a number.
 
 ## Deferred
 
-- **Mobile (Appium, Maestro, Detox).** A device farm is not supported; the API answers an explicit
-  `501`, and the tool matrix marks all three `deferred`. A mobile claim needs a recorded run, not
-  a recipe.
+- **Mobile (Appium, Maestro, Detox).** The device matrix, its offline/API validation and the
+  four device-cloud hubs are described on [Mobile approvals and devices](mobile.md), but no device
+  farm is wired into the runner and no provider session is recorded. The mobile agent answers an
+  explicit `501`, and the tool matrix marks all three `deferred`. A mobile claim needs a recorded
+  run, not a recipe.
 
 ## Declared but not `execute`
 

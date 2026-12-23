@@ -71,6 +71,7 @@ import {
   SettingsAiRoute,
   SettingsIntegrationsRoute,
   SettingsIdentityRoute,
+  SettingsMarketplaceRoute,
   SettingsSessionsRoute,
 } from './routes/dashboard/settings.js';
 import { SetupRoute } from './routes/dashboard/setup.js';
@@ -140,6 +141,7 @@ const dashboardTree = dashboardRoute.addChildren([
   SettingsIntegrationsRoute,
   SettingsIdentityRoute,
   SettingsSessionsRoute,
+  SettingsMarketplaceRoute,
   SetupRoute,
 ]);
 
