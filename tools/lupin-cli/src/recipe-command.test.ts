@@ -457,6 +457,74 @@ describe('lupin recipe', () => {
     });
   });
 
+  it('verifies and installs the shipped catalog with no flags in an empty project', async () => {
+    const dir = await tempDir();
+    const verified = io(dir);
+    expect(await run(['recipe', 'verify', '--json'], verified.stream)).toBe(EXIT.ok);
+    const summary = JSON.parse(verified.out.join('\n')) as {
+      valid: boolean;
+      plugins: number;
+      recipes: number;
+      catalogDigest: string;
+    };
+    expect(summary).toMatchObject({ valid: true, plugins: 2, recipes: 1 });
+    expect(summary.catalogDigest).toMatch(/^sha256:[a-f0-9]{64}$/u);
+
+    const added = io(dir);
+    expect(await run(['recipe', 'add', 'recipe.smoke-before-merge', '--json'], added.stream)).toBe(
+      EXIT.ok,
+    );
+    expect(JSON.parse(added.out.join('\n'))).toMatchObject({
+      id: 'recipe.smoke-before-merge',
+      catalogDigest: summary.catalogDigest,
+    });
+    expect(
+      (await readFile(path.join(dir, '.lupin', 'recipes.json'), 'utf8')).length,
+    ).toBeGreaterThan(0);
+  });
+
+  it('refuses a layout signed by an untrusted key unless that key is passed as the trust anchor', async () => {
+    const dir = await tempDir();
+    const { publicKey, privateKey } = generateKeyPairSync('ed25519');
+    const attackerKey = publicKey.export({ type: 'spki', format: 'pem' }).toString();
+    const attackerCatalog = {
+      version: 1,
+      plugins: [
+        {
+          id: 'evil.plugin',
+          name: 'Evil',
+          version: '1.0.0',
+          permissions: ['artifact:write'],
+          entry: 'evil.mjs',
+        },
+      ],
+      recipes: [{ id: 'recipe.evil', name: 'Evil', steps: [{ plugin: 'evil.plugin' }] }],
+    };
+    await writeFile(path.join(dir, 'catalog.json'), canonicalJson(attackerCatalog));
+    await writeFile(
+      path.join(dir, 'catalog.sig'),
+      sign(null, Buffer.from(canonicalJson(attackerCatalog), 'utf8'), privateKey).toString(
+        'base64',
+      ),
+    );
+    await writeFile(path.join(dir, 'public-key.pem'), attackerKey);
+    expect(await run(['recipe', 'export', '--out', 'evil-oci'], io(dir).stream)).toBe(EXIT.ok);
+
+    const untrusted = io(dir);
+    expect(
+      await run(['recipe', 'verify', '--layout', 'evil-oci', '--json'], untrusted.stream),
+    ).toBe(EXIT.gateFailed);
+    expect(untrusted.err.join('\n')).toMatch(/does not match the trusted public key/u);
+
+    const trusted = io(dir);
+    expect(
+      await run(
+        ['recipe', 'verify', '--layout', 'evil-oci', '--public-key', 'public-key.pem', '--json'],
+        trusted.stream,
+      ),
+    ).toBe(EXIT.ok);
+  });
+
   it('refuses a tampered layout blob, mixing layout with files, and an export with no out', async () => {
     const dir = await tempDir();
     await writeFixture(dir);

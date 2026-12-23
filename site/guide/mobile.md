@@ -1,21 +1,24 @@
 ---
 title: Mobile approvals and devices
-description: The installable approvals shell, the device matrix and the four device-cloud hubs, and what still needs a recorded device-farm run.
+description: The mobile shell primitives, the device matrix and the four device-cloud hubs, and what still needs a recorded device-farm run.
 ---
 
 # Mobile approvals and devices
 
-The mobile surface has two halves: approvals that work from a phone without a store build, and
-a device matrix that names where mobile tests run. The first is shipped; the second prepares a
-run and stops short of claiming one until a provider session is recorded.
+The mobile surface has two halves: approval primitives for a phone and a device matrix that
+names where mobile tests run. The first is a tested module that a served app has not wired in
+yet; the second prepares a run and stops short of claiming one until a provider session is
+recorded.
 
-## Approvals from a phone
+## Approval primitives
 
-`apps/mobile` is the installable PWA shell. It carries the offline approval queue
-(`OfflineApprovalQueue` in `apps/mobile/src/shell.mjs`): an approval taken while offline is kept
-in local storage and flushed when the API is reachable again, and a decision the API already
-holds (404 or 409) is dropped rather than retried forever. The shell also registers a push
-subscription through its service worker. There is no store-distributed native app yet; that is a
+`apps/mobile` holds the shell primitives and a web app manifest. `OfflineApprovalQueue` in
+`apps/mobile/src/shell.mjs` keeps an approval taken offline in local storage and flushes it when
+the API is reachable again; a decision the API already holds (404 or 409) is dropped rather
+than retried forever. `subscribeToPush` and `registerMobileShell` are exported helpers for a
+service worker and push subscription, but **nothing in a served app calls them yet** — the web
+app does not register `/sw.js` or serve the mobile manifest, so push registration and the
+phone install path remain deferred. There is no store-distributed native app either; that is a
 recorded distribution decision, not an omission.
 
 ## Device matrix
@@ -37,8 +40,9 @@ cloud that hosts it. Write it to `.lupin/devices.json`:
 ```
 
 `framework` is `appium`, `maestro` or `detox`; `provider` is `browserstack`, `saucelabs`,
-`lambdatest` or `kobiton`. `realDevice` defaults to false, `shards` defaults to 1, and a
-duplicate device on the same provider and platform is refused. Validate the file offline, with
+`lambdatest` or `kobiton`. `app.url` is https only and never carries credentials. `realDevice`
+defaults to false and `shards` to 1 when normalised by the API or CLI, and a duplicate device
+on the same provider and platform is refused. Validate the file offline, with
 no provider credential and no network call:
 
 ```sh
@@ -46,11 +50,13 @@ lupin mobile verify --matrix .lupin/devices.json --json
 ```
 
 The API validates the same contract: `POST /api/v1/mobile/matrix/validate` (viewer) returns the
-normalised matrix and one preview per device. For **Appium** devices the preview is the W3C
+normalised matrix and one preview per device. For **Appium** devices the preview is the base W3C
 `alwaysMatch` capability set (`platformName`, `appium:automationName` of `UiAutomator2` or
 `XCUITest`, `appium:deviceName`, `appium:platformVersion` when named, and `appium:app`).
-**Maestro** and **Detox** are not W3C WebDriver clients; their preview names the provider hub
-with transport `vendor-api` and carries no capabilities. `GET /api/v1/mobile/providers` (viewer)
+Vendor options — where a provider expects flags such as its real-device switch — go in the
+provider's own namespace named by `optionsKey` (`bstack:options` and so on) and are not added
+to this preview. **Maestro** and **Detox** are not W3C WebDriver clients; their preview names
+the provider hub with transport `vendor-api` and carries no capabilities. `GET /api/v1/mobile/providers` (viewer)
 lists the four hubs and the vendor-options namespace each uses (`bstack:options`,
 `sauce:options`, `lt:options`, `kobiton:options`).
 

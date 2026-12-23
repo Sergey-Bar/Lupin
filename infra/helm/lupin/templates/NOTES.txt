@@ -6,12 +6,12 @@ Lupin is installed as the opt-in Kubernetes/HA profile.
 
 {{- if .Values.ingress.enabled }}
 The web console is at http{{ if .Values.ingress.tls }}s{{ end }}://{{ (index .Values.ingress.hosts 0).host }}; it proxies
-`/api/` to the API Service named `{{ .Values.apiService.name }}` (one release per namespace,
+`/api/` to the API Service named `api` (one release per namespace,
 because the web image's nginx config names that host). The migration Job ran as a
 pre-install/pre-upgrade hook before these Deployments started.
 {{- else }}
 The Ingress is disabled; reach the web Service `{{ include "lupin.fullname" . }}-web` and the
-API Service `{{ .Values.apiService.name }}` in-cluster. The migration Job ran as a
+API Service `api` in-cluster. The migration Job ran as a
 pre-install/pre-upgrade hook before these Deployments started.
 {{- end }}
 

@@ -34,7 +34,7 @@ spec:
           type: RuntimeDefault
       containers:
         - name: migrate
-          image: {{ include "lupin.image" (dict "image" .Values.images.migrate) }}
+          image: {{ include "lupin.image" (dict "image" .Values.images.migrate "name" "migrate") }}
           imagePullPolicy: {{ .Values.images.migrate.pullPolicy }}
           env:
             - name: NODE_ENV

@@ -98,6 +98,12 @@ describe('the tool recipe catalog', () => {
     }
     const appium = recipeById('appium');
     expect(appium?.image).toContain('@sha256:');
+    expect(appium?.argv).not.toContain('--relaxed-security');
+    for (const recipe of mobile) {
+      for (const glob of recipe.reportGlobs) {
+        expect(recipe.argv.join(' ')).toContain(glob);
+      }
+    }
   });
 
   it('finds a recipe by id, and returns undefined for a tool that would need 501', () => {

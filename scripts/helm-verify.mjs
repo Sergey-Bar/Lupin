@@ -4,11 +4,15 @@
  *
  *   - API, worker and web are multi-replica Deployments with probes, rolling updates,
  *     zone/host spread, resource limits, no privilege escalation and a read-only root;
- *   - both API and worker autoscale and have a disruption budget;
+ *   - both API and worker autoscale and have a disruption budget (a single-replica
+ *     Deployment whose PDB would block every eviction renders no PDB);
  *   - migrations run as a pre-install/pre-upgrade hook before any new pod;
  *   - the backup CronJob keeps its retention and writes to a volume;
  *   - every secret reaches the containers by `secretKeyRef`, never as an inline value;
- *   - image digests, when supplied, render as `repository@sha256:...`.
+ *   - every image is pinned by `sha256` digest: a tag-only or digest-less render is refused
+ *     by the chart itself, and the gate proves that refusal;
+ *   - values.schema.json refuses unknown keys, including an `apiService.name` override the
+ *     web image's nginx could not follow.
  *
  * Needs the `helm` binary. Exits non-zero when it is absent rather than reporting a pass, the
  * same rule as `security:static` and `oci:verify`, and `scripts/gate-tooling.json` records
@@ -66,6 +70,15 @@ const MINIMAL = [
   'web.podDisruptionBudget.enabled=false',
 ];
 
+const SINGLE_REPLICA = [
+  '--set',
+  'api.replicas=1',
+  '--set',
+  'worker.replicas=1',
+  '--set',
+  'web.replicas=1',
+];
+
 /**
  * @param {string} name
  * @param {string} kind
@@ -82,6 +95,7 @@ function resource(name, kind) {
 export function chartProblems(rendered, options) {
   if (options.mode === 'minimal') return minimalProblems(rendered);
   if (options.mode === 'digests') return imageProblems(rendered);
+  if (options.mode === 'single') return singleReplicaProblems(rendered);
   return fullProblems(rendered, options);
 }
 
@@ -100,6 +114,18 @@ function minimalProblems(rendered) {
 }
 
 /** @param {string} rendered */
+function singleReplicaProblems(rendered) {
+  const problems = fullProblems(rendered, { mode: 'single', pdbExpected: false });
+  const replicas = rendered.match(/replicas: 1/gu) ?? [];
+  if (replicas.length < 3)
+    problems.push('the single-replica render did not keep one replica per Deployment');
+  if (/^kind: PodDisruptionBudget$/mu.test(rendered)) {
+    problems.push('a one-replica Deployment rendered a PodDisruptionBudget');
+  }
+  return problems;
+}
+
+/** @param {string} rendered */
 function imageProblems(rendered) {
   const images = [...rendered.matchAll(/^\s+image: (.+)$/gmu)].map((match) => match[1] ?? '');
   const problems = [];
@@ -114,11 +140,12 @@ function imageProblems(rendered) {
 
 /**
  * @param {string} rendered
- * @param {{ mode: string, schedule?: string, retentionDays?: number }} options
+ * @param {{ mode: string, schedule?: string, retentionDays?: number, pdbExpected?: boolean }} options
  */
 function fullProblems(rendered, options) {
   return [
-    ...resourceProblems(rendered),
+    ...resourceProblems(rendered, options.pdbExpected !== false, options.mode !== 'single'),
+    ...imageProblems(rendered),
     ...secretProblems(rendered),
     ...probeProblems(rendered),
     ...securityProblems(rendered),
@@ -127,8 +154,11 @@ function fullProblems(rendered, options) {
   ];
 }
 
-/** @param {string} rendered */
-function resourceProblems(rendered) {
+/**
+ * @param {string} rendered
+ * @param {boolean} pdbExpected
+ */
+function resourceProblems(rendered, pdbExpected, twoReplicas = true) {
   const required = [
     ['lupin-api', 'Deployment'],
     ['lupin-worker', 'Deployment'],
@@ -138,27 +168,45 @@ function resourceProblems(rendered) {
     ['lupin', 'Ingress'],
     ['lupin-api', 'HorizontalPodAutoscaler'],
     ['lupin-worker', 'HorizontalPodAutoscaler'],
-    ['lupin-api', 'PodDisruptionBudget'],
-    ['lupin-worker', 'PodDisruptionBudget'],
-    ['lupin-web', 'PodDisruptionBudget'],
     ['lupin-backups', 'PersistentVolumeClaim'],
     ['lupin-backup', 'CronJob'],
     ['lupin', 'ServiceAccount'],
   ];
+  if (pdbExpected) {
+    required.push(
+      ['lupin-api', 'PodDisruptionBudget'],
+      ['lupin-worker', 'PodDisruptionBudget'],
+      ['lupin-web', 'PodDisruptionBudget'],
+    );
+  }
   const problems = [];
   for (const [name, kind] of required) {
     if (!resource(name, kind).test(rendered)) problems.push(`missing ${kind} ${name}`);
   }
   const replicas = rendered.match(/replicas: 2/gu) ?? [];
-  if (replicas.length < 3)
+  if (twoReplicas && replicas.length < 3) {
     problems.push('the full render did not keep two replicas per Deployment');
+  }
   return problems;
+}
+
+/** The API Deployment document, selected by kind and name rather than by position. */
+/**
+ * @param {string} rendered
+ */
+function apiDeploymentBlock(rendered) {
+  const documents = rendered.split(/^---$/mu);
+  return (
+    documents.find(
+      (document) => document.includes('kind: Deployment') && /^\s+name: .*-api$/mu.test(document),
+    ) ?? ''
+  );
 }
 
 /** @param {string} rendered */
 function secretProblems(rendered) {
   const problems = [];
-  const apiSecretBlock = rendered.split('kind: Deployment')[1] ?? '';
+  const apiSecretBlock = apiDeploymentBlock(rendered);
   for (const key of SECRET_KEYS) {
     if (
       !new RegExp(`name: ${key}\\n\\s+valueFrom:\\n\\s+secretKeyRef:`, 'u').test(apiSecretBlock)
@@ -254,6 +302,23 @@ function renderCheck(name, flags, checks) {
   );
 }
 
+/**
+ * A render that must be refused, with the message the chart or the values schema gives.
+ *
+ * @param {string} name
+ * @param {readonly string[]} flags
+ * @param {RegExp} pattern
+ */
+function expectFailure(name, flags, pattern) {
+  const result = helm(['template', 'lupin', CHART_DIRECTORY, '--namespace', 'lupin', ...flags]);
+  if (result.status === 0) return [`${name}: helm template accepted values it must refuse`];
+  const output = `${result.stderr}\n${result.stdout}`;
+  if (!pattern.test(output)) {
+    return [`${name}: refusal did not name the expected reason (${pattern.source})`];
+  }
+  return [];
+}
+
 export function main() {
   const version = helm(['version', '--short']);
   if (version.status !== 0) {
@@ -262,20 +327,41 @@ export function main() {
     );
     return 1;
   }
-  const lint = helm(['lint', CHART_DIRECTORY]);
+  const lint = helm(['lint', CHART_DIRECTORY, ...SAMPLE_DIGESTS]);
   if (lint.status !== 0) {
     console.error(lint.stderr.trim() || lint.stdout.trim());
     return 1;
   }
   const problems = [
-    ...renderCheck('default', [], [{ mode: 'full' }]),
-    ...renderCheck('digests', SAMPLE_DIGESTS, [{ mode: 'full' }, { mode: 'digests' }]),
+    ...renderCheck('pinned', SAMPLE_DIGESTS, [{ mode: 'full' }, { mode: 'digests' }]),
     ...renderCheck(
       'schedule',
-      ['--set', 'backup.schedule=*/5 * * * *', '--set', 'backup.retentionDays=7'],
+      [
+        ...SAMPLE_DIGESTS,
+        '--set',
+        'backup.schedule=*/5 * * * *',
+        '--set',
+        'backup.retentionDays=7',
+      ],
       [{ mode: 'full', schedule: '*/5 * * * *', retentionDays: 7 }],
     ),
-    ...renderCheck('minimal', MINIMAL, [{ mode: 'minimal' }]),
+    ...renderCheck(
+      'minimal',
+      [...SAMPLE_DIGESTS, ...MINIMAL],
+      [{ mode: 'minimal' }, { mode: 'digests' }],
+    ),
+    ...renderCheck('single-replica', [...SAMPLE_DIGESTS, ...SINGLE_REPLICA], [{ mode: 'single' }]),
+    ...expectFailure('unpinned-digests', [], /digest is required/u),
+    ...expectFailure(
+      'unknown-value',
+      [...SAMPLE_DIGESTS, '--set', 'bogus=1'],
+      /Additional property bogus is not allowed/u,
+    ),
+    ...expectFailure(
+      'api-service-rename',
+      [...SAMPLE_DIGESTS, '--set', 'apiService.name=other'],
+      /apiService: Additional property name is not allowed/u,
+    ),
   ];
   if (problems.length > 0) {
     console.error(`helm:verify: ${String(problems.length)} chart problem(s):`);
@@ -283,7 +369,7 @@ export function main() {
     return 1;
   }
   console.log(
-    `helm:verify: chart linted and rendered (helm ${version.stdout.trim()}): 3 Deployments, 2 Services, Ingress, 2 HPAs, 3 PDBs, migration hook Job, backup CronJob and PVC.`,
+    `helm:verify: chart linted and rendered (helm ${version.stdout.trim()}): pinned production render, 5-minute backup schedule, minimal and single-replica renders, plus refusals of tag-only images, unknown values and a Service rename.`,
   );
   return 0;
 }

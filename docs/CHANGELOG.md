@@ -387,9 +387,13 @@ the repository gate, the tests a change needs and the flakiness of the head.
   and no service-account token; CPU HPAs and disruption budgets for API and worker (plus a
   web PDB); a pre-install/pre-upgrade migration Job; a backup CronJob that dumps with
   `pg_dump -Fc` to a PVC and prunes by retention; and one existing Secret referenced by
-  `secretKeyRef` for every credential. Image digests render as `repository@digest` and
-  `values.schema.json` refuses unknown values. `pnpm helm:verify` lints the chart and checks
-  four renders in CI (`deploy.kubernetes-ha`, ADR-019 accepted). The runner, PostgreSQL and
+  `secretKeyRef` for every credential. Every image requires a `sha256` digest and the chart
+  refuses to render without one (the gate proves the refusal); a PDB renders only when the
+  Deployment has more replicas than `minAvailable`, so a one-replica install can still drain.
+  `values.schema.json` is closed (`additionalProperties: false`) and refuses unknown values,
+  including an `apiService.name` override the web nginx could not follow. `pnpm helm:verify`
+  lints the chart and checks the pinned, 5-minute-schedule, minimal and single-replica renders
+  in CI (`deploy.kubernetes-ha`, ADR-019 accepted). The runner, PostgreSQL and
   the object store stay outside the chart; `docs/operations/ha.md` documents install,
   autoscaling, restore and the multi-region procedure, and states that a live cluster and
   multi-region drill are not yet recorded.
@@ -399,9 +403,11 @@ the repository gate, the tests a change needs and the flakiness of the head.
   and by `POST /api/v1/mobile/matrix/validate` (viewer); `GET /api/v1/mobile/providers`
   (viewer) lists the four Appium hubs and vendor-options namespaces, and the API previews W3C
   `alwaysMatch` capabilities for Appium devices (Maestro and Detox report `vendor-api`).
-  The `appium`, `maestro` and `detox` recipes are catalogued as `deferred`; no live
-  provider session is recorded and the mobile agent still answers `501`
-  (`platform.mobile-devices` real; `quality.mobile` deferred).
+  The `appium`, `maestro` and `detox` recipes are catalogued as `deferred` (Appium without
+  relaxed security; Detox's JUnit JSON path matches its command); `app.url` must be `https`
+  without credentials. No live provider session is recorded and the mobile agent still answers
+  `501` (`platform.mobile-devices` real; `quality.mobile` deferred). The guide states that the
+  push subscription helper is not yet wired into a served app.
 - **OCI layout distribution and the marketplace screen.** `lupin recipe export --out <dir>`
   writes the verified signed catalog as an OCI Image Layout 1.0.0 artifact (a manifest, an empty
   config and one canonical-JSON catalog bundle layer, every blob content-addressed), and
@@ -410,6 +416,11 @@ the repository gate, the tests a change needs and the flakiness of the head.
   `GET /api/v1/marketplace/catalog` (viewer) and Settings â†’ Marketplace show the verified
   plugins, their permission badges, the catalog digest and each recipe's install command; the
   screen only reads, and installation stays in the CLI (capability `platform.marketplace`).
+  `lupin recipe verify|add` default to that shipped catalog when the working directory has no
+  catalog files, so the screen's install command works in a fresh project; `--layout` is
+  verified against an external trust anchor (`--public-key`, or the shipped key by default)
+  and a self-consistent layout signed by another keypair is refused. `lupin recipe verify`
+  computes the catalog digest over the canonical raw catalog, matching the SDK and the API.
 - **TCO calculator.** `computeTco()` compares self-hosted and managed monthly cost from the
   operator's own execution, runner, storage, seat and AI-token prices; it returns per-line USD,
   monthly/annual difference and the cheaper option, rejects negative/non-finite inputs and ships
@@ -893,7 +904,7 @@ If you ran `update` to 3.1.0 and the stack is down, run `./start.sh update --ver
 - A non-loopback bind with no sign-in **refuses to start**; it used to print a warning. This
   includes running the API image on its own (`HOST=0.0.0.0`): set `LUPIN_BIND` to the
   address the container is published on, or `LUPIN_LAN_MODE=1`.
-- `pnpm verify` runs each check once: 13 steps instead of 17, and about 27% faster on the
+- `pnpm verify` runs each check once: 14 steps instead of 17, and about 27% faster on the
   reference host (474 s to 345 s). `scripts/lib/gate-duplication.mjs` fails if work is
   repeated again.
 

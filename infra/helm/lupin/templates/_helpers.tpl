@@ -28,11 +28,9 @@ helm.sh/chart: {{ printf "%s-%s" .root.Chart.Name .root.Chart.Version | replace 
 {{- end -}}
 
 {{- define "lupin.image" -}}
-{{- if .image.digest -}}
-{{- printf "%s@%s" .image.repository .image.digest -}}
-{{- else -}}
-{{- printf "%s:%s" .image.repository .image.tag -}}
-{{- end -}}
+{{- $name := default "image" .name -}}
+{{- $digest := required (printf "%s digest is required; pin a release sha256 digest with --set images.%s.digest=sha256:..." $name $name) .image.digest -}}
+{{- printf "%s@%s" .image.repository $digest -}}
 {{- end -}}
 
 {{- define "lupin.spread" -}}

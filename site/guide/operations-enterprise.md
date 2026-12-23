@@ -46,7 +46,8 @@ autoscaling, disruption budgets, a pre-install/pre-upgrade migration Job and a s
 `pg_dump` CronJob. It does not schedule the runner: runner agents register from the hosts
 that hold their browsers and Docker. The API Service is named `api` because the web image's
 nginx proxies to it, so run one release per namespace. All credentials come from one existing
-Secret by `secretKeyRef`; pin each image with `images.*.digest`. The full procedure, restore
+Secret by `secretKeyRef`; pin each image with `images.*.digest` (the chart refuses to render
+without a digest, and its closed values schema refuses unknown keys). The full procedure, restore
 steps, RPO/RTO design targets and the multi-region notes are in
 [the HA operations page](https://github.com/Sergey-Bar/Lupin/blob/main/docs/operations/ha.md).
 No live cluster or multi-region drill is recorded yet, so treat those numbers as targets to

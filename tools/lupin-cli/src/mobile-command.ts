@@ -85,14 +85,10 @@ function appOf(value: unknown): Matrix['app'] {
     try {
       parsed = new URL(url);
     } catch {
-      refuse('matrix.app.url must be an http(s) URL');
+      refuse('matrix.app.url must be an https URL');
     }
-    if (
-      (parsed.protocol !== 'https:' && parsed.protocol !== 'http:') ||
-      parsed.username !== '' ||
-      parsed.password !== ''
-    ) {
-      refuse('matrix.app.url must be an http(s) URL without credentials');
+    if (parsed.protocol !== 'https:' || parsed.username !== '' || parsed.password !== '') {
+      refuse('matrix.app.url must be an https URL without credentials');
     }
     app.url = url;
   }
@@ -107,7 +103,7 @@ function deviceOf(value: unknown, index: number): Device {
     refuse(`${what}.platform must be android or ios`);
   }
   const provider = textOf(record, 'provider', what, 40);
-  if (!(provider in PROVIDERS)) {
+  if (!Object.hasOwn(PROVIDERS, provider)) {
     refuse(`${what}.provider must be one of ${Object.keys(PROVIDERS).join(', ')}`);
   }
   const realDevice = record['realDevice'];

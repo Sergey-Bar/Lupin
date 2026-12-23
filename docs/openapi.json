@@ -18079,19 +18079,19 @@
                 "platform": { "type": "string", "enum": ["android", "ios"] },
                 "osVersion": { "type": "string", "minLength": 1, "maxLength": 40 },
                 "name": { "type": "string", "minLength": 1, "maxLength": 120 },
-                "realDevice": { "default": false, "type": "boolean" },
+                "realDevice": { "type": "boolean" },
                 "provider": {
                   "type": "string",
                   "enum": ["browserstack", "saucelabs", "lambdatest", "kobiton"]
                 }
               },
-              "required": ["id", "platform", "realDevice", "provider"],
+              "required": ["id", "platform", "provider"],
               "additionalProperties": false
             }
           },
-          "shards": { "default": 1, "type": "integer", "minimum": 1, "maximum": 100 }
+          "shards": { "type": "integer", "minimum": 1, "maximum": 100 }
         },
-        "required": ["version", "framework", "app", "devices", "shards"],
+        "required": ["version", "framework", "app", "devices"],
         "additionalProperties": false
       },
       "DiffCoverageRecordSchema": {
@@ -25994,13 +25994,13 @@
           "platform": { "type": "string", "enum": ["android", "ios"] },
           "osVersion": { "type": "string", "minLength": 1, "maxLength": 40 },
           "name": { "type": "string", "minLength": 1, "maxLength": 120 },
-          "realDevice": { "default": false, "type": "boolean" },
+          "realDevice": { "type": "boolean" },
           "provider": {
             "type": "string",
             "enum": ["browserstack", "saucelabs", "lambdatest", "kobiton"]
           }
         },
-        "required": ["id", "platform", "realDevice", "provider"],
+        "required": ["id", "platform", "provider"],
         "additionalProperties": false
       },
       "MobileFrameworkSchema": { "type": "string", "enum": ["appium", "maestro", "detox"] },
@@ -26056,19 +26056,19 @@
                     "platform": { "type": "string", "enum": ["android", "ios"] },
                     "osVersion": { "type": "string", "minLength": 1, "maxLength": 40 },
                     "name": { "type": "string", "minLength": 1, "maxLength": 120 },
-                    "realDevice": { "default": false, "type": "boolean" },
+                    "realDevice": { "type": "boolean" },
                     "provider": {
                       "type": "string",
                       "enum": ["browserstack", "saucelabs", "lambdatest", "kobiton"]
                     }
                   },
-                  "required": ["id", "platform", "realDevice", "provider"],
+                  "required": ["id", "platform", "provider"],
                   "additionalProperties": false
                 }
               },
-              "shards": { "default": 1, "type": "integer", "minimum": 1, "maximum": 100 }
+              "shards": { "type": "integer", "minimum": 1, "maximum": 100 }
             },
-            "required": ["version", "framework", "app", "devices", "shards"],
+            "required": ["version", "framework", "app", "devices"],
             "additionalProperties": false
           },
           "previews": {

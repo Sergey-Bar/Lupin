@@ -47,7 +47,7 @@
     {
       "command": "mobile",
       "calls": [],
-      "ci": null
+      "ci": "tools/lupin-cli/src/mobile-command.test.ts"
     },
     {
       "command": "proof",
@@ -62,7 +62,7 @@
     {
       "command": "recipe",
       "calls": [],
-      "ci": null
+      "ci": "tools/lupin-cli/src/recipe-command.test.ts"
     },
     {
       "command": "report",
@@ -138,8 +138,18 @@
       "exists": true
     },
     {
+      "command": "mobile",
+      "ci": "tools/lupin-cli/src/mobile-command.test.ts",
+      "exists": true
+    },
+    {
       "command": "proof",
       "ci": "tools/lupin-cli/src/proof-verify.test.ts",
+      "exists": true
+    },
+    {
+      "command": "recipe",
+      "ci": "tools/lupin-cli/src/recipe-command.test.ts",
       "exists": true
     }
   ],

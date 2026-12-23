@@ -54,7 +54,7 @@ spec:
       {{- end }}
       containers:
         - name: worker
-          image: {{ include "lupin.image" (dict "image" .Values.images.worker) }}
+          image: {{ include "lupin.image" (dict "image" .Values.images.worker "name" "worker") }}
           imagePullPolicy: {{ .Values.images.worker.pullPolicy }}
           ports:
             - name: health

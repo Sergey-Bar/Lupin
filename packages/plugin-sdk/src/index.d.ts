@@ -58,9 +58,13 @@ export function writeCatalogLayout(
   manifestDigest: string;
   layerDigest: string;
 }>;
-export function readCatalogLayout(layoutDirectory: string): Promise<{
+export function readCatalogLayout(
+  layoutDirectory: string,
+  options: { publicKeyPem: string },
+): Promise<{
   catalog: SignedCatalog;
   manifestDigest: string;
+  catalogDigest: string;
 }>;
 export function runSandboxed(
   source: string,

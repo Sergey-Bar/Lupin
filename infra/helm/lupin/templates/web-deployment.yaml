@@ -54,7 +54,7 @@ spec:
       {{- end }}
       containers:
         - name: web
-          image: {{ include "lupin.image" (dict "image" .Values.images.web) }}
+          image: {{ include "lupin.image" (dict "image" .Values.images.web "name" "web") }}
           imagePullPolicy: {{ .Values.images.web.pullPolicy }}
           ports:
             - name: http

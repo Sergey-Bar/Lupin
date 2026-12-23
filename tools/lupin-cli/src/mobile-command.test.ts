@@ -131,5 +131,83 @@ describe('lupin mobile verify', () => {
   it('exposes parseMobileMatrix as the pure validator', () => {
     expect(parseMobileMatrix(MATRIX).devices).toHaveLength(2);
     expect(() => parseMobileMatrix({ ...MATRIX, framework: 'nope' })).toThrow(/appium/u);
+    for (const provider of ['toString', 'constructor', '__proto__']) {
+      expect(() =>
+        parseMobileMatrix({
+          ...MATRIX,
+          devices: [{ ...MATRIX.devices[0], provider }],
+        }),
+      ).toThrow(/browserstack, saucelabs, lambdatest, kobiton/u);
+    }
+  });
+
+  it('refuses every malformed matrix field and reports it as a gate failure', async () => {
+    const invalid = [
+      null,
+      { categories: [] },
+      { ...MATRIX, app: { id: '' } },
+      { ...MATRIX, app: { id: 'a', url: 'not-a-url' } },
+      { ...MATRIX, app: { id: 'a', url: 'ftp://example.com/app.apk' } },
+      {
+        ...MATRIX,
+        app: { id: 'a', url: 'http://cdn.example.com/app.apk' },
+      },
+      { ...MATRIX, devices: 'none' },
+      { ...MATRIX, devices: [{ id: 'x', platform: 'windows', provider: 'browserstack' }] },
+      { ...MATRIX, devices: [{ id: 'x', platform: 'android' }] },
+      {
+        ...MATRIX,
+        devices: [{ id: 'x', platform: 'android', provider: 'browserstack', realDevice: 'yes' }],
+      },
+      {
+        ...MATRIX,
+        devices: [{ id: 'x', platform: 'android', provider: 'browserstack', osVersion: 14 }],
+      },
+      { ...MATRIX, devices: [{ id: 'x', platform: 'android', provider: 'browserstack', name: 3 }] },
+      { ...MATRIX, devices: [MATRIX.devices[0], { ...MATRIX.devices[0], id: 'pixel 8' }] },
+      { ...MATRIX, shards: '2' },
+      { ...MATRIX, shards: 101 },
+      { ...MATRIX, shards: 1.5 },
+    ];
+    for (const value of invalid) {
+      const dir = await withMatrix(value);
+      const result = io(dir);
+      expect(await run(['mobile', 'verify', '--matrix', 'devices.json'], result.stream)).toBe(
+        EXIT.gateFailed,
+      );
+      expect(result.err.join('\n')).not.toBe('');
+    }
+    const badJsonDir = await withMatrix(MATRIX);
+    await writeFile(path.join(badJsonDir, 'devices.json'), '{');
+    const badJson = io(badJsonDir);
+    expect(await run(['mobile', 'verify', '--matrix', 'devices.json'], badJson.stream)).toBe(
+      EXIT.gateFailed,
+    );
+    expect(badJson.err.join('\n')).toMatch(/not valid JSON/u);
+  });
+
+  it('names a device by its display name and omits platformVersion when absent', async () => {
+    const parsed = parseMobileMatrix({
+      ...MATRIX,
+      devices: [{ id: 'dev-1', name: 'My Phone', platform: 'ios', provider: 'kobiton' }],
+    });
+    expect(parsed.devices[0]?.name).toBe('My Phone');
+    const dir = await withMatrix({
+      ...MATRIX,
+      devices: [{ id: 'dev-1', name: 'My Phone', platform: 'ios', provider: 'kobiton' }],
+    });
+    const out = io(dir);
+    expect(await run(['mobile', 'verify', '--matrix', 'devices.json', '--json'], out.stream)).toBe(
+      EXIT.ok,
+    );
+    const response = JSON.parse(out.out.join('\n')) as {
+      previews: Array<{ capabilities: Record<string, unknown> }>;
+    };
+    expect(response.previews[0]?.capabilities).toEqual({
+      platformName: 'iOS',
+      'appium:automationName': 'XCUITest',
+      'appium:deviceName': 'My Phone',
+      'appium:app': 'https://cdn.example.com/app.apk',
+    });
   });
 });

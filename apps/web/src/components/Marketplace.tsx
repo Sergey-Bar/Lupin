@@ -3,6 +3,7 @@ import { Badge, ErrorState, LoadingState } from '@lupin/ui';
 import type { MarketplaceCatalogResponse } from '@lupin/shared-contracts';
 import { useResource } from '../hooks/useResource.js';
 import type { SettingsClient } from '../lib/settings-client.js';
+import { Bdi, UserText } from './Bidi.js';
 import { CopyButton, PageBody, PageFrame, PageHeader, Panel } from './kit.js';
 
 function installCommand(recipeId: string): string {
@@ -75,16 +76,18 @@ export function MarketplacePage({ client }: { client: SettingsClient }): React.R
                 className="flex flex-col gap-1"
               >
                 <div className="flex flex-wrap items-center gap-2">
-                  <span className="text-sm font-medium text-fg">{plugin.name}</span>
-                  <Badge variant="secondary">v{plugin.version}</Badge>
+                  <UserText className="text-sm font-medium text-fg">{plugin.name}</UserText>
+                  <Badge variant="secondary">
+                    <Bdi>v{plugin.version}</Bdi>
+                  </Badge>
                   {plugin.permissions.map((permission) => (
                     <Badge key={permission} variant="outline">
-                      {permission}
+                      <Bdi>{permission}</Bdi>
                     </Badge>
                   ))}
                 </div>
                 <p className="text-xs text-fg-muted">
-                  {plugin.id} ({plugin.entry})
+                  <Bdi>{plugin.id}</Bdi> (<Bdi>{plugin.entry}</Bdi>)
                 </p>
               </li>
             ))}
@@ -99,8 +102,12 @@ export function MarketplacePage({ client }: { client: SettingsClient }): React.R
                 className="flex flex-col gap-1"
               >
                 <div className="flex flex-wrap items-center gap-2">
-                  <span className="text-sm font-medium text-fg">{recipe.name ?? recipe.id}</span>
-                  <code className="text-xs text-fg-muted">{recipe.id}</code>
+                  {recipe.name === undefined ? (
+                    <Bdi className="text-sm font-medium text-fg">{recipe.id}</Bdi>
+                  ) : (
+                    <UserText className="text-sm font-medium text-fg">{recipe.name}</UserText>
+                  )}
+                  <Bdi className="text-xs text-fg-muted">{recipe.id}</Bdi>
                   <CopyButton
                     text={installCommand(recipe.id)}
                     label={`${recipe.name ?? recipe.id} install command`}
@@ -109,8 +116,15 @@ export function MarketplacePage({ client }: { client: SettingsClient }): React.R
                 <ol className="flex list-decimal flex-col gap-1 ps-4 text-xs text-fg-muted">
                   {recipe.steps.map((step, index) => (
                     <li key={`${step.plugin}-${String(index)}`}>
-                      {step.plugin}
-                      {step.action === undefined ? '' : ` · ${step.action}`}
+                      <Bdi>{step.plugin}</Bdi>
+                      {step.action === undefined ? (
+                        ''
+                      ) : (
+                        <>
+                          {' · '}
+                          <Bdi>{step.action}</Bdi>
+                        </>
+                      )}
                     </li>
                   ))}
                 </ol>

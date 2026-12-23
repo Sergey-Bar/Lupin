@@ -177,7 +177,7 @@ export const SettingsMarketplaceRoute = createRoute({
   getParentRoute: () => dashboardRoute,
   path: '/settings/marketplace',
   component: function SettingsMarketplace() {
-    const client = settingsClient();
+    const client = React.useMemo(() => settingsClient(), []);
     return <MarketplacePage client={client} />;
   },
 });

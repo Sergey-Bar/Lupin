@@ -13,6 +13,8 @@ workspaceId: default-workspace
 # Enforced is the profile default for startup/team/enterprise; the chart states it so a
 # mis-set profile cannot silently open the install.
 accessControl: enforced
+# Overrides the resource name prefix; declared in values.schema.json so a typo is refused.
+fullnameOverride: ''
 
 # One existing Secret holds every credential and connection string the production API
 # requires. Keys (each must exist in the Secret):
@@ -33,31 +35,27 @@ objectStore:
   # path-style addressing.
   forcePathStyle: false
 
+# A sha256 digest is required for every image; the chart refuses to render without one and
+# `pnpm helm:verify` proves the refusal. Pin release digests in your values or with --set.
 images:
   api:
     repository: ghcr.io/sergey-bar/lupin-api
-    tag: '6.0.0'
-    # A sha256 digest is preferred: set `digest` and the chart renders repository@digest.
     digest: ''
     pullPolicy: IfNotPresent
   worker:
     repository: ghcr.io/sergey-bar/lupin-worker
-    tag: '6.0.0'
     digest: ''
     pullPolicy: IfNotPresent
   web:
     repository: ghcr.io/sergey-bar/lupin-web
-    tag: '6.0.0'
     digest: ''
     pullPolicy: IfNotPresent
   migrate:
     repository: ghcr.io/sergey-bar/lupin-migrate
-    tag: '6.0.0'
     digest: ''
     pullPolicy: IfNotPresent
   postgres:
     repository: postgres
-    tag: '18-alpine'
     digest: 'sha256:8b91ad9fee480dd9c050dd82285299bd6922db2a7cf19afb00fdb936ec561ce5'
     pullPolicy: IfNotPresent
 
@@ -129,11 +127,10 @@ web:
   affinity: {}
   topologySpreadConstraints: []
 
-# The API Service is named `api` because the web image's nginx proxies `/api/` to
+# The API Service is always named `api` because the web image's nginx proxies `/api/` to
 # `http://api:3000`. One release per namespace; the chart documents this in
-# docs/operations/ha.md.
+# docs/operations/ha.md. Only the port is configurable.
 apiService:
-  name: api
   port: 3000
 
 serviceAccount:

@@ -1,6 +1,8 @@
 import { createHash, createPublicKey, verify } from 'node:crypto';
+import { existsSync } from 'node:fs';
 import { mkdir, readFile, rename, writeFile } from 'node:fs/promises';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { parseOptions } from './args.js';
 import { canonicalJson } from './canonical-json.js';
 import type { Io } from './commands.js';
@@ -187,8 +189,24 @@ export function validateCatalog(input: unknown): PluginCatalog {
   return { version: CATALOG_VERSION, plugins, recipes };
 }
 
-function digestOfCatalog(catalog: PluginCatalog): string {
-  return `sha256:${createHash('sha256').update(canonicalJson(catalog), 'utf8').digest('hex')}`;
+/** The catalog shipped beside this CLI in the repository/install. */
+function shippedCatalogDirectory(): string {
+  return path.resolve(
+    path.dirname(fileURLToPath(import.meta.url)),
+    '../../../packages/plugin-sdk/catalog',
+  );
+}
+
+/** A stable identifier for a public key, so two spellings of one PEM compare equal. */
+function keyFingerprint(publicKeyPem: string, what: string): string {
+  let der: Buffer;
+  try {
+    der = createPublicKey(publicKeyPem).export({ type: 'spki', format: 'der' });
+  } catch (error) {
+    const detail = error instanceof Error ? error.message : String(error);
+    throw new CliError(`${what} is not a valid public key: ${detail}`, EXIT.gateFailed);
+  }
+  return `sha256:${createHash('sha256').update(der).digest('hex')}`;
 }
 
 async function readText(file: string, what: string): Promise<string> {
@@ -213,24 +231,55 @@ function verifiedFromParts(raw: unknown, signature: string, publicKeyPem: string
     throw new CliError('The catalog signature did not verify', EXIT.gateFailed);
   }
   const catalog = validateCatalog(raw);
-  return { catalog, digest: digestOfCatalog(catalog), raw, signature, publicKeyPem };
+  // The digest covers what was signed — the raw catalog, canonicalised — so the CLI and the
+  // plugin SDK agree even if the catalog carries a field this validator ignores.
+  const digest = `sha256:${createHash('sha256').update(canonicalJson(raw), 'utf8').digest('hex')}`;
+  return { catalog, digest, raw, signature, publicKeyPem };
+}
+
+async function trustedPublicKey(io: Io, values: ReadonlyMap<string, string>): Promise<string> {
+  const flag = values.get('public-key');
+  const file =
+    flag === undefined
+      ? path.join(shippedCatalogDirectory(), 'public-key.pem')
+      : path.resolve(io.cwd, flag);
+  return readText(file, 'trusted public key');
 }
 
 async function loadVerified(io: Io, values: ReadonlyMap<string, string>): Promise<VerifiedCatalog> {
   const layout = values.get('layout');
   if (layout !== undefined) {
-    const fileOption = ['catalog', 'signature', 'public-key'].find((name) => values.has(name));
+    const fileOption = ['catalog', 'signature'].find((name) => values.has(name));
     if (fileOption !== undefined) {
       throw usage(
-        `Use --layout or --${fileOption}, not both: a layout already carries the catalog, its signature and its key`,
+        `Use --layout or --${fileOption}, not both: a layout carries the catalog and its signature`,
       );
     }
+    const trusted = await trustedPublicKey(io, values);
     const fromLayout = await readRecipeLayout(path.resolve(io.cwd, layout));
-    return verifiedFromParts(fromLayout.catalog, fromLayout.signature, fromLayout.publicKeyPem);
+    if (
+      keyFingerprint(fromLayout.publicKeyPem, 'The layout public key') !==
+      keyFingerprint(trusted, 'The trusted public key')
+    ) {
+      throw new CliError(
+        'The layout public key does not match the trusted public key; pass --public-key with the key you trust',
+        EXIT.gateFailed,
+      );
+    }
+    return verifiedFromParts(fromLayout.catalog, fromLayout.signature, trusted);
   }
-  const catalogPath = path.resolve(io.cwd, values.get('catalog') ?? 'catalog.json');
-  const signaturePath = path.resolve(io.cwd, values.get('signature') ?? 'catalog.sig');
-  const publicKeyPath = path.resolve(io.cwd, values.get('public-key') ?? 'public-key.pem');
+  const explicit = ['catalog', 'signature', 'public-key'].some((name) => values.has(name));
+  const cwdCatalog = ['catalog.json', 'catalog.sig', 'public-key.pem'].some((name) =>
+    existsSync(path.resolve(io.cwd, name)),
+  );
+  const base = explicit || cwdCatalog ? io.cwd : shippedCatalogDirectory();
+  const fileOf = (name: string, fallback: string): string => {
+    const value = values.get(name);
+    return value === undefined ? path.resolve(base, fallback) : path.resolve(io.cwd, value);
+  };
+  const catalogPath = fileOf('catalog', 'catalog.json');
+  const signaturePath = fileOf('signature', 'catalog.sig');
+  const publicKeyPath = fileOf('public-key', 'public-key.pem');
   const raw = await readText(catalogPath, 'catalog');
   let parsed: unknown;
   try {

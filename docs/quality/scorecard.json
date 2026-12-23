@@ -839,7 +839,7 @@
     {
       "id": "platform.mobile",
       "area": "platform",
-      "statement": "An installable mobile shell carries push notifications and offline approvals.",
+      "statement": "The mobile shell module carries an offline approvals queue and push-subscription helpers alongside a web app manifest.",
       "check": {
         "probe": "exists",
         "paths": ["apps/mobile/package.json"]

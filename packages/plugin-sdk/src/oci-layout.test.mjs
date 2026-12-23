@@ -1,3 +1,4 @@
+import { generateKeyPairSync } from 'node:crypto';
 import assert from 'node:assert/strict';
 import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import os from 'node:os';
@@ -5,7 +6,7 @@ import path from 'node:path';
 import { afterEach, test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 
-import { catalogDigest, loadCatalog } from './catalog.mjs';
+import { catalogDigest, loadCatalog, signCatalog } from './catalog.mjs';
 import { readCatalogLayout, sha256Digest, writeCatalogLayout } from './oci-layout.mjs';
 
 const catalogDirectory = path.resolve(
@@ -13,6 +14,7 @@ const catalogDirectory = path.resolve(
   '..',
   'catalog',
 );
+const shippedKey = async () => readFile(path.join(catalogDirectory, 'public-key.pem'), 'utf8');
 const temporary = [];
 
 afterEach(async () => {
@@ -57,7 +59,7 @@ async function rewriteBundle(layout, manifestDigest, bundle) {
 test('the shipped catalog round-trips through an OCI image layout', async () => {
   const layout = await tempLayout();
   const written = await writeCatalogLayout(catalogDirectory, layout);
-  const loaded = await readCatalogLayout(layout);
+  const loaded = await readCatalogLayout(layout, { publicKeyPem: await shippedKey() });
   assert.equal(
     written.manifestDigest,
     'sha256:fe9359920302dfc3fc22ea8ef29136d89edfd6b1dcc645bb8d93dddd1870da34',
@@ -84,7 +86,10 @@ test('a tampered layer is refused by its descriptor digest', async () => {
   const layerDigest = await layerDigestOf(layout, written.manifestDigest);
   const file = blobFile(layout, layerDigest);
   await writeFile(file, Buffer.concat([await readFile(file), Buffer.from(' ')]));
-  await assert.rejects(readCatalogLayout(layout), /digest does not match/u);
+  await assert.rejects(
+    readCatalogLayout(layout, { publicKeyPem: await shippedKey() }),
+    /digest does not match/u,
+  );
 });
 
 test('a layer re-digested with a tampered catalog is refused by the signature', async () => {
@@ -94,7 +99,10 @@ test('a layer re-digested with a tampered catalog is refused by the signature', 
   const bundle = await readJson(blobFile(layout, layerDigest));
   bundle.catalog.plugins[0].permissions.push('artifact:read');
   await rewriteBundle(layout, written.manifestDigest, bundle);
-  await assert.rejects(readCatalogLayout(layout), /signature did not verify/u);
+  await assert.rejects(
+    readCatalogLayout(layout, { publicKeyPem: await shippedKey() }),
+    /signature did not verify/u,
+  );
 });
 
 test('an index descriptor whose size disagrees with its blob is refused', async () => {
@@ -104,6 +112,28 @@ test('an index descriptor whose size disagrees with its blob is refused', async 
   const index = await readJson(indexFile);
   index.manifests[0].size += 1;
   await writeFile(indexFile, JSON.stringify(index));
-  await assert.rejects(readCatalogLayout(layout), /size does not match/u);
+  await assert.rejects(
+    readCatalogLayout(layout, { publicKeyPem: await shippedKey() }),
+    /size does not match/u,
+  );
   assert.equal(typeof written.layerDigest, 'string');
+});
+
+test('a self-consistent layout signed by another keypair is refused unless that key is the trust anchor', async () => {
+  const { publicKey, privateKey } = generateKeyPairSync('ed25519');
+  const attackerKey = publicKey.export({ type: 'spki', format: 'pem' }).toString();
+  const catalog = { version: 1, plugins: [], recipes: [] };
+  const attackerCatalog = await tempLayout();
+  await writeFile(path.join(attackerCatalog, 'catalog.json'), JSON.stringify(catalog));
+  await writeFile(path.join(attackerCatalog, 'catalog.sig'), signCatalog(catalog, privateKey));
+  await writeFile(path.join(attackerCatalog, 'public-key.pem'), attackerKey);
+  const layout = await tempLayout();
+  await writeCatalogLayout(attackerCatalog, layout);
+  await assert.rejects(
+    readCatalogLayout(layout, { publicKeyPem: await shippedKey() }),
+    /does not match the trusted public key/u,
+  );
+  const accepted = await readCatalogLayout(layout, { publicKeyPem: attackerKey });
+  assert.deepEqual(accepted.catalog, catalog);
+  await assert.rejects(readCatalogLayout(layout, {}), /needs a trusted publicKeyPem/u);
 });

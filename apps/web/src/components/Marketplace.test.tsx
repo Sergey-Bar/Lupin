@@ -53,10 +53,29 @@ describe('the marketplace page', () => {
     );
   });
 
+  it('falls back to the recipe id and omits a step with no action', async () => {
+    const client = settingsClient({
+      getMarketplaceCatalog: vi.fn(async () => ({
+        verified: true as const,
+        digest: catalog.digest,
+        catalog: {
+          version: 1,
+          plugins: catalog.catalog.plugins,
+          recipes: [{ id: 'recipe.plain', steps: [{ plugin: 'lupin.junit-reporter' }] }],
+        },
+      })),
+    });
+    render(<MarketplacePage client={client} />);
+    const recipe = await screen.findByTestId('marketplace-recipe-recipe.plain');
+    expect(recipe).toHaveTextContent('recipe.plain');
+    expect(recipe).toHaveTextContent('lupin.junit-reporter');
+    expect(recipe).not.toHaveTextContent('·');
+  });
+
   it('shows the error state when the API cannot serve a verified catalog', async () => {
     const client = settingsClient({
       getMarketplaceCatalog: vi.fn(async () => {
-        throw new Error('catalog failed verification');
+        throw Object.assign(new Error('catalog failed verification'), { detail: 'bad signature' });
       }),
     });
     render(<MarketplacePage client={client} />);

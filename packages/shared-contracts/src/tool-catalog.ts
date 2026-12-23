@@ -933,7 +933,7 @@ const rows: readonly unknown[] = [
     backend: 'container',
     image:
       'appium/appium:v3.9.1-p1@sha256:20385fd7be4950dbd7f7e906850cd6872b81507ccb7b00744494cd99e9cd5ba4',
-    argv: ['appium', '--relaxed-security'],
+    argv: ['appium'],
     env: ['ANDROID_HOME', 'JAVA_HOME'],
     mounts: [
       { source: 'workspace', target: '/work', readOnly: false },
@@ -972,7 +972,18 @@ const rows: readonly unknown[] = [
     category: 'mobile',
     backend: 'host',
     image: null,
-    argv: ['npx', 'detox', 'test', '--configuration', 'android.emu.debug', '--reporter', 'jest'],
+    argv: [
+      'npx',
+      'detox',
+      'test',
+      '--configuration',
+      'android.emu.debug',
+      '--reporter',
+      'jest',
+      '--',
+      '--json',
+      '--outputFile=/out/jest.json',
+    ],
     env: ['CI'],
     mounts: [
       { source: 'workspace', target: '/work', readOnly: false },

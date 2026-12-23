@@ -103,11 +103,16 @@ lupin proof verify --file proof.json
 lupin recipe verify --catalog catalog.json --signature catalog.sig --public-key public-key.pem
 lupin recipe add recipe.smoke-before-merge --catalog catalog.json
 
-# Export a verified catalog as an OCI image layout, then verify and install from that layout
-# offline or from an air-gapped copy (tampered blobs and bad signatures are refused).
-lupin recipe export --catalog catalog.json --signature catalog.sig --public-key public-key.pem --out catalog-oci
-lupin recipe verify --layout catalog-oci
-lupin recipe add recipe.smoke-before-merge --layout catalog-oci
+# With no catalog files in the working directory, verify and add use the catalog shipped
+# with the CLI. Export it as an OCI image layout, then verify and install from that layout
+# offline or from an air-gapped copy. The public key is the trust anchor and comes from
+# outside the layout: --public-key <file>, or the shipped key when omitted. Tampered blobs,
+# a layout signed by another key and an unknown permission are refused.
+lupin recipe verify
+lupin recipe add recipe.smoke-before-merge
+lupin recipe export --out catalog-oci
+lupin recipe verify --layout catalog-oci --public-key public-key.pem
+lupin recipe add recipe.smoke-before-merge --layout catalog-oci --public-key public-key.pem
 
 # Validate a mobile device matrix offline (version 1, Appium/Maestro/Detox, the app and the
 # provider for each device) and print the W3C capabilities an Appium hub expects.

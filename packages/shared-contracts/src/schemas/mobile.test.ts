@@ -3,6 +3,7 @@ import {
   DeviceMatrixSchema,
   MobileMatrixValidationResponseSchema,
   MobileProvidersResponseSchema,
+  normalizeDeviceMatrix,
 } from './mobile.js';
 
 const matrix = {
@@ -16,14 +17,30 @@ const matrix = {
 };
 
 describe('mobile device matrix contracts', () => {
-  it('parses a matrix and defaults shards and realDevice', () => {
+  it('parses a matrix with optional defaults absent, and normalizes shards and realDevice', () => {
     const parsed = DeviceMatrixSchema.parse(matrix);
-    expect(parsed.shards).toBe(1);
-    expect(parsed.devices[0]?.realDevice).toBe(false);
-    expect(parsed.devices.map((device) => device.provider)).toEqual(['browserstack', 'saucelabs']);
+    expect(parsed.shards).toBeUndefined();
+    expect(parsed.devices[0]?.realDevice).toBeUndefined();
+    const normalized = normalizeDeviceMatrix(parsed);
+    expect(normalized.shards).toBe(1);
+    expect(normalized.devices[0]?.realDevice).toBe(false);
+    expect(normalized.devices[1]?.realDevice).toBe(false);
+    expect(normalized.devices.map((device) => device.provider)).toEqual([
+      'browserstack',
+      'saucelabs',
+    ]);
+    expect(
+      normalizeDeviceMatrix(
+        DeviceMatrixSchema.parse({
+          ...matrix,
+          shards: 3,
+          devices: [{ ...matrix.devices[0], realDevice: true }],
+        }),
+      ),
+    ).toMatchObject({ shards: 3, devices: [{ realDevice: true }] });
   });
 
-  it('refuses a duplicate device on the same provider and platform, and a credential URL', () => {
+  it('refuses a duplicate device, non-https or credential URLs, and an empty device list', () => {
     const duplicate = DeviceMatrixSchema.safeParse({
       ...matrix,
       devices: [matrix.devices[0], { ...matrix.devices[0], name: 'second' }],
@@ -34,6 +51,12 @@ describe('mobile device matrix contracts', () => {
       DeviceMatrixSchema.safeParse({
         ...matrix,
         app: { id: 'a', url: 'https://user:pass@cdn.example.com/app.apk' },
+      }).success,
+    ).toBe(false);
+    expect(
+      DeviceMatrixSchema.safeParse({
+        ...matrix,
+        app: { id: 'a', url: 'http://cdn.example.com/app.apk' },
       }).success,
     ).toBe(false);
     expect(DeviceMatrixSchema.safeParse({ ...matrix, devices: [] }).success).toBe(false);

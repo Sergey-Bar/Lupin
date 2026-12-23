@@ -28,7 +28,7 @@ spec:
             pathType: Prefix
             backend:
               service:
-                name: {{ $.Values.apiService.name }}
+                name: api
                 port:
                   name: http
           {{- range .paths }}

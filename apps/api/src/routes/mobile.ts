@@ -1,6 +1,7 @@
 import { Hono } from 'hono';
 import {
   DeviceMatrixSchema,
+  normalizeDeviceMatrix,
   type MobileMatrixValidationResponse,
   type MobileProvidersResponse,
 } from '@lupin/shared-contracts';
@@ -39,9 +40,10 @@ export function createMobileRoutes(options: MobileRouteOptions): Hono {
         { details: { issues: parsed.error.issues } },
       );
     }
+    const matrix = normalizeDeviceMatrix(parsed.data);
     const body: MobileMatrixValidationResponse = {
-      matrix: parsed.data,
-      previews: deviceMatrixPreview(parsed.data),
+      matrix,
+      previews: deviceMatrixPreview(matrix),
     };
     return context.json(body);
   });

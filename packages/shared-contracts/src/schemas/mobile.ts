@@ -33,7 +33,7 @@ export const MobileDeviceSchema = z.object({
   platform: MobilePlatformSchema,
   osVersion: z.string().trim().min(1).max(40).optional(),
   name: z.string().trim().min(1).max(120).optional(),
-  realDevice: z.boolean().default(false),
+  realDevice: z.boolean().optional(),
   provider: DeviceCloudProviderSchema,
 });
 export type MobileDevice = z.infer<typeof MobileDeviceSchema>;
@@ -47,12 +47,8 @@ export const MobileAppSchema = z.object({
     .url()
     .refine((value) => {
       const url = new URL(value);
-      return (
-        (url.protocol === 'https:' || url.protocol === 'http:') &&
-        url.username === '' &&
-        url.password === ''
-      );
-    }, 'must be an http(s) URL without credentials')
+      return url.protocol === 'https:' && url.username === '' && url.password === '';
+    }, 'must be an https URL without credentials')
     .optional(),
 });
 export type MobileApp = z.infer<typeof MobileAppSchema>;
@@ -64,7 +60,7 @@ export const DeviceMatrixSchema = z
     app: MobileAppSchema,
     devices: z.array(MobileDeviceSchema).min(1).max(100),
     /** How many parallel sessions the provider may run; devices are assigned round-robin. */
-    shards: z.number().int().min(1).max(100).default(1),
+    shards: z.number().int().min(1).max(100).optional(),
   })
   .superRefine((matrix, context) => {
     const seen = new Set<string>();
@@ -81,6 +77,28 @@ export const DeviceMatrixSchema = z
     });
   });
 export type DeviceMatrix = z.infer<typeof DeviceMatrixSchema>;
+
+/** A device with the two optional defaults filled in. */
+export interface NormalizedMobileDevice extends Omit<MobileDevice, 'realDevice'> {
+  realDevice: boolean;
+}
+
+/** A matrix with the two optional defaults filled in, as the API returns and the CLI prints. */
+export interface NormalizedDeviceMatrix extends Omit<DeviceMatrix, 'devices' | 'shards'> {
+  devices: NormalizedMobileDevice[];
+  shards: number;
+}
+
+export function normalizeDeviceMatrix(matrix: DeviceMatrix): NormalizedDeviceMatrix {
+  return {
+    ...matrix,
+    devices: matrix.devices.map((device) => ({
+      ...device,
+      realDevice: device.realDevice ?? false,
+    })),
+    shards: matrix.shards ?? 1,
+  };
+}
 
 export const MobileProviderSchema = z.object({
   id: DeviceCloudProviderSchema,

@@ -1,7 +1,7 @@
-import { createHash } from 'node:crypto';
+import { createHash, createPublicKey } from 'node:crypto';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
-import { canonicalJson, validateCatalog, verifyCatalog } from './catalog.mjs';
+import { canonicalJson, catalogDigest, validateCatalog, verifyCatalog } from './catalog.mjs';
 
 /**
  * OCI image-layout distribution for the signed plugin catalog (plan 11.0 P2).
@@ -168,7 +168,7 @@ export async function writeCatalogLayout(catalogDirectory, layoutDirectory) {
 /**
  * The one manifest descriptor of a catalog index.
  *
- * @param {Record<string, any>} index
+ * @param {Record<string, unknown>} index
  */
 function catalogManifestOf(index) {
   if (index?.['schemaVersion'] !== 2 || !Array.isArray(index['manifests'])) {
@@ -184,7 +184,7 @@ function catalogManifestOf(index) {
 
 /**
  * @param {string} layoutDirectory
- * @param {Record<string, any>} entry
+ * @param {Record<string, unknown>} entry
  */
 async function readManifest(layoutDirectory, entry) {
   if (entry['mediaType'] !== OCI_MANIFEST_MEDIA_TYPE) {
@@ -199,7 +199,7 @@ async function readManifest(layoutDirectory, entry) {
 
 /**
  * @param {string} layoutDirectory
- * @param {Record<string, any>} manifest
+ * @param {Record<string, unknown>} manifest
  */
 async function readBundle(layoutDirectory, manifest) {
   if (manifest['config'] !== undefined)
@@ -228,11 +228,31 @@ async function readBundle(layoutDirectory, manifest) {
 }
 
 /**
+ * A stable identifier for a public key, so two spellings of the same PEM compare equal.
+ *
+ * @param {string} publicKeyPem
+ */
+function keyFingerprint(publicKeyPem) {
+  const der = createPublicKey(publicKeyPem).export({ type: 'spki', format: 'der' });
+  return sha256Digest(der);
+}
+
+/**
  * Read, verify and validate a catalog from an OCI image layout.
  *
+ * The public key is a **trust anchor** and must come from the caller, not from the layout:
+ * bytes in the layout prove integrity (digests match their descriptors) and nothing about
+ * who signed them. A layout built around an attacker keypair is self-consistent, so the
+ * signature is verified only against `options.publicKeyPem`, and a layout whose embedded key
+ * is not that key is refused.
+ *
  * @param {string} layoutDirectory
+ * @param {{ publicKeyPem: string }} options the trusted key, from outside the layout
  */
-export async function readCatalogLayout(layoutDirectory) {
+export async function readCatalogLayout(layoutDirectory, options) {
+  if (typeof options?.publicKeyPem !== 'string' || options.publicKeyPem.trim() === '') {
+    throw new Error('readCatalogLayout needs a trusted publicKeyPem from outside the layout');
+  }
   const layout = await readLayoutJson(layoutDirectory, 'oci-layout');
   if (layout?.['imageLayoutVersion'] !== OCI_LAYOUT_VERSION) {
     throw new Error('unsupported OCI layout version');
@@ -241,9 +261,16 @@ export async function readCatalogLayout(layoutDirectory) {
   const manifestDescriptor = catalogManifestOf(index);
   const manifest = await readManifest(layoutDirectory, manifestDescriptor);
   const bundle = await readBundle(layoutDirectory, manifest);
-  if (!verifyCatalog(bundle.catalog, bundle.signature, bundle.publicKeyPem)) {
+  if (keyFingerprint(bundle.publicKeyPem) !== keyFingerprint(options.publicKeyPem)) {
+    throw new Error('the layout public key does not match the trusted public key');
+  }
+  if (!verifyCatalog(bundle.catalog, bundle.signature, options.publicKeyPem)) {
     throw new Error('plugin catalog signature did not verify');
   }
   validateCatalog(bundle.catalog);
-  return { catalog: bundle.catalog, manifestDigest: manifestDescriptor['digest'] };
+  return {
+    catalog: bundle.catalog,
+    manifestDigest: manifestDescriptor['digest'],
+    catalogDigest: catalogDigest(bundle.catalog),
+  };
 }

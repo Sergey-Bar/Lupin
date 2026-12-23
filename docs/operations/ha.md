@@ -4,9 +4,12 @@ This is the opt-in hosted / high-availability profile from
 [ADR-019](../adr/019-hosted-and-ha-as-an-opt-in-profile.md). The default install is still one
 node with compose: nothing here replaces it, and a solo or air-gapped install needs none of it.
 
-The chart is `infra/helm/lupin`. `pnpm helm:verify` lints it and renders it four ways
-(default values, all image digests pinned, a five-minute backup schedule, and every optional
-resource switched off) and checks the rendered manifests. That gate has been run on a
+The chart is `infra/helm/lupin`. Every image must be pinned by `sha256` digest: the chart
+refuses to render without one, and `values.schema.json` is closed so an unknown value is an
+error. `pnpm helm:verify` lints it and renders it four ways (digest-pinned production, a
+five-minute backup schedule, every optional resource switched off, and single-replica
+without PDBs), checks the rendered manifests, and proves the chart refuses tag-only images,
+unknown values and a Service rename. That gate has been run on a
 development host with Helm 3.18.4; **no live Kubernetes cluster deployment or multi-region
 disaster-recovery drill has been recorded for this repository**, so the availability numbers
 below are the design targets an operator must verify on their cluster, not measurements.
@@ -23,7 +26,7 @@ below are the design targets an operator must verify on their cluster, not measu
 | `Ingress/*`                       | `/` to the web Service, `/scim/v2` straight to the API (the web image does not proxy SCIM).                                                                                               |
 | `Job/*-migrate-<revision>`        | A Helm `pre-install,pre-upgrade` hook running the migration image, so new API pods never meet an old schema.                                                                              |
 | `CronJob/*-backup`                | `pg_dump -Fc` to a PersistentVolumeClaim on the configured schedule, pruning dumps older than `backup.retentionDays`, partial files removed on failure.                                   |
-| `ServiceAccount`, HPAs, PDBs, PVC | A non-token-mounting ServiceAccount; `autoscaling/v2` HPAs for API and worker; disruption budgets for all three Deployments; the backup PVC.                                              |
+| `ServiceAccount`, HPAs, PDBs, PVC | A non-token-mounting ServiceAccount; `autoscaling/v2` HPAs for API and worker; disruption budgets for all three Deployments when replicas exceed `minAvailable`; the backup PVC.          |
 
 The chart does **not** deploy PostgreSQL, the object store or the runner. Use an external
 HA PostgreSQL 18 and a durable S3-compatible bucket (required by the production startup
@@ -87,9 +90,11 @@ helm upgrade --install lupin infra/helm/lupin --namespace lupin \
   --set images.migrate.digest=sha256:...
 ```
 
-Pin each image by `sha256:` digest from the signed release (the chart renders
-`repository@digest` when `digest` is set). `profile` must be `startup`, `team` or
-`enterprise`; `solo` is single-node only and the chart's values schema refuses it. The chart
+Every image requires a `sha256:` digest from the signed release; the chart renders
+`repository@digest` and refuses to render without one. `profile` must be `startup`, `team`
+or `enterprise`; `solo` is single-node only and the chart's values schema refuses it. The
+schema is closed: an unknown key, or an `apiService.name` override the web image's fixed
+`api` upstream could not follow, is an error at `helm template` time. The chart
 sets `LUPIN_PROFILE`, `ACCESS_CONTROL=enforced` (the profile default) and
 `LUPIN_BIND=0.0.0.0` so the API starts behind the cluster network; `TRUST_PROXY=true`
 assumes the Ingress overwrites `X-Forwarded-For`, which is the default for ingress-nginx —
@@ -102,7 +107,9 @@ schema change, restore a backup taken before the upgrade.
 ## Autoscaling and capacity
 
 API and worker HPAs scale on CPU utilization against their requests (default 2..10 replicas
-at 70%). Worker throughput is also bounded per pod by `worker.slots`; raise slots or
+at 70%). A PodDisruptionBudget is rendered only when the Deployment has more replicas than
+`minAvailable`; a one-replica install renders none, so a node drain is never blocked by a
+budget it cannot satisfy. Worker throughput is also bounded per pod by `worker.slots`; raise slots or
 replicas to drain a queue faster. Tune `resources.requests` to what the cluster's metrics
 show — the defaults are a starting point, not a sizing study. Runners scale separately on
 their own hosts; the API and worker only coordinate them.
