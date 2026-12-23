@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "name": "zap",
-  "toolVersion": "2.17.0",
+  "toolVersion": "2.17.1",
   "imageDigest": null,
   "buildStatus": "unbuilt",
   "user": 65532,

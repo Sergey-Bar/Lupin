@@ -1,5 +1,4 @@
 /// <reference types="vitest/globals" />
-import React from 'react';
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import { SEGMENTS, TrendChart, areaPoints, lineSegments, tickIndices } from './TrendChart';
 import type { TrendBucket } from '../lib/qa';
