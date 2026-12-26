@@ -39,7 +39,7 @@
     "croner": "catalog:",
     "drizzle-orm": "catalog:",
     "effect": "^4.2.1",
-    "hono": "^5.0.1",
+    "hono": "^5.0.5",
     "openid-client": "catalog:",
     "zod": "catalog:"
   },
