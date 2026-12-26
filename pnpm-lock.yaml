@@ -240,7 +240,7 @@ importers:
     dependencies:
       '@hono/node-server':
         specifier: ^2.1.13
-        version: 2.1.13(hono@5.0.4)
+        version: 2.1.13(hono@5.0.5)
       '@lupin/auth':
         specifier: workspace:*
         version: link:../../packages/auth
@@ -320,8 +320,8 @@ importers:
         specifier: ^4.2.1
         version: 4.2.1
       hono:
-        specifier: ^5.0.1
-        version: 5.0.4
+        specifier: ^5.0.5
+        version: 5.0.5
       openid-client:
         specifier: 'catalog:'
         version: 6.9.1
@@ -5637,8 +5637,8 @@ packages:
     resolution: {integrity: sha512-KmXvQAXwcAHV+muzbIwoJ23niEB5nMoDVr9WcRkU8mvjUECm/1+7v4Jgp7P7a+H6MLFrh+vXrGonGrGS+RQfkA==}
     engines: {node: '>=16.9.0'}
 
-  hono@5.0.4:
-    resolution: {integrity: sha512-W/f29eDpgufXaNC7fciTRv5kWzK8clsJ5a6iK2qqqFA/z+t+Px7XkzV57TTwwOPLZEi2eCzYBEePyJ/vHQQ4nQ==}
+  hono@5.0.5:
+    resolution: {integrity: sha512-mvf36xYOsOlniL5LK7y1wyFKoF3YjoMDn82/IXNgTsYy9XXkpgr3/sfasrgo+ezNMwFjdS9uTOIjiHvtSztumw==}
     engines: {node: '>=22.12.0'}
 
   hookable@5.5.3:
@@ -9419,9 +9419,9 @@ snapshots:
     dependencies:
       hono: 4.13.19
 
-  '@hono/node-server@2.1.13(hono@5.0.4)':
+  '@hono/node-server@2.1.13(hono@5.0.5)':
     dependencies:
-      hono: 5.0.4
+      hono: 5.0.5
 
   '@humanfs/core@0.19.2':
     dependencies:
@@ -12569,7 +12569,7 @@ snapshots:
 
   hono@4.13.19: {}
 
-  hono@5.0.4: {}
+  hono@5.0.5: {}
 
   hookable@5.5.3: {}
 
