@@ -12,7 +12,7 @@
     "lint": "eslint --max-warnings=0 src/"
   },
   "dependencies": {
-    "@hono/node-server": "^2.1.13",
+    "@hono/node-server": "^2.2.0",
     "@lupin/auth": "workspace:*",
     "@lupin/automation": "workspace:*",
     "@lupin/config": "workspace:*",
@@ -38,8 +38,8 @@
     "@sentry/node": "catalog:",
     "croner": "catalog:",
     "drizzle-orm": "catalog:",
-    "effect": "^4.2.1",
-    "hono": "^5.0.1",
+    "effect": "^4.2.2",
+    "hono": "^5.0.5",
     "openid-client": "catalog:",
     "zod": "catalog:"
   },
